@@ -146,7 +146,9 @@
       "change": "Einstellungen ändern",
       "go": "Los geht's",
       "consentText": "ChaosCore führt jede festgelegte Aktion zuverlässig aus, bei jedem Spiel, das du einrichtest. Dass ein Anti-Cheat-System darauf reagiert (Sperre), kann ChaosCore nicht ausschließen — manche Spiele (z. B. CS2) sind dabei deutlich entspannter als andere.",
-      "consentRisk": "Die Nutzung erfolgt auf eigenes Risiko."
+      "consentRisk": "Die Nutzung erfolgt auf eigenes Risiko.",
+      "gamesHeading": "Welche Spiele streamst du?",
+      "gamesHint": "Wähle eines oder mehrere. Jedes Spiel bekommt eigene Belohnungen; umschalten geht später mit einem Klick im Dashboard. Weitere Spiele kommen mit Updates dazu."
     },
     "s2": {
       "title": "Twitch-Anwendung",
@@ -214,8 +216,20 @@
       "ahkInstalling": "Installiere AutoHotkey … (das kann eine Minute dauern)",
       "ahkInstalled": "AutoHotkey ist installiert.",
       "settingsSaved": "Einstellungen gespeichert",
-      "filesInstalled": "CS2-Dateien installiert. Starte CS2 neu (oder tippe in die Konsole: exec unknown_chat_control).",
-      "dirMissing": "CS2-Ordner fehlt: die Dateien wurden nicht installiert. Gib den cfg-Ordner an und speichere nochmal."
+      "filesInstalled": "CS2-Dateien installiert. Starte CS2 neu (oder tippe in die Konsole: exec chaoscore).",
+      "dirMissing": "CS2-Ordner fehlt: die Dateien wurden nicht installiert. Gib den cfg-Ordner an und speichere nochmal.",
+      "pzLead": "ChaosCore steuert Project Zomboid (Build 42, Einzelspieler) über eine eigene, kleine Mod. Sie bleibt auf deinem PC.",
+      "pzInstall": "Mod installieren",
+      "pzReinstall": "Neu installieren",
+      "pzEnable": "Danach im Spiel: Hauptmenü → Mods → „ChaosCore“ aktivieren, und beim Spielstand ebenfalls.",
+      "pzOkT": "Mod installiert",
+      "pzNoGameT": "Project Zomboid noch nicht gefunden",
+      "pzNoGameD": "Starte das Spiel einmal, dann hier installieren.",
+      "pzNoT": "Mod noch nicht installiert",
+      "pzNoD": "Ein Klick kopiert sie in deinen Zomboid-Ordner.",
+      "pzInstalled": "Mod installiert. Jetzt im Spiel unter „Mods“ aktivieren.",
+      "titleGames": "Deine Spiele",
+      "saveCs2": "Speichern und CS2-Dateien installieren"
     },
     "s5": {
       "title": "Belohnungen auf Twitch",

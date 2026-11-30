@@ -334,7 +334,7 @@ async function main() {
     Object.assign(cfg, c);
 
     // CS2-Binds automatisch auf den neuesten Stand bringen: eine frühere Installation (vor einem
-    // Update dieses Programms) kann eine veraltete unknown_chat_control.cfg hinterlassen haben, die
+    // Update dieses Programms) kann eine veraltete Binds-Datei (chaoscore.cfg, früher unknown_chat_control.cfg) hinterlassen haben, die
     // z. B. noch nicht "cl_crosshairstyle 4" setzt - dann greifen Crosshair-Effekte im Spiel nicht,
     // obwohl alles andere stimmt. Ohne diesen Schritt müsste man das von Hand per "npm run cs2"
     // nachholen; das ist für ein Produkt, das andere Leute nutzen sollen, keine gute Erwartung.
@@ -564,6 +564,19 @@ async function main() {
               return json(res, 200, { ...r, restartNeeded: rt.ready });
             }
             case 'POST ahk/install': return json(res, 200, await setup.installAhk());
+            case 'POST games': {
+              // Läuft ChaosCore schon, geht der Wechsel über den vollen Weg (Warteliste, Twitch-Belohnungen)
+              if (rt.ready) {
+                let r;
+                try { r = applyGames(cfg, body.games); } catch (e) { return json(res, 400, { error: e.message }); }
+                if (r.needsSwitch) await switchGame({ cfg, rt, to: r.needsSwitch, logger, backup: rt.safetyBackup });
+                return json(res, 200, { ok: true, games: cfg.game.games, active: cfg.game.profile, switched: !!r.needsSwitch });
+              }
+              try { return json(res, 200, setup.saveGames(body.games)); } catch (e) { return json(res, 400, { error: e.message }); }
+            }
+            case 'POST pz/install': {
+              try { return json(res, 200, setup.installPzMod()); } catch (e) { return json(res, 400, { error: e.message }); }
+            }
             case 'GET rewards': return json(res, 200, { rewards: setup.rewardList(), unmatched: await setup.unmatchedRewards() });
             case 'POST rewards': {
               const r = await setup.applyRewards(body);

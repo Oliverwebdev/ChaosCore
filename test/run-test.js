@@ -524,8 +524,8 @@ await t('CS2-Dateien installiert (GSI, Binds, autoexec)', async () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(A.data, 'config.json'), 'utf8'));
   yes(gsi.includes(cfg.server.gsiToken), 'GSI-Token fehlt');
   yes(gsi.includes(`127.0.0.1:${cfg.server.port}/gsi`), 'GSI-URL falsch');
-  yes(fs.existsSync(path.join(steam, 'unknown_chat_control.cfg')), 'Binds fehlen');
-  yes(/exec unknown_chat_control/.test(fs.readFileSync(path.join(steam, 'autoexec.cfg'), 'utf8')), 'autoexec fehlt');
+  yes(fs.existsSync(path.join(steam, 'chaoscore.cfg')), 'Binds fehlen');
+  yes(/exec chaoscore/.test(fs.readFileSync(path.join(steam, 'autoexec.cfg'), 'utf8')), 'autoexec fehlt');
 });
 await t('Zweiter Lauf ist idempotent (keine doppelten Belohnungen), alte Aktionen optional', async () => {
   const r = await run('scripts/setup.js', [], A.env, ['n', 'n', '', '', 'j', 'j', 'n'].join('\n') + '\n');
@@ -4270,6 +4270,37 @@ await t('Nur ein Fenster: Dashboard und Einrichtung schließen ältere Fenster, 
   const { needsSecret } = await import('../src/twitch.js');
   yes(needsSecret({ status: 400, message: 'missing client secret' }) && !needsSecret({ status: 400, message: 'Invalid refresh token' }), 'Erkennung "Vertraulich"');
 });
+await t('Einrichtung: "Welche Spiele streamst du?" speichert die Auswahl, nur Zomboid überspringt die CS2-Dateien, Mod-Installation im Einrichtungsfenster', async () => {
+  const s0 = (await setupApi('summary')).json;
+  yes(s0.games && s0.games.profiles.some((p) => p.id === 'pz') && s0.pz && typeof s0.pz.installed === 'boolean', JSON.stringify(s0.games));
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'setup.html'), 'utf8');
+  yes(html.includes('id="gameChoice"') && html.includes('id="s4pz"') && /if \(!streams\('cs2'\)\) \{ go\(5\); return; \}/.test(html), 'Einrichtung kennt die Spiele-Auswahl');
+  eq((await setupApi('games', { games: [] })).status, 400, 'mindestens ein Spiel');
+  let r = (await setupApi('games', { games: ['cs2', 'pz'] })).json;
+  eq(JSON.stringify([r.games, r.active]), '[["cs2","pz"],"cs2"]');
+  fs.mkdirSync(path.join(A.home, 'Zomboid'), { recursive: true });
+  r = (await setupApi('pz/install', {})).json;
+  yes(r.ok && r.pz.installed, JSON.stringify(r));
+  r = (await setupApi('games', { games: ['cs2'] })).json;
+  eq(JSON.stringify(r.games), '["cs2"]');
+});
+
+await t('CS2-Binds heißen chaoscore.cfg: alte unknown_chat_control.cfg wird ersetzt, eigene Zeile in autoexec umgestellt, andere Zeilen bleiben', async () => {
+  const { installCs2Files, cs2FilesInstalled } = await import('../src/cs2.js');
+  const d = fs.mkdtempSync(path.join(tmp, 'cs2mig-'));
+  fs.writeFileSync(path.join(d, 'unknown_chat_control.cfg'), '// alt');
+  fs.writeFileSync(path.join(d, 'autoexec.cfg'), 'fps_max 300\nexec unknown_chat_control\nbind f5 "say hi"\n');
+  eq(cs2FilesInstalled(d).binds, true, 'alte Datei zählt als vorhanden (Auto-Update beim Start greift)');
+  installCs2Files(d, 3001, 'tok', {}, (await import('../src/games/index.js')).CS2_PROFILE.keyDefaults);
+  const auto = fs.readFileSync(path.join(d, 'autoexec.cfg'), 'utf8');
+  yes(!fs.existsSync(path.join(d, 'unknown_chat_control.cfg')) && fs.existsSync(path.join(d, 'chaoscore.cfg')), 'Datei ersetzt');
+  eq((auto.match(/exec chaoscore/g) || []).length, 1, auto);
+  yes(!/unknown_chat_control/.test(auto) && /fps_max 300/.test(auto) && /bind f5 "say hi"/.test(auto), auto);
+  installCs2Files(d, 3001, 'tok', {}, (await import('../src/games/index.js')).CS2_PROFILE.keyDefaults);
+  eq((fs.readFileSync(path.join(d, 'autoexec.cfg'), 'utf8').match(/exec chaoscore/g) || []).length, 1, 'nicht doppelt');
+  yes(cs2FilesInstalled(d).autoexec, 'autoexec erkannt');
+});
+
 await t('Effekt-Clips: vom Start bis zum Ende des Effekts, lokal und als Twitch-Clip passender Länge, nur bei großen Effekten (Standard)', async () => {
   const { Highlights, normalizeHighlights } = await import('../src/highlights.js');
   const { normalizeLocalClips } = await import('../src/local-clips.js');

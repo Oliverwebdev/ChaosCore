@@ -113,6 +113,12 @@ export function findCs2CfgDir() {
 // im Ordner, schickte CS2 jedes Paket doppelt.
 export const GSI_FILE = 'gamestate_integration_chaoscore.cfg';
 export const GSI_FILE_OLD = 'gamestate_integration_unknown.cfg';
+// Binds-Datei: früher "unknown_chat_control.cfg" (alter Produktname). installCs2Files() schreibt die neue,
+// stellt die eigene Zeile in autoexec.cfg um und entfernt die alte Datei.
+export const BINDS_FILE = 'chaoscore.cfg';
+export const BINDS_FILE_OLD = 'unknown_chat_control.cfg';
+const EXEC_RE = /^\s*exec\s+chaoscore\b/m;
+const EXEC_OLD_RE = /^(\s*)exec\s+unknown_chat_control\b.*$/gm;
 // Erkennungszeichen, dass die installierte Datei den Stand für Session Stats hat.
 // Steht als eigener Datenblock in der Datei; ältere Dateien haben ihn nicht.
 const GSI_MARK = '"player_match_stats"';
@@ -232,24 +238,26 @@ ${restore ? RESTORE_ON : RESTORE_OFF}
 export function installCs2Files(dir, port, token, game = {}, keys) {
   fs.writeFileSync(path.join(dir, GSI_FILE), gsiCfg(port, token));
   try { fs.rmSync(path.join(dir, GSI_FILE_OLD), { force: true }); } catch { /* egal */ }
-  fs.writeFileSync(path.join(dir, 'unknown_chat_control.cfg'), bindsCfg(game, keys, readUserCrosshair()));
+  fs.writeFileSync(path.join(dir, BINDS_FILE), bindsCfg(game, keys, readUserCrosshair()));
   const auto = path.join(dir, 'autoexec.cfg');
   let text = '';
   try { text = fs.readFileSync(auto, 'utf8'); } catch { /* neu */ }
-  if (!/^\s*exec\s+unknown_chat_control\b/m.test(text)) {
-    fs.writeFileSync(auto, text + (text && !text.endsWith('\n') ? '\n' : '') + 'exec unknown_chat_control\n');
-  }
+  let next = text.replace(EXEC_OLD_RE, (m, sp) => (EXEC_RE.test(text) ? '' : `${sp}exec chaoscore`));
+  if (!EXEC_RE.test(next)) next += (next && !next.endsWith('\n') ? '\n' : '') + 'exec chaoscore\n';
+  next = next.replace(/\n{3,}/g, '\n\n');
+  if (next !== text) fs.writeFileSync(auto, next);
+  try { fs.rmSync(path.join(dir, BINDS_FILE_OLD), { force: true }); } catch { /* egal */ }
 }
 
 export function cs2FilesInstalled(dir) {
   const has = (f) => fs.existsSync(path.join(dir, f));
   let autoexec = false;
-  try { autoexec = /^\s*exec\s+unknown_chat_control\b/m.test(fs.readFileSync(path.join(dir, 'autoexec.cfg'), 'utf8')); } catch { /* fehlt */ }
+  try { autoexec = EXEC_RE.test(fs.readFileSync(path.join(dir, 'autoexec.cfg'), 'utf8')); } catch { /* fehlt */ }
   let current = false;
   // aktuell = neueste Version UND dein Fadenkreuz in CS2 ist noch dasselbe wie beim Schreiben
-  try { const t = fs.readFileSync(path.join(dir, 'unknown_chat_control.cfg'), 'utf8'); current = t.includes(`ucc-binds-version: ${BINDS_VERSION}`) && t.includes(`ucc-crosshair: ${crosshairMark(readUserCrosshair())}`); } catch { /* fehlt */ }
+  try { const t = fs.readFileSync(path.join(dir, BINDS_FILE), 'utf8'); current = t.includes(`ucc-binds-version: ${BINDS_VERSION}`) && t.includes(`ucc-crosshair: ${crosshairMark(readUserCrosshair())}`) && !has(BINDS_FILE_OLD); } catch { /* fehlt */ }
   // gsiCurrent: neue Datei mit Match-Stats vorhanden UND keine alte Datei mehr daneben.
   let gsiCurrent = false;
   try { gsiCurrent = fs.readFileSync(path.join(dir, GSI_FILE), 'utf8').includes(GSI_MARK) && !has(GSI_FILE_OLD); } catch { /* fehlt */ }
-  return { gsi: has(GSI_FILE) || has(GSI_FILE_OLD), gsiCurrent, binds: has('unknown_chat_control.cfg'), autoexec, current: current && gsiCurrent };
+  return { gsi: has(GSI_FILE) || has(GSI_FILE_OLD), gsiCurrent, binds: has(BINDS_FILE) || has(BINDS_FILE_OLD), autoexec, current: current && gsiCurrent };
 }

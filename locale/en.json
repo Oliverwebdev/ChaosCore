@@ -146,7 +146,9 @@
       "change": "Change settings",
       "go": "Let's go",
       "consentText": "ChaosCore reliably executes every action you set up, for any game. ChaosCore cannot rule out an anti-cheat system reacting to that (a ban) — some games (e.g. CS2) are a lot more relaxed about it than others.",
-      "consentRisk": "Use is at your own risk."
+      "consentRisk": "Use is at your own risk.",
+      "gamesHeading": "Which games do you stream?",
+      "gamesHint": "Pick one or more. Each game gets its own rewards; switching later is one click in the dashboard. More games come with updates."
     },
     "s2": {
       "title": "Twitch application",
@@ -214,8 +216,20 @@
       "ahkInstalling": "Installing AutoHotkey … (this can take a minute)",
       "ahkInstalled": "AutoHotkey is installed.",
       "settingsSaved": "Settings saved",
-      "filesInstalled": "CS2 files installed. Restart CS2 (or type into the console: exec unknown_chat_control).",
-      "dirMissing": "CS2 folder missing: the files were not installed. Enter the cfg folder and save again."
+      "filesInstalled": "CS2 files installed. Restart CS2 (or type into the console: exec chaoscore).",
+      "dirMissing": "CS2 folder missing: the files were not installed. Enter the cfg folder and save again.",
+      "pzLead": "ChaosCore controls Project Zomboid (Build 42, single player) through its own small mod. It stays on your PC.",
+      "pzInstall": "Install mod",
+      "pzReinstall": "Reinstall",
+      "pzEnable": "Then in game: main menu → Mods → enable “ChaosCore”, and for your save as well.",
+      "pzOkT": "Mod installed",
+      "pzNoGameT": "Project Zomboid not found yet",
+      "pzNoGameD": "Start the game once, then install here.",
+      "pzNoT": "Mod not installed yet",
+      "pzNoD": "One click copies it into your Zomboid folder.",
+      "pzInstalled": "Mod installed. Now enable it in game under “Mods”.",
+      "titleGames": "Your games",
+      "saveCs2": "Save and install CS2 files"
     },
     "s5": {
       "title": "Rewards on Twitch",

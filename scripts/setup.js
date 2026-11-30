@@ -188,7 +188,7 @@ async function stepCs2(cfg) {
     if (!needs) ok('CS2-Dateien sind bereits installiert und aktuell.');
     else if (await confirm(complete ? 'Die CS2-Dateien sind veraltet (neue Maus-Sperre u. a.). Jetzt aktualisieren?' : 'Jetzt die CS2-Dateien (Spielstatus-Anbindung und Tasten-Binds) installieren?', true)) {
       installCs2Files(dir, cfg.server.port, cfg.server.gsiToken, cfg.game, cfg.keys);
-      ok('Installiert. Starte CS2 neu (oder tippe einmal in die Konsole: exec unknown_chat_control).');
+      ok('Installiert. Starte CS2 neu (oder tippe einmal in die Konsole: exec chaoscore).');
       info('Die internen Binds nutzen Nummernblock-Tasten (Numpad 1-5, 7-9 und / * - +). Belege diese im Spiel nicht anderweitig.');
     }
     cfg.game.cs2CfgDir = dir;

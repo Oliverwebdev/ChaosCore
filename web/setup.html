@@ -93,6 +93,9 @@
     <h2 id="h1" data-i18n="setup.s1.title">Willkommen</h2>
     <p class="lead" data-i18n="setup.s1.lead">In ein paar Minuten können deine Zuschauer mit Kanalpunkten dein Gameplay beeinflussen. Hier der Überblick, was schon passt:</p>
     <div class="stack" id="welcomeChecks"></div>
+    <h3 data-i18n="setup.s1.gamesHeading">Welche Spiele streamst du?</h3>
+    <p class="hint" data-i18n="setup.s1.gamesHint">Wähle eines oder mehrere. Jedes Spiel bekommt eigene Belohnungen; umschalten geht später mit einem Klick im Dashboard. Weitere Spiele kommen mit Updates dazu.</p>
+    <div class="stack" id="gameChoice"></div>
     <div class="card" id="consentBox" style="margin-top:4px">
       <label class="opt"><input type="checkbox" id="consentCheck"><span><span data-i18n="setup.s1.consentText">ChaosCore führt jede festgelegte Aktion zuverlässig aus, bei jedem Spiel, das du einrichtest. Dass ein Anti-Cheat-System darauf reagiert (Sperre), kann ChaosCore nicht ausschließen — manche Spiele (z. B. CS2) sind dabei deutlich entspannter als andere.</span> <b data-i18n="setup.s1.consentRisk">Die Nutzung erfolgt auf eigenes Risiko.</b></span></label>
     </div>
@@ -151,6 +154,7 @@
   <section class="card" id="s4" hidden aria-labelledby="h4t">
     <h2 id="h4t" data-i18n="setup.s4.title">Spiel und Steuerung</h2>
     <p class="lead" data-i18n="setup.s4.lead">Hier verbinden wir CS2 mit dem Programm. Die meisten Werte sind schon erkannt.</p>
+    <div id="s4cs2">
     <label class="f" for="cs2dir" data-i18n="setup.s4.dirLabel">CS2-Ordner (cfg)</label>
     <input type="text" id="cs2dir" autocomplete="off" spellcheck="false" placeholder="…\Counter-Strike Global Offensive\game\csgo\cfg" data-i18n-ph="setup.s4.dirPh">
     <div class="hint" id="dirHint"></div>
@@ -158,8 +162,17 @@
       <div><label class="f" for="sens" data-i18n="setup.s4.sensLabel">Deine CS2-Sensitivity</label><input type="text" id="sens" autocomplete="off" inputmode="decimal"><div class="hint" data-i18n-html="setup.s4.sensHint">In der CS2-Konsole: <code>sensitivity</code>. Bestimmt, wie weit „ChaosCore entdeckt dich“ nach oben schaut.</div></div>
       <div><label class="f" for="flash" data-i18n="setup.s4.flashLabel">Taste deiner Blendgranate</label><input type="text" id="flash" autocomplete="off" maxlength="20"><div class="hint" data-i18n-html="setup.s4.flashHint">Standard ist <code>7</code>. Für „Eigene Flashbang“.</div></div>
     </div>
+    </div>
+    <div id="s4pz" hidden>
+      <h3>Project Zomboid</h3>
+      <p class="hint" data-i18n="setup.s4.pzLead">ChaosCore steuert Project Zomboid (Build 42, Einzelspieler) über eine eigene, kleine Mod. Sie bleibt auf deinem PC.</p>
+      <div class="check" id="pzBox"><span class="dot"></span><div><b id="pzTitle"></b><span id="pzText"></span><div class="actions" style="margin-top:8px"><button id="pzInstallBtn" data-i18n="setup.s4.pzInstall">Mod installieren</button></div></div></div>
+      <p class="hint" data-i18n="setup.s4.pzEnable">Danach im Spiel: Hauptmenü → Mods → „ChaosCore“ aktivieren, und beim Spielstand ebenfalls.</p>
+    </div>
+    <div id="s4keys">
     <h3 data-i18n="setup.s4.keysHeading">Tasten-Steuerung</h3>
     <div class="check" id="ahkBox"><span class="dot"></span><div><b id="ahkTitle"></b><span id="ahkText"></span><div class="actions" style="margin-top:8px" id="ahkAct" hidden><button id="ahkInstall" data-i18n="setup.s4.installAhk">AutoHotkey jetzt installieren</button></div></div></div>
+    </div>
     <div class="msg" id="gameMsg" aria-live="polite"></div>
     <ul class="res" id="gameRes"></ul>
     <div class="actions"><button id="back4" data-i18n="setup.back">Zurück</button><span class="spacer"></span><button class="primary big" id="saveGame">Speichern und CS2-Dateien installieren</button></div>
@@ -241,8 +254,11 @@
   }
   function done(n) {
     if (!sum) return false;
-    return { 1: true, 2: sum.twitch.hasClientId, 3: sum.twitch.loggedIn, 4: !!(sum.game.files && sum.game.files.current), 5: sum.rewards.linked > 0, 6: sum.ready }[n];
+    const cs2 = streams('cs2'), pz = streams('pz');
+    const g4 = (!cs2 || !!(sum.game.files && sum.game.files.current)) && (!pz || !!sum.pz?.installed);
+    return { 1: true, 2: sum.twitch.hasClientId, 3: sum.twitch.loggedIn, 4: g4, 5: sum.rewards.linked > 0, 6: sum.ready }[n];
   }
+  const streams = (id) => (sum?.games?.list || ['cs2']).includes(id);
   function drawSteps() {
     const ol = $('steps'); ol.textContent = '';
     NAMES().forEach((name, i) => {
@@ -274,6 +290,14 @@
       s.game.dirFound ? check('ok', tr('setup.s1.cs2OkT', 'CS2 gefunden'), s.game.dir) : check('warn', tr('setup.s1.cs2NoT', 'CS2-Ordner nicht automatisch gefunden'), tr('setup.s1.cs2NoD', 'Du kannst ihn in Schritt 4 selbst angeben.')),
       s.twitch.loggedIn ? check('ok', tr('setup.s1.twOkT', 'Twitch verbunden'), tr('setup.s1.twOkD', 'Eingeloggt als') + ' ' + s.twitch.login + '.') : check('warn', tr('setup.s1.twNoT', 'Twitch noch nicht verbunden'), tr('setup.s1.twNoD', 'Das erledigen wir in den Schritten 2 und 3.')),
     );
+    // Welche Spiele? (eigene Belohnungen pro Spiel; das erste gewählte wird aktiv, wenn das aktive fehlt)
+    const gc = $('gameChoice'); gc.textContent = '';
+    for (const p of s.games?.profiles || []) {
+      const cb = el('input', { type: 'checkbox', value: p.id });
+      cb.checked = (s.games.list || []).includes(p.id);
+      cb.addEventListener('change', () => { $('go1').disabled = !gc.querySelector('input:checked') || (!s.consent.riskAcknowledgedAt && !$('consentCheck').checked); });
+      gc.append(el('label', { class: 'opt' }, cb, el('span', {}, p.name)));
+    }
     $('go1').textContent = s.ready ? tr('setup.s1.change', 'Einstellungen ändern') : tr('setup.s1.go', "Los geht's");
     // Verantwortung als Produktmerkmal: einmal gegeben, nicht erneut
     // zeigen - ein zurückkehrender Nutzer sieht die Checkbox nicht nochmal.
@@ -287,6 +311,10 @@
     if (!sum.consent.riskAcknowledgedAt && $('consentCheck').checked) {
       try { await api('consent', {}); } catch (e) { banner(e.message, true); return; }
       sum.consent.riskAcknowledgedAt = new Date().toISOString();
+    }
+    const games = [...$('gameChoice').querySelectorAll('input:checked')].map((x) => x.value);
+    if (games.length && JSON.stringify(games) !== JSON.stringify(sum.games?.list)) {
+      try { await api('games', { games }); await refresh(); } catch (e) { banner(e.message, true); return; }
     }
     go(sum.twitch.hasClientId ? (sum.twitch.loggedIn ? 4 : 3) : 2);
   });
@@ -362,7 +390,27 @@
     $('ahkText').textContent = s.ahk.found ? tr('setup.s4.ahkOkD', 'Effekte werden als echte Tastendrücke ins Spiel gesendet.') : s.ahk.supported ? tr('setup.s4.ahkMissingD', 'Ohne AutoHotkey laufen die Effekte nur als Simulation.') : tr('setup.s4.winOnlyD', 'Hier läuft alles im Simulationsmodus (zum Testen).');
     $('ahkAct').hidden = !(s.ahk.supported && !s.ahk.found);
   }
+  function pzView() {
+    const m = sum.pz || {};
+    const ok = !!m.installed && !m.outdated;
+    $('pzBox').className = 'check ' + (ok ? 'ok' : 'warn');
+    $('pzTitle').textContent = ok ? tr('setup.s4.pzOkT', 'Mod installiert') : !m.zomboidFound ? tr('setup.s4.pzNoGameT', 'Project Zomboid noch nicht gefunden') : tr('setup.s4.pzNoT', 'Mod noch nicht installiert');
+    $('pzText').textContent = ok ? (m.path || '') : !m.zomboidFound ? tr('setup.s4.pzNoGameD', 'Starte das Spiel einmal, dann hier installieren.') : tr('setup.s4.pzNoD', 'Ein Klick kopiert sie in deinen Zomboid-Ordner.');
+    $('pzInstallBtn').textContent = ok ? tr('setup.s4.pzReinstall', 'Neu installieren') : tr('setup.s4.pzInstall', 'Mod installieren');
+  }
+  $('pzInstallBtn').addEventListener('click', async () => {
+    $('pzInstallBtn').disabled = true;
+    try { await api('pz/install', {}); await refresh(); pzView(); drawSteps(); msg('gameMsg', tr('setup.s4.pzInstalled', 'Mod installiert. Jetzt im Spiel unter „Mods“ aktivieren.'), 'good'); }
+    catch (e) { msg('gameMsg', e.message, 'bad'); }
+    $('pzInstallBtn').disabled = false;
+  });
   function show4() {
+    const cs2 = streams('cs2'), pz = streams('pz');
+    $('s4cs2').hidden = !cs2; $('s4keys').hidden = !cs2; $('s4pz').hidden = !pz;
+    $('h4t').textContent = cs2 ? tr('setup.s4.title', 'Spiel und Steuerung') : tr('setup.s4.titleGames', 'Deine Spiele');
+    document.querySelector('#s4 .lead').hidden = !cs2;
+    $('saveGame').textContent = cs2 ? tr('setup.s4.saveCs2', 'Speichern und CS2-Dateien installieren') : tr('setup.next', 'Weiter');
+    if (pz) pzView();
     const g = sum.game;
     $('cs2dir').value = g.dir; $('sens').value = g.sensitivity; $('flash').value = g.flash;
     $('dirHint').textContent = g.dirFound ? tr('setup.s4.dirFound', 'Automatisch gefunden.') : tr('setup.s4.dirNotFound', 'Nicht automatisch gefunden. Füge den Pfad zum cfg-Ordner ein.');
@@ -377,13 +425,14 @@
     $('ahkInstall').disabled = false;
   });
   $('saveGame').addEventListener('click', async () => {
+    if (!streams('cs2')) { go(5); return; } // nur Spiele ohne CS2-Dateien (z. B. Project Zomboid)
     $('saveGame').disabled = true; msg('gameMsg', tr('setup.saving', 'Speichere …')); $('gameRes').textContent = '';
     try {
       const r = await api('game', { dir: $('cs2dir').value, sensitivity: $('sens').value, flash: $('flash').value, install: true });
       await refresh(); restartNeeded = restartNeeded || r.restartNeeded;
       const li = (ok, t) => el('li', { class: ok ? 'ok' : 'bad' }, (ok ? '✔ ' : '✖ ') + t);
       $('gameRes').append(li(true, tr('setup.s4.settingsSaved', 'Einstellungen gespeichert')));
-      if (r.installed) $('gameRes').append(li(true, tr('setup.s4.filesInstalled', 'CS2-Dateien installiert. Starte CS2 neu (oder tippe in die Konsole: exec unknown_chat_control).')));
+      if (r.installed) $('gameRes').append(li(true, tr('setup.s4.filesInstalled', 'CS2-Dateien installiert. Starte CS2 neu (oder tippe in die Konsole: exec chaoscore).')));
       else $('gameRes').append(li(false, tr('setup.s4.dirMissing', 'CS2-Ordner fehlt: die Dateien wurden nicht installiert. Gib den cfg-Ordner an und speichere nochmal.')));
       msg('gameMsg', r.installed ? '' : '', '');
       if (r.installed) setTimeout(() => go(5), 900);

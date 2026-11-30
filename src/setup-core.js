@@ -2,13 +2,15 @@
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import {
-  SCOPES, loadConfig, saveConfig, saveTokens, loadActions, loadRewardMap, setActionEnabled, acknowledgeRisk,
+  SCOPES, ROOT, loadConfig, saveConfig, saveTokens, loadActions, loadRewardMap, setActionEnabled, acknowledgeRisk, applyGames, applyGameProfile,
 } from './config.js';
 import { Twitch, TwitchError, looksLikeClientId, startDeviceFlow, pollDeviceFlow, validateToken, probeRefresh } from './twitch.js';
 import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from './cs2.js';
 import { findAhk } from './bridge.js';
 import { syncRewards, explain, listUnmatchedRewards } from './rewards.js';
 import { openUrl } from './util.js';
+import { getProfile, profileIds } from './games/index.js';
+import { modState, installMod } from './games/adapters/pz.js';
 import * as logger from './log.js';
 
 export function clientIdProblem(v) {
@@ -74,7 +76,27 @@ export class Setup {
       ahk: { found: !!ahk, supported: process.platform === 'win32' },
       rewards: { enabled: enabled.length, linked: enabled.filter((a) => map.has(a.id)).length, total: actions.list.length },
       urls: { overlay: `${base}/overlay`, dashboard: `${base}/dashboard` },
+      // "Welche Spiele streamst du?" (Schritt 1) und Project Zomboid (Schritt 4)
+      games: { list: cfg.game.games, active: cfg.game.profile, profiles: profileIds().map((id) => ({ id, name: getProfile(id).name })) },
+      pz: modState(cfg, ROOT),
     };
+  }
+
+  // ----- Schritt: Spiele auswählen -----
+  // Ist das aktive Spiel nicht mehr dabei, wird lokal auf das erste umgestellt (Twitch-Belohnungen folgen
+  // in Schritt 5 bzw. beim Spielwechsel im Dashboard).
+  saveGames(list) {
+    const cfg = loadConfig();
+    const r = applyGames(cfg, list);
+    if (r.needsSwitch) applyGameProfile(cfg, r.needsSwitch);
+    logger.info(`Gestreamte Spiele: ${cfg.game.games.map((g) => getProfile(g).name).join(', ')} (aktiv: ${getProfile(cfg.game.profile).name}).`);
+    return { ok: true, games: cfg.game.games, active: cfg.game.profile, switched: !!r.needsSwitch };
+  }
+
+  installPzMod() {
+    const st = installMod(loadConfig(), ROOT);
+    logger.info(`Project-Zomboid-Mod installiert (${st.version}) in ${st.path}.`);
+    return { ok: true, pz: st };
   }
 
   // ----- Schritt: Zustimmung zur Eigenverantwortung -----

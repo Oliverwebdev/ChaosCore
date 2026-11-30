@@ -134,7 +134,7 @@ await t('CS2-Dateien: GSI, Binds und autoexec werden geschrieben (Windows-Pfade)
   cs2.installCs2Files(dir, 7788, 'tok', {}, config.DEFAULTS?.keys || {});
   yes(cs2.cs2FilesInstalled(dir), 'nicht installiert');
   cs2.installCs2Files(dir, 7788, 'tok', {}, config.DEFAULTS?.keys || {});
-  eq(fs.readFileSync(path.join(dir, 'autoexec.cfg'), 'utf8').match(/exec unknown_chat_control/g).length, 1, 'autoexec doppelt');
+  eq(fs.readFileSync(path.join(dir, 'autoexec.cfg'), 'utf8').match(/exec chaoscore/g).length, 1, 'autoexec doppelt');
 });
 
 await t('Release-Signatur: gültig, verändert, falscher Schlüssel', () => {
