@@ -33,3 +33,15 @@ Bereits getroffene Entscheidungen – nicht erneut diskutieren, ohne dass Oliver
 
 - Keine Fremdbibliotheken (Node-eigene Module, SQLite eingebaut) – beibehalten.
 - AutoHotkey für Tasten-Effekte bleibt für CS2; für neue Spiele Mod-/API-Wege bevorzugen.
+
+## Ergänzt am 30.11. (Umsetzung)
+
+- Die Ausführungsanweisung („die gesamte Liste“) wurde als Freigabe für die Zomboid-Umsetzung gelesen – nach der 2.2-Basis.
+- Belohnungen pro Spiel: CS2 behält rewards.json / actions-bits.json; andere Spiele bekommen „-<spiel>“. Beim Wechsel
+  werden Belohnungen ausgeschaltet, nicht gelöscht (Twitch-Limit 50 zählt auch ausgeschaltete – Warnung im Dashboard).
+- Zomboid-Protokoll: Befehlsliste mit Sitzung + seq, Quittungen, Herzschlag; erster Blick nach dem Laden holt nichts nach.
+- Zomboid-Werte relativ zum Wertebereich (CharacterStat min/max) – unabhängig von der Skala der Spielversion.
+- Einrichtung: keine automatische Anlage eines Zomboid-Spielstands (Format nicht sicher von außen beschreibbar);
+  stattdessen Anleitung für einen eigenen Test-Spielstand.
+- FACEIT: geprüft – FACEIT verbietet Skripte/Makros mit Vorteil, nennt AutoHotkey nicht; Doku sagt genau das.
+- %LOCALAPPDATA% für Zwischendateien: nicht umgesetzt (Risiko für bestehende Installationen > Nutzen).

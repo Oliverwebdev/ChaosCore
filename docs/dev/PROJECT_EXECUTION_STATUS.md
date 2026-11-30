@@ -6,39 +6,41 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 
 ## Rahmen
 
-- Branch: `feature/2.2-produkt-basis` (von `main` @ 429b3dd, Version 2.1.0)
+- Branch: `feature/2.2-produkt-basis` (von `main` @ 429b3dd), Version 2.2.0
 - Merge nach `main` erst nach Olivers Test.
 - Commits als `WebDevOli`, englische Commit-Texte, keine Tool-/KI-Hinweise im Repo.
 - Kein Release, keine Signatur ohne Olivers ausdrückliche Freigabe.
-- Tests: `npm test` (~5 min), `npm run test:windows`. Nach jedem Lauf `rm -rf data`.
+- Tests: `npm test` (~5 min), `npm run test:windows`, `python3 test/pz-mod-lua.py` (braucht `pip install lupa`). Nach jedem Lauf `rm -rf data`.
 
 ## Meilensteine
 
 | # | Meilenstein | Status |
 | --- | --- | --- |
 | M0 | Branch, Arbeitsdokumente | erledigt |
-| M1 | Name überall ChaosCore | erledigt (974d668) |
-| M2 | Twitch-Clips mit Titel und Länge | erledigt (974d668) |
-| M3 | Uploads YouTube/TikTok als ausgeblendetes Modul | erledigt (b2ba7ee) |
-| M4 | Automatische Sicherungen + Wiederherstellen | erledigt (b2ba7ee) |
-| M5 | Hotkeys Pause / Überspringen | erledigt (b2ba7ee) |
-| M6 | Diagnosezentrum im Dashboard | offen |
-| M7 | Große Dateien aufteilen (server.js-Routen zuerst) | offen |
-| M8 | Spiel-Pakete: spiel-offene Einrichtung, Profile pro Spiel (Bits, Belohnungen), Ein-Klick-Wechsel | offen |
-| M9 | Project Zomboid: Adapter, Lua-Mod, Aktionen, Overlay-Design, Effekt-Clips | offen (Spiel-Test nur auf Olivers PC) |
-| M10 | Doku, Abschlussprüfung, Testbuild | offen |
+| M1 | Name überall ChaosCore (inkl. CS2-Datei chaoscore.cfg) | erledigt |
+| M2 | Twitch-Clips mit Titel und Länge | erledigt |
+| M3 | Uploads YouTube/TikTok als Zusatzmodul | erledigt |
+| M4 | Automatische Sicherungen + Wiederherstellen | erledigt |
+| M5 | Hotkeys Pause / Überspringen | erledigt |
+| M6 | Diagnosezentrum | erledigt |
+| M7 | server.js aufteilen | teilweise: neue Themen in src/routes/, ältere Routen noch in server.js |
+| M8 | Spiel-Pakete, Spiele-Auswahl, Ein-Klick-Wechsel | erledigt (automatisch getestet) |
+| M9 | Project Zomboid | umgesetzt, automatisch getestet; **Test im echten Spiel offen** |
+| M10 | Doku, Abschlussprüfung, Testbuild | erledigt (Testbuild dev.22 lokal gebaut) |
 
 ## Aktueller Stand
 
-- Aktueller Meilenstein: M6 (Diagnosezentrum)
-- Zuletzt geändert: M1–M5 umgesetzt, `npm test` 176/176, `test:windows` 6/6 (+4 nur Windows).
-- Nächster Schritt: Diagnosezentrum – Ampel je Dienst aus vorhandenen Statusdaten, Knöpfe Selbsttest/Bericht/Sicherungen.
+- Letzter Lauf: `npm test` 183/183, `test:windows` 6/6 (+4 nur Windows), Lua-Mod 14 Prüfungen OK.
+- Nächster Schritt: Oliver testet auf Windows (CS2 unverändert? Zomboid im Test-Spielstand), dann Merge.
 
-## Bekannte Fehler
+## Offene Punkte
 
-- keine neuen
+- Zomboid im echten Spiel (Build 42) prüfen: Mod laden, Verbindungstest, jeder Baustein einmal.
+- Viewpoint-Overlay-Position (eigenes Layout-Preset) – noch nicht gemacht.
+- Zwischendateien/Logs nach %LOCALAPPDATA% – bewusst nicht gemacht (Datenordner ist schon %APPDATA%, Umzug riskant).
+- Restliche Routen aus server.js in src/routes/ verschieben (rein technisch).
+- Zomboid-Effekte im Effekt-Editor bearbeiten (Werte ändern): bisher nur Preis/An-Aus und KI-Bauer.
 
 ## Voraussetzungen / Blocker
 
 - Ingame-Tests (CS2, Project Zomboid) nur auf Olivers Windows-PC möglich.
-- Upload-App-Daten (Google/TikTok) fehlen – Uploads werden ohnehin Zusatzmodul.

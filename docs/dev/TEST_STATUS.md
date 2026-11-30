@@ -12,10 +12,20 @@ Ergebnis-Begriffe: `BESTANDEN` · `TEILWEISE` · `NICHT GETESTET` · `NICHT AUSF
 | 2026-11-30 | M3–M5 | `npm run test:windows` | BESTANDEN 6, 4 nur Windows | |
 | 2026-11-30 | M5 | Hotkeys im Spiel (AutoHotkey) | NICHT AUSFÜHRBAR hier | nur auf Windows mit AutoHotkey prüfbar – Oliver |
 | 2026-11-30 | M4 | Wiederherstellen mit echtem Neustart unter Windows | NICHT AUSFÜHRBAR hier | Ablauf (vormerken → beim Start zurückspielen) automatisch getestet, Windows-Neustart nicht |
+| 2026-11-30 | M6 | `npm test` | BESTANDEN 177/177 | Diagnosezentrum; Handy-/Desktop-Bildschirmfotos geprüft |
+| 2026-11-30 | M7 | `npm test` | BESTANDEN 177/177 | Routen verschoben, Verhalten gleich |
+| 2026-11-30 | M8/M9 | `npm test` | BESTANDEN 179/179 | Spielwechsel mit Twitch-Mock + Mod-Attrappe; Fehler gefunden: Mod-Effekte liefen an der Warteschlange vorbei – behoben |
+| 2026-11-30 | M9 | `python3 test/pz-mod-lua.py` | BESTANDEN (14 Prüfungen) | echte Lua-Mod gegen nachgebaute Spielfunktionen (Lua 5.1); API-Namen gegen Build-42.21-Verzeichnis geprüft |
+| 2026-11-30 | Overlay | Bildschirmfoto Zomboid-Look | BESTANDEN (Sichtprüfung) | keine Fehler in der Konsole |
+| 2026-11-30 | Abschluss | `npm test` | BESTANDEN 183/183 | inkl. Einrichtung, KI-Bauer, Effekt-Clips, chaoscore.cfg-Umstellung |
+| 2026-11-30 | Abschluss | `npm run test:windows` | BESTANDEN 6, 4 nur Windows | |
+| 2026-11-30 | Abschluss | `npm run build:win -- --build=dev.22` | BESTANDEN | Setup 23,8 MB, portable 34,8 MB; Mod, Routen, Kataloge enthalten |
+| 2026-11-30 | M9 | Project Zomboid im echten Spiel | NICHT AUSFÜHRBAR hier | Oliver, Test-Spielstand |
 
 ## Fehlende Tests (bekannt)
 
 - Echte Dienste: Google, TikTok, KI-Anbieter, echte Bits – BLOCKIERT (Zugangsdaten / Olivers Konto)
 - Ingame CS2 / Project Zomboid – BLOCKIERT (nur auf Olivers PC)
+- CI (GitHub): Lua-Mod-Test wird dort übersprungen, solange Python-lupa fehlt
 - Installer/Update/Deinstallation automatisiert – NICHT GETESTET
 - Lasttest (viele Einlösungen gleichzeitig) – NICHT GETESTET
