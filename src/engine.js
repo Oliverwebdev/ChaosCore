@@ -735,7 +735,7 @@ export class Engine extends EventEmitter {
     logger.warn(`${item.user}: "${item.action.title}" nicht ausgeführt (${reason}).`);
     if (item.dbId) this.db.set(item.dbId, status, { reason, finished: Date.now() });
     if (item.creditId) this.keepCredit(item, reason, manual, silent);
-    if (!item.test && !item.system) { // system: von UNKNOWN selbst ausgelöst (Chaos-Overload), keine Twitch-Einlösung dahinter
+    if (!item.test && !item.system) { // system: von ChaosCore selbst ausgelöst (Chaos-Overload), keine Twitch-Einlösung dahinter
       if (this.cfg.engine.autoRefund && !item.bits && !item.bitsMenu) await this.setStatus(item, 'CANCELED');
       this.fx('rejected', { user: item.user, title: item.action.title, reason, bits: isBitsItem(item) });
     }
@@ -991,14 +991,14 @@ export class Engine extends EventEmitter {
     if (!isGolden(action)) this.cool.set(coolKey(action), Date.now() + real(cat.cooldownSec * 1000));
     const bmItem = item.bitsMenu && [...this.cfg.bitsMenu.items, ...this.cfg.bitsMenu.custom.map((c) => ({ ...c, id: `act:${c.actionId}` }))].find((x) => x.id === item.bitsMenu.key);
     if (bmItem?.cooldownSec) this.cool.set(`bm:${item.bitsMenu.key}`, Date.now() + real(bmItem.cooldownSec * 1000));
-    // system-Effekte (UNKNOWN-Overload, Auto-Lebendig) zählen
+    // system-Effekte (ChaosCore-Overload, Auto-Lebendig) zählen
     // bewusst NICHT fürs Community-Ziel: sonst könnte eine fest konfigurierte Schwellen-Aktion, deren
     // eigene Kategorie-Chaos-Menge die Schwelle selbst schon erreicht/überschreitet, sich durch ihre
     // eigene Auslösung immer wieder selbst neu auslösen (Endlosschleife). Trockentests (item.test)
     // zählen weiterhin bewusst mit (siehe Chaos-Overload-Test) - nur system ist hier ausgenommen.
     const weight = item.bitsMenu ? item.bitsMenu.minutes : 1; // Bits-Menü: jede gekaufte Minute zählt
     if (!item.system && action.effect?.dynamic !== 'clip') this.addChaos(cat.chaos * weight, !!item.bits || !!item.bitsMenu);
-    if (item.test || item.system) return; // system: UNKNOWN-/ChaosCore-Effekt, keine Einlösung/Zuschauer zum Verbuchen
+    if (item.test || item.system) return; // system: ChaosCore-Effekt, keine Einlösung/Zuschauer zum Verbuchen
     if (item.creditId) { this.db.creditDelete(item.creditId); item.creditId = null; this.refreshCredits(); }
     this.db.set(item.dbId, 'done', { finished: Date.now() });
     this.checkMilestone(action);
@@ -1077,22 +1077,22 @@ export class Engine extends EventEmitter {
     }
   }
 
-  // Das Overlay sagt beim Erreichen der Schwelle "UNKNOWN übernimmt kurz die Kontrolle" — das soll
+  // Das Overlay sagt beim Erreichen der Schwelle "ChaosCore übernimmt kurz die Kontrolle" — das soll
   // auch wirklich etwas im Spiel auslösen, nicht nur eine Bildschirmmeldung sein. actionId: eine
   // vom Streamer fest gewählte Aktion (Kanalpunkte- oder Bits-Pool) - ohne das (null, der Standard)
   // ein zufälliger, aktuell aktivierter Effekt wie bisher.
   triggerGoalEffect(actionId) {
     if (this.queue.length >= this.cfg.engine.maxQueue) return; // Warteschlange voll: nur die Bildschirmmeldung
     // Nur Effekte mit echter Spiel-Wirkung (Tasten/Steps/dynamisch) — reine Overlay-Meldungen ohne
-    // Spiel-Effekt würden das Versprechen "UNKNOWN übernimmt die Kontrolle" nicht einlösen.
+    // Spiel-Effekt würden das Versprechen "ChaosCore übernimmt die Kontrolle" nicht einlösen.
     const pool = [...this.actions.list, ...(this.bitsActions?.list || [])]
       .filter((a) => a.enabled && hasGameEffect(a));
-    if (!pool.length) return; // nichts aktiviert, womit UNKNOWN etwas anstellen könnte
+    if (!pool.length) return; // nichts aktiviert, womit ChaosCore etwas anstellen könnte
     const chosen = actionId && pool.find((a) => a.id === actionId);
     const action = chosen || pick(pool); // feste Aktion unbekannt/deaktiviert geworden -> wie bisher zufällig
     const cat = withOverrides(action, this.actions.categories[action.category] || this.bitsActions?.categories?.[action.category]);
     if (!cat) return;
-    this.queue.push({ user: 'UNKNOWN', action, cat, queuedAt: Date.now(), test: null, system: true });
+    this.queue.push({ user: 'ChaosCore', action, cat, queuedAt: Date.now(), test: null, system: true });
     this.emitState();
     this.kick();
   }

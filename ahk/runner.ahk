@@ -1,7 +1,7 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Off
 #NoTrayIcon
-; UNKNOWN CHAT CONTROL - Effekt-Runner
+; CHAOSCORE - Effekt-Runner
 ; Aufruf: runner.ahk <stepsFile> <stopFile> <windowExe> <needFocus 0|1> <maxMs> <sensitivity>
 ; Exit-Codes: 0 ok
 ;             3 Spiel beim Start nicht im Vordergrund (es wurde NICHTS gesendet)

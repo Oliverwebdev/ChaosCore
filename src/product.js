@@ -1,6 +1,6 @@
 // Produkt-Branding (für Weitergabe/Verkauf). Alles steht in product.json im Programmordner:
 //   name            Anzeigename (Fenster, Verknüpfungen, Installer, Ordner in %APPDATA%)
-//   brand           Kurzname im Overlay (z. B. "UNKNOWN")
+//   brand           Kurzname im Overlay (z. B. "CHAOSCORE")
 //   accent          Overlay-Farbe als #RRGGBB
 //   publisher       Herausgeber (Installer)
 //   twitchClientId  Optional: eine fest eingebaute Twitch-Client-ID. Dann entfällt für Kunden der Schritt
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { parsePublicKey } from './release-signature.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FALLBACK = { name: 'UNKNOWN Chat Control', brand: 'UNKNOWN', accent: '#B026FF', publisher: '', twitchClientId: '', website: '', support: '', githubRepo: '' };
+const FALLBACK = { name: 'ChaosCore', brand: 'CHAOSCORE', accent: '#B026FF', publisher: '', twitchClientId: '', website: '', support: '', githubRepo: '' };
 
 function str(v, max) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; }
 

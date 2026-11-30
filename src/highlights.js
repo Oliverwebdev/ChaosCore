@@ -62,6 +62,7 @@ export function normalizeCustomTitles(list) {
 const MERGE_MS = 30000; // Momente innerhalb dieser Zeit = ein Highlight
 const MAX_SPAN_MS = 90000;
 const MARKER_GAP_MS = 120000;
+const CLIP_SECONDS = 30; // Länge des Twitch-Clips (Twitch erlaubt 5–60 s)
 const CLIP_DELAY_MS = 6000; // Twitch schneidet rückwirkend - kurz warten, damit der Moment drin ist
 
 // Punkte je Moment (ab 2.1): 3 Kills in einer Runde = 3, 4 Kills = 4, Ace = 6, je +1 wenn die
@@ -265,10 +266,10 @@ export class Highlights extends EventEmitter {
 
   async makeClip(id, title) {
     try {
-      const c = await this.twitch.createClip();
+      const c = await this.twitch.createClip({ title, duration: CLIP_SECONDS });
       if (!c) return;
       this.db.highlightSet(id, { clipId: c.id, editUrl: c.edit_url || null, status: 'clip' });
-      this.logger.info(`Clip erstellt für "${title}" - Titel im Dashboard übernehmen.`);
+      this.logger.info(`Twitch-Clip erstellt: "${title}".`);
       // Die öffentliche Adresse kennt Twitch erst nach ein paar Sekunden.
       setTimeout(async () => {
         try { const info = await this.twitch.getClip(c.id); if (info?.url) { this.db.highlightSet(id, { clipUrl: info.url }); this.emit('change'); } } catch { /* später erneut im Dashboard */ }

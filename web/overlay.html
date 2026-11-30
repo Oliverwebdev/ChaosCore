@@ -648,7 +648,7 @@
 
   function wheel(f) {
     const total = f.ms || 5200, start = Date.now();
-    center(tr('overlay.curseSpinning', 'UNKNOWN-Fluch · das Rad dreht'), '…', '', { ms: total + 2200 });
+    center(tr('overlay.curseSpinning', 'ChaosCore-Fluch · das Rad dreht'), '…', '', { ms: total + 2200 });
     (function spin() {
       const el = Date.now() - start;
       if (el >= total) {
@@ -668,7 +668,7 @@
     const fl = $('flash'); fl.classList.remove('on', 'on-soft'); void fl.offsetWidth;
     fl.classList.add(state?.overlay?.reduceFlash ? 'on-soft' : 'on');
     const title = (f?.name || 'CHAOS OVERLOAD').toUpperCase();
-    center(tr('overlay.systemError', 'Systemfehler'), title, tr('overlay.unknownTakesControl', 'UNKNOWN übernimmt kurz die Kontrolle.'), { ms: 4200, bad: true });
+    center(tr('overlay.systemError', 'Systemfehler'), title, tr('overlay.unknownTakesControl', 'ChaosCore übernimmt kurz die Kontrolle.'), { ms: 4200, bad: true });
     beep([[110, .25, 'sawtooth', .08], [90, .3, 'sawtooth', .08], [70, .45, 'sawtooth', .08]]);
   }
 

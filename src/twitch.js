@@ -507,8 +507,14 @@ export class Twitch extends EventEmitter {
     const d = await this.helix('POST', '/streams/markers', { user_id: this.cfg.twitch.userId, description: String(description).slice(0, 140) });
     return d?.data?.[0] || null; // id, created_at, position_seconds
   }
-  async createClip() {
-    const d = await this.helix('POST', `/clips?broadcaster_id=${encodeURIComponent(this.cfg.twitch.userId)}&has_delay=false`);
+  // title (optional, Twitch kürzt selbst; wir begrenzen auf 100 Zeichen) und duration (5–60 s,
+  // Twitch-Standard 30) - so heißt der Clip auf Twitch gleich richtig und passt zur Szene.
+  async createClip({ title = '', duration = null } = {}) {
+    const q = new URLSearchParams({ broadcaster_id: String(this.cfg.twitch.userId), has_delay: 'false' });
+    const t = String(title || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 100);
+    if (t) q.set('title', t);
+    if (Number.isFinite(duration)) q.set('duration', String(Math.min(60, Math.max(5, Math.round(duration * 10) / 10))));
+    const d = await this.helix('POST', `/clips?${q}`);
     return d?.data?.[0] || null; // id, edit_url
   }
   async getClip(id) {

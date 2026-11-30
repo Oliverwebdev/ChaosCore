@@ -1,0 +1,29 @@
+# Entscheidungen und Notizen
+
+Bereits getroffene Entscheidungen – nicht erneut diskutieren, ohne dass Oliver es anstößt.
+
+## Produkt
+
+- ChaosCore soll ein vermarktbares Produkt für andere Streamer werden; Name überall „ChaosCore“.
+- Spiel-offen: Einrichtung und Dashboard richten sich nach den gewählten Spielen.
+- Uploads zu YouTube/TikTok sind kein Kernziel; Clips zuverlässig erkennen und lokal speichern ist der Kern.
+  Upload-Code bleibt als ausblendbares Zusatzmodul.
+- Clips auf Twitch: Twitch-Clip mit Titel und Länge (Helix `POST /clips` mit `title`, `duration` 5–60 s).
+  Datei-Upload zu Twitch gibt es nicht. „Clip aus VOD“ (`POST /videos/clips`) erst, wenn nicht mehr Beta.
+- Bits wählen nie zufällig (seit 2.0).
+- Kanalpunkte = „Zuschauer-Coins“; keine eigene Währung.
+- Arbeitsweise: pro Stufe ein Branch, Oliver testet, dann Merge.
+
+## Project Zomboid
+
+- Build 42 Stable, Einzelspieler, Sandbox; Mod „Viewpoint“ (First Person) + Optik-Mods.
+- Anbindung über eigene Lua-Mod + Dateiprotokoll mit Quittung; Mod nur lokal, in ChaosCore eingebaut.
+- Balance-Start: „Ausgewogen“. Todes-Aktion als „Letzte Chance“ (spielbar), kein Sofort-Tod.
+- KI baut neue Effekte nur aus geprüften Bausteinen, schreibt keinen Mod-Code.
+- Test-Spielstand darf angelegt werden; echter Spielstand wird nie angefasst.
+- Volle Planung: Doc „ChaosCore × Project Zomboid – Konzept & Planung“.
+
+## Technik
+
+- Keine Fremdbibliotheken (Node-eigene Module, SQLite eingebaut) – beibehalten.
+- AutoHotkey für Tasten-Effekte bleibt für CS2; für neue Spiele Mod-/API-Wege bevorzugen.

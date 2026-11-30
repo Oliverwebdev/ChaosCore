@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets')
 os.makedirs(OUT, exist_ok=True)
 accent = sys.argv[1] if len(sys.argv) > 1 else '#B026FF'
-brand = sys.argv[2] if len(sys.argv) > 2 else 'UNKNOWN'
+brand = sys.argv[2] if len(sys.argv) > 2 else 'CHAOSCORE'
 
 def hex2rgb(h): h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
 A = hex2rgb(accent)

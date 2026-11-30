@@ -67,7 +67,7 @@ setTimeout(() => {
   process.exit(2);
 }, WATCHDOG_MS).unref();
 
-console.log('\nUNKNOWN CHAT CONTROL: Test\n');
+console.log('\nCHAOSCORE: Test\n');
 const mock = await startMock();
 const A = mkEnv('a', mock);
 const steam = path.join(A.home, '.steam', 'steam', 'steamapps', 'common', 'Counter-Strike Global Offensive', 'game', 'csgo', 'cfg');
@@ -847,13 +847,13 @@ await t('GSI: Aktion wartet im Freezetime und läuft erst, wenn die Runde live i
 await t('GSI: Timeout im falschen Spielmoment erstattet die Punkte', async () => {
   await gsiPost('freezetime');
   const keep = setInterval(() => gsiPost('freezetime'), 1000);
-  const id = redeem('UNKNOWN entdeckt dich', 'finn');
+  const id = redeem('ChaosCore entdeckt dich', 'finn');
   await done(id, 'CANCELED').finally(() => clearInterval(keep));
   eq(await reasonOf('unknown_sees'), 'Kein passender Spielmoment');
 });
 await t('Queue-Limit: vierte Einlösung wird sofort erstattet, die anderen laufen der Reihe nach', async () => {
   await gsiPost('freezetime');
-  const a = redeem('Shift-Polizei', 'gina'), b = redeem('Feuerpause', 'hugo'), c = redeem('UNKNOWN entdeckt dich', 'ivan');
+  const a = redeem('Shift-Polizei', 'gina'), b = redeem('Feuerpause', 'hugo'), c = redeem('ChaosCore entdeckt dich', 'ivan');
   await waitFor(async () => (await st()).state.queue.length === 3, 3000, 'Queue = 3');
   const d = redeem('Knife Time', 'jule'); await done(d, 'CANCELED');
   eq(await reasonOf('knife_time'), 'Warteschlange ist voll');
@@ -907,9 +907,9 @@ await t('Kein Zoom: sperrt rechte Maustaste (Programm UND im Spiel)', async () =
   await done(await redeemFree('Kein Zoom', 'nils'));
   yes(/oncleanup press NumpadAdd ; press NumpadSub ; release RButton ; block RButton ; wait 15000 ; unblock/.test(since(m)), 'Schritte falsch');
 });
-await t('UNKNOWN entdeckt dich: schaut automatisch nach oben und wieder zurück', async () => {
+await t('ChaosCore entdeckt dich: schaut automatisch nach oben und wieder zurück', async () => {
   await gsiPost('live'); const m = mark();
-  await done(await redeemFree('UNKNOWN entdeckt dich', 'olga'));
+  await done(await redeemFree('ChaosCore entdeckt dich', 'olga'));
   yes(/look 0 -55 25 12 ; wait 700 ; look 0 55 25 12/.test(since(m)), 'Blick-Bewegung fehlt');
 });
 await t('Bewegungssperre: lässt WASD los und sperrt es', async () => {
@@ -972,9 +972,9 @@ await t('Not-Aus: stoppt Effekt, erstattet Queue, pausiert, danach Neustart mög
   await api('pause', { paused: false }); eq((await st()).state.paused, false);
   await gsiPost('live'); await done(redeem('Feuerpause', 'pia'));
 });
-await t('UNKNOWN-Fluch: Schicksalsrad wählt eine Challenge und führt sie aus', async () => {
+await t('ChaosCore-Fluch: Schicksalsrad wählt eine Challenge und führt sie aus', async () => {
   await gsiPost('live', { active: 'weapon_flashbang' }); // Granate in der Hand, damit auch eine gezogene Utility-Challenge klappt
-  const id = redeem('UNKNOWN-Fluch', 'quin');
+  const id = redeem('ChaosCore-Fluch', 'quin');
   await waitFor(() => events.some((e) => e.type === 'fx' && e.fx.type === 'wheel'), 4000, 'Rad');
   const w = events.filter((e) => e.type === 'fx' && e.fx.type === 'wheel').pop().fx;
   yes(w.options.includes(w.winner) && w.options.length >= 5, 'Rad-Daten');
@@ -1019,7 +1019,7 @@ await t('Wiederherstellung: Not-Aus setzt alles zurück, regulär doppelt gesend
   const { bindsCfg } = await import('../src/cs2.js');
   const { DEFAULTS } = await import('../src/config.js');
   const x = bindsCfg(DEFAULTS.game, DEFAULTS.keys);
-  yes(x.includes('ucc-binds-version: 11'), 'Binds-Version 11');
+  yes(x.includes('ucc-binds-version: 12'), 'Binds-Version 12');
   const dot = x.split('\n').find((l) => l.startsWith(`bind kp_del `));
   eq(dot, 'bind kp_del "ucc_restore"', 'Wiederherstellungs-Taste = komplettes Sicherheitsnetz');
   // Bridge in eigenem Prozess (eigener Datenordner), Simulation
@@ -1128,8 +1128,8 @@ await t('Aktionstexte: neue Installation mit Locale "en" bekommt englische Titel
   fs.writeFileSync(script, `import { loadActions, loadBitsActions } from ${JSON.stringify(path.join(ROOT, 'src', 'config.js'))}; const a = loadActions('cs2'); const b = loadBitsActions(); console.log(JSON.stringify({ title: a.byId.get('unknown_sees').title, flavor: a.byId.get('unknown_sees').flavor, hasEnField: 'title_en' in a.byId.get('unknown_sees'), bitsTitle: b.byId.get('bits_ceasefire').title }));`);
   const r = await run(path.relative(ROOT, script), [], { ...process.env, UCC_DATA_DIR: dir, NO_COLOR: '1' });
   const o = JSON.parse(r.out.trim().split('\n').pop());
-  eq(o.title, 'UNKNOWN is watching', 'englischer Titel fehlt bei Locale "en"');
-  eq(o.flavor, 'UNKNOWN is watching you.', 'englischer Flavor-Text fehlt bei Locale "en"');
+  eq(o.title, 'ChaosCore is watching', 'englischer Titel fehlt bei Locale "en"');
+  eq(o.flavor, 'ChaosCore is watching you.', 'englischer Flavor-Text fehlt bei Locale "en"');
   yes(!o.hasEnField, '"_en"-Feld hätte in der gespeicherten data/actions.json nicht auftauchen dürfen');
   eq(o.bitsTitle, 'Bits Ceasefire', 'englischer Bits-Titel fehlt bei Locale "en"');
 });
@@ -1366,7 +1366,7 @@ await t('Warteschlangen-Politik: schnelle Spur für Overlay-Effekte, konfigurier
     yes(set.json.ok, `Warteschlangen-Politik speichern fehlgeschlagen: ${JSON.stringify(set.json)}`);
     const busy2 = redeem('Shift-Polizei', 'busy2user');
     await waitFor(async () => (await st()).state.current?.user === 'busy2user', 3000, 'busy2 ist nicht rechtzeitig "current" geworden');
-    const queued2 = redeem('UNKNOWN entdeckt dich', 'queued2user');
+    const queued2 = redeem('ChaosCore entdeckt dich', 'queued2user');
     await waitFor(async () => (await st()).state.queue.length === 1, 3000, 'queued2 hätte die Warteschlange füllen müssen');
     const overflow2 = redeem('Feuerpause', 'overflow2user');
     await done(overflow2, 'CANCELED');
@@ -1383,7 +1383,7 @@ await t('Warteschlangen-Politik: schnelle Spur für Overlay-Effekte, konfigurier
     await waitFor(async () => (await st()).state.current?.user === 'busy3user', 3000, 'busy3 ist nicht rechtzeitig "current" geworden');
     const queued3 = redeem('Ducken-Spam', 'queued3user');
     await waitFor(async () => (await st()).state.queue.length === 1, 3000, 'queued3 hätte die Warteschlange füllen müssen');
-    const waitingId = redeem('UNKNOWN entdeckt dich', 'waiting3user'); // trifft auf volle Schlange, wartet laut Politik
+    const waitingId = redeem('ChaosCore entdeckt dich', 'waiting3user'); // trifft auf volle Schlange, wartet laut Politik
     await done(waitingId, 'FULFILLED');
     await done(queued3, 'FULFILLED');
     await done(busy3, 'FULFILLED');
@@ -1927,8 +1927,8 @@ await t('One-Click-Presets: mitgeliefertes Preset wird gelistet und übernimmt T
   const unknown = await api('preset/apply', { id: 'nicht_vorhanden' });
   yes(!unknown.json.ok, 'unbekanntes Preset hätte abgelehnt werden müssen');
 });
-await t('Chaos-Overload: UNKNOWN löst wirklich einen Spiel-Effekt aus, nicht nur eine Bildschirmmeldung', async () => {
-  // Das Overlay verspricht beim Overload "UNKNOWN übernimmt kurz die Kontrolle" — das muss auch
+await t('Chaos-Overload: ChaosCore löst wirklich einen Spiel-Effekt aus, nicht nur eine Bildschirmmeldung', async () => {
+  // Das Overlay verspricht beim Overload "ChaosCore übernimmt kurz die Kontrolle" — das muss auch
   // etwas im Spiel auslösen. "Waffensteuer" (strong, 22 Chaos) per Trockentest mehrfach hochzählen,
   // bis Overload bei 100 greift. Trockentests zählen Chaos genauso wie echte Einlösungen, lösen
   // aber keine echten Tasten/Twitch-Aufrufe aus — ideal, um das deterministisch zu provozieren.
@@ -1945,9 +1945,9 @@ await t('Chaos-Overload: UNKNOWN löst wirklich einen Spiel-Effekt aus, nicht nu
     await sleep(250); // dem Trockentest Zeit geben, durchzulaufen (simulierter Rundenablauf), bevor erneut geprüft wird
   }
   yes(overloaded(), 'Chaos-Overload wurde nicht ausgelöst');
-  await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'UNKNOWN'), 6000, 'UNKNOWN hat keinen echten Effekt ausgelöst');
-  // UNKNOWN-Effekte sind keine Zuschauer-Einlösung: kein DB-Eintrag, keine Twitch-Statusänderung.
-  yes(!(await st()).recent.some((r) => r.user_name === 'UNKNOWN'), 'UNKNOWN-Effekt hätte keinen Einlösungs-Eintrag erzeugen dürfen');
+  await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'ChaosCore'), 6000, 'ChaosCore hat keinen echten Effekt ausgelöst');
+  // ChaosCore-Effekte sind keine Zuschauer-Einlösung: kein DB-Eintrag, keine Twitch-Statusänderung.
+  yes(!(await st()).recent.some((r) => r.user_name === 'ChaosCore'), 'ChaosCore-Effekt hätte keinen Einlösungs-Eintrag erzeugen dürfen');
 });
 await t('Community-Ziel: eigener Name/Grundlage/feste Schwellen-Aktion, Grundlage filtert Punkte/Bits getrennt', async () => {
   // Der vorherige Test (Chaos-Overload) treibt Chaos per Trockentests absichtlich über die Schwelle
@@ -2006,7 +2006,7 @@ await t('Community-Ziel: eigener Name/Grundlage/feste Schwellen-Aktion, Grundlag
     const r2 = await api('test', { id: 'jump_spam', dry: true });
     yes(r2.json.ok, `Trockentest fehlgeschlagen: ${JSON.stringify(r2.json)}`);
     await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'overload' && e.fx.name === 'Nur Punkte'), 6000, 'Community-Ziel "Nur Punkte" wurde nicht bei genau 8 Chaos erreicht');
-    await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'UNKNOWN' && e.fx.title === 'Sprung-Spam'), 6000, 'die fest konfigurierte Aktion "Sprung-Spam" wurde nicht ausgelöst');
+    await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'ChaosCore' && e.fx.title === 'Sprung-Spam'), 6000, 'die fest konfigurierte Aktion "Sprung-Spam" wurde nicht ausgelöst');
 
     // Grundlage "Nur Bits": jetzt umgekehrt - ein Punkte-Trockentest darf nicht zählen, ein Bits-Cheer
     // mit exakt passender Chaos-Menge (10, Kategorie "bits") löst die feste Bits-Aktion deterministisch aus.
@@ -2023,7 +2023,7 @@ await t('Community-Ziel: eigener Name/Grundlage/feste Schwellen-Aktion, Grundlag
     mock.cheer({ bits: 100, user: 'nurbitstester' });
     await waitFor(async () => (await st()).recent.find((x) => x.action_id === 'bits_jump_spam' && x.user_name === 'nurbitstester')?.status === 'done', 6000, 'bits_jump_spam -> done');
     await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'overload' && e.fx.name === 'Nur Bits'), 6000, 'Community-Ziel "Nur Bits" wurde nicht bei genau 10 Chaos erreicht');
-    await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'UNKNOWN' && e.fx.title === 'Bits-Sprung-Spam'), 6000, 'die fest konfigurierte Bits-Aktion wurde nicht ausgelöst');
+    await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'ChaosCore' && e.fx.title === 'Bits-Sprung-Spam'), 6000, 'die fest konfigurierte Bits-Aktion wurde nicht ausgelöst');
   } finally {
     // Aufräumen: Standard-Community-Ziel wiederherstellen, damit spätere Tests (u. a. Season) sich
     // weiterhin auf das Standardverhalten verlassen können. Zusätzliche Wartezeit, damit der durch
@@ -3360,6 +3360,7 @@ await t('Highlights: Momente zusammenfassen, Punkte, Marker und Clip im laufende
   await waitFor(() => (mock.st.markers || []).length > before, 6000, 'Marker bei Twitch');
   yes(/Großzahler/.test(mock.st.markers.at(-1)) && /1000/.test(mock.st.markers.at(-1)), mock.st.markers.at(-1));
   await waitFor(() => (mock.st.clips || 0) > 0, 4000, 'Clip bei Twitch');
+  { const cr = mock.st.clipReqs.at(-1); yes(/Großzahler/.test(cr.title || '') && cr.duration === '30', `Twitch-Clip ohne Titel/Länge: ${JSON.stringify(cr)}`); }
   const hl = (await api('highlights')).json;
   yes(hl.scopes.markers && hl.scopes.clips && hl.list[0].vod && hl.list[0].title.includes('Großzahler'), JSON.stringify(hl.list[0]));
   const chk = (await api('highlights/check', {})).json;

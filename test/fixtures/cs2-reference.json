@@ -1,6 +1,6 @@
 {
   "note": "Automatisch erzeugt von scripts/cs2-reference.mjs. Nicht von Hand bearbeiten.",
-  "bindsVersion": 11,
+  "bindsVersion": 12,
   "keys": {
     "primary": "1",
     "secondary": "2",
@@ -853,8 +853,8 @@
     }
   },
   "bindsCfg": [
-    "// Unknown Chat Control - Binds (automatisch erzeugt, Version 11)",
-    "// ucc-binds-version: 11",
+    "// ChaosCore - Binds (automatisch erzeugt, Version 12)",
+    "// ucc-binds-version: 12",
     "// ucc-crosshair: unbekannt",
     "// Nutzt Nummernblock-Tasten (siehe data/config.json, keys). Belege diese im Spiel nicht anderweitig.",
     "",

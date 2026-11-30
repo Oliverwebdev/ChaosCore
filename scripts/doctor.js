@@ -1,7 +1,7 @@
 import { runChecks } from './lib/checks.js';
 import { c, say, ok, warn, fail, info } from './lib/ui.js';
 
-say(c.b('\nUNKNOWN CHAT CONTROL: Systemcheck\n'));
+say(c.b('\nCHAOSCORE: Systemcheck\n'));
 const res = await runChecks();
 for (const r of res) {
   (r.level === 'ok' ? ok : r.level === 'warn' ? warn : fail)(r.label);

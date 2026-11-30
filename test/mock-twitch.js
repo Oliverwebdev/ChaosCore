@@ -120,6 +120,7 @@ export async function startMock({ broadcasterType = 'affiliate', pendingPolls = 
       }
       if (h === '/clips' && req.method === 'POST') {
         st.clips = (st.clips || 0) + 1;
+        st.clipReqs = st.clipReqs || []; st.clipReqs.push({ title: url.searchParams.get('title'), duration: url.searchParams.get('duration') });
         return send(202, { data: [{ id: `clip${st.clips}`, edit_url: `https://clips.twitch.tv/clip${st.clips}/edit` }] });
       }
       if (h === '/clips' && req.method === 'GET') return send(200, { data: [{ id: url.searchParams.get('id'), url: `https://clips.twitch.tv/${url.searchParams.get('id')}` }] });

@@ -125,12 +125,12 @@
     "actions": [
       {
         "id": "unknown_sees",
-        "title": "UNKNOWN entdeckt dich",
+        "title": "ChaosCore entdeckt dich",
         "cost": 50,
         "category": "small",
         "enabled": true,
         "prompt": "Der Streamer schaut automatisch kurz nach oben.",
-        "flavor": "UNKNOWN beobachtet dich.",
+        "flavor": "ChaosCore beobachtet dich.",
         "requires": [
           "live"
         ],
@@ -270,7 +270,7 @@
         "category": "strong",
         "enabled": true,
         "prompt": "Primärwaffe abwerfen und bis Rundenende nicht aufheben.",
-        "flavor": "Die Primärwaffe gehört jetzt UNKNOWN.",
+        "flavor": "Die Primärwaffe gehört jetzt ChaosCore.",
         "requires": [
           "live",
           "primary"
@@ -306,7 +306,7 @@
       },
       {
         "id": "curse",
-        "title": "UNKNOWN-Fluch",
+        "title": "ChaosCore-Fluch",
         "cost": 600,
         "category": "strong",
         "enabled": true,

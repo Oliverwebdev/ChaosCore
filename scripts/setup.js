@@ -166,7 +166,7 @@ async function stepCs2(cfg) {
   }
   // Deine Einstellungen, damit Blick-Effekt und Blendgranate passen
   say('');
-  info('Für den Effekt "UNKNOWN entdeckt dich" (Blick nach oben) brauche ich deine CS2-Mausempfindlichkeit.');
+  info('Für den Effekt "ChaosCore entdeckt dich" (Blick nach oben) brauche ich deine CS2-Mausempfindlichkeit.');
   info('Du findest sie in der CS2-Konsole mit dem Befehl: sensitivity');
   const sens = await ask('Deine CS2-Sensitivity:', {
     def: String(cfg.game.sensitivity || 1),

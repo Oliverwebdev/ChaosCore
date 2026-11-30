@@ -144,7 +144,7 @@ export function gsiCfg(port, token) {
 `;
 }
 
-export const BINDS_VERSION = 11;
+export const BINDS_VERSION = 12;
 const RESTORE_ON = '// Sicherheitsnetz: falls ein Effekt abgebrochen wurde, stehen die Maustasten nach dem Laden wieder auf Standard\nucc_restore';
 const RESTORE_OFF = '// (Sicherheitsnetz deaktiviert: game.restoreMouseBinds)';
 
@@ -174,7 +174,7 @@ export function bindsCfg(game = {}, keys, xh = null) {
   const ownStyle = switchStyle ? `cl_crosshairstyle ${style}; ` : '';
   const xhColor = `cl_crosshaircolor_r ${xc[0]}; cl_crosshaircolor_g ${xc[1]}; cl_crosshaircolor_b ${xc[2]}`;
   const restore = game.restoreMouseBinds !== false;
-  return `// Unknown Chat Control - Binds (automatisch erzeugt, Version ${BINDS_VERSION})
+  return `// ChaosCore - Binds (automatisch erzeugt, Version ${BINDS_VERSION})
 // ucc-binds-version: ${BINDS_VERSION}
 // ucc-crosshair: ${crosshairMark(xh)}
 // Nutzt Nummernblock-Tasten (siehe data/config.json, keys). Belege diese im Spiel nicht anderweitig.

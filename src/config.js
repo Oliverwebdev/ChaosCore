@@ -90,7 +90,7 @@ export const DEFAULTS = {
   game: {
     profile: 'cs2',            // Spiel-Profil (siehe src/games/index.js) - "cs2" ist der bisherige, unveränderte Standard
     requireGameState: false, requireFocus: true, cs2CfgDir: '', windowExe: 'cs2.exe',
-    sensitivity: 1.0,          // deine CS2-Mausempfindlichkeit (Konsole: sensitivity). Wichtig für "UNKNOWN entdeckt dich".
+    sensitivity: 1.0,          // deine CS2-Mausempfindlichkeit (Konsole: sensitivity). Wichtig für "ChaosCore entdeckt dich".
     crosshairAlpha: 255,       // Crosshair-Deckkraft, auf die nach "Crosshair unsichtbar" zurückgestellt wird
     crosshairSize: 5,          // Ersatzwert für deine Linienlänge (cl_crosshair_length), falls ChaosCore dein Fadenkreuz nicht aus CS2 lesen kann
     crosshairBigSize: 80,      // Größe für "Fadenkreuz riesig"
