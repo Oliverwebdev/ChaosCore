@@ -25,5 +25,11 @@ Bereits getroffene Entscheidungen – nicht erneut diskutieren, ohne dass Oliver
 
 ## Technik
 
+- Sicherungen enthalten nie Zugangsdaten; Wiederherstellen erst beim nächsten Start (Windows sperrt die offene Datenbank).
+  Aufbewahrung: letzte 10 + immer die neueste tägliche (sonst verdrängen viele Importe den ruhigen Stand – im Test aufgefallen).
+- Hotkey-Standards Strg+Alt+Pos1 (Pause) und Strg+Alt+Bild↓ (Beenden): neben Strg+Alt+Ende (Not-Aus), kollidiert kaum mit OBS-Kürzeln.
+  Gelten auch für bestehende Nutzer nach dem Update (im Dashboard änderbar oder abschaltbar).
+- Standard-Effektnamen mit „UNKNOWN“ heißen jetzt „ChaosCore …“ – nur neue Installationen; gespeicherte Titel (= Twitch-Belohnungsnamen) bleiben.
+
 - Keine Fremdbibliotheken (Node-eigene Module, SQLite eingebaut) – beibehalten.
 - AutoHotkey für Tasten-Effekte bleibt für CS2; für neue Spiele Mod-/API-Wege bevorzugen.

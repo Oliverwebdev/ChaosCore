@@ -8,11 +8,11 @@ Status-Begriffe (eindeutig):
 
 | ID | Anforderung | Quelle | Status |
 | --- | --- | --- | --- |
-| P1 | Name überall „ChaosCore“ (keine Altnamen) | Audit, Oliver 30.11. | OFFEN |
-| P2 | Twitch-Clips mit Titel und passender Länge | Oliver 30.11. | OFFEN |
-| P3 | Uploads YouTube/TikTok nur noch als Zusatzmodul, standardmäßig aus | Oliver 30.11. | OFFEN |
-| P4 | Automatische Sicherungen vor Update, Import, Spielwechsel; letzte 10; Wiederherstellen | Audit | OFFEN |
-| P5 | Hotkeys für Pause und Überspringen | Audit | OFFEN |
+| P1 | Name überall „ChaosCore“ (keine Altnamen) | Audit, Oliver 30.11. | UMGESETZT + GETESTET (automatisch) |
+| P2 | Twitch-Clips mit Titel und passender Länge | Oliver 30.11. | UMGESETZT + GETESTET (automatisch) |
+| P3 | Uploads YouTube/TikTok nur noch als Zusatzmodul, standardmäßig aus | Oliver 30.11. | UMGESETZT + GETESTET (automatisch) |
+| P4 | Automatische Sicherungen vor Update, Import, Spielwechsel; letzte 10; Wiederherstellen | Audit | UMGESETZT + GETESTET (automatisch) |
+| P5 | Hotkeys für Pause und Überspringen | Audit | UMGESETZT + GETESTET (automatisch) |
 | P6 | Diagnosezentrum (Ampel je Dienst, Selbsttest, Bericht, Wiederherstellen) | Audit | OFFEN |
 | P7 | server.js in Routen-Module aufteilen | Audit | OFFEN |
 | P8 | Hinweis FACEIT/AutoHotkey in Einrichtung und Doku | Audit | OFFEN |

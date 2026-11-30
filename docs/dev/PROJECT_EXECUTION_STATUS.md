@@ -17,11 +17,11 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 | # | Meilenstein | Status |
 | --- | --- | --- |
 | M0 | Branch, Arbeitsdokumente | erledigt |
-| M1 | Name überall ChaosCore | offen |
-| M2 | Twitch-Clips mit Titel und Länge | offen |
-| M3 | Uploads YouTube/TikTok als ausgeblendetes Modul | offen |
-| M4 | Automatische Sicherungen + Wiederherstellen | offen |
-| M5 | Hotkeys Pause / Überspringen | offen |
+| M1 | Name überall ChaosCore | erledigt (974d668) |
+| M2 | Twitch-Clips mit Titel und Länge | erledigt (974d668) |
+| M3 | Uploads YouTube/TikTok als ausgeblendetes Modul | erledigt (b2ba7ee) |
+| M4 | Automatische Sicherungen + Wiederherstellen | erledigt (b2ba7ee) |
+| M5 | Hotkeys Pause / Überspringen | erledigt (b2ba7ee) |
 | M6 | Diagnosezentrum im Dashboard | offen |
 | M7 | Große Dateien aufteilen (server.js-Routen zuerst) | offen |
 | M8 | Spiel-Pakete: spiel-offene Einrichtung, Profile pro Spiel (Bits, Belohnungen), Ein-Klick-Wechsel | offen |
@@ -30,9 +30,9 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 
 ## Aktueller Stand
 
-- Aktueller Meilenstein: M1
-- Zuletzt geändert: Arbeitsdokumente angelegt.
-- Nächster Schritt: M1 – Altnamen „UNKNOWN Chat Control“ in `src/product.js`, `src/cs2.js` (Bind-Kopf, Binds-Version erhöhen), `scripts/doctor.js`, Tests/Fixtures.
+- Aktueller Meilenstein: M6 (Diagnosezentrum)
+- Zuletzt geändert: M1–M5 umgesetzt, `npm test` 176/176, `test:windows` 6/6 (+4 nur Windows).
+- Nächster Schritt: Diagnosezentrum – Ampel je Dienst aus vorhandenen Statusdaten, Knöpfe Selbsttest/Bericht/Sicherungen.
 
 ## Bekannte Fehler
 
