@@ -73,9 +73,16 @@ Preis, Cooldown und den Ablauf — mitgelieferte Effekte genauso wie eigene.
   streng geprüft; kritische Tasten (Windows, Enter, Escape, Alt) kommen nie über einen Import.
 - Was bei deinem Tod passiert, stellst du pro Effekt ein: Effekt endet oder läuft weiter.
 
-## Spiel
-ChaosCore 2 ist ganz auf **CS2** ausgerichtet. Einstellungen → „Läuft alles, wie es soll?“ →
-**Profil-Selbsttest** prüft jede eingeschaltete Aktion gegen deine Tastenbelegung, bevor du live gehst.
+## Spiele (ab 2.2: CS2 und Project Zomboid)
+- **Welche Spiele?** In der Einrichtung (Schritt 1) oder unter Einstellungen → System → **Deine Spiele**.
+  Jedes Spiel hat eigene Kanalpunkte-Belohnungen und eigene Bits-Stufen.
+- **Wechseln mit einem Klick:** oben im Dashboard (ab zwei Spielen sichtbar). ChaosCore sichert vorher den
+  Stand, erstattet wartende Effekte, schaltet die Belohnungen des alten Spiels auf Twitch **aus** (sie
+  bleiben angelegt) und die des neuen **an**. Twitch erlaubt höchstens 50 Belohnungen pro Kanal – auch
+  ausgeschaltete zählen; das Dashboard warnt, wenn es eng wird.
+- **CS2:** Einstellungen → „Läuft alles, wie es soll?“ → **Profil-Selbsttest** prüft jede eingeschaltete
+  Aktion gegen deine Tastenbelegung, bevor du live gehst.
+- **Project Zomboid:** eigene Anleitung [`ZOMBOID.md`](ZOMBOID.md).
 
 ## Bits-Menü
 Ab Werk aus — einschalten unter Bits → „Bits-Menü: Chaos nach Minuten“. Dann gilt z. B.
@@ -183,6 +190,11 @@ verschlüsselt) und steht nie in Presets oder Exporten.
   noch aufgenommen wird, stellst du beides im Satz „Ab … Punkten speichert OBS das Video …“ ein —
   ChaosCore trägt die Puffer-Länge direkt in OBS ein.
 - Ist der Puffer aus, zeigt ChaosCore das an — „Puffer starten“ schaltet ihn ein.
+- **Effekt-Clips** (ab 2.2): ein Clip von kurz vor einem Effekt bis zu seinem Ende. Standard: bei Bits und
+  Belohnungen ab 1000 Punkten; wahlweise bei jedem Effekt oder aus. Bei großen Effekten zusätzlich ein
+  Twitch-Clip passender Länge (höchstens 60 s), wenn du live bist. Der OBS-Puffer muss so lang sein wie der
+  längste Effekt plus ein paar Sekunden – sonst fehlt der Anfang (ChaosCore warnt im Protokoll).
+- **Twitch-Clips** tragen ab 2.2 gleich den Highlight-Titel und sind 30 Sekunden lang.
 - **Hochkant-Version für Shorts** (optional): 1080×1920 mit Titel oben und Logo unten. Du wählst,
   was groß zu sehen ist (Bildmitte, linke oder rechte Seite, oder das ganze Bild kleiner), und
   optional ein eigenes Logo (PNG/JPG; sonst dein Overlay-Bild). Braucht das kostenlose Video-Werkzeug **ffmpeg**: unter „Wo die Videos landen“ lädt
@@ -194,8 +206,10 @@ verschlüsselt) und steht nie in Presets oder Exporten.
   länger, weist das Dashboard darauf hin und kürzt beim Rechnen. ffmpeg läuft mit niedriger Priorität;
   wahlweise wird die Hochkant-Version **erst nach Stream-Ende** gerechnet (schont die CPU).
 
-## Uploads: YouTube Shorts und TikTok (ab 2.1)
-Highlights → **Uploads**. Hochgeladen wird immer die Hochkant-Version eines lokalen Clips.
+## Uploads: YouTube Shorts und TikTok (ab 2.1, Zusatzmodul)
+Ab 2.2 ein **Zusatzmodul**, standardmäßig aus: Einstellungen → System → **Zusatzmodule** → „Clips zu YouTube
+Shorts und TikTok hochladen“. Deine Clips werden immer lokal gespeichert; das Modul lädt sie zusätzlich hoch.
+Eingeschaltet erscheint Highlights → **Uploads**. Hochgeladen wird immer die Hochkant-Version eines lokalen Clips.
 - **Verbinden:** Ein Klick öffnet die Anmeldeseite von Google bzw. TikTok im Browser. Nach dem
   Bestätigen kommt der Browser auf eine kurzlebige Adresse auf deinem PC zurück und ChaosCore ist
   verbunden. Der Zugang liegt verschlüsselt im Datenordner (Windows: an dein Benutzerkonto gebunden)
@@ -330,8 +344,23 @@ Zu jedem Schritt „Klappt“ oder „Problem“ (mit kurzer Notiz). Die Häkche
 „Ergebnis kopieren“ gibt dir eine Zusammenfassung für eine Fehlermeldung. In Competitive, Premier
 und Wingman laufen ab Werk ohnehin keine Effekte.
 
+## Sicherungen (ab 2.2)
+Einstellungen → System → **Sicherungen**. ChaosCore sichert Einstellungen, Effekte, Belohnungs-Zuordnung und
+Statistik automatisch: einmal am Tag beim Start und vor jedem Update, Import, Preset und Spielwechsel. Die letzten
+10 bleiben, die neueste tägliche immer. **Zugangsdaten** (Twitch, OBS, KI, Uploads) sind nie in einer Sicherung.
+„Wiederherstellen“ sichert vorher den jetzigen Stand und startet ChaosCore neu; zurückgespielt wird beim Start.
+
+## Hotkeys (ab 2.2)
+Einstellungen → System → **Hotkeys**: ins Feld klicken und die Tasten drücken. Standard:
+Not-Aus **Strg+Alt+Ende**, Pausieren/Weiter **Strg+Alt+Pos1**, aktuellen Effekt beenden **Strg+Alt+Bild↓**,
+Fail zählen **Strg+Alt+F**. Entf/Rücktaste schaltet einen Hotkey aus (Not-Aus bleibt immer an). Läuft nur mit AutoHotkey.
+
 ## Diagnose & Fehlerbericht
-Einstellungen → „Läuft alles, wie es soll?“ → "Fehlerbericht erstellen" bündelt Systeminfo, die letzten Protokollzeilen, die aktive
+Einstellungen → „Läuft alles, wie es soll?“ zeigt ab 2.2 oben eine **Ampel pro Dienst** (Twitch, Spiel,
+AutoHotkey, Overlay, OBS, KI, Uploads, Sicherungen, Speicherplatz, Fehler im Protokoll) mit „Beheben“-Knopf,
+der zum passenden Bereich springt. Sie aktualisiert sich alle 5 Sekunden.
+
+"Fehlerbericht erstellen" bündelt Systeminfo, die letzten Protokollzeilen, die aktive
 Konfiguration (ohne Geheimnisse) und dein eigenes Freitextfeld in einer Datei zum Weitergeben —
 wird NIE automatisch irgendwohin verschickt, das entscheidest du selbst.
 
@@ -385,6 +414,8 @@ Einstellungen, Statistiken und dein Twitch-Login bleiben erhalten.
 ## Fehlersuche
 - **Twitch-Login hält nur ein paar Stunden?** Dann ist deine Twitch-App als „Vertraulich“ angelegt. ChaosCore erkennt das und zeigt einen Hinweis. Lösung: auf dev.twitch.tv eine neue Anwendung mit Client-Typ „Öffentlich“ anlegen (Weiterleitung `http://localhost`), Client-ID in der Einrichtung (Schritt 2) eintragen, einmal anmelden. Belohnungen der alten App vorher im Twitch-Dashboard unter Kanalpunkte löschen; ChaosCore legt sie in Schritt 5 neu an. Ist der Login abgelaufen, startet ChaosCore trotzdem im Dashboard – dort reicht „Jetzt neu anmelden“.
 - Nach einem Update einmal „⚙ Einrichtung" im Dashboard öffnen und bei Schritt 4/5 auf „Speichern und CS2-Dateien installieren" bzw. „Auf Twitch anlegen" klicken: erneuert die CS2-Dateien und gleicht die Belohnungen ab. (Ohne Installer: `npm run setup` bzw. `npm run cs2`.)
+- Seit 2.2 heißt die CS2-Datei `chaoscore.cfg` (vorher `unknown_chat_control.cfg`). ChaosCore stellt die eigene Zeile in `autoexec.cfg` selbst um; von Hand: `exec chaoscore`.
+- **FACEIT:** FACEIT verbietet externe Skripte/Makros, die einen Vorteil verschaffen. ChaosCore-Effekte behindern dich eher, aber ob ein Anti-Cheat auf AutoHotkey reagiert, kann niemand garantieren. Empfehlung: ChaosCore während FACEIT-Matches beenden.
 - Maustaste im Spiel plötzlich tot? In der CS2-Konsole `ucc_restore` eingeben. Das stellt linke/rechte Maustaste und Crosshair zurück.
 - Blick-Effekt dreht zu weit oder zu wenig: `game.sensitivity` prüfen.
 - Läuft CS2 als Administrator, muss auch das Programm als Administrator laufen (Windows blockiert sonst die simulierten Tasten).

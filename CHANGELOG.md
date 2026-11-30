@@ -3,6 +3,42 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
+## 2.2.0 (beta)
+
+ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
+
+### New
+- **Your games:** setup asks which games you stream (one or several); the dashboard only shows those.
+  Each game has its own channel point rewards and Bits tiers.
+- **One-click game switch:** backs up, refunds the queue, turns the old game's Twitch rewards off (they stay
+  linked) and the new game's on. Never adopts another game's reward. Warns near Twitch's 50-reward limit.
+- **Project Zomboid (Build 42, single player):** a small local mod installed by ChaosCore (no Workshop),
+  talking through files in the game's Lua folder with acknowledgements; no replay after reloading a save,
+  effects wait while the game is paused. Vetted building blocks only: items with the donor's name, stats
+  (hunger, fatigue, panic …), first aid, a scratch without infection, noise, zombies behind the player,
+  and **Last Chance** waves instead of instant death. Zombie budget and mercy rule; balance gentle /
+  balanced / hard. Channel point catalog and a fixed Bits ladder. Guide: [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
+- **AI effect builder:** describe an idea, the AI builds a Zomboid effect from the vetted blocks
+  (no code), you see it before saving.
+- **Zomboid overlay look** while Zomboid is active.
+- **Effect clips:** a local clip from just before an effect until its end; for big effects also a Twitch
+  clip of matching length. Default: Bits and rewards from 1000 points.
+- **Backups:** daily and before update, import, preset and game switch; last 10 kept; restore from the
+  dashboard. Logins are never included.
+- **Hotkeys** for pause/resume and ending the current effect, set by pressing the keys.
+- **Diagnostics center:** one status light per service with a button to the place to fix it.
+
+### Changed
+- The product name is ChaosCore everywhere. The CS2 binds file is now `chaoscore.cfg`; the old file is
+  removed and ChaosCore's own `autoexec.cfg` line is switched over (other lines untouched).
+- YouTube/TikTok uploads are an optional add-on module, off by default. Clips are always saved locally.
+- Twitch clips get the highlight title and a 30 s length.
+- Routes for AI, uploads, backups, hotkeys, health and games moved out of `server.js` into `src/routes/`.
+
+### Known limits
+- Project Zomboid has not been tested in the real game yet (tested against a stubbed game API, Build 42.21).
+- Multiplayer servers are not supported for Project Zomboid.
+
 ## 2.1.0 (beta)
 
 Clips that actually happen, and a way to get them onto YouTube and TikTok.

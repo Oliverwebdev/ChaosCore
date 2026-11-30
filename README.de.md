@@ -61,6 +61,19 @@ Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 > Rechne mit Ecken und Kanten — [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose)
 > sind sehr willkommen. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist.
 
+## Neu in 2.2 (in Entwicklung)
+
+- **Mehr als ein Spiel.** Sag ChaosCore, welche Spiele du streamst; jedes hat eigene Kanalpunkte-Belohnungen
+  und Bits-Stufen. Umschalten mit einem Klick – ChaosCore schaltet die Belohnungen des alten Spiels auf
+  Twitch aus und die des neuen an.
+- **Project Zomboid (Build 42, Einzelspieler).** Eine kleine lokale Mod (kein Workshop), die nur geprüfte
+  Bausteine ausführt: Gegenstände mit dem Namen des Zuschauers, Hunger/Müdigkeit/Panik, Erste Hilfe, Zombies
+  von hinten und *Letzte Chance* statt Sofort-Tod – mit Zombie-Budget und Gnadenregel. Eigener Overlay-Look.
+  Im echten Spiel noch nicht getestet – siehe [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
+- **Effekt-Clips** von kurz vor einem Effekt bis zu seinem Ende, **automatische Sicherungen**, **Hotkeys für
+  Pause/Überspringen** und ein **Diagnosezentrum** mit Ampel pro Dienst.
+- Uploads zu YouTube/TikTok sind jetzt ein Zusatzmodul; Clips werden immer lokal gespeichert.
+
 ## Neu in 2.0
 
 - **Ein neues Dashboard für jeden Bildschirm.** Acht klare Bereiche (Live, Effekte, Highlights,

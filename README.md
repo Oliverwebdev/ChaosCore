@@ -60,6 +60,19 @@ Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 > and the 2.0 features have been tested live in CS2 and OBS on Windows. Expect rough edges — [bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose)
 > are very welcome. Windows SmartScreen may warn because the installer isn't code-signed yet.
 
+## What's new in 2.2 (in development)
+
+- **More than one game.** Tell ChaosCore which games you stream; each gets its own channel point rewards
+  and Bits tiers. Switching is one click — ChaosCore turns the old game's rewards off on Twitch and the
+  new game's on.
+- **Project Zomboid (Build 42, single player).** A small local mod (no Workshop) that only runs vetted
+  building blocks: items named after the viewer who sent them, hunger/fatigue/panic, first aid, zombies
+  sneaking up from behind, and *Last Chance* waves instead of instant death — with a zombie budget and
+  a mercy rule. Its own overlay look. Not yet tested in the real game — see [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
+- **Effect clips** from just before an effect until it ends, **automatic backups**, **pause/skip
+  hotkeys** and a **diagnostics center** with one status light per service.
+- YouTube/TikTok uploads became an optional add-on; clips are always saved locally.
+
 ## What's new in 2.1 (in development)
 
 - **Upload clips to YouTube Shorts and TikTok.** Connect each account once with one click; the
