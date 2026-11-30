@@ -4305,6 +4305,29 @@ await t('Hotkeys: Pause und Überspringen mit Standard, ändern, löschen, keine
   yes(/line === 'pause'\) more\.onPause/.test(br) && /line === 'skip'\) more\.onSkip/.test(br), 'Bridge leitet pause/skip weiter');
 });
 
+await t('Diagnosezentrum: Ampel pro Dienst, schlimmster Zustand oben, Texte de/en vollständig, API', async () => {
+  const { healthReport } = await import('../src/health.js');
+  const now = Date.now();
+  const base = { twitch: { status: 'connected', login: 'x' }, gsi: { connected: true }, game: { name: 'CS2', supportsGsi: true }, bridge: { kind: 'ahk' }, overlayClients: 1,
+    obs: { enabled: false }, ai: {}, uploads: { enabled: false }, backups: [{ created: now - 3600e3 }], freeBytes: 50 * 1024 ** 3, log: [] };
+  let h = healthReport(base, now);
+  eq(h.overall, 'ok', JSON.stringify(h.items.filter((x) => x.level !== 'ok' && x.level !== 'off')));
+  eq(h.items.find((x) => x.id === 'uploads').level, 'off', 'Uploads aus = kein Problem');
+  h = healthReport({ ...base, twitch: { status: 'auth_failed' }, freeBytes: 3 * 1024 ** 3, backups: [], overlayClients: 0,
+    log: [`${new Date(now - 60e3).toISOString()} ERROR kaputt`] }, now);
+  eq(h.overall, 'fail');
+  const lv = Object.fromEntries(h.items.map((x) => [x.id, x.level]));
+  eq(JSON.stringify([lv.twitch, lv.disk, lv.backups, lv.overlay, lv.log]), '["fail","warn","warn","warn","warn"]');
+  yes(h.items.find((x) => x.id === 'twitch').fix === 'settings' && /Twitch/.test(h.items.find((x) => x.id === 'twitch').text), 'Beheben-Ziel und Klartext');
+  const src = fs.readFileSync(path.join(ROOT, 'src', 'health.js'), 'utf8');
+  const keys = [...src.matchAll(/add\('\w+', [^,]+, (?:[^,]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
+  yes(keys.length >= 28, `zu wenige Schlüssel gefunden: ${keys.length}`);
+  for (const f of ['de.json', 'en.json']) { const hz = JSON.parse(fs.readFileSync(path.join(ROOT, 'locale', f), 'utf8')).dash.hz; for (const k of keys) yes(hz[k], `${f}: dash.hz.${k} fehlt`); }
+  const r = (await api('health')).json;
+  yes(['ok', 'warn', 'fail'].includes(r.overall) && r.items.length === 10 && r.items.every((x) => x.id && x.level && x.text), JSON.stringify(r).slice(0, 400));
+  eq(r.items.find((x) => x.id === 'bridge').level, 'warn', 'Testlauf: Tasten-Effekte simuliert');
+});
+
 await t('Log enthält keine Geheimnisse', async () => {
   const log = fs.readFileSync(path.join(A.data, 'ucc.log'), 'utf8') + srvOut;
   for (const secret of [cfg.server.adminToken, cfg.server.gsiToken, mock.st.accessToken, mock.st.refreshToken, 'AT1', 'RT1', 'yt-refresh', 'tt-refresh', 'tt-secret', 'yt-secret', 'AIzaTestKey_1234567890abcdef']) yes(!log.includes(secret), `Geheimnis im Log/Terminal: ${secret.slice(0, 4)}…`);

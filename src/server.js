@@ -36,6 +36,7 @@ import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from './cs2.js';
 import { runChecks } from './checks.js';
 import { stringsFor, normalizeLocale, translateError } from './i18n.js';
 import { renderPage } from './web-pages.js';
+import { healthReport, freeBytes } from './health.js';
 import { createBackup, listBackups, scheduleRestore, pendingRestore, cancelRestore, applyPendingRestore, KEEP as BACKUP_KEEP } from './backups.js';
 import { checkForUpdate, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
 import { product } from './product.js';
@@ -607,6 +608,18 @@ async function main() {
             return { id: a.id, title: a.title, enabled: !!a.enabled, ok: !error, error: error || null };
           });
           return json(res, 200, { profile: cfg.game.profile, results, allOk: results.every((r) => r.ok) });
+        }
+        if (req.method === 'GET' && p === '/api/health') {
+          // Diagnosezentrum: Ampel pro Dienst (health.js)
+          if (!needReady(res)) return;
+          const prof = getProfile(cfg.game.profile);
+          return json(res, 200, healthReport({
+            twitch: { status: rt.twitch.status, login: cfg.twitch.login }, gsi: gsi.get(), game: { name: prof.name, supportsGsi: prof.supportsGsi },
+            bridge: { kind: rt.bridge.kind, note: rt.bridge.note }, overlayClients: clients.size,
+            obs: { enabled: !!cfg.obs.enabled, status: rt.obs.status }, ai: { provider: cfg.ai.provider || '', connected: !!rt.ai.connected },
+            uploads: { enabled: !!cfg.uploads.enabled, accounts: { youtube: rt.uploads.account('youtube'), tiktok: rt.uploads.account('tiktok') }, queue: rt.uploads.queue },
+            backups: listBackups(), freeBytes: freeBytes(DATA), log: logger.recent.slice(-200),
+          }));
         }
         if (req.method === 'GET' && p === '/api/diagnostics') {
           if (!needReady(res)) return;

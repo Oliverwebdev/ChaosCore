@@ -793,6 +793,8 @@
       <div class="card" style="order:7">
         <h3 class="q" data-i18n="dash.q.checksHeading">Läuft alles, wie es soll?</h3>
         <h2 data-i18n="dash.checksHeading">Systemcheck</h2>
+        <div id="hzSummary" class="hz-summary" hidden></div>
+        <div id="hzList" class="hz-list"></div>
         <div id="checksList" class="muted" data-i18n="dash.checksNotYet">Noch nicht geprüft.</div>
         <button id="checksBtn" style="margin-top:10px" data-i18n="dash.checksBtn">Jetzt prüfen</button>
         <div class="muted" style="margin-top:10px" data-i18n="dash.diagHint">Bei Problemen: „Fehlerbericht erstellen" bündelt Protokoll, Systemstatus und die aktuellen Einstellungen (ohne Zugangsdaten) in eine Datei zum Weiterschicken.</div>
@@ -1035,6 +1037,7 @@
   //@include dashboard/updates.js
   //@include dashboard/backups.js
   //@include dashboard/hotkeys.js
+  //@include dashboard/health.js
 })();
 </script>
 </body>

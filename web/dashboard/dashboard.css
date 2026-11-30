@@ -554,3 +554,17 @@ a.linkbtn:hover { border-color: var(--accent-line); }
 .hk-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12em); gap: 6px 10px; align-items: center; }
 .hk-in { cursor: pointer; text-align: center; }
 @media (max-width: 520px) { .hk-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Diagnosezentrum */
+.hz-summary { font-weight: 700; padding: 8px 10px; border-radius: 10px; margin: 6px 0; border: 1px solid var(--line); }
+.hz-summary[data-level="ok"] { color: var(--ok, #2ecc71); }
+.hz-summary[data-level="warn"] { color: var(--warn, #f1c40f); }
+.hz-summary[data-level="fail"] { color: var(--bad, #e74c3c); }
+.hz-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.hz-row { display: grid; grid-template-columns: 1.2em minmax(5.5em, auto) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.hz-text { min-width: 0; overflow-wrap: anywhere; }
+.hz-ok .hz-ico { color: var(--ok, #2ecc71); }
+.hz-warn .hz-ico { color: var(--warn, #f1c40f); }
+.hz-fail .hz-ico { color: var(--bad, #e74c3c); }
+.hz-off { opacity: .6; }
+.hz-fix { padding: 2px 8px; min-height: 26px; }
+@media (max-width: 520px) { .hz-row { grid-template-columns: 1.2em minmax(0, 1fr) auto; } .hz-text { grid-column: 2 / 4; } }
