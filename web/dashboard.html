@@ -244,6 +244,7 @@
         <div class="explain" style="margin-top:10px"><span class="ei">i</span><div><b data-i18n="dash.hlWhatHead">Mit diesen Einstellungen</b><small id="hlWhat"></small></div></div>
         <div class="hl-rule"><div><span data-i18n="dash.hlRuleShort1">Aus jedem lokalen Clip wird eine Hochkant-Version für Shorts, mit Titel und Logo. Groß zu sehen ist</span>
           <select id="lcCrop" class="ss-input" style="width:auto;min-height:32px;padding:4px 8px;display:inline-block"><option value="center" data-i18n="dash.cropCenter">die Bildmitte</option><option value="left" data-i18n="dash.cropLeft">die linke Seite</option><option value="right" data-i18n="dash.cropRight">die rechte Seite</option><option value="full" data-i18n="dash.cropFull">das ganze Bild (kleiner)</option></select>.</div><label class="switch"><input id="lcShorts" type="checkbox" aria-label="Automatisch erstellen" data-i18n-aria="dash.lcShorts"><span></span></label></div>
+        <div class="hl-rule"><div><span data-i18n="dash.lcEffectClips">Effekt-Clips (kurz vor dem Effekt bis zu seinem Ende)</span> <select id="lcEffectClips" class="ss-input" style="width:auto;max-width:100%;min-height:32px;padding:4px 8px;display:inline-block"><option value="big" data-i18n="dash.lcEffBig">bei Bits und großen Belohnungen (ab 1000 Punkten)</option><option value="all" data-i18n="dash.lcEffAll">bei jedem Effekt</option><option value="off" data-i18n="dash.lcEffOff">aus</option></select></div></div>
         <div class="hl-rule"><div><span data-i18n="dash.lcShortsWhen">Hochkant-Version</span> <select id="lcShortsWhen" class="ss-input" style="width:auto;max-width:100%;min-height:32px;padding:4px 8px;display:inline-block"><option value="now" data-i18n="dash.lcShortsNow">gleich nach dem Clip rechnen</option><option value="after_stream" data-i18n="dash.lcShortsAfter">erst nach Stream-Ende rechnen (schont die CPU)</option></select>
           <div class="muted" id="lcTooLong" hidden style="margin-top:4px"></div></div></div>
         <div class="hl-rule"><div><span data-i18n="dash.hlRuleTone">Die Titel klingen</span> <select id="hlTone" class="ss-input" style="width:auto;min-height:32px;padding:4px 8px;display:inline-block"><option value="frech" data-i18n="dash.hlToneFrech">frech</option><option value="episch" data-i18n="dash.hlToneEpisch">episch</option><option value="trocken" data-i18n="dash.hlToneTrocken">trocken</option></select>
@@ -781,6 +782,30 @@
       <div class="card"><h2 data-i18n="dash.logHeading">Protokoll</h2><div class="log" id="log" tabindex="0"></div></div>
       </section>
       <section class="section" data-section="system" data-area="settings">
+      <div class="card" style="order:1" id="gamesCard">
+        <h3 class="q" data-i18n="dash.q.games">Welche Spiele streamst du?</h3>
+        <h2 data-i18n="dash.gmHeading">Deine Spiele</h2>
+        <div class="muted" data-i18n="dash.gmExplain">Jedes Spiel hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Beim Wechsel schaltet ChaosCore die Belohnungen des alten Spiels auf Twitch aus und die des neuen an – mit einem Klick, oben neben „Einrichtung“.</div>
+        <div id="gmList" class="gm-list" style="margin-top:8px"></div>
+        <span class="muted" id="gmMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <div class="card" style="order:2" id="pzCard" hidden>
+        <h3 class="q" data-i18n="dash.q.pz">Project Zomboid verbinden?</h3>
+        <h2>Project Zomboid</h2>
+        <div class="muted" data-i18n="dash.pzExplain">ChaosCore steuert Project Zomboid über eine eigene, kleine Mod. Sie bleibt auf deinem PC (kein Workshop) und kann nur die geprüften ChaosCore-Bausteine ausführen.</div>
+        <ol class="pz-steps">
+          <li><span data-i18n="dash.pzStep1">Mod installieren:</span> <button type="button" id="pzInstall" data-i18n="dash.pzInstall">Mod installieren</button> <span class="muted" id="pzModState"></span></li>
+          <li data-i18n="dash.pzStep2">Im Spiel: Hauptmenü → Mods → „ChaosCore“ aktivieren. Beim Spielstand (neu oder „Laden“ → Mods) ebenfalls aktivieren.</li>
+          <li><span data-i18n="dash.pzStep3">Spielstand laden, dann:</span> <button type="button" id="pzTest" data-i18n="dash.pzTest">Verbindung testen</button> <span class="muted" id="pzLink"></span></li>
+        </ol>
+        <div class="row2" style="margin-top:8px">
+          <div><label class="muted" for="pzBalance" data-i18n="dash.pzBalance">Balance</label>
+            <select id="pzBalance" class="ss-input"><option value="gentle" data-i18n="dash.pzGentle">Sanft</option><option value="balanced" data-i18n="dash.pzBalanced">Ausgewogen</option><option value="hard" data-i18n="dash.pzHard">Hart</option></select></div>
+          <div><label class="muted" for="pzDir" data-i18n="dash.pzDir">Zomboid-Ordner (leer = Standard)</label><input id="pzDir" class="ss-input" maxlength="260" autocomplete="off" placeholder="C:\Users\…\Zomboid"></div>
+        </div>
+        <div class="explain" style="margin-top:8px"><span class="ei">i</span><div><small data-i18n="dash.pzBalanceHint">Balance begrenzt, wie viele ChaosCore-Zombies gleichzeitig leben dürfen und wann die Gnadenregel greift (wenig Leben oder schon viele Zombies in der Nähe). Abgelehnte Effekte geben Punkte zurück, Bits bleiben als Guthaben.</small></div></div>
+        <span class="muted" id="pzMsg" style="display:block;margin-top:6px"></span>
+      </div>
       <div class="card" style="order:10">
         <h3 class="q" data-i18n="dash.q.programHeading">Neu starten oder beenden?</h3>
         <h2 data-i18n="dash.programHeading">Programm</h2>
@@ -1038,6 +1063,7 @@
   //@include dashboard/backups.js
   //@include dashboard/hotkeys.js
   //@include dashboard/health.js
+  //@include dashboard/games.js
 })();
 </script>
 </body>

@@ -8,6 +8,7 @@ import { getLicenseState } from './license.js';
 import { CHAT_STATS_TRIGGER } from './config.js';
 import { hasGameEffect } from './validate.js';
 import { withBalance, PZ_REASONS } from './games/pz-blocks.js';
+import { getProfile } from './games/index.js';
 import { planCheer, menuAction, menuChatText, rouletteText, templateTitle, BITS_MENU_TEMPLATES, CHUNK_MS } from './bits-menu.js';
 
 const real = (ms) => ms * TIME_SCALE;
@@ -169,7 +170,7 @@ export class Engine extends EventEmitter {
     const c = this.current;
     const t = this.cfg.contract.distinctViewers;
     return {
-      brand: this.cfg.overlay.brand, accent: this.cfg.overlay.accent, sound: this.cfg.overlay.sound,
+      brand: this.cfg.overlay.brand, accent: this.cfg.overlay.accent, sound: this.cfg.overlay.sound, gameTheme: getProfile(this.cfg.game.profile).theme || 'default',
       // das Overlay lädt /overlay-asset/sound bzw. /overlay-asset/image nur, wenn
       // hier true steht - sonst bliebe bei jedem Statuswechsel ein unnötiger 404-Request übrig.
       hasCustomSound: !!this.cfg.overlay.customSound, hasCustomImage: !!this.cfg.overlay.customImage,
@@ -986,7 +987,11 @@ export class Engine extends EventEmitter {
 
     if (wasPanic) await this.reject(item, 'Not-Aus ausgelöst', 'failed', { manual: true });
     else if (!res.ok) await this.reject(item, res.reason || 'Effekt fehlgeschlagen', 'failed');
-    else await this.finish(item);
+    else {
+      await this.finish(item);
+      // für automatische Effekt-Clips (highlights.js: effectClip)
+      if (!item.test && !item.system) this.emit('effect_done', { user: item.user, title: action.title, bits: isBitsItem(item) ? (item.bits || 0) : 0, cost: action.cost || 0, startedAt: runStart, endedAt: Date.now() });
+    }
     if (isBitsItem(item)) this.bitsStreak++;
     else if (!item.system && !item.test) this.bitsStreak = 0;
     this.fx('effect_end', {});

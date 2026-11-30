@@ -19,7 +19,10 @@ const real = (ms) => ms * TIME_SCALE;
 // shortsCrop: welcher Teil des Spielbilds in der Hochkant-Version groß zu sehen ist
 // (full = ganzes Bild klein mit unscharfem Rand, center/left/right = Ausschnitt groß).
 export const SHORTS_CROPS = ['full', 'center', 'left', 'right'];
-export const LOCAL_CLIPS_DEFAULT = { enabled: false, minScore: 4, afterSec: 8, folder: '', perStream: true, shorts: false, ffmpeg: '', shortsCrop: 'center', logoPath: '', shortsWhen: 'now' };
+export const LOCAL_CLIPS_DEFAULT = { enabled: false, minScore: 4, afterSec: 8, folder: '', perStream: true, shorts: false, ffmpeg: '', shortsCrop: 'center', logoPath: '', shortsWhen: 'now', effectClips: 'big' };
+// effectClips: automatische Effekt-Clips (kurz vor dem Effekt bis zu seinem Ende) - off | big (Bits und
+// Belohnungen ab 1000 Punkten) | all
+export const EFFECT_CLIP_MODES = ['off', 'big', 'all'];
 // Shorts dürfen höchstens 60 Sekunden lang sein - die Hochkant-Version wird auf 59 s gekürzt.
 export const SHORTS_MAX_SEC = 59;
 
@@ -42,6 +45,7 @@ export function normalizeLocalClips(v) {
     shortsWhen: o.shortsWhen === 'after_stream' ? 'after_stream' : 'now',
     logoPath: (() => { const l = cleanPath(o.logoPath); return l && path.isAbsolute(l) && /\.(png|jpe?g|webp)$/i.test(l) ? l : ''; })(),
     ffmpeg: ffmpeg && path.isAbsolute(ffmpeg) ? ffmpeg : '',
+    effectClips: EFFECT_CLIP_MODES.includes(o.effectClips) ? o.effectClips : 'big',
   };
 }
 
@@ -90,6 +94,8 @@ export class LocalClips extends EventEmitter {
     this.wantShort = () => false; // setzt server.js: automatische Uploads brauchen eine Hochkant-Version
   }
 
+  bufferSec() { return this.replaySec || null; } // Länge des OBS-Wiederholungspuffers (zuletzt gelesen)
+
   ready() {
     const c = this.cfg.localClips;
     return !!(c?.enabled && this.obs?.status === 'connected' && this.obs.replayActive);
@@ -112,6 +118,7 @@ export class LocalClips extends EventEmitter {
   // Ohne Punkte-Schwelle (Zuschauer-Clip): der Moment liegt schon im Puffer, darum kaum Nachlauf.
   captureNow(row) {
     if (!this.ready()) return false;
+    this.obs.getReplaySeconds?.().then((s) => { if (s > 0) this.replaySec = s; }).catch(() => {}); // für den Hinweis bei langen Effekten
     this.busy = this.busy.then(() => this.capture(row, 2)).catch((e) => this.logger.warn(`Lokaler Clip nicht gespeichert: ${e.message}`));
     return true;
   }

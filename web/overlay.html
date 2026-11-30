@@ -10,6 +10,18 @@
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; color: var(--ink);
     font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
   body.preview { background: #0b0714 linear-gradient(135deg, #0b0714, #1a0b2e); }
+  /* Spiel-Look Project Zomboid: verblichenes Papier, Schreibmaschine, Klebeband statt Neon. Gesetzt über
+     body[data-game] aus dem Status (engine.publicState().gameTheme). Bits behalten ihr Gold. */
+  body[data-game="zomboid"] { --accent: #C9B26B; --ink: #ECE4D0; --dim: #A79C80; --panel: rgba(24, 22, 17, .88); --line: rgba(201, 178, 107, .42); }
+  body[data-game="zomboid"] .panel { border-radius: 3px; box-shadow: 0 6px 18px -8px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.04);
+    background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 2px, transparent 2px 4px), linear-gradient(180deg, rgba(40,36,28,.9), rgba(18,16,12,.92)); }
+  body[data-game="zomboid"] #alert { box-shadow: 0 10px 30px -10px rgba(0,0,0,.95); }
+  body[data-game="zomboid"] #alert::before { content: ""; position: absolute; left: 50%; top: -9px; width: 86px; height: 18px; transform: translateX(-50%) rotate(-2deg);
+    background: rgba(214, 205, 170, .55); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  body[data-game="zomboid"] .mono, body[data-game="zomboid"] #alert .who, body[data-game="zomboid"] #queue li { font-family: "Courier New", "Cascadia Mono", Consolas, monospace; }
+  body[data-game="zomboid"] #effect .bar i, body[data-game="zomboid"] #chaos .bar i { box-shadow: none; background: var(--c, var(--accent)); }
+  body[data-game="zomboid"] #chaos .bar i { background: linear-gradient(90deg, #6E7F4A, #B3261E); }
+  body[data-game="zomboid"] #contract .bar i { background: #6E7F4A; box-shadow: none; }
   .mono { font-family: "Cascadia Mono", Consolas, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
   .panel { background: var(--panel); border: 1px solid var(--line); box-shadow: 0 0 22px -6px var(--accent), inset 0 0 0 1px rgba(255,255,255,.03);
     clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
@@ -375,6 +387,7 @@
   function render(s) {
     state = s; sound = s.sound;
     if (s.accent) root.style.setProperty('--accent', s.accent);
+    document.body.dataset.game = s.gameTheme || 'default'; // Spiel-Look (z. B. zomboid), siehe CSS oben
     $('brand').textContent = s.brand || 'CHAOSCORE';
     // eigener Sound/Logo nur einmal laden, nicht bei jedem Statuswechsel neu (das SSE
     // schickt den Status sehr häufig) - und sauber wieder abschalten, wenn er entfernt wurde.

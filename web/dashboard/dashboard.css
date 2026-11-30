@@ -568,3 +568,8 @@ a.linkbtn:hover { border-color: var(--accent-line); }
 .hz-off { opacity: .6; }
 .hz-fix { padding: 2px 8px; min-height: 26px; }
 @media (max-width: 520px) { .hz-row { grid-template-columns: 1.2em minmax(0, 1fr) auto; } .hz-text { grid-column: 2 / 4; } }
+/* Spiele */
+.gm-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.gm-item { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.pz-steps { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.pz-steps li { overflow-wrap: anywhere; }

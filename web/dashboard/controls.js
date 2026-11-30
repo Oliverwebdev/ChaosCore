@@ -56,12 +56,7 @@ $('mvClear').onclick = () => {
   window.__mvClearArmed = Date.now(); $('mvMsg').textContent = tr('dash.miniClearConfirm', 'Zum Leeren nochmal klicken - alle bekommen ihre Punkte zurück.');
 };
 $('pause').onclick = () => api('pause', { paused: !$('pause').dataset.paused }).then(refresh);
-$('gameProfile').addEventListener('change', async (e) => {
-  const id = e.target.value;
-  try { await api('game/profile', { id }); }
-  catch (err) { banner(tr('dash.profileSwitchFail', 'Profil nicht gewechselt: {msg}').replace('{msg}', err.message), true); }
-  refresh();
-});
+$('gameProfile').addEventListener('change', (e) => switchGameUi(e.target.value));
 const goodbye = (text) => {
   document.body.textContent = '';
   const p = document.createElement('p');

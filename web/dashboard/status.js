@@ -112,12 +112,17 @@ function paint(s) {
   $('chips').replaceChildren(...chips);
 
   if (s.game) {
-    if (!profilesPainted && Array.isArray(s.game.profiles)) {
-      profilesPainted = true;
-      $('gameProfile').replaceChildren(...s.game.profiles.map((p) => el('option', { value: p.id }, p.name)));
-      $('gameProfile').hidden = s.game.profiles.length < 2; // 2.0: nur CS2 - kein Umschalter nötig
+    // Spiel-Umschalter oben: nur die Spiele, die du streamst (Einstellungen → Deine Spiele), ab zwei Spielen sichtbar
+    const sig = JSON.stringify(s.game.games || []);
+    if (profilesPainted !== sig && Array.isArray(s.game.profiles)) {
+      profilesPainted = sig;
+      const mine = s.game.profiles.filter((p) => (s.game.games || [s.game.profile]).includes(p.id));
+      $('gameProfile').replaceChildren(...mine.map((p) => el('option', { value: p.id }, p.name)));
+      $('gameProfile').hidden = mine.length < 2;
     }
     if ($('gameProfile').value !== s.game.profile) $('gameProfile').value = s.game.profile;
+    document.body.dataset.game = s.game.profile;
+    if (typeof paintGames === 'function') paintGames(s.game);
   }
 
   const notes = [];

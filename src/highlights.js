@@ -264,9 +264,9 @@ export class Highlights extends EventEmitter {
     return { ok: true, title, twitch: chk.twitchOk, local: chk.localOk };
   }
 
-  async makeClip(id, title) {
+  async makeClip(id, title, duration = CLIP_SECONDS) {
     try {
-      const c = await this.twitch.createClip({ title, duration: CLIP_SECONDS });
+      const c = await this.twitch.createClip({ title, duration });
       if (!c) return;
       this.db.highlightSet(id, { clipId: c.id, editUrl: c.edit_url || null, status: 'clip' });
       this.logger.info(`Twitch-Clip erstellt: "${title}".`);
@@ -276,6 +276,39 @@ export class Highlights extends EventEmitter {
       }, real(15000)).unref?.();
       this.emit('change');
     } catch (e) { this.logger.warn(`Clip nicht erstellt: ${e.message}`); }
+  }
+
+  // Automatischer Effekt-Clip: der OBS-Wiederholungspuffer enthält die Zeit VOR dem Effekt, gespeichert wird
+  // kurz nach seinem Ende - so ist der ganze Effekt drin. Bei großen Effekten (Bits, ab 1000 Punkten) und
+  // Stream live + Recht vorhanden zusätzlich ein Twitch-Clip passender Länge (höchstens 60 s).
+  effectClip(e) {
+    const mode = this.cfg.localClips?.effectClips || 'big';
+    if (mode === 'off') return null;
+    const big = (e.bits || 0) > 0 || (e.cost || 0) >= 1000;
+    if (mode === 'big' && !big) return null;
+    const lenSec = Math.max(1, Math.round((e.endedAt - e.startedAt) / 1000));
+    const local = !!this.localClips?.ready?.();
+    const tw = this.twitch;
+    const live = this.streamStart !== null;
+    const h = this.cfg.highlights;
+    const room = !h.maxClips || this.clipsThisStream < h.maxClips;
+    const twitch = big && h.clips && live && room && !!tw?.hasScope?.('clips:edit');
+    if (!local && !twitch) return null;
+    const offsetSec = live ? Math.max(0, (e.startedAt - this.streamStart) / 1000) : null;
+    const en = this.titles.locale === 'en';
+    const title = `${e.user}: ${e.title}${e.bits ? ` (${e.bits} Bits)` : ''}`.slice(0, 100);
+    const row = { ts: e.startedAt, offsetSec, type: 'effect', score: big ? 5 : 4, title, users: e.user || '', status: 'list' };
+    row.id = this.db.highlightAdd(row);
+    if (local) {
+      this.localClips.captureNow(row);
+      const buf = this.localClips.bufferSec?.();
+      if (buf && lenSec + 5 > buf && !this.warnedBuffer) { this.warnedBuffer = true; this.logger.warn(`Effekt-Clip: Der Effekt dauerte ${lenSec} s, der OBS-Wiederholungspuffer hält nur ${buf} s - der Anfang fehlt. Puffer in OBS (oder unter Highlights) verlängern.`); }
+    }
+    if (twitch) { this.clipsThisStream++; this.makeClip(row.id, title, Math.min(60, lenSec + 5)).catch(() => {}); }
+    this.logger.info(`${en ? 'Effect clip' : 'Effekt-Clip'}: "${title}"${local ? ' · lokal' : ''}${twitch ? ' · Twitch' : ''}.`);
+    this.emit('highlight', { ...row, marker: false });
+    this.emit('change');
+    return row;
   }
 
   shortLabel(m) {

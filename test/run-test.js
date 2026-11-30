@@ -4270,6 +4270,36 @@ await t('Nur ein Fenster: Dashboard und Einrichtung schließen ältere Fenster, 
   const { needsSecret } = await import('../src/twitch.js');
   yes(needsSecret({ status: 400, message: 'missing client secret' }) && !needsSecret({ status: 400, message: 'Invalid refresh token' }), 'Erkennung "Vertraulich"');
 });
+await t('Effekt-Clips: vom Start bis zum Ende des Effekts, lokal und als Twitch-Clip passender Länge, nur bei großen Effekten (Standard)', async () => {
+  const { Highlights, normalizeHighlights } = await import('../src/highlights.js');
+  const { normalizeLocalClips } = await import('../src/local-clips.js');
+  const hdb = openStatsDb(path.join(tmp, 'eff.db'));
+  const clips = []; const saved = [];
+  const fakeTw = { hasScope: () => true, getStream: async () => ({ started_at: new Date(Date.now() - 60000).toISOString() }), createMarker: async () => ({ id: 'm' }), createClip: async (o) => { clips.push(o); return { id: 'c', edit_url: 'e' }; }, getClip: async () => null };
+  const cfgE = { highlights: normalizeHighlights({}), localClips: normalizeLocalClips({ enabled: true }) };
+  eq(cfgE.localClips.effectClips, 'big', 'Standard: große Effekte');
+  const fakeLocal = { ready: () => true, captureNow: (row) => { saved.push(row); return true; }, bufferSec: () => 30 };
+  const warns = [];
+  const h = new Highlights({ cfg: cfgE, db: hdb, twitch: fakeTw, gsi: { get: () => ({}) }, logger: { info() {}, warn: (m) => warns.push(m) }, clipDelayMs: 10, localClips: fakeLocal });
+  await h.setLive(true);
+  const t0 = Date.now() - 20000;
+  eq(h.effectClip({ user: 'klein', title: 'Kaffee', cost: 250, startedAt: t0, endedAt: Date.now() }), null, 'kleiner Effekt: kein Clip');
+  const row = h.effectClip({ user: 'bitsfan', title: 'Horde', bits: 1000, startedAt: t0, endedAt: Date.now() });
+  yes(row && saved.length === 1 && /bitsfan: Horde \(1000 Bits\)/.test(row.title), JSON.stringify(row));
+  await sleep(50);
+  eq(clips.length, 1, 'Twitch-Clip');
+  eq(clips[0].duration, 25, 'Länge = Effekt (20 s) + 5 s Vorlauf');
+  h.effectClip({ user: 'lang', title: 'Letzte Chance', bits: 2500, startedAt: Date.now() - 70000, endedAt: Date.now() });
+  await sleep(50);
+  eq(clips.at(-1).duration, 60, 'Twitch höchstens 60 s');
+  yes(warns.some((w) => /Wiederholungspuffer hält nur 30 s/.test(w)), 'Hinweis: Puffer zu kurz für langen Effekt');
+  cfgE.localClips.effectClips = 'all';
+  yes(h.effectClip({ user: 'klein', title: 'Kaffee', cost: 250, startedAt: t0, endedAt: Date.now() }), '"bei jedem Effekt"');
+  cfgE.localClips.effectClips = 'off';
+  eq(h.effectClip({ user: 'x', title: 'y', bits: 5000, startedAt: t0, endedAt: Date.now() }), null, 'aus');
+  h.close(); hdb.close?.();
+});
+
 await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Protokoll, kein Nachholen nach dem Laden, Budget, Gnadenregel, Pause', async () => {
   const py = spawnSync('python3', [path.join(ROOT, 'test', 'pz-mod-lua.py')], { encoding: 'utf8', timeout: 60000 });
   const out = `${py.stdout || ''}${py.stderr || ''}`;

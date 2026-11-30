@@ -425,6 +425,7 @@ async function main() {
     system.on('change', () => engine.emitState());
     engine.on('started', (s) => { try { system.trigger(s.actionId, { user: s.user, action: { title: s.title } }); } catch (e) { logger.warn(`System-Aktion: ${e.message}`); } });
     engine.on('fx', (f) => { if (f.type === 'panic') system.abort('per Not-Aus abgebrochen'); });
+    engine.on('effect_done', (e) => { try { highlights.effectClip(e); } catch (err) { logger.warn(`Effekt-Clip: ${err.message}`); } });
     obs.start();
     stats.on('moment', (m) => highlights.add(m));
     engine.viewerClip = (user) => highlights.viewerClip(user); // "Clip das!" (Kanalpunkte)
