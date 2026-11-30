@@ -18,6 +18,11 @@ export async function startUploadMock() {
     // ---- KI-Anbieter (Gemini, OpenAI, Anthropic, OpenAI-kompatibel) ----
     const aiAnswer = (prompt) => {
       if (prompt.includes('{"ok": true}')) return { ok: true };
+      // Effekt aus Bausteinen: erst ein ungültiger Vorschlag (zu viele Zombies), nach dem Hinweis ein gültiger
+      if (prompt.includes('aus fertigen Bausteinen')) {
+        if (!prompt.includes('Dein letzter Vorschlag war ungültig')) return { title: 'Pfannen-Party', prompt: 'x', category: 'light', cost: 400, block: 'zombies', args: { count: 99 }, durationMs: 5000 };
+        return { title: 'Pfanne vom Chat', prompt: 'Eine Pfanne mit deinem Namen.', category: 'help', cost: 300, block: 'give', args: { items: [['Base.Pan', 'Base.Frypan']], name: '{user}s Pfanne' }, durationMs: 3000, note: '' };
+      }
       if (prompt.includes('Twitch-Stream-Titel')) return { title: 'Chaos-Abend: Ihr steuert mein CS2!', tags: ['CS2', 'Deutsch', 'Chaos Control', 'Interaktiv!'] };
       return { title: 'Vier auf einen Streich #wow', hashtags: ['#CS2', 'Ace', '#Clutch', '#Shorts'], description: 'Eine Runde, vier Kills, null Gnade.', summary: 'Der Streamer holt vier Kills in einer Runde.' };
     };

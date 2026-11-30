@@ -1555,6 +1555,11 @@
     "lcEffectClips": "Effect clips (from just before the effect until it ends)",
     "lcEffBig": "for Bits and big rewards (1000+ points)",
     "lcEffAll": "for every effect",
-    "lcEffOff": "off"
+    "lcEffOff": "off",
+    "pzIdeaHeading": "New effect from your idea",
+    "pzIdeaExplain": "Describe what should happen. The AI builds an effect from it – only from the vetted building blocks, no code of its own. You see it before applying.",
+    "pzIdeaPh": "e.g. A viewer gives me a frying pan with their name",
+    "pzIdeaGo": "✨ Suggest",
+    "pzIdeaSaved": "Saved – the effect is now among the Zomboid rewards."
   }
 }

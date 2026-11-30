@@ -1555,6 +1555,11 @@
     "lcEffectClips": "Effekt-Clips (kurz vor dem Effekt bis zu seinem Ende)",
     "lcEffBig": "bei Bits und großen Belohnungen (ab 1000 Punkten)",
     "lcEffAll": "bei jedem Effekt",
-    "lcEffOff": "aus"
+    "lcEffOff": "aus",
+    "pzIdeaHeading": "Neuer Effekt aus deiner Idee",
+    "pzIdeaExplain": "Beschreib, was passieren soll. Die KI baut daraus einen Effekt – nur aus den geprüften Bausteinen, ohne eigenen Code. Du siehst ihn vor dem Übernehmen.",
+    "pzIdeaPh": "z. B. Ein Zuschauer schenkt mir eine Pfanne mit seinem Namen",
+    "pzIdeaGo": "✨ Vorschlag",
+    "pzIdeaSaved": "Gespeichert – der Effekt steht jetzt bei den Zomboid-Belohnungen."
   }
 }

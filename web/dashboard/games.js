@@ -81,3 +81,31 @@ $('pzTest').onclick = async () => {
 };
 $('pzBalance').onchange = async () => { try { await api('pz', { balance: $('pzBalance').value }); $('pzMsg').textContent = tr('dash.queueSaved', 'Gespeichert.'); } catch (e) { $('pzMsg').textContent = e.message; } };
 $('pzDir').onchange = async () => { try { await api('pz', { pzDir: $('pzDir').value.trim() }); $('pzMsg').textContent = tr('dash.queueSaved', 'Gespeichert.'); loadPz(); } catch (e) { $('pzMsg').textContent = e.message; } };
+
+// KI: Idee -> Effekt aus Bausteinen (Vorschau, dann Übernehmen)
+let pzProposal = null;
+$('pzIdeaGo').onclick = async () => {
+  const out = $('pzIdeaOut');
+  $('pzIdeaGo').disabled = true; out.hidden = false; out.replaceChildren(tr('dash.aiWorking', 'KI denkt nach …'));
+  try {
+    const r = await api('pz/idea', { idea: $('pzIdea').value });
+    pzProposal = r.proposal;
+    const p = r.proposal;
+    const args = Object.entries(p.effect.game.args || {}).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.map((x) => (Array.isArray(x) ? x[0] : x)).join(', ') : v}`).join(' · ');
+    const take = el('button', { type: 'button', class: 'primary' }, tr('dash.oneClickApply', 'Übernehmen'));
+    const drop = el('button', { type: 'button', class: 'ghostBtn' }, tr('dash.creditDrop', 'Verwerfen'));
+    take.onclick = async () => {
+      take.disabled = true;
+      try { const a = await api('pz/idea/apply', { proposal: pzProposal }); out.replaceChildren(tr('dash.pzIdeaSaved', 'Gespeichert – der Effekt steht jetzt bei den Zomboid-Belohnungen.') + (a.warning ? ` (${a.warning})` : '')); $('pzIdea').value = ''; }
+      catch (e) { take.disabled = false; out.append(el('div', { class: 'muted' }, e.message)); }
+    };
+    drop.onclick = () => { pzProposal = null; out.hidden = true; };
+    out.replaceChildren(
+      el('b', {}, `${p.title} · ${tr('dash.hlPoints', '{n} Punkte').replace('{n}', p.cost)}`),
+      el('div', {}, p.prompt),
+      el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, `${r.blockLabel}${args ? ` – ${args}` : ''}`),
+      p.note ? el('div', { class: 'muted', style: 'font-size:12px' }, p.note) : '',
+      el('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, take, drop));
+  } catch (e) { out.replaceChildren(e.message); }
+  $('pzIdeaGo').disabled = false;
+};

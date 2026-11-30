@@ -4270,6 +4270,24 @@ await t('Nur ein Fenster: Dashboard und Einrichtung schließen ältere Fenster, 
   const { needsSecret } = await import('../src/twitch.js');
   yes(needsSecret({ status: 400, message: 'missing client secret' }) && !needsSecret({ status: 400, message: 'Invalid refresh token' }), 'Erkennung "Vertraulich"');
 });
+await t('KI baut Zomboid-Effekte nur aus Bausteinen: ungültiger Vorschlag wird korrigiert oder abgelehnt, Übernehmen prüft erneut', async () => {
+  const wasAi = (await api('ai')).json.connected;
+  if (!wasAi) yes((await api('ai/connect', { provider: 'gemini', key: upMock.st.aiKey })).json.ok, 'KI verbunden');
+  try {
+    eq((await api('pz/idea', { idea: 'x' })).status, 400, 'zu kurz');
+    const r = (await api('pz/idea', { idea: 'Ein Zuschauer schenkt mir eine Pfanne' })).json;
+    yes(r.ok && r.proposal.effect.game.cmd === 'give' && r.proposal.title === 'Pfanne vom Chat', JSON.stringify(r));
+    const bad = structuredClone(r.proposal); bad.effect.game.args = { items: [['Base.Pan']], code: 'os.execute()' };
+    eq((await api('pz/idea/apply', { proposal: bad })).status, 400, 'unbekannter Wert wird abgelehnt');
+    const bad2 = structuredClone(r.proposal); bad2.effect.game.cmd = 'lua';
+    eq((await api('pz/idea/apply', { proposal: bad2 })).status, 400, 'unbekannter Baustein wird abgelehnt');
+    const ok = (await api('pz/idea/apply', { proposal: r.proposal })).json;
+    yes(ok.ok && ok.id, JSON.stringify(ok));
+    const saved = JSON.parse(fs.readFileSync(path.join(A.data, 'actions-pz.json'), 'utf8')).actions.find((a) => a.id === ok.id);
+    yes(saved && saved.custom && saved.effect.game.cmd === 'give' && saved.effect.game.args.name === '{user}s Pfanne', JSON.stringify(saved));
+  } finally { if (!wasAi) await api('ai/remove', {}); }
+});
+
 await t('Einrichtung: "Welche Spiele streamst du?" speichert die Auswahl, nur Zomboid überspringt die CS2-Dateien, Mod-Installation im Einrichtungsfenster', async () => {
   const s0 = (await setupApi('summary')).json;
   yes(s0.games && s0.games.profiles.some((p) => p.id === 'pz') && s0.pz && typeof s0.pz.installed === 'boolean', JSON.stringify(s0.games));

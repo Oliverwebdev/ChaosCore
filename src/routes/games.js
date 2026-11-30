@@ -1,8 +1,21 @@
 // Routen: Spiel-Pakete (derzeit Project Zomboid). GET /api/pz; POST /api/pz, /api/pz/install, /api/pz/test.
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
-import { ROOT, applyPz } from '../config.js';
+import { ROOT, applyPz, addAction, loadActions, loadRewardMap } from '../config.js';
+import { syncOne, explain } from '../rewards.js';
 import { modState, installMod, pzDirs } from '../games/adapters/pz.js';
-import { PZ_BALANCE, PZ_BLOCKS } from '../games/pz-blocks.js';
+import { PZ_BALANCE, PZ_BLOCKS, gameEffectProblem } from '../games/pz-blocks.js';
+
+// Für die KI: Bausteine mit ihren erlaubten Werten (ohne interne Felder)
+const blockSpec = () => Object.fromEntries(Object.entries(PZ_BLOCKS).map(([k, b]) => [k, { was: b.label, werte: b.args }]));
+
+// Prüft einen Vorschlag vollständig (Baustein, Werte, Titel, Kosten, Stufe). Gibt Fehlertext oder null.
+function proposalProblem(p, categories) {
+  if (!p || typeof p !== 'object') return 'Kein Vorschlag';
+  if (!p.title || p.title.length > 45) return 'Titel fehlt oder ist zu lang';
+  if (!Number.isInteger(p.cost) || p.cost < 1 || p.cost > 1000000) return 'Kosten ungültig';
+  if (!categories.includes(p.category)) return `Stufe muss eine von ${categories.join(', ')} sein`;
+  return gameEffectProblem(p.effect || {});
+}
 
 const pzState = (cfg, rt) => ({
   settings: cfg.pz, balances: Object.keys(PZ_BALANCE), blocks: Object.fromEntries(Object.entries(PZ_BLOCKS).map(([k, b]) => [k, b.label])),
@@ -25,6 +38,38 @@ export const post = {
     try { st = installMod(cfg, ROOT); } catch (e) { return json(res, 400, { error: e.message }); }
     logger.info(`Project-Zomboid-Mod installiert (${st.version}) in ${st.path}.`);
     return json(res, 200, { ok: true, ...pzState(cfg, rt) });
+  },
+  '/api/pz/idea': async ({ body, res, json, rt }) => {
+    // Idee -> Vorschlag aus Bausteinen (wird NICHT gespeichert, erst nach "Übernehmen")
+    if (!rt.ai?.connected) return json(res, 409, { error: 'Dafür einen KI-Assistenten verbinden (Highlights → KI).' });
+    const idea = String(body.idea || '').trim().slice(0, 300);
+    if (idea.length < 3) return json(res, 400, { error: 'Beschreib deine Idee in ein paar Worten.' });
+    const cats = Object.keys(loadActions('pz').categories);
+    try {
+      let p = await rt.ai.buildGameEffect({ idea, blocks: blockSpec(), categories: cats });
+      let problem = proposalProblem(p, cats);
+      if (problem) { p = await rt.ai.buildGameEffect({ idea, blocks: blockSpec(), categories: cats, problem }); problem = proposalProblem(p, cats); }
+      if (problem) return json(res, 422, { error: `Der Vorschlag passt nicht zu den Bausteinen (${problem}). Formuliere die Idee anders.` });
+      return json(res, 200, { ok: true, proposal: p, blockLabel: PZ_BLOCKS[p.effect.game.cmd].label });
+    } catch (e) { return json(res, 400, { error: e.message }); }
+  },
+  '/api/pz/idea/apply': async ({ body, res, json, cfg, rt }) => {
+    // Übernehmen: noch einmal vollständig prüfen (der Vorschlag kommt vom Browser zurück)
+    const p = body.proposal;
+    const cats = Object.keys(loadActions('pz').categories);
+    const problem = proposalProblem(p, cats);
+    if (problem) return json(res, 400, { error: problem });
+    let created;
+    try { created = addAction({ title: p.title, cost: p.cost, category: p.category, prompt: p.prompt || '', builtEffect: { effect: { game: { cmd: p.effect.game.cmd, args: p.effect.game.args || {} }, durationMs: p.effect.durationMs ?? 3000 }, requires: [] } }, 'pz'); }
+    catch (e) { return json(res, 400, { error: e.message }); }
+    let warning = null;
+    if (cfg.game.profile === 'pz') {
+      rt.actions = loadActions('pz');
+      rt.engine.setActions(rt.actions);
+      rt.applyGameLink?.();
+      try { await syncOne(rt.twitch, rt.actions, created.id); rt.rewardMap = loadRewardMap(); rt.engine.setRewardMap(rt.rewardMap); } catch (e) { warning = explain(e); }
+    }
+    return json(res, 200, { ok: true, id: created.id, warning });
   },
   '/api/pz/test': async ({ res, json, rt }) => {
     // Verbindungstest: kurze Nachricht an der Spielfigur

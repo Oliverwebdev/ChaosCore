@@ -805,6 +805,11 @@
         </div>
         <div class="explain" style="margin-top:8px"><span class="ei">i</span><div><small data-i18n="dash.pzBalanceHint">Balance begrenzt, wie viele ChaosCore-Zombies gleichzeitig leben dürfen und wann die Gnadenregel greift (wenig Leben oder schon viele Zombies in der Nähe). Abgelehnte Effekte geben Punkte zurück, Bits bleiben als Guthaben.</small></div></div>
         <span class="muted" id="pzMsg" style="display:block;margin-top:6px"></span>
+        <h3 style="margin-top:14px" data-i18n="dash.pzIdeaHeading">Neuer Effekt aus deiner Idee</h3>
+        <div class="muted" data-i18n="dash.pzIdeaExplain">Beschreib, was passieren soll. Die KI baut daraus einen Effekt – nur aus den geprüften Bausteinen, ohne eigenen Code. Du siehst ihn vor dem Übernehmen.</div>
+        <textarea id="pzIdea" rows="2" maxlength="300" data-i18n-ph="dash.pzIdeaPh" placeholder="z. B. Ein Zuschauer schenkt mir eine Pfanne mit seinem Namen" style="width:100%;margin-top:6px;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:inherit"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" id="pzIdeaGo" data-i18n="dash.pzIdeaGo">✨ Vorschlag</button></div>
+        <div id="pzIdeaOut" class="ai-sample" hidden></div>
       </div>
       <div class="card" style="order:10">
         <h3 class="q" data-i18n="dash.q.programHeading">Neu starten oder beenden?</h3>
