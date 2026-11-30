@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, removeBitsAction, applyGameProfile, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applyUploads, applyAi, applySystem, overlayAssetFile, applyHotkeys } from './config.js';
+import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, removeBitsAction, applyGameProfile, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile } from './config.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs, saveObsPassword } from './obs.js';
 import { SystemActions, describe as describeSystem } from './system-actions.js';
@@ -27,8 +27,8 @@ import { buildEffect, normalizeSpec, describeSpec, describeAction, BUILDER_KEYS,
 import { hasGameEffect } from './validate.js';
 import { Highlights, normalizeCustomTitles } from './highlights.js';
 import { previewTitles } from './highlight-titles.js';
-import { openDashboard, openUrl } from './util.js';
-import { Uploads, setOwnApp } from './uploads.js';
+import { openDashboard } from './util.js';
+import { Uploads } from './uploads.js';
 import { UPLOAD_PLATFORMS } from './upload-settings.js';
 import { Ai } from './ai.js';
 import { Setup, openExternal } from './setup-core.js';
@@ -36,8 +36,8 @@ import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from './cs2.js';
 import { runChecks } from './checks.js';
 import { stringsFor, normalizeLocale, translateError } from './i18n.js';
 import { renderPage } from './web-pages.js';
-import { healthReport, freeBytes } from './health.js';
-import { createBackup, listBackups, scheduleRestore, pendingRestore, cancelRestore, applyPendingRestore, KEEP as BACKUP_KEEP } from './backups.js';
+import { createBackup, listBackups, applyPendingRestore } from './backups.js';
+import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
 import { checkForUpdate, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
 import { product } from './product.js';
 import { createShortcuts, relaunchSelf } from './shortcuts.js';
@@ -609,18 +609,9 @@ async function main() {
           });
           return json(res, 200, { profile: cfg.game.profile, results, allOk: results.every((r) => r.ok) });
         }
-        if (req.method === 'GET' && p === '/api/health') {
-          // Diagnosezentrum: Ampel pro Dienst (health.js)
-          if (!needReady(res)) return;
-          const prof = getProfile(cfg.game.profile);
-          return json(res, 200, healthReport({
-            twitch: { status: rt.twitch.status, login: cfg.twitch.login }, gsi: gsi.get(), game: { name: prof.name, supportsGsi: prof.supportsGsi },
-            bridge: { kind: rt.bridge.kind, note: rt.bridge.note }, overlayClients: clients.size,
-            obs: { enabled: !!cfg.obs.enabled, status: rt.obs.status }, ai: { provider: cfg.ai.provider || '', connected: !!rt.ai.connected },
-            uploads: { enabled: !!cfg.uploads.enabled, accounts: { youtube: rt.uploads.account('youtube'), tiktok: rt.uploads.account('tiktok') }, queue: rt.uploads.queue },
-            backups: listBackups(), freeBytes: freeBytes(DATA), log: logger.recent.slice(-200),
-          }));
-        }
+        // Routen aus src/routes/ (nach Themen aufgeteilt)
+        const routeCtx = (body = {}) => ({ body, res, json, cfg, rt, logger, deps: { version: installedVersion(pkgVersion, buildInfo), gsi, overlayClients: () => clients.size, needReady, restart: (why) => { relaunchSelf(); shutdown(why); } } });
+        if (req.method === 'GET' && GET_ROUTES[p]) return GET_ROUTES[p](routeCtx());
         if (req.method === 'GET' && p === '/api/diagnostics') {
           if (!needReady(res)) return;
           return json(res, 200, await buildDiagnostics());
@@ -713,7 +704,6 @@ async function main() {
           try { return json(res, 200, { categories: await rt.twitch.searchCategories(qy) }); } catch (e) { return json(res, 502, { error: explain(e) }); }
         }
         if (req.method === 'GET' && p === '/api/update/status') return json(res, 200, updateJob);
-        if (req.method === 'GET' && p === '/api/backups') return json(res, 200, { list: listBackups(), keep: BACKUP_KEEP, pending: pendingRestore() });
         if (req.method === 'GET' && p === '/api/presets') return json(res, 200, { presets: listBundledPresets() });
         if (req.method !== 'POST') return json(res, 405, { error: 'Nur POST' });
         // Profil-Export/-Import und eigene Overlay-Sounds/-Bilder dürfen größer sein.
@@ -722,6 +712,7 @@ async function main() {
         if (p === '/api/quit') { json(res, 200, { ok: true }); setTimeout(() => shutdown('Beenden (Fenster)'), 100); return; }
         if (p === '/api/restart') { json(res, 200, { ok: true }); setTimeout(() => { relaunchSelf(); shutdown('Neustart'); }, 100); return; }
         if (!needReady(res)) return;
+        if (POST_ROUTES[p]) return POST_ROUTES[p](routeCtx(body));
         const { engine, twitch } = rt;
         switch (p) {
           case '/api/profile/export': {
@@ -798,26 +789,6 @@ async function main() {
             engine.emitState();
             return json(res, 200, { ok: true, profile: next.game.profile });
           }
-          case '/api/backups/create': {
-            try { const b = createBackup('manual', { db: rt.db, note: String(body.note || ''), version: installedVersion(pkgVersion, buildInfo) }); return json(res, 200, { ok: true, backup: b, list: listBackups() }); } catch (e) { return json(res, 500, { error: `Sicherung fehlgeschlagen: ${e.message}` }); }
-          }
-          case '/api/backups/restore': {
-            // Merkt die Sicherung vor (vorher wird der jetzige Stand gesichert) und startet neu; das
-            // Zurückspielen passiert beim Start, bevor Einstellungen und Datenbank geöffnet werden.
-            let r;
-            try { r = scheduleRestore(String(body.id || ''), { db: rt.db, version: installedVersion(pkgVersion, buildInfo) }); } catch (e) { return json(res, 400, { error: e.message }); }
-            logger.info(`Wiederherstellen von ${r.from} vorgemerkt (vorher gesichert: ${r.safety}) - Neustart.`);
-            json(res, 200, { ok: true, ...r, restarting: body.restart !== false });
-            if (body.restart !== false) setTimeout(() => { relaunchSelf(); shutdown('Wiederherstellen'); }, 300);
-            return;
-          }
-          case '/api/hotkeys': {
-            let r;
-            try { r = applyHotkeys(cfg, body); } catch (e) { return json(res, 400, { error: e.message }); }
-            rt.bridge.restartPanicWatcher?.();
-            return json(res, 200, { ok: true, hotkeys: r, bridge: rt.bridge.kind });
-          }
-          case '/api/backups/cancel': cancelRestore(); return json(res, 200, { ok: true });
           case '/api/panic': await engine.panic('Not-Aus (Dashboard)'); return json(res, 200, { ok: true });
           case '/api/pause': engine.setPaused(body.paused); return json(res, 200, { ok: true });
           case '/api/clear': await engine.clearQueue(); return json(res, 200, { ok: true });
@@ -866,61 +837,6 @@ async function main() {
           }
           case '/api/obs/replay/length': {
             try { return json(res, 200, { ok: true, seconds: await rt.obs.setReplaySeconds(body.seconds) }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/uploads': {
-            try { applyUploads(cfg, body); return json(res, 200, { ok: true, ...rt.uploads.publicState() }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/ai': {
-            try { applyAi(cfg, body); rt.uploads.emit('change'); return json(res, 200, { ok: true, ...rt.ai.publicState() }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/ai/connect': {
-            // Anbieter + Schlüssel (+ Adresse/Modell bei "Andere") prüfen und speichern
-            try { await rt.ai.connect({ provider: String(body.provider || ''), key: String(body.key || ''), baseUrl: String(body.baseUrl || ''), model: String(body.model || '') }); return json(res, 200, { ok: true, ...rt.ai.publicState() }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/ai/models': {
-            await rt.ai.refreshModels(); return json(res, 200, { ok: true, ...rt.ai.publicState() });
-          }
-          case '/api/ai/remove': {
-            rt.ai.disconnect(); return json(res, 200, { ok: true, ...rt.ai.publicState() });
-          }
-          case '/api/ai/sample': {
-            // Beispiel mit einem erfundenen Moment - zeigt, wie Ton und Sprache klingen.
-            const row = { type: 'streak', title: '4 Kills in einer Runde · auf Mirage', users: '', score: 5 };
-            try { return json(res, 200, { ok: true, ...(await rt.ai.clipText(row, { material: false })) }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/ai/analyze': {
-            try { return json(res, 200, { ok: true, result: await rt.ai.analyze(body.id) }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/ai/apply': {
-            try { rt.ai.apply(body.id); return json(res, 200, { ok: true }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/ai/dismiss': {
-            try { rt.ai.dismiss(body.id); return json(res, 200, { ok: true }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/ai/stream': {
-            try {
-              const r = await rt.ai.streamText({ title: String(body.title || ''), category: String(body.category || ''), tags: Array.isArray(body.tags) ? body.tags.slice(0, 10).map(String) : [] });
-              return json(res, 200, { ok: true, ...r });
-            } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/uploads/login': {
-            // Öffnet die Anmeldeseite von Google/TikTok im Browser; die Adresse geht zusätzlich zurück (zum Kopieren).
-            try { const r = await rt.uploads.startLogin(String(body.platform)); openUrl(r.url); return json(res, 200, { ok: true, url: r.url }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/uploads/logout': {
-            try { await rt.uploads.logout(String(body.platform)); return json(res, 200, { ok: true }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/uploads/app': {
-            try { setOwnApp(String(body.platform), body.clientId, body.clientSecret); rt.uploads.emit('change'); return json(res, 200, { ok: true, ...rt.uploads.publicState() }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/uploads/enqueue': {
-            try { return json(res, 200, { ok: true, job: rt.uploads.enqueue(body.id, String(body.platform)) }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/uploads/cancel': {
-            try { return json(res, 200, { ok: true, job: rt.uploads.cancel(body.id) }); } catch (e) { return json(res, 400, { error: e.message }); }
-          }
-          case '/api/uploads/retry': {
-            try { return json(res, 200, { ok: true, job: rt.uploads.retry(body.id) }); } catch (e) { return json(res, 400, { error: e.message }); }
           }
           case '/api/localclips': {
             try { return json(res, 200, { ok: true, settings: applyLocalClips(cfg, body) }); } catch (e) { return json(res, 400, { error: e.message }); }
