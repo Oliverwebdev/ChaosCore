@@ -21,14 +21,20 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const DATA = process.env.UCC_DATA_DIR ? path.resolve(process.env.UCC_DATA_DIR) : path.join(ROOT, 'data');
 const CONFIG_FILE = path.join(DATA, 'config.json');
 const TOKEN_FILE = path.join(DATA, 'tokens.json');
-const REWARD_FILE = path.join(DATA, 'rewards.json');
-const BITS_FILE = path.join(DATA, 'actions-bits.json');
+// Pro Spiel eigene Dateien für Bits-Aktionen und die Belohnungs-Zuordnung. CS2 behält die bisherigen
+// Namen (bestehende Installationen bleiben unverändert), weitere Spiele bekommen "-<spiel>" angehängt.
+// Maßgeblich ist das aktive Spiel (cfg.game.profile), gemerkt bei jedem Laden/Speichern der Einstellungen.
+let ACTIVE_PROFILE = 'cs2';
+const safeId = (id) => (/^[a-z0-9]{1,20}$/.test(String(id)) ? String(id) : 'cs2');
+export const activeProfile = () => ACTIVE_PROFILE;
+const rewardFile = (p = ACTIVE_PROFILE) => path.join(DATA, safeId(p) === 'cs2' ? 'rewards.json' : `rewards-${safeId(p)}.json`);
+const bitsFile = (p = ACTIVE_PROFILE) => path.join(DATA, safeId(p) === 'cs2' ? 'actions-bits.json' : `actions-bits-${safeId(p)}.json`);
 // Hotkeys (nur mit AutoHotkey): Not-Aus, Pause, Überspringen, Fail. Format wie AutoHotkey (^ = Strg,
 // ! = Alt, + = Umschalt, # = Windows), z. B. ^!End. Not-Aus darf nicht leer sein, alle verschieden.
 const HOTKEY_RE = /^[\^!+#]*[A-Za-z0-9]+$/;
 const HOTKEY_FIELDS = ['panicHotkey', 'pauseHotkey', 'skipHotkey', 'failHotkey'];
 const HOTKEY_LABEL = { panicHotkey: 'Not-Aus', pauseHotkey: 'Pause', skipHotkey: 'Überspringen', failHotkey: 'Fail' };
-const BITS_DEFAULT = path.join(ROOT, 'config', 'actions-bits.default.json');
+const bitsDefaultFile = (p = ACTIVE_PROFILE) => path.join(ROOT, 'config', safeId(p) === 'cs2' ? 'actions-bits.default.json' : `actions-bits.${safeId(p)}.default.json`);
 const UPLOADS_DIR = path.join(DATA, 'uploads');
 
 // eigene Overlay-Sounds/-Bilder. Die Datei selbst liegt in data/uploads/
@@ -94,6 +100,7 @@ export const DEFAULTS = {
   server: { host: '127.0.0.1', port: 7788, gsiToken: '', adminToken: '', openDashboard: true, dashboardMode: 'app', locale: 'de', localeSet: false }, // 'app' = eigenes schlankes Fenster, 'browser' = normaler Browser. locale: 'de'/'en' (einmalig aus dem Installer übernommen, siehe locale.txt); localeSet merkt, ob das schon passiert ist, damit ein späterer manueller Wechsel nicht wieder überschrieben wird.
   game: {
     profile: 'cs2',            // Spiel-Profil (siehe src/games/index.js) - "cs2" ist der bisherige, unveränderte Standard
+    games: ['cs2'],            // Spiele, die du streamst (Einrichtung/Dashboard zeigen nur diese); profile ist immer eines davon
     requireGameState: false, requireFocus: true, cs2CfgDir: '', windowExe: 'cs2.exe',
     sensitivity: 1.0,          // deine CS2-Mausempfindlichkeit (Konsole: sensitivity). Wichtig für "ChaosCore entdeckt dich".
     crosshairAlpha: 255,       // Crosshair-Deckkraft, auf die nach "Crosshair unsichtbar" zurückgestellt wird
@@ -130,6 +137,7 @@ export const DEFAULTS = {
   engine: { maxQueue: 3, holdTimeoutSec: 180, roundMaxSec: 125, autoRefund: true, queueWaitSec: 0 },
   contract: { distinctViewers: 2 },
   overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
+  pz: { balance: 'balanced', pzDir: '' }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
   season: { lengthDays: 7 }, // Zeitraum für das Season-Chaos-Score-Ranking (Alleinstellungsmerkmal ggü. Crowd Control); läuft automatisch ab, im Dashboard auch jederzeit von Hand eine neue Season starten.
   // das bisher fest "Chaos Overload" genannte Ziel bei 100% ist jetzt ein
   // frei benennbares, aus mehreren Schwellen bestehendes "Community-Ziel" - die Standard-Einstellung
@@ -228,6 +236,7 @@ export function loadConfig() {
     if (e.code !== 'ENOENT') throw new Error(`data/config.json ist kaputt: ${e.message}`);
   }
   const cfg = merge(structuredClone(DEFAULTS), user);
+  ACTIVE_PROFILE = safeId(cfg.game?.profile);
   let dirty = false;
   for (const k of ['gsiToken', 'adminToken']) {
     if (!cfg.server[k]) { cfg.server[k] = crypto.randomBytes(16).toString('hex'); dirty = true; }
@@ -267,6 +276,9 @@ export function loadConfig() {
 // Wirft bei einem ungültigen Wert; verändert cfg sonst in-place auf die normalisierten Werte.
 export function validatePortable(cfg) {
   if (!isKnownProfile(cfg.game.profile)) throw new Error(`game.profile ist unbekannt: "${cfg.game.profile}". Erlaubt: ${profileIds().join(', ')}.`);
+  cfg.game.games = normalizeGames(cfg.game.games, cfg.game.profile);
+  if (!['gentle', 'balanced', 'hard'].includes(cfg.pz?.balance)) cfg.pz = { ...(cfg.pz || {}), balance: 'balanced' };
+  if (typeof cfg.pz.pzDir !== 'string') cfg.pz.pzDir = '';
   validateKeys(cfg.keys, cfg.game.profile);
   if (!['both', 'today', 'all'].includes(cfg.overlay.topMode)) throw new Error('overlay.topMode muss "both", "today" oder "all" sein.');
   cfg.overlay.topRotateSec = Math.min(120, Math.max(4, Number(cfg.overlay.topRotateSec) || 12));
@@ -322,6 +334,7 @@ export function validatePortable(cfg) {
 
 export function saveConfig(cfg) {
   ensureData();
+  ACTIVE_PROFILE = safeId(cfg.game?.profile);
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2));
 }
 
@@ -777,6 +790,22 @@ export function normalizeStats(st) {
     announceChaosDeath: !!st.announceChaosDeath, overlayTheme: st.overlayTheme,
     overlay: { bar: ov.bar !== false, split: ov.split !== false, torture: ov.torture !== false, popups: ov.popups !== false } };
 }
+// Project Zomboid: Balance und Spielordner (Dashboard)
+export function applyPz(cfg, patch) {
+  const p = patch && typeof patch === 'object' ? patch : {};
+  if (p.balance !== undefined) {
+    if (!['gentle', 'balanced', 'hard'].includes(p.balance)) throw new Error('Unbekanntes Balance-Modell');
+    cfg.pz.balance = p.balance;
+  }
+  if (p.pzDir !== undefined) {
+    const d = String(p.pzDir || '').trim();
+    if (d && (!path.isAbsolute(d) || d.length > 260)) throw new Error('Bitte den vollständigen Pfad zum Zomboid-Ordner angeben (z. B. C:\\Users\\Name\\Zomboid).');
+    cfg.pz.pzDir = d;
+  }
+  saveConfig(cfg);
+  return cfg.pz;
+}
+
 // Hotkeys im Dashboard ändern (siehe HOTKEY_* oben).
 export function applyHotkeys(cfg, patch) {
   const next = { ...cfg.bridge };
@@ -923,6 +952,25 @@ export function validateKeys(keys, profileId = 'cs2') {
 // bleibt unangetastet, auch wenn derselbe Tastenname in beiden Profilen vorkommt.
 // Verantwortung als Produktmerkmal: die eine, generelle
 // Zustimmung beim Setup deckt jedes Spiel-Profil gleich ab - kein zweites Nachfragen beim Wechsel.
+// Liste der gestreamten Spiele: nur bekannte, ohne Doppelte, nie leer, das aktive immer dabei.
+export function normalizeGames(list, active) {
+  const out = [...new Set((Array.isArray(list) ? list : []).map(String).filter(isKnownProfile))];
+  if (active && !out.includes(active)) out.unshift(active);
+  return out.length ? out : ['cs2'];
+}
+
+// "Welche Spiele streamst du?" (Einrichtung/Dashboard). Ist das aktive Spiel nicht mehr dabei, wird
+// das erste der Liste aktiv - das eigentliche Umschalten (Belohnungen usw.) macht game-switch.js.
+export function applyGames(cfg, list) {
+  const wanted = [...new Set((Array.isArray(list) ? list : []).map(String))];
+  const bad = wanted.filter((g) => !isKnownProfile(g));
+  if (bad.length) throw new Error(`Unbekanntes Spiel: ${bad.join(', ')}`);
+  if (!wanted.length) throw new Error('Wähle mindestens ein Spiel.');
+  cfg.game.games = wanted;
+  saveConfig(cfg);
+  return { games: cfg.game.games, needsSwitch: !wanted.includes(cfg.game.profile) ? wanted[0] : null };
+}
+
 export function applyGameProfile(cfg, profileId) {
   if (!isKnownProfile(profileId)) throw new Error(`Unbekanntes Spiel-Profil: "${profileId}". Erlaubt: ${profileIds().join(', ')}.`);
   const profile = getProfile(profileId);
@@ -931,6 +979,7 @@ export function applyGameProfile(cfg, profileId) {
     if (!(name in cfg.keys)) cfg.keys[name] = value;
   }
   cfg.game.profile = profileId;
+  cfg.game.games = normalizeGames(cfg.game.games, profileId);
   validatePortable(cfg);
   saveConfig(cfg);
   return cfg;
@@ -982,8 +1031,18 @@ export function saveTokens(t) {
   return writePrivate(TOKEN_FILE, t);
 }
 export const tokensProtected = () => typeof readJson(TOKEN_FILE, null)?.protected === 'string';
-export const loadRewardMap = () => readJson(REWARD_FILE, {});
-export const saveRewardMap = (m) => writePrivate(REWARD_FILE, m);
+// p: Spiel (Standard: das aktive). Beim Spielwechsel braucht der Server auch die Zuordnung des vorigen Spiels.
+export const loadRewardMap = (p) => readJson(rewardFile(p), {});
+export const saveRewardMap = (m, p) => writePrivate(rewardFile(p), m);
+// Belohnungs-Ids, die IRGENDEINEM Spiel gehören (für den Titel-Abgleich: nie die Belohnung eines
+// anderen Spiels übernehmen).
+export function allLinkedRewardIds() {
+  const ids = new Set();
+  let names = [];
+  try { names = fs.readdirSync(DATA).filter((n) => /^rewards(-[a-z0-9]{1,20})?\.json$/.test(n)); } catch { return ids; }
+  for (const n of names) { try { for (const k of Object.keys(readJson(path.join(DATA, n), {}))) ids.add(k); } catch { /* kaputt: ignorieren */ } }
+  return ids;
+}
 
 // title/prompt/flavor sind Zuschauer-
 // sichtbar (Twitch-Belohnungsname, Overlay-Meldung) - das sind Dateninhalte, keine normalen
@@ -1172,13 +1231,14 @@ export function removeAction(id, profileId = 'cs2') {
 // mindestens so viel cheert, löst die höchste passende Stufe aus (siehe engine.js: onCheer).
 export function loadBitsActions() {
   ensureData();
-  if (!fs.existsSync(BITS_FILE)) {
+  if (!fs.existsSync(bitsFile())) {
     // siehe localizeDefaultActions()-Kommentar oben an loadActions().
-    const def = readJson(BITS_DEFAULT, null);
-    fs.writeFileSync(BITS_FILE, JSON.stringify(localizeDefaultActions(def, loadConfig().server.locale), null, 2));
+    // Spiele ohne mitgelieferte Bits-Stufen starten mit einer leeren Liste (eigene Stufen im Dashboard).
+    const def = readJson(bitsDefaultFile(), null) || { schema: 1, categories: { bits: { cooldownSec: 15, perUser: 100, chaos: 10, color: '#F4B400' } }, actions: [] };
+    fs.writeFileSync(bitsFile(), JSON.stringify(localizeDefaultActions(def, loadConfig().server.locale), null, 2));
   }
-  let raw = readJson(BITS_FILE, null);
-  if (!raw || !Array.isArray(raw.actions) || !raw.categories) throw new Error('data/actions-bits.json hat ein ungültiges Format.');
+  let raw = readJson(bitsFile(), null);
+  if (!raw || !Array.isArray(raw.actions) || !raw.categories) throw new Error(`${path.basename(bitsFile())} hat ein ungültiges Format.`);
   const bitsCfg = loadConfig();
   raw = migrateBitsActions(raw, bitsCfg.server.locale);
   const byId = new Map();
@@ -1198,7 +1258,7 @@ export function loadBitsActions() {
 // Boss-Runde, Chaos-Parlament) kommt dazu. Die alten mitgelieferten Stufen bleiben erhalten, werden
 // aber als "alt" ausgeschaltet - sonst lägen zwei Stufen auf demselben Preis. Eigene Stufen bleiben, wie sie sind.
 function migrateBitsActions(raw, locale) {
-  const def = readJson(BITS_DEFAULT, null);
+  const def = readJson(bitsDefaultFile(), null);
   if (!def || (raw.schema || 1) >= def.schema) return raw;
   const have = new Map(raw.actions.map((a) => [a.id, a]));
   const added = [];
@@ -1209,45 +1269,45 @@ function migrateBitsActions(raw, locale) {
   }
   raw.actions = [...added, ...raw.actions];
   raw.schema = def.schema;
-  fs.writeFileSync(BITS_FILE, JSON.stringify(raw, null, 2));
+  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
   return raw;
 }
 
 // Zugriffsregel einer bestehenden Bits-Stufe ändern (Dashboard).
 export function setBitsActionAccess(id, access) {
   loadBitsActions();
-  const raw = readJson(BITS_FILE, null);
+  const raw = readJson(bitsFile(), null);
   const a = raw.actions.find((x) => x.id === id);
   if (!a) throw new Error(`Unbekannte Bits-Aktion: ${id}`);
   a.access = normalizeAccess(access);
-  fs.writeFileSync(BITS_FILE, JSON.stringify(raw, null, 2));
+  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
 }
 
 export function setBitsActionEnabled(id, enabled) {
   loadBitsActions();
-  const raw = readJson(BITS_FILE, null);
+  const raw = readJson(bitsFile(), null);
   const a = raw.actions.find((x) => x.id === id);
   if (!a) throw new Error(`Unbekannte Bits-Aktion: ${id}`);
   a.enabled = !!enabled;
-  fs.writeFileSync(BITS_FILE, JSON.stringify(raw, null, 2));
+  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
 }
 
 // Bits-Schwelle einer bestehenden Aktion ändern (Dashboard) - auch bei mitgelieferten Effekten.
 export function setBitsActionCost(id, cost) {
   loadBitsActions();
-  const raw = readJson(BITS_FILE, null);
+  const raw = readJson(bitsFile(), null);
   const a = raw.actions.find((x) => x.id === id);
   if (!a) throw new Error(`Unbekannte Bits-Aktion: ${id}`);
   cost = Math.round(Number(cost));
   if (!Number.isInteger(cost) || cost < 1 || cost > 1000000) throw new Error('Bits müssen eine Zahl zwischen 1 und 1.000.000 sein.');
   a.cost = cost;
-  fs.writeFileSync(BITS_FILE, JSON.stringify(raw, null, 2));
+  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
 }
 
 // Neue, eigene Bits-Stufe anlegen (Dashboard). Gleiche drei Wege zum Effekt wie bei addAction.
 export function addBitsAction({ title, cost, prompt, templateId, builtEffect }) {
   loadBitsActions();
-  const raw = readJson(BITS_FILE, null);
+  const raw = readJson(bitsFile(), null);
   title = String(title || '').trim();
   prompt = String(prompt || '').trim();
   cost = Math.round(Number(cost));
@@ -1267,7 +1327,7 @@ export function addBitsAction({ title, cost, prompt, templateId, builtEffect }) 
   const id = 'bits_custom_' + crypto.randomBytes(5).toString('hex');
   const action = { id, title, cost, category: 'bits', enabled: true, custom: true, prompt, flavor: prompt, requires, effect, ...(templateId ? { templateId } : {}), ...(builtEffect?.builder ? { builder: builtEffect.builder } : {}) };
   raw.actions.push(action);
-  fs.writeFileSync(BITS_FILE, JSON.stringify(raw, null, 2));
+  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
   return action;
 }
 
@@ -1275,7 +1335,7 @@ export function addBitsAction({ title, cost, prompt, templateId, builtEffect }) 
 // Gemeinsam für Kanalpunkte-Aktionen und Bits-Stufen: kind 'points' (Datei des aktiven Spiel-
 // Profils) oder 'bits'.
 function editTarget(kind, profileId) {
-  if (kind === 'bits') { loadBitsActions(); return { file: BITS_FILE, def: BITS_DEFAULT, idPrefix: 'bits_custom_', unit: 'Bits' }; }
+  if (kind === 'bits') { loadBitsActions(); return { file: bitsFile(), def: bitsDefaultFile(), idPrefix: 'bits_custom_', unit: 'Bits' }; }
   loadActions(profileId);
   return { file: actionsFile(profileId), def: actionsDefaultFile(profileId), idPrefix: 'custom_', unit: 'Punkte' };
 }
@@ -1371,7 +1431,7 @@ export function restoreAction(kind, id, profileId = 'cs2') {
 
 // Auslieferungszustand einer mitgelieferten Aktion (oder null).
 export function defaultAction(kind, id, profileId = 'cs2') {
-  const file = kind === 'bits' ? BITS_DEFAULT : actionsDefaultFile(profileId);
+  const file = kind === 'bits' ? bitsDefaultFile() : actionsDefaultFile(profileId);
   const d = readJson(file, null)?.actions?.find((x) => x.id === id);
   return d ? structuredClone(d) : null;
 }
@@ -1420,12 +1480,12 @@ export function importEffect(data, kind, profileId = 'cs2', { commit = false } =
 }
 
 export function removeBitsAction(id) {
-  const raw = readJson(BITS_FILE, null);
+  const raw = readJson(bitsFile(), null);
   const idx = raw?.actions.findIndex((x) => x.id === id) ?? -1;
   if (idx < 0) throw new Error(`Unbekannte Bits-Aktion: ${id}`);
   if (!raw.actions[idx].custom) throw new Error('Mitgelieferte Bits-Stufen können nur deaktiviert, nicht gelöscht werden.');
   raw.actions.splice(idx, 1);
-  fs.writeFileSync(BITS_FILE, JSON.stringify(raw, null, 2));
+  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
 }
 
 // ---------- Profil exportieren/importieren (Dashboard: Personalisierung übertragen/sichern) ----------

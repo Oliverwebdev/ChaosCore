@@ -1497,7 +1497,12 @@
       "diskLow": "{gb} GB frei – Clips brauchen Platz",
       "diskOk": "{gb} GB frei",
       "logErr": "{n} Fehler im Protokoll in den letzten 15 Minuten – Details im Fehlerbericht",
-      "logOk": "Keine neuen Fehler im Protokoll"
+      "logOk": "Keine neuen Fehler im Protokoll",
+      "modOff": "{game}: Die ChaosCore-Mod meldet sich nicht – Spiel starten und die Mod im Spielstand aktivieren",
+      "modPaused": "{game}: verbunden, Spiel pausiert – Effekte warten",
+      "modDead": "{game}: verbunden, aber keine lebende Spielfigur",
+      "modMissing": "{game}: verbunden, {n} Gegenstand/Gegenstände fehlen in dieser Spielversion",
+      "modOk": "{game}: Mod verbunden, Figur lebt"
     }
   }
 }

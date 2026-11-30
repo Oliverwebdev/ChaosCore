@@ -1,5 +1,5 @@
 // Belohnungen auf Twitch anlegen/aktualisieren (nur solche, die dieses Programm selbst erstellt hat).
-import { loadRewardMap, saveRewardMap } from './config.js';
+import { loadRewardMap, saveRewardMap, allLinkedRewardIds } from './config.js';
 
 export function rewardBody(action, cat) {
   return {
@@ -45,7 +45,7 @@ export async function syncRewards(twitch, actions) {
   // Vorher per Titel (ohne Groß-/Kleinschreibung) abgleichen und VERKNÜPFEN statt blind neu
   // anzulegen, sonst lehnt Twitch das mit "Duplicate Reward" ab (siehe explain() unten) - genau
   // das passierte beim ersten echten Test.
-  const linkedIds = new Set(reverse.values());
+  const linkedIds = new Set([...reverse.values(), ...allLinkedRewardIds()]); // auch die anderer Spiele
   const byTitle = new Map();
   for (const r of existing) { if (!linkedIds.has(r.id) && !byTitle.has(r.title.toLowerCase())) byTitle.set(r.title.toLowerCase(), r); }
   const map = {};
@@ -85,7 +85,7 @@ export async function syncRewards(twitch, actions) {
 // liegt. Rein informativ, wird von syncRewards() nicht angefasst.
 export async function listUnmatchedRewards(twitch, actions) {
   const existing = await twitch.listRewards();
-  const linkedIds = new Set(Object.keys(loadRewardMap()));
+  const linkedIds = allLinkedRewardIds();
   const titles = new Set(actions.list.map((a) => a.title.toLowerCase()));
   return existing
     .filter((r) => !linkedIds.has(r.id) && !titles.has(r.title.toLowerCase()))
@@ -111,4 +111,19 @@ export async function deleteRewardFor(twitch, actionId) {
   await twitch.deleteReward(rid);
   delete map[rid];
   saveRewardMap(map);
+}
+
+// Spielwechsel: alle Belohnungen eines (vorigen) Spiels auf Twitch ausschalten. Sie bleiben angelegt
+// und verknüpft - beim Zurückwechseln schaltet syncRewards() die eingeschalteten wieder an.
+export async function disableGameRewards(twitch, profileId) {
+  const map = loadRewardMap(profileId);
+  const existing = new Map((await twitch.listRewards()).map((r) => [r.id, r]));
+  let n = 0;
+  const errors = [];
+  for (const rid of Object.keys(map)) {
+    const r = existing.get(rid);
+    if (!r || r.is_enabled === false) continue;
+    try { await twitch.updateReward(rid, { is_enabled: false }); n++; } catch (e) { errors.push(`${r.title}: ${explain(e)}`); }
+  }
+  return { disabled: n, errors, total: existing.size };
 }

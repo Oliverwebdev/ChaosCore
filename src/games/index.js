@@ -47,9 +47,22 @@ export const CS2_PROFILE = {
   },
 };
 
-// Seit 2.0 konzentriert sich ChaosCore auf CS2. Die Profil-Technik bleibt, damit später ein weiteres
-// Spiel mit echter Spielanbindung dazukommen kann.
-export const PROFILES = { cs2: CS2_PROFILE };
+// Project Zomboid (Build 42, Einzelspieler): keine Tasten-Effekte, sondern eine eigene, lokale Mod
+// (games/pz/mod, Verbindung: adapters/pz.js, Bausteine: pz-blocks.js). kind 'mod' heißt: Effekte laufen
+// über die Mod, der Spielzustand kommt aus ihrem Herzschlag statt aus GSI.
+export const PZ_PROFILE = {
+  id: 'pz',
+  name: 'Project Zomboid',
+  kind: 'mod',
+  supportsGsi: false,
+  theme: 'zomboid',
+  keyDefaults: {},
+  extraKeyCheck() {}, // keine Tasten-Effekte
+};
+CS2_PROFILE.kind = 'keys';
+CS2_PROFILE.theme = 'default';
+
+export const PROFILES = { cs2: CS2_PROFILE, pz: PZ_PROFILE };
 
 export function profileIds() {
   return Object.keys(PROFILES);

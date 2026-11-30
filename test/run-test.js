@@ -9,6 +9,7 @@ import net from 'node:net';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startMock, VALID_CLIENT_ID } from './mock-twitch.js';
 import { startObsMock } from './mock-obs.js';
+import { startPzMock } from './mock-pz.js';
 import { startUploadMock } from './mock-uploads.js';
 const { renderPage } = await import('../src/web-pages.js');
 // Das Dashboard ist auf mehrere Dateien verteilt; geprüft wird die ausgelieferte Seite.
@@ -4173,10 +4174,10 @@ await t('Aussehen der Overlay-Fenster: Regler werden geprüft und ins Overlay ü
   yes(/function applyStyles/.test(ovl) && /\.panel\.st-light/.test(ovl) && /id="customCss"/.test(ovl), 'Overlay setzt Stile und eigenes CSS um');
   await api('overlay/styles', { styles: {}, customCss: '' });
 });
-await t('Spiel-Profil: nur CS2 (2.0), unbekanntes Profil wird abgelehnt, alte Fortnite-Einstellung wird zu CS2', async () => {
+await t('Spiel-Profile: CS2 und Project Zomboid (2.2), unbekanntes Profil wird abgelehnt, alte Fortnite-Einstellung wird zu CS2', async () => {
   const before = await st();
   eq(before.game.profile, 'cs2');
-  eq(JSON.stringify(before.game.profiles.map((p) => p.id)), '["cs2"]');
+  eq(JSON.stringify(before.game.profiles.map((p) => p.id)), '["cs2","pz"]');
   eq((await api('game/profile', { id: 'fortnite' })).status, 400, 'Fortnite gibt es nicht mehr');
   eq((await api('game/profile', { id: 'nicht_existent' })).status, 400);
 });
@@ -4269,6 +4270,94 @@ await t('Nur ein Fenster: Dashboard und Einrichtung schließen ältere Fenster, 
   const { needsSecret } = await import('../src/twitch.js');
   yes(needsSecret({ status: 400, message: 'missing client secret' }) && !needsSecret({ status: 400, message: 'Invalid refresh token' }), 'Erkennung "Vertraulich"');
 });
+await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Protokoll, kein Nachholen nach dem Laden, Budget, Gnadenregel, Pause', async () => {
+  const py = spawnSync('python3', [path.join(ROOT, 'test', 'pz-mod-lua.py')], { encoding: 'utf8', timeout: 60000 });
+  const out = `${py.stdout || ''}${py.stderr || ''}`;
+  if (py.error || /PZ-LUA-SKIP/.test(out)) { console.log('    (übersprungen: Python mit "lupa" fehlt - pip install lupa)'); return; }
+  yes(py.status === 0 && /PZ-LUA-OK/.test(out), out.slice(-1500));
+  // Katalog: jede Zomboid-Aktion nutzt einen Baustein, den die Mod kennt
+  const lua = fs.readFileSync(path.join(ROOT, 'games', 'pz', 'mod', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCEffects.lua'), 'utf8');
+  const { PZ_BLOCKS } = await import('../src/games/pz-blocks.js');
+  for (const b of Object.keys(PZ_BLOCKS)) yes(new RegExp(`B\\.${b} = function`).test(lua), `Baustein ${b} fehlt in der Mod`);
+});
+
+await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschaltet, Bits pro Spiel, Mod-Befehle mit Spendernamen, Gnadenregel erstattet, Mod-Installation', async () => {
+  const pzLua = path.join(A.home, 'Zomboid', 'Lua');
+  const pzm = startPzMock(pzLua);
+  const bmWas = (await st()).bitsMenu.enabled;
+  try {
+    await api('bitsmenu', { enabled: false });
+    let r = (await api('games', { games: ['cs2', 'pz'] })).json;
+    eq(JSON.stringify([r.games, r.profile]), '[["cs2","pz"],"cs2"]', 'Spiele-Liste');
+    eq((await api('games', { games: ['nope'] })).status, 400, 'unbekanntes Spiel');
+    const cs2On = mock.st.rewards.filter((x) => x.is_enabled !== false).map((x) => x.id);
+    yes(cs2On.length > 3, 'CS2-Belohnungen vorhanden');
+    // -> Project Zomboid
+    r = (await api('game/profile', { id: 'pz' })).json;
+    yes(r.changed && r.twitch.done && !r.twitch.errors.length, JSON.stringify(r).slice(0, 600));
+    eq(r.twitch.disabled, cs2On.length, 'alle CS2-Belohnungen ausgeschaltet');
+    yes(cs2On.every((id) => mock.st.rewards.find((x) => x.id === id).is_enabled === false), 'CS2 aus auf Twitch');
+    yes(rw('Verband vom Chat') && mock.st.rewards.find((x) => x.title === 'Verband vom Chat').is_enabled !== false, 'PZ-Belohnung angelegt und an');
+    let s1 = await st();
+    eq(JSON.stringify([s1.game.profile, s1.game.kind, s1.game.theme]), '["pz","mod","zomboid"]');
+    yes(s1.bitsActions.some((a) => a.id === 'pz_bits_unrest') && !s1.bitsActions.some((a) => a.id === 'bits_golden_kill'), 'Bits-Leiter des Spiels');
+    await waitFor(async () => (await st()).game.link?.connected, 4000, 'Mod verbunden');
+    const items = JSON.parse(fs.readFileSync(path.join(pzLua, 'chaoscore_items.json'), 'utf8')).items;
+    yes(items.some((alts) => alts.includes('Base.Axe')), 'Gegenstandsliste für die Mod');
+    // Einlösung -> Mod-Befehl mit Zuschauername, quittiert -> erledigt
+    const id1 = await redeemFree('Verband vom Chat', 'Zuschauer123');
+    await done(id1);
+    const c1 = pzm.st.calls.find((c) => c.cmd === 'give');
+    yes(c1 && c1.user === 'Zuschauer123' && c1.args.name === '{user}s Verband' && c1.args.items[0].includes('Base.Bandage'), JSON.stringify(c1));
+    // Gnadenregel: Mod lehnt ab -> Punkte zurück, verständlicher Grund
+    pzm.st.answer.zombies = { ok: false, err: 'mercy', msg: 'mercy: Leben zu niedrig' };
+    const nz = pzm.st.calls.filter((c) => c.cmd === 'zombies').length;
+    const id2 = redeem('Besuch von hinten', 'Zuschauer123'); // erste Einlösung dieser Stufe: kein Cooldown im Weg
+    await done(id2, 'CANCELED');
+    yes(pzm.st.calls.filter((c) => c.cmd === 'zombies').length === nz + 1, 'die Mod wurde gefragt (Ablehnung kam von ihr)');
+    yes(/Gnadenregel/.test(await reasonOf('pz_behind') || ''), await reasonOf('pz_behind'));
+    const c2 = pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1);
+    eq(JSON.stringify([c2.args.count, c2.args.maxActive, c2.args.mercyHp]), '[3,25,35]', 'Balance "Ausgewogen" wird mitgeschickt');
+    // Balance "sanft": weniger Zombies
+    delete pzm.st.answer.zombies;
+    eq((await api('pz', { balance: 'gentle' })).json.settings.balance, 'gentle');
+    mock.cheer({ bits: 300, user: 'bitsfan', message: 'Cheer300' });
+    await waitFor(() => pzm.st.calls.filter((c) => c.cmd === 'zombies').length >= 2, 6000, 'Bits-Stufe Unruhe');
+    const c3 = pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1);
+    eq(JSON.stringify([c3.user, c3.args.count, c3.args.maxActive]), '["bitsfan",2,12]', 'Bits: 4 x 0,6 = 2, Obergrenze sanft');
+    await api('pz', { balance: 'balanced' });
+    // Pause im Spiel: Effekt wartet statt verloren zu gehen
+    pzm.st.paused = true;
+    await sleep(300);
+    const n0 = pzm.st.calls.length;
+    const id3 = await redeemFree('Kaffee vom Chat', 'Zuschauer123');
+    await sleep(800);
+    eq(pzm.st.calls.length, n0, 'nichts ausgeführt, solange pausiert');
+    pzm.st.paused = false;
+    await done(id3);
+    // Diagnose zeigt die Mod
+    const hz = (await api('health')).json.items.find((x) => x.id === 'game');
+    eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));
+    // Mod installieren (nur lokal)
+    const ins = (await api('pz/install', {})).json;
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.0.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
+    // <- zurück zu CS2
+    r = (await api('game/profile', { id: 'cs2' })).json;
+    yes(r.changed && r.twitch.done && !r.twitch.errors.length, JSON.stringify(r).slice(0, 600));
+    yes(mock.st.rewards.find((x) => x.title === 'Verband vom Chat').is_enabled === false, 'PZ aus auf Twitch');
+    yes(cs2On.every((id) => mock.st.rewards.find((x) => x.id === id).is_enabled !== false), 'CS2 wieder an (gleiche Belohnungen, nicht neu angelegt)');
+    s1 = await st();
+    yes(s1.game.profile === 'cs2' && !s1.game.link && s1.bitsActions.some((a) => a.id === 'bits_golden_kill'), 'CS2 aktiv, Mod-Verbindung zu');
+    eq((await api('pz/test', {})).status, 409, 'Test nur bei aktivem Zomboid');
+  } finally {
+    pzm.stop();
+    if ((await st()).game.profile !== 'cs2') await api('game/profile', { id: 'cs2' });
+    await api('games', { games: ['cs2'] });
+    await api('bitsmenu', { enabled: bmWas });
+  }
+});
+
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {
   const dir = fs.mkdtempSync(path.join(tmp, 'bk-'));
   const r = await run('test/unit-backups.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });

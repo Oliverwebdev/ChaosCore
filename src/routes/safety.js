@@ -12,7 +12,7 @@ export const get = {
     // Diagnosezentrum: Ampel pro Dienst (health.js)
     const prof = getProfile(cfg.game.profile);
     return json(res, 200, healthReport({
-      twitch: { status: rt.twitch.status, login: cfg.twitch.login }, gsi: deps.gsi.get(), game: { name: prof.name, supportsGsi: prof.supportsGsi },
+      twitch: { status: rt.twitch.status, login: cfg.twitch.login }, gsi: deps.gsi.get(), game: { name: prof.name, supportsGsi: prof.supportsGsi, kind: prof.kind, link: rt.gameLink?.status() || null },
       bridge: { kind: rt.bridge.kind, note: rt.bridge.note }, overlayClients: deps.overlayClients(),
       obs: { enabled: !!cfg.obs.enabled, status: rt.obs.status }, ai: { provider: cfg.ai.provider || '', connected: !!rt.ai.connected },
       uploads: { enabled: !!cfg.uploads.enabled, accounts: { youtube: rt.uploads.account('youtube'), tiktok: rt.uploads.account('tiktok') }, queue: rt.uploads.queue },

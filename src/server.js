@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, removeBitsAction, applyGameProfile, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile } from './config.js';
+import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames } from './config.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs, saveObsPassword } from './obs.js';
 import { SystemActions, describe as describeSystem } from './system-actions.js';
@@ -37,6 +37,9 @@ import { runChecks } from './checks.js';
 import { stringsFor, normalizeLocale, translateError } from './i18n.js';
 import { renderPage } from './web-pages.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
+import { switchGame } from './game-switch.js';
+import { PzLink } from './games/adapters/pz.js';
+import { itemsOfActions } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
 import { checkForUpdate, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
 import { product } from './product.js';
@@ -302,6 +305,10 @@ async function main() {
       info: { port: cfg.server.port, requireGameState: cfg.game.requireGameState, queueMax: cfg.engine.maxQueue },
       game: {
         profile: cfg.game.profile,
+        kind: getProfile(cfg.game.profile).kind || 'keys',
+        link: rt.gameLink ? rt.gameLink.status() : null,
+        games: cfg.game.games,
+        theme: getProfile(cfg.game.profile).theme || 'default',
         profileName: getProfile(cfg.game.profile).name,
         supportsGsi: getProfile(cfg.game.profile).supportsGsi,
         profiles: profileIds().map((id) => ({
@@ -390,13 +397,17 @@ async function main() {
     localClips.on('short', (row) => uploads.onShort(row));
     highlights.extraReadiness = () => uploads.readiness();
     const setLiveAll = (live) => { highlights.setLive(live); uploads.setLive(live); ai.setLive(live); if (!live) localClips.flushPendingShorts(); };
-    const switchProfile = (id) => {
-      if (String(id) !== cfg.game.profile) rt.safetyBackup('game', { minAgeMs: 30 * 60 * 1000 });
-      const next = applyGameProfile(cfg, String(id));
-      rt.actions = loadActions(next.game.profile);
-      rt.engine.setActions(rt.actions);
-      rt.engine.emitState();
+    // Spiele mit eigener Mod (Project Zomboid): Verbindung läuft nur, solange das Spiel aktiv ist.
+    rt.applyGameLink = () => {
+      const want = getProfile(cfg.game.profile).kind === 'mod';
+      if (want && !rt.gameLink) { rt.gameLink = new PzLink({ cfg, logger }); rt.gameLink.start(); }
+      if (!want && rt.gameLink) { rt.gameLink.close(); rt.gameLink = null; }
+      if (rt.gameLink) rt.gameLink.writeItems(itemsOfActions(rt.actions?.list, rt.bitsActions?.list));
+      engine.setGameLink(rt.gameLink);
     };
+    // Spielwechsel (Dashboard, Systemaktion): game-switch.js stellt Aktionen, Bits und Twitch-Belohnungen um.
+    const switchProfile = (id) => switchGame({ cfg, rt, to: String(id), logger, backup: rt.safetyBackup })
+      .catch((e) => logger.warn(`Spielwechsel fehlgeschlagen: ${e.message}`));
     const system = new SystemActions({ cfg, obs, fx: (type, data) => engine.fx(type, data), switchProfile });
     engine.extraState = () => ({ obs: obs.publicState(), system: system.publicState(), clips: highlights.readiness() });
     uploads.on('change', () => { push({ type: 'uploads' }); engine.emitState(); });
@@ -425,6 +436,7 @@ async function main() {
     });
     highlights.on('change', () => { push({ type: 'highlights' }); engine.emitState(); });
     Object.assign(rt, { twitch, db, bridge, engine, stats, highlights, obs, system, localClips, uploads, ai, switchProfile, actions: actions0, rewardMap, bitsActions: bitsActions0 });
+    rt.applyGameLink();
 
     if (bridge.note) logger.warn(bridge.note);
     if (!Object.keys(rewardMap).length) logger.warn('Es sind noch keine Belohnungen mit Twitch verbunden. Im Dashboard „Belohnungen mit Twitch abgleichen“ klicken.');
@@ -780,14 +792,19 @@ async function main() {
             // Schneller Profil-Wechsel: ohne Neustart, ohne die
             // Aktionen/Tasten eines anderen Profils zu verlieren - jede Profil-Aktionen-Datei
             // bleibt für sich bestehen (siehe config.js: actionsFile()).
-            let next;
-            if (String(body.id) !== cfg.game.profile) rt.safetyBackup('game', { minAgeMs: 30 * 60 * 1000 });
-            try { next = applyGameProfile(cfg, String(body.id)); }
+            let r;
+            try { r = await switchGame({ cfg, rt, to: String(body.id), logger, backup: rt.safetyBackup, twitchSync: body.twitch !== false }); }
             catch (e) { return json(res, 400, { error: e.message }); }
-            rt.actions = loadActions(next.game.profile);
-            engine.setActions(rt.actions);
+            return json(res, 200, { ...r, profile: cfg.game.profile });
+          }
+          case '/api/games': {
+            // "Welche Spiele streamst du?" - ist das aktive nicht mehr dabei, wird auf das erste gewechselt.
+            let r;
+            try { r = applyGames(cfg, body.games); } catch (e) { return json(res, 400, { error: e.message }); }
+            let sw = null;
+            if (r.needsSwitch) sw = await switchGame({ cfg, rt, to: r.needsSwitch, logger, backup: rt.safetyBackup });
             engine.emitState();
-            return json(res, 200, { ok: true, profile: next.game.profile });
+            return json(res, 200, { ok: true, games: cfg.game.games, profile: cfg.game.profile, switched: sw });
           }
           case '/api/panic': await engine.panic('Not-Aus (Dashboard)'); return json(res, 200, { ok: true });
           case '/api/pause': engine.setPaused(body.paused); return json(res, 200, { ok: true });
@@ -1346,7 +1363,7 @@ ${line}
     if (rt.ready) {
       try { await rt.engine.panic('Programm beendet'); } catch { /* egal */ }
       if (rt.bridge.kind === 'ahk') await new Promise((r) => setTimeout(r, 1200)); // Maustasten/Crosshair im Spiel wiederherstellen
-      rt.engine.close(); rt.highlights?.close(); rt.uploads?.close(); rt.ai?.close(); rt.system?.close(); rt.obs?.stop(); rt.stats?.close(); rt.twitch.close(); rt.bridge.close(); rt.db.close();
+      rt.engine.close(); rt.gameLink?.close(); rt.highlights?.close(); rt.uploads?.close(); rt.ai?.close(); rt.system?.close(); rt.obs?.stop(); rt.stats?.close(); rt.twitch.close(); rt.bridge.close(); rt.db.close();
     }
     server.close();
     setTimeout(() => process.exit(0), 300).unref();

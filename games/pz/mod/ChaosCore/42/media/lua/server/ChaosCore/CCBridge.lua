@@ -1,0 +1,171 @@
+-- ChaosCore-Brücke: Datei-Austausch mit dem ChaosCore-Programm (läuft auf demselben PC).
+-- Alle Dateien liegen im Lua-Ordner von Project Zomboid (Benutzerordner\Zomboid\Lua) - der einzige
+-- Ordner, in den Spiel-Lua lesen und schreiben darf. Kein Netzwerk, kein Port.
+--
+--   chaoscore_cmd.json     ChaosCore -> Spiel: {"v":1,"session":"...","list":[{"seq":n,"t":unixSek,"cmd":"...","args":{...},"user":"..."}]}
+--   chaoscore_res.json     Spiel -> ChaosCore: {"v":1,"boot":"...","results":[{"session","seq","ok","err","info"}]}
+--   chaoscore_status.json  Spiel -> ChaosCore (Herzschlag, jede Sekunde): Version, im Spiel?, Pause?, Leben, Zombies in der Nähe
+--
+-- Jeder Befehl läuft höchstens einmal (seq steigt je Sitzung) und nur, wenn er frisch ist (< 60 s) -
+-- ein altes Kommando aus einer früheren Sitzung oder ein neu geladener Spielstand löst nichts aus.
+-- Während das Spiel pausiert ist, wird nichts ausgeführt (ChaosCore wartet).
+if isClient() then return end -- Einzelspieler-Host / Server
+
+require "ChaosCore/CCJson"
+
+ChaosCore = ChaosCore or {}
+local C = ChaosCore
+local J = CCJson
+C.version = "1.0.0"
+C.handlers = C.handlers or {}
+C.blocks = C.blocks or {}   -- Bausteine: name -> function(args, ctx) -> info (Fehler per error())
+C.ticks = C.ticks or {}     -- laufende, zeitlich gestaffelte Effekte: name -> function(now) -> true = fertig
+
+local CMD_FILE, RES_FILE, STATUS_FILE = "chaoscore_cmd.json", "chaoscore_res.json", "chaoscore_status.json"
+local POLL_SEC, STATUS_SEC, STALE_SEC, KEEP_RESULTS = 0.25, 1.0, 60, 30
+
+function C.now() return getTimestampMs() / 1000 end
+local function rnd(n) return ZombRand(n) end -- math.random fehlt im Einzelspieler-Lua
+C.rnd = rnd
+
+C.boot = C.boot or (string.format("%d", math.floor(C.now())) .. "-" .. tostring(rnd(1000000)))
+C.lastSeq = C.lastSeq or {}  -- session -> höchste ausgeführte seq
+C.results = C.results or {}
+C.missing = C.missing or {}
+
+local function readFile(name)
+    local ok, r = pcall(getFileReader, name, false)
+    if not ok or not r then return nil end
+    local t, l = {}, r:readLine()
+    while l do t[#t + 1] = l; l = r:readLine() end
+    r:close()
+    return table.concat(t, "\n")
+end
+
+local function writeFile(name, text)
+    local ok, w = pcall(getFileWriter, name, true, false)
+    if not ok or not w then return false end
+    w:write(text)
+    w:close()
+    return true
+end
+C.readFile, C.writeFile = readFile, writeFile
+
+function C.player()
+    local p = getSpecificPlayer(0)
+    if p and not p:isDead() then return p end
+    return nil
+end
+
+-- Zombies im Umkreis (für Gnadenregel und Herzschlag)
+function C.zombiesNear(p, radius)
+    local n = 0
+    local ok = pcall(function()
+        local list = getCell():getZombieList()
+        local px, py = p:getX(), p:getY()
+        for i = 0, list:size() - 1 do
+            local z = list:get(i)
+            if z and not z:isDead() then
+                local dx, dy = z:getX() - px, z:getY() - py
+                if dx * dx + dy * dy <= radius * radius then n = n + 1 end
+            end
+        end
+    end)
+    return ok and n or 0
+end
+
+function C.health(p)
+    local ok, v = pcall(function() return p:getBodyDamage():getOverallBodyHealth() end)
+    return ok and v or 100
+end
+
+local function writeStatus()
+    local p = getSpecificPlayer(0)
+    local alive = p ~= nil and not p:isDead()
+    local doc = {
+        v = 1, mod = C.version, boot = C.boot, t = C.now(),
+        inGame = p ~= nil, alive = alive, paused = isGamePaused() == true,
+        hp = alive and math.floor(C.health(p)) or 0,
+        zombiesNear = alive and C.zombiesNear(p, 20) or 0,
+        lastSeq = C.lastSeq, missing = C.missing, active = {},
+    }
+    for name, _ in pairs(C.ticks) do doc.active[#doc.active + 1] = name end
+    writeFile(STATUS_FILE, J.encode(doc))
+end
+
+local function addResult(r)
+    C.results[#C.results + 1] = r
+    while #C.results > KEEP_RESULTS do table.remove(C.results, 1) end
+end
+
+local function run(cmd)
+    local fn = C.blocks[cmd.cmd]
+    if not fn then return { ok = false, err = "unknown_block" } end
+    local p = C.player()
+    if not p then return { ok = false, err = "no_player" } end
+    local ok, info = pcall(fn, type(cmd.args) == "table" and cmd.args or {}, { player = p, user = tostring(cmd.user or ""), seq = cmd.seq })
+    if ok then return { ok = true, info = info } end
+    -- Bausteine melden erwartbare Ablehnungen als "code: Text" (z. B. error("mercy: ...", 0))
+    local msg = tostring(info)
+    local code = string.match(msg, "^(%a+):%s") or "error"
+    if code ~= "mercy" and code ~= "budget" and code ~= "item" and code ~= "busy" then code = "error" end
+    return { ok = false, err = code, msg = msg }
+end
+
+local function poll()
+    local text = readFile(CMD_FILE)
+    if not text then C.primed = true; return false end
+    local doc = J.decode(text)
+    if type(doc) ~= "table" or type(doc.list) ~= "table" or type(doc.session) ~= "string" then return false end
+    local session = doc.session
+    -- Erster Blick nach dem Laden (Spielstand neu geladen, Mod neu gestartet): was schon in der Datei
+    -- steht, ist von vorher und wird NICHT nachgeholt. ChaosCore bekommt dafür keine Quittung und erstattet.
+    if not C.primed then
+        C.primed = true
+        local top = C.lastSeq[session] or 0
+        for _, cmd in ipairs(doc.list) do top = math.max(top, tonumber(cmd.seq) or 0) end
+        C.lastSeq[session] = top
+        return false
+    end
+    local last = C.lastSeq[session] or 0
+    local changed = false
+    local now = C.now()
+    for _, cmd in ipairs(doc.list) do
+        local seq = tonumber(cmd.seq) or 0
+        if seq > last then
+            last = seq
+            C.lastSeq[session] = seq
+            local r
+            if now - (tonumber(cmd.t) or 0) > STALE_SEC then r = { ok = false, err = "stale" }
+            else r = run(cmd) end
+            r.session, r.seq = session, seq
+            addResult(r)
+            changed = true
+        end
+    end
+    if changed then writeFile(RES_FILE, J.encode({ v = 1, boot = C.boot, results = C.results })) end
+    return changed
+end
+C.poll = poll
+
+local nextPoll, nextStatus = 0, 0
+local function onTick()
+    local now = C.now()
+    local paused = isGamePaused() == true
+    if not paused then
+        for name, fn in pairs(C.ticks) do
+            local ok, done = pcall(fn, now)
+            if not ok or done then C.ticks[name] = nil end
+        end
+        if now >= nextPoll then
+            nextPoll = now + POLL_SEC
+            if poll() then writeStatus(); nextStatus = now + STATUS_SEC end
+        end
+    end
+    if now >= nextStatus then nextStatus = now + STATUS_SEC; writeStatus() end
+end
+
+for ev, fn in pairs(C.handlers) do if Events[ev] then Events[ev].Remove(fn) end end
+C.handlers = { OnTick = onTick, OnTickEvenPaused = onTick }
+for ev, fn in pairs(C.handlers) do if Events[ev] then Events[ev].Add(fn) end end
+print("[ChaosCore] Brücke " .. C.version .. " bereit")

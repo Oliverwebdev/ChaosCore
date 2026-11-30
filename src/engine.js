@@ -7,6 +7,7 @@ import * as logger from './log.js';
 import { getLicenseState } from './license.js';
 import { CHAT_STATS_TRIGGER } from './config.js';
 import { hasGameEffect } from './validate.js';
+import { withBalance, PZ_REASONS } from './games/pz-blocks.js';
 import { planCheer, menuAction, menuChatText, rouletteText, templateTitle, BITS_MENU_TEMPLATES, CHUNK_MS } from './bits-menu.js';
 
 const real = (ms) => ms * TIME_SCALE;
@@ -78,7 +79,7 @@ function amountText(unit, remaining, loc) {
 
 function isOverlayOnly(action) {
   const eff = action.effect || {};
-  return !(eff.steps?.length || eff.variants?.length) && !eff.dynamic;
+  return !(eff.steps?.length || eff.variants?.length) && !eff.dynamic && !eff.game; // game: läuft über die Spiel-Mod, also durch die Warteschlange
 }
 
 // Goldene Bits-Momente (2.0): laufen neben der Warteschlange und drücken keine Tasten.
@@ -158,6 +159,8 @@ export class Engine extends EventEmitter {
 
   setActions(actions) { this.actions = actions; this.emitState(); }
   setRewardMap(map) { this.rewardMap = map; }
+  // Spiele mit eigener Mod (Project Zomboid): Verbindung für Spielzustand und Effekte (null bei CS2)
+  setGameLink(link) { this.gameLink = link || null; this.emitState(); }
   setBitsActions(bitsActions) { this.bitsActions = bitsActions; this.emitState(); }
 
   // ---------- Zustand für Overlay und Dashboard ----------
@@ -784,6 +787,11 @@ export class Engine extends EventEmitter {
   }
 
   evaluate(action) {
+    if (this.gameLink) {
+      // Mod-Spiel: bereit, wenn die Mod sich meldet, die Figur lebt und das Spiel nicht pausiert ist
+      const s = this.gameLink.status();
+      return s.connected && s.alive && !s.paused ? 'ok' : 'wait';
+    }
     const req = action.requires || ['live'];
     const g = this.gsi.get();
     if (this.blockedMode()) return 'blocked';
@@ -1152,6 +1160,7 @@ export class Engine extends EventEmitter {
 
   async runBody(item, action) {
     const eff = action.effect || {};
+    if (eff.game) return this.runGame(item, eff);
     if (eff.overlay) {
       const choice = pick(eff.options);
       this.current.endsAt = Date.now() + real(eff.displayMs);
@@ -1164,6 +1173,26 @@ export class Engine extends EventEmitter {
     if (eff.dynamic === 'utility' || eff.dynamic === 'flash') return this.runThrow(eff.dynamic, item);
     if (!steps || !steps.length) { this.emitState(); return { ok: true }; } // reine Overlay-Meldung ohne Spiel-Effekt (z. B. eigene Belohnung)
     return this.runSteps(item, steps);
+  }
+
+  // Baustein über die Spiel-Mod ausführen. Danach bleibt der Effekt durationMs lang "aktiv" (Overlay,
+  // Abstand zum nächsten Effekt, Effekt-Clip). Abgelehnt (Gnadenregel, Budget, Gegenstand fehlt, keine
+  // Antwort) = nicht ausgeführt: Punkte zurück bzw. Bits als Guthaben, wie bei jedem anderen Fehlschlag.
+  async runGame(item, eff) {
+    if (!this.gameLink) return { ok: false, reason: 'Die Spiel-Mod ist nicht verbunden' };
+    const cur = this.current;
+    let stop = false;
+    cur.handle = { stop: () => { stop = true; }, hardStop: () => { stop = true; } };
+    if (!item.test?.dry) {
+      const r = await this.gameLink.run(eff.game.cmd, withBalance(eff.game.cmd, eff.game.args || {}, this.cfg.pz?.balance), item.user);
+      if (!r.ok) return { ok: false, reason: PZ_REASONS[r.err] || r.msg || 'Effekt fehlgeschlagen' };
+    }
+    const ms = Math.min(eff.durationMs ?? 3000, item.test?.dry ? 1500 : 600000);
+    cur.endsAt = Date.now() + real(ms);
+    this.emitState();
+    const until = Date.now() + real(ms);
+    while (Date.now() < until && !stop && !cur.aborted) await sleep(Math.min(200, Math.max(10, (until - Date.now()) / TIME_SCALE)));
+    return { ok: true };
   }
 
   // Wartet, bis die gewünschte Granate wirklich in der Hand ist (laut GSI). name=null: irgendeine Granate.

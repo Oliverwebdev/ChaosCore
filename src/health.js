@@ -25,7 +25,14 @@ export function healthReport(s, now = Date.now()) {
 
   // Spiel
   const gname = s.game?.name || 'Spiel';
-  if (s.game?.supportsGsi === false) add('game', 'off', 'gameNoGsi', '{game}: ohne Spielzustand', null, { game: gname });
+  if (s.game?.kind === 'mod') {
+    const l = s.game.link;
+    if (!l?.connected) add('game', 'warn', 'modOff', '{game}: Die ChaosCore-Mod meldet sich nicht – Spiel starten und die Mod im Spielstand aktivieren', 'effects', { game: gname });
+    else if (l.paused) add('game', 'ok', 'modPaused', '{game}: verbunden, Spiel pausiert – Effekte warten', null, { game: gname });
+    else if (!l.alive) add('game', 'warn', 'modDead', '{game}: verbunden, aber keine lebende Spielfigur', 'effects', { game: gname });
+    else if (l.missing?.length) add('game', 'warn', 'modMissing', '{game}: verbunden, {n} Gegenstand/Gegenstände fehlen in dieser Spielversion', 'effects', { game: gname, n: l.missing.length });
+    else add('game', 'ok', 'modOk', '{game}: Mod verbunden, Figur lebt', null, { game: gname });
+  } else if (s.game?.supportsGsi === false) add('game', 'off', 'gameNoGsi', '{game}: ohne Spielzustand', null, { game: gname });
   else if (s.gsi?.connected) add('game', 'ok', s.gsi.live ? 'gameLive' : 'gameOk', s.gsi.live ? '{game} meldet sich (in einer Runde)' : '{game} meldet sich', null, { game: gname });
   else add('game', 'warn', 'gameOff', '{game} meldet sich nicht – läuft es? Effekte warten, bis es sich meldet', 'effects', { game: gname });
 

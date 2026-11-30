@@ -1,0 +1,359 @@
+{
+  "schema": 1,
+  "categories": {
+    "help": {
+      "cooldownSec": 120,
+      "perUser": 5,
+      "chaos": 4,
+      "color": "#3BA55D"
+    },
+    "light": {
+      "cooldownSec": 180,
+      "perUser": 4,
+      "chaos": 10,
+      "color": "#C9A227"
+    },
+    "chaos": {
+      "cooldownSec": 420,
+      "perUser": 2,
+      "chaos": 20,
+      "color": "#B3261E"
+    }
+  },
+  "actions": [
+    {
+      "id": "pz_bandage",
+      "title": "Verband vom Chat",
+      "title_en": "Bandage from chat",
+      "cost": 150,
+      "category": "help",
+      "enabled": true,
+      "prompt": "Der Streamer bekommt zwei Verbände – mit deinem Namen drauf.",
+      "prompt_en": "The streamer gets two bandages – with your name on them.",
+      "flavor": "Ein Verband mit Widmung.",
+      "flavor_en": "A bandage with a dedication.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Bandage",
+                "Base.Bandaid"
+              ]
+            ],
+            "count": 2,
+            "name": "{user}s Verband"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_snack",
+      "title": "Notration",
+      "title_en": "Emergency ration",
+      "cost": 200,
+      "category": "help",
+      "enabled": true,
+      "prompt": "Eine Konserve für den Streamer, beschriftet mit deinem Namen.",
+      "prompt_en": "A tin for the streamer, labelled with your name.",
+      "flavor": "Essen ist Leben.",
+      "flavor_en": "Food is life.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.TinnedBeans",
+                "Base.CannedBeans",
+                "Base.CannedSoup",
+                "Base.Crisps",
+                "Base.Chocolate",
+                "Base.Apple"
+              ]
+            ],
+            "name": "{user}s Notration"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_drink",
+      "title": "Schluck Wasser",
+      "title_en": "Sip of water",
+      "cost": 150,
+      "category": "help",
+      "enabled": true,
+      "prompt": "Der Durst des Streamers sinkt deutlich.",
+      "prompt_en": "The streamer's thirst drops noticeably.",
+      "flavor": "Aaah, Wasser.",
+      "flavor_en": "Ahh, water.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "THIRST",
+            "delta": -0.4,
+            "text": "Durst gelöscht",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_coffee",
+      "title": "Kaffee vom Chat",
+      "title_en": "Coffee from chat",
+      "cost": 250,
+      "category": "help",
+      "enabled": true,
+      "prompt": "Der Streamer wird ein Stück wacher.",
+      "prompt_en": "The streamer gets a bit more awake.",
+      "flavor": "Frisch gebrüht.",
+      "flavor_en": "Freshly brewed.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "FATIGUE",
+            "delta": -0.3,
+            "text": "Hellwach",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_calm",
+      "title": "Durchatmen",
+      "title_en": "Deep breath",
+      "cost": 200,
+      "category": "help",
+      "enabled": true,
+      "prompt": "Die Panik des Streamers sinkt.",
+      "prompt_en": "The streamer's panic drops.",
+      "flavor": "Ruhig bleiben.",
+      "flavor_en": "Stay calm.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "PANIC",
+            "delta": -0.6,
+            "text": "Ruhig bleiben",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_firstaid",
+      "title": "Erste Hilfe",
+      "title_en": "First aid",
+      "cost": 400,
+      "category": "help",
+      "enabled": true,
+      "prompt": "Blutungen stoppen, etwas Gesundheit, weniger Schmerz. Heilt keine Infektion.",
+      "prompt_en": "Stops bleeding, a little health, less pain. Does not cure infection.",
+      "flavor": "Der Chat verarztet dich.",
+      "flavor_en": "Chat patches you up.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "heal",
+          "args": {
+            "health": 15,
+            "text": "Erste Hilfe"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_axe",
+      "title": "Axt mit Widmung",
+      "title_en": "Dedicated axe",
+      "cost": 1500,
+      "category": "help",
+      "enabled": true,
+      "prompt": "Der Streamer bekommt eine Axt – mit deinem Namen.",
+      "prompt_en": "The streamer gets an axe – with your name on it.",
+      "flavor": "Eine Axt für die Ewigkeit.",
+      "flavor_en": "An axe for eternity.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Axe",
+                "Base.WoodAxe",
+                "Base.HandAxe"
+              ]
+            ],
+            "name": "{user}s Axt"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_noise",
+      "title": "Lärm machen",
+      "title_en": "Make noise",
+      "cost": 300,
+      "category": "light",
+      "enabled": true,
+      "prompt": "Ein lautes Geräusch lockt Zombies aus der Umgebung an.",
+      "prompt_en": "A loud noise draws zombies from nearby.",
+      "flavor": "Psst … zu spät.",
+      "flavor_en": "Psst … too late.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "noise",
+          "args": {
+            "radius": 30,
+            "volume": 70,
+            "text": "Was war das?!"
+          }
+        },
+        "durationMs": 8000
+      }
+    },
+    {
+      "id": "pz_hungry",
+      "title": "Heißhunger",
+      "title_en": "Sudden hunger",
+      "cost": 200,
+      "category": "light",
+      "enabled": true,
+      "prompt": "Der Streamer bekommt plötzlich Hunger.",
+      "prompt_en": "The streamer suddenly gets hungry.",
+      "flavor": "Magen knurrt.",
+      "flavor_en": "Stomach growls.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "HUNGER",
+            "delta": 0.25,
+            "text": "Hunger!",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_tired",
+      "title": "Bleierne Müdigkeit",
+      "title_en": "Heavy eyelids",
+      "cost": 300,
+      "category": "light",
+      "enabled": true,
+      "prompt": "Der Streamer wird deutlich müder.",
+      "prompt_en": "The streamer gets a lot more tired.",
+      "flavor": "Nur kurz die Augen zu …",
+      "flavor_en": "Just close your eyes for a second …",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "FATIGUE",
+            "delta": 0.25,
+            "text": "So müde …",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_scratch",
+      "title": "Kratzer",
+      "title_en": "Scratch",
+      "cost": 500,
+      "category": "light",
+      "enabled": true,
+      "prompt": "Ein leichter Kratzer an Arm oder Bein – ohne Infektion.",
+      "prompt_en": "A light scratch on an arm or leg – no infection.",
+      "flavor": "Autsch.",
+      "flavor_en": "Ouch.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "injury",
+          "args": {
+            "text": "Autsch!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_behind",
+      "title": "Besuch von hinten",
+      "title_en": "Company from behind",
+      "cost": 600,
+      "category": "light",
+      "enabled": true,
+      "prompt": "Drei Zombies tauchen hinter dem Streamer auf.",
+      "prompt_en": "Three zombies show up behind the streamer.",
+      "flavor": "Dreh dich lieber um.",
+      "flavor_en": "Better turn around.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 3,
+            "minDist": 14,
+            "maxDist": 20,
+            "text": "Hinter dir!"
+          }
+        },
+        "durationMs": 15000
+      }
+    },
+    {
+      "id": "pz_group",
+      "title": "Kleine Horde",
+      "title_en": "Small horde",
+      "cost": 1500,
+      "category": "chaos",
+      "enabled": true,
+      "prompt": "Acht Zombies kommen aus der Richtung hinter dem Streamer.",
+      "prompt_en": "Eight zombies come from behind the streamer.",
+      "flavor": "Das wird laut.",
+      "flavor_en": "This is getting loud.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 8,
+            "minDist": 16,
+            "maxDist": 24,
+            "text": "Eine Horde!"
+          }
+        },
+        "durationMs": 20000
+      }
+    }
+  ]
+}

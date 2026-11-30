@@ -1497,7 +1497,12 @@
       "diskLow": "{gb} GB free – clips need space",
       "diskOk": "{gb} GB free",
       "logErr": "{n} errors in the log in the last 15 minutes – details in the error report",
-      "logOk": "No new errors in the log"
+      "logOk": "No new errors in the log",
+      "modOff": "{game}: the ChaosCore mod isn't reporting – start the game and enable the mod for the save",
+      "modPaused": "{game}: connected, game paused – effects wait",
+      "modDead": "{game}: connected, but no living character",
+      "modMissing": "{game}: connected, {n} item(s) missing in this game version",
+      "modOk": "{game}: mod connected, character alive"
     }
   }
 }

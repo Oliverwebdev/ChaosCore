@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "categories": {
+    "bits": {
+      "cooldownSec": 15,
+      "perUser": 100,
+      "chaos": 10,
+      "color": "#F4B400"
+    }
+  },
+  "actions": [
+    {
+      "id": "pz_bits_bat",
+      "title": "Schläger mit Widmung",
+      "title_en": "Dedicated bat",
+      "cost": 100,
+      "category": "bits",
+      "enabled": true,
+      "prompt": "Ein Baseballschläger mit deinem Namen.",
+      "prompt_en": "A baseball bat with your name on it.",
+      "flavor": "Gewidmet von dir.",
+      "flavor_en": "Dedicated by you.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.BaseballBat",
+                "Base.BaseballBatNails"
+              ]
+            ],
+            "name": "{user}s Schläger"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_medkit",
+      "title": "Lazarett",
+      "title_en": "Field hospital",
+      "cost": 200,
+      "category": "bits",
+      "enabled": true,
+      "prompt": "Erste Hilfe und ein Verband mit deinem Namen.",
+      "prompt_en": "First aid and a bandage with your name.",
+      "flavor": "Der Chat kümmert sich.",
+      "flavor_en": "Chat takes care.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "heal",
+          "args": {
+            "health": 25,
+            "text": "Lazarett"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_unrest",
+      "title": "Unruhe",
+      "title_en": "Unrest",
+      "cost": 300,
+      "category": "bits",
+      "enabled": true,
+      "prompt": "Vier Zombies tauchen hinter dem Streamer auf.",
+      "prompt_en": "Four zombies show up behind the streamer.",
+      "flavor": "Sie kommen.",
+      "flavor_en": "They're coming.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 4,
+            "text": "Unruhe!"
+          }
+        },
+        "durationMs": 15000
+      }
+    },
+    {
+      "id": "pz_bits_siren",
+      "title": "Sirenen-Lärm",
+      "title_en": "Siren noise",
+      "cost": 500,
+      "category": "bits",
+      "enabled": true,
+      "prompt": "Lauter Lärm lockt Zombies aus großem Umkreis an.",
+      "prompt_en": "Loud noise draws zombies from far away.",
+      "flavor": "Alle haben es gehört.",
+      "flavor_en": "Everyone heard that.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "noise",
+          "args": {
+            "radius": 55,
+            "volume": 100,
+            "text": "Sirene!"
+          }
+        },
+        "durationMs": 10000
+      }
+    },
+    {
+      "id": "pz_bits_horde",
+      "title": "Horde",
+      "title_en": "Horde",
+      "cost": 1000,
+      "category": "bits",
+      "enabled": true,
+      "prompt": "Zehn Zombies, gestaffelt hinter dem Streamer.",
+      "prompt_en": "Ten zombies, staggered behind the streamer.",
+      "flavor": "Jetzt wird's ernst.",
+      "flavor_en": "Now it's serious.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 10,
+            "minDist": 16,
+            "maxDist": 26,
+            "text": "HORDE!"
+          }
+        },
+        "durationMs": 25000
+      }
+    },
+    {
+      "id": "pz_bits_lastchance",
+      "title": "Letzte Chance",
+      "title_en": "Last chance",
+      "cost": 2500,
+      "category": "bits",
+      "enabled": true,
+      "prompt": "Statt Sofort-Tod: drei Wellen aus wechselnden Richtungen. Überleben ist möglich.",
+      "prompt_en": "Instead of instant death: three waves from changing directions. Survival is possible.",
+      "flavor": "Überlebe das.",
+      "flavor_en": "Survive this.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "last_chance",
+          "args": {
+            "waves": 3,
+            "perWave": 5,
+            "waveSec": 20,
+            "text": "LETZTE CHANCE"
+          }
+        },
+        "durationMs": 70000
+      }
+    }
+  ]
+}

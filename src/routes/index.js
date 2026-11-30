@@ -2,6 +2,7 @@
 // Neue Themen bekommen ein eigenes Modul hier; server.js fragt zuerst diese Tabellen ab.
 import * as media from './media.js';
 import * as safety from './safety.js';
+import * as games from './games.js';
 
 const merge = (kind, ...mods) => {
   const out = {};
@@ -12,5 +13,5 @@ const merge = (kind, ...mods) => {
   return out;
 };
 
-export const GET_ROUTES = merge('get', media, safety);
-export const POST_ROUTES = merge('post', media, safety);
+export const GET_ROUTES = merge('get', media, safety, games);
+export const POST_ROUTES = merge('post', media, safety, games);

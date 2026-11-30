@@ -1,0 +1,5 @@
+name=ChaosCore
+id=ChaosCore
+description=Verbindet Project Zomboid mit ChaosCore: Zuschauer lösen mit Kanalpunkten und Bits Effekte aus (Gegenstände, Zombies, Hilfe). Nur lokal, wird von ChaosCore installiert.
+versionMin=42.0
+modversion=1.0.0
