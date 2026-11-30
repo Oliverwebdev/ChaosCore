@@ -142,7 +142,10 @@ function paint(s) {
   paintMilestones(s.state.milestones || []);
   $('pause').textContent = s.state.paused ? tr('dash.resume', 'Fortsetzen') : tr('dash.pause', 'Pausieren');
   $('pause').dataset.paused = s.state.paused ? '1' : '';
-  $('hotkeyInfo').textContent = s.bridge.kind === 'ahk' ? tr('dash.hotkeyAhk', 'Not-Aus-Hotkey im Spiel: {key}').replace('{key}', s.bridge.panicHotkey.replace('^', 'Strg+').replace('!', 'Alt+').replace('+', '+')) : tr('dash.hotkeyNone', 'Der Hotkey ist nur mit AutoHotkey aktiv.');
+  $('hotkeyInfo').textContent = s.bridge.kind === 'ahk'
+    ? [[tr('dash.panic', 'Not-Aus'), s.bridge.panicHotkey], [tr('dash.pause', 'Pausieren'), s.bridge.pauseHotkey], [tr('dash.hkSkipShort', 'Beenden'), s.bridge.skipHotkey]].filter(([, k]) => k).map(([n, k]) => `${n}: ${hkHuman(k)}`).join(' · ')
+    : tr('dash.hotkeyNone', 'Der Hotkey ist nur mit AutoHotkey aktiv.');
+  if (typeof paintHotkeys === 'function') paintHotkeys(s.bridge);
 
   const c = s.state.current;
   $('now').replaceChildren(c ? el('div', {}, el('b', {}, c.title), el('span', { class: 'muted' }, (c.test ? tr('dash.testRun', 'Testlauf') : tr('dash.byUser', 'von {user}').replace('{user}', c.user)) + (c.untilStop ? tr('dash.untilRoundEnd', ' · bis Rundenende') : ''))) : el('span', { class: 'muted' }, tr('dash.nothingActive', 'Nichts aktiv.')));

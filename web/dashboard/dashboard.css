@@ -545,3 +545,12 @@ a.linkbtn:hover { border-color: var(--accent-line); }
 .ai-box.applied { border-style: solid; border-color: var(--line2); }
 .ai-box .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .ai-box .acts button { min-height: 32px; font-size: 13px; }
+/* Sicherungen */
+.bk-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.bk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.bk-row > div { min-width: 0; overflow-wrap: anywhere; }
+.bk-row button { flex: none; }
+/* Hotkeys */
+.hk-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12em); gap: 6px 10px; align-items: center; }
+.hk-in { cursor: pointer; text-align: center; }
+@media (max-width: 520px) { .hk-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -2790,9 +2790,9 @@ await t('Session Stats im Server: Stream online startet die Sitzung, Effekt-Tod 
 await t('Fail-Hotkey läuft im Not-Aus-Hilfsskript mit, meldet über die Standardausgabe; prüfbar, abschaltbar, nie gleich dem Not-Aus', async () => {
   const ahkSrc = fs.readFileSync(path.join(ROOT, 'ahk', 'panic.ahk'), 'utf8');
   yes(/Hotkey A_Args\[1\], \(\*\) => ExitApp\(42\)/.test(ahkSrc), 'Not-Aus unverändert');
-  yes(/A_Args\.Length >= 2 && A_Args\[2\] != ""/.test(ahkSrc) && /FileAppend\("fail`n", "\*"\)/.test(ahkSrc), 'Fail-Hotkey meldet "fail" auf stdout');
+  yes(/Names := \["", "fail", "pause", "skip"\]/.test(ahkSrc) && /A_Args\.Length >= i && A_Args\[i\] != ""/.test(ahkSrc) && /FileAppend\(word "`n", "\*"\)/.test(ahkSrc), 'Fail-Hotkey meldet "fail" auf stdout');
   const br = fs.readFileSync(path.join(ROOT, 'src', 'bridge.js'), 'utf8');
-  yes(/cfg\.bridge\.panicHotkey, failKey\]/.test(br) && /line === 'fail'\) onFail\?\.\(\)/.test(br), 'Server liest die Meldung');
+  yes(/cfg\.bridge\.panicHotkey, failKey, pauseKey, skipKey\]/.test(br) && /line === 'fail'\) onFail\?\.\(\)/.test(br), 'Server liest die Meldung');
   eq((await api('stats/config', { failHotkey: cfg.bridge.panicHotkey })).status, 400, 'gleich dem Not-Aus abgelehnt');
   eq((await api('stats/config', { failHotkey: 'Strg+F' })).status, 400, 'ungültig abgelehnt');
   eq((await api('stats/config', { failHotkey: '^!g' })).json.failHotkey, '^!g');
@@ -3711,7 +3711,9 @@ await t('Uploads: YouTube und TikTok verbinden (PKCE), auf Knopfdruck, automatis
   const { findFfmpeg } = await import('../src/local-clips.js');
   const ff = findFfmpeg('');
   let u = (await api('uploads')).json;
-  eq(JSON.stringify([u.settings.when, u.settings.youtube.privacy, u.accounts.youtube.app, u.accounts.tiktok.app]), '["manual","private","none","none"]', 'Standard: Knopfdruck, privat, ohne App-Daten');
+  eq(JSON.stringify([u.settings.enabled, u.settings.when, u.settings.youtube.privacy, u.accounts.youtube.app, u.accounts.tiktok.app]), '[false,"manual","private","none","none"]', 'Standard: Modul aus, Knopfdruck, privat, ohne App-Daten');
+  u = (await api('uploads', { enabled: true })).json;
+  yes(u.settings.enabled === true, 'Zusatzmodul einschalten');
   eq((await api('uploads/login', { platform: 'youtube' })).status, 400, 'ohne App-Daten keine Anmeldung');
   eq((await api('uploads/app', { platform: 'tiktok', clientId: 'ttclientkey1' })).status, 400, 'TikTok braucht das Secret');
   await api('uploads/app', { platform: 'youtube', clientId: 'test-client.apps.googleusercontent.com', clientSecret: 'yt-secret' });
@@ -4267,6 +4269,42 @@ await t('Nur ein Fenster: Dashboard und Einrichtung schließen ältere Fenster, 
   const { needsSecret } = await import('../src/twitch.js');
   yes(needsSecret({ status: 400, message: 'missing client secret' }) && !needsSecret({ status: 400, message: 'Invalid refresh token' }), 'Erkennung "Vertraulich"');
 });
+await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'bk-'));
+  const r = await run('test/unit-backups.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
+  yes(r.out.includes('BACKUPS-OK'), r.out.slice(-1500));
+  const l = (await api('backups')).json;
+  yes(Array.isArray(l.list) && l.keep === 10, JSON.stringify(l).slice(0, 300));
+  yes(l.list.some((b) => b.reason === 'start'), 'tägliche Sicherung beim Start fehlt');
+  const c = (await api('backups/create', { note: 'Test' })).json;
+  yes(c.ok && c.backup.files.includes('config.json') && c.backup.files.includes('ucc.db') && !c.backup.files.includes('tokens.json'), JSON.stringify(c.backup));
+  eq((await api('backups/restore', { id: '../x', restart: false })).status, 400, 'ungültige Id');
+  const rs = (await api('backups/restore', { id: c.backup.id, restart: false })).json;
+  yes(rs.ok && rs.from === c.backup.id && !rs.restarting, JSON.stringify(rs));
+  yes((await api('backups')).json.pending?.from === c.backup.id, 'vorgemerkt');
+  await api('backups/cancel', {});
+  yes(!(await api('backups')).json.pending, 'abgebrochen');
+});
+
+await t('Hotkeys: Pause und Überspringen mit Standard, ändern, löschen, keine Doppelten, Not-Aus nie leer; AutoHotkey-Skript kennt alle', async () => {
+  const s0 = (await api('status')).json.bridge;
+  eq(JSON.stringify([s0.panicHotkey, s0.pauseHotkey, s0.skipHotkey]), '["^!End","^!Home","^!PgDn"]', 'Standard-Hotkeys');
+  let r = (await api('hotkeys', { pauseHotkey: '^!p' })).json;
+  eq(r.hotkeys.pauseHotkey, '^!p');
+  eq((await api('hotkeys', { skipHotkey: '^!p' })).status, 400, 'doppelt');
+  eq((await api('hotkeys', { panicHotkey: '' })).status, 400, 'Not-Aus leer');
+  eq((await api('hotkeys', { skipHotkey: 'Strg+X' })).status, 400, 'ungültig');
+  r = (await api('hotkeys', { skipHotkey: '' })).json;
+  eq(r.hotkeys.skipHotkey, '', 'aus');
+  eq((await api('stats/config', { failHotkey: '^!p' })).status, 400, 'Fail darf nicht Pause sein');
+  r = (await api('hotkeys', { pauseHotkey: '^!Home', skipHotkey: '^!PgDn' })).json;
+  eq(JSON.stringify([r.hotkeys.pauseHotkey, r.hotkeys.skipHotkey]), '["^!Home","^!PgDn"]');
+  const ahkSrc = fs.readFileSync(path.join(ROOT, 'ahk', 'panic.ahk'), 'utf8');
+  yes(ahkSrc.includes('"pause"') && ahkSrc.includes('"skip"') && ahkSrc.includes('ExitApp(42)'), 'panic.ahk');
+  const br = fs.readFileSync(path.join(ROOT, 'src', 'bridge.js'), 'utf8');
+  yes(/line === 'pause'\) more\.onPause/.test(br) && /line === 'skip'\) more\.onSkip/.test(br), 'Bridge leitet pause/skip weiter');
+});
+
 await t('Log enthält keine Geheimnisse', async () => {
   const log = fs.readFileSync(path.join(A.data, 'ucc.log'), 'utf8') + srvOut;
   for (const secret of [cfg.server.adminToken, cfg.server.gsiToken, mock.st.accessToken, mock.st.refreshToken, 'AT1', 'RT1', 'yt-refresh', 'tt-refresh', 'tt-secret', 'yt-secret', 'AIzaTestKey_1234567890abcdef']) yes(!log.includes(secret), `Geheimnis im Log/Terminal: ${secret.slice(0, 4)}…`);

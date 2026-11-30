@@ -886,7 +886,34 @@
           <span class="muted" id="gsiRecMsg" style="align-self:center"></span>
         </div>
       </div>
-      <div class="card" style="order:12">
+      <div class="card" style="order:8" id="bkCard">
+        <h3 class="q" data-i18n="dash.q.backups">Etwas verstellt? Zurück zu einem früheren Stand?</h3>
+        <h2 data-i18n="dash.bkHeading">Sicherungen</h2>
+        <div class="muted" data-i18n="dash.bkExplain">ChaosCore sichert deine Einstellungen, Effekte, Belohnungen und Statistik automatisch: einmal am Tag sowie vor Updates, Importen, Presets und Spielwechseln. Die letzten 10 bleiben erhalten, die neueste tägliche immer. Zugangsdaten werden nicht mitgesichert.</div>
+        <div id="bkPending" class="explain" hidden style="margin-top:8px"></div>
+        <div id="bkList" class="bk-list" style="margin-top:8px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="bkNow" data-i18n="dash.bkNow">Jetzt sichern</button></div>
+        <span class="muted" id="bkMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <div class="card" style="order:9" id="hkCard">
+        <h3 class="q" data-i18n="dash.q.hotkeys">Mit Tasten steuern, ohne aus dem Spiel zu gehen?</h3>
+        <h2 data-i18n="dash.hkHeading">Hotkeys</h2>
+        <div class="muted" data-i18n="dash.hkExplain">Klick in ein Feld und drück die Tastenkombination. Entf oder Rücktaste löscht (aus). Funktioniert im Spiel, solange AutoHotkey läuft.</div>
+        <div class="hk-grid" style="margin-top:8px">
+          <label for="hkPanic" data-i18n="dash.hkPanic">Not-Aus</label><input id="hkPanic" class="ss-input hk-in" readonly data-field="panicHotkey">
+          <label for="hkPause" data-i18n="dash.hkPause">Pausieren / Weiter</label><input id="hkPause" class="ss-input hk-in" readonly data-field="pauseHotkey">
+          <label for="hkSkip" data-i18n="dash.hkSkip">Aktuellen Effekt beenden</label><input id="hkSkip" class="ss-input hk-in" readonly data-field="skipHotkey">
+          <label for="hkFail" data-i18n="dash.hkFail">Fail zählen (Session Stats)</label><input id="hkFail" class="ss-input hk-in" readonly data-field="failHotkey">
+        </div>
+        <span class="muted" id="hkMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <div class="card" style="order:12" id="modCard">
+        <h3 class="q" data-i18n="dash.q.modules">Zusatzfunktionen einschalten?</h3>
+        <h2 data-i18n="dash.modHeading">Zusatzmodule</h2>
+        <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" id="modUploads"> <span><b data-i18n="dash.modUploads">Clips zu YouTube Shorts und TikTok hochladen</b><br><small class="muted" data-i18n="dash.modUploadsHint">Optional. Deine Clips werden immer lokal gespeichert – dieses Modul lädt sie zusätzlich hoch. Eingeschaltet erscheint unter Highlights der Bereich „Uploads“.</small></span></label>
+        <span class="muted" id="modMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <div class="card" style="order:13" id="devAppsCard">
         <h3 class="q" data-i18n="dash.q.devApps">Für Entwickler: eigene YouTube-/TikTok-App nutzen?</h3>
         <h2 data-i18n="dash.devAppsHeading">Eigene App-Daten (Entwickler)</h2>
         <div class="muted" data-i18n="dash.upOwnAppText">Nur nötig, wenn du statt der eingebauten ChaosCore-App deine eigene Google- oder TikTok-App nutzen willst. Weiterleitungs-Adresse für TikTok: http://127.0.0.1:*/callback/ - Google: App-Typ „Desktop-App“.</div>
@@ -1006,6 +1033,8 @@
   //@include dashboard/import.js
   //@include dashboard/session-stats.js
   //@include dashboard/updates.js
+  //@include dashboard/backups.js
+  //@include dashboard/hotkeys.js
 })();
 </script>
 </body>

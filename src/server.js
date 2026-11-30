@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, removeBitsAction, applyGameProfile, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applyUploads, applyAi, applySystem, overlayAssetFile } from './config.js';
+import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, removeBitsAction, applyGameProfile, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applyUploads, applyAi, applySystem, overlayAssetFile, applyHotkeys } from './config.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs, saveObsPassword } from './obs.js';
 import { SystemActions, describe as describeSystem } from './system-actions.js';
@@ -36,6 +36,7 @@ import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from './cs2.js';
 import { runChecks } from './checks.js';
 import { stringsFor, normalizeLocale, translateError } from './i18n.js';
 import { renderPage } from './web-pages.js';
+import { createBackup, listBackups, scheduleRestore, pendingRestore, cancelRestore, applyPendingRestore, KEEP as BACKUP_KEEP } from './backups.js';
 import { checkForUpdate, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
 import { product } from './product.js';
 import { createShortcuts, relaunchSelf } from './shortcuts.js';
@@ -185,6 +186,9 @@ async function main() {
     die(`Diese Testversion ist am ${new Date(license.expiresAt).toLocaleDateString('de-DE')} abgelaufen und kann nicht mehr gestartet werden. Keine Daten wurden dabei verändert.`);
     return;
   }
+  // Vorgemerkte Wiederherstellung zurückspielen, bevor irgendetwas geladen wird (backups.js).
+  let restoredFrom = null;
+  try { restoredFrom = applyPendingRestore(); } catch (e) { console.error(`Wiederherstellen fehlgeschlagen: ${e.message}`); }
   if (!configExists()) saveConfig(loadConfig()); // legt Standardwerte und die geheimen Tokens an
   const cfg = loadConfig();
 
@@ -272,7 +276,7 @@ async function main() {
     return {
       state: rt.engine.publicState(),
       twitch: { status: rt.twitch.status, login: cfg.twitch.login, clientType: cfg.twitch.clientType || null },
-      bridge: { kind: rt.bridge.kind, note: rt.bridge.note, panicHotkey: cfg.bridge.panicHotkey, failHotkey: cfg.bridge.failHotkey },
+      bridge: { kind: rt.bridge.kind, note: rt.bridge.note, panicHotkey: cfg.bridge.panicHotkey, failHotkey: cfg.bridge.failHotkey, pauseHotkey: cfg.bridge.pauseHotkey, skipHotkey: cfg.bridge.skipHotkey },
       gsi: gsi.get(),
       actions: rt.actions.list.map((a) => ({ ...editInfo(a), category: a.category, legacy: !!a.legacy, linked: reverse.has(a.id), untilStop: false })),
       categories: Object.keys(rt.actions.categories),
@@ -348,6 +352,17 @@ async function main() {
     const bitsActions0 = loadBitsActions();
     for (const a of bitsActions0.list) if (a.invalid && a.enabledInFile) logger.error(`Bits-Stufe "${a.title}" ist ungültig und wird übersprungen: ${a.invalid}`);
     const db = openDb();
+    if (restoredFrom) logger.info(`Sicherung ${restoredFrom} wurde wiederhergestellt.`);
+    // Sicherheitsnetz: eine Sicherung pro Tag beim Start, dazu vor Update, Import, Preset und Spielwechsel.
+    // Scheitert eine Sicherung, läuft die eigentliche Aktion trotzdem (nur ein Hinweis im Protokoll).
+    rt.safetyBackup = (reason, { minAgeMs = 0, note = '' } = {}) => {
+      try {
+        const last = listBackups().find((b) => b.reason === reason);
+        if (minAgeMs && last && Date.now() - last.created < minAgeMs) return null;
+        return createBackup(reason, { db, note, version: installedVersion(pkgVersion, buildInfo) });
+      } catch (e) { logger.warn(`Sicherung (${reason}) nicht angelegt: ${e.message}`); return null; }
+    };
+    rt.safetyBackup('start', { minAgeMs: 20 * 3600 * 1000 });
     const bridge = createBridge(cfg);
     const rewardMap = loadRewardMap();
     const engine = new Engine({ cfg, twitch, bridge, gsi, db, actions: actions0, rewardMap, bitsActions: bitsActions0 });
@@ -370,11 +385,12 @@ async function main() {
     uploads.ai = ai;
     localClips.on('video', (row) => ai.onVideo(row));
     ai.on('change', () => push({ type: 'highlights' }));
-    localClips.wantShort = (row) => cfg.uploads.when !== 'manual' && (row.score ?? 0) >= cfg.uploads.minScore && UPLOAD_PLATFORMS.some((pf) => cfg.uploads[pf].auto && uploads.account(pf).connected);
+    localClips.wantShort = (row) => cfg.uploads.enabled && cfg.uploads.when !== 'manual' && (row.score ?? 0) >= cfg.uploads.minScore && UPLOAD_PLATFORMS.some((pf) => cfg.uploads[pf].auto && uploads.account(pf).connected);
     localClips.on('short', (row) => uploads.onShort(row));
     highlights.extraReadiness = () => uploads.readiness();
     const setLiveAll = (live) => { highlights.setLive(live); uploads.setLive(live); ai.setLive(live); if (!live) localClips.flushPendingShorts(); };
     const switchProfile = (id) => {
+      if (String(id) !== cfg.game.profile) rt.safetyBackup('game', { minAgeMs: 30 * 60 * 1000 });
       const next = applyGameProfile(cfg, String(id));
       rt.actions = loadActions(next.game.profile);
       rt.engine.setActions(rt.actions);
@@ -432,7 +448,10 @@ async function main() {
     engine.on('fx', (fx) => push({ type: 'fx', fx: fx.reason && cfg.server.locale === 'en' ? { ...fx, reason: translateError(fx.reason, 'en') } : fx }));
 
     twitch.connect();
-    bridge.startPanicWatcher(() => engine.panic('Not-Aus-Hotkey'), () => { const r = stats.addFail('hotkey'); if (r.ok) logger.info('Fail per Hotkey gezählt.'); });
+    bridge.startPanicWatcher(() => engine.panic('Not-Aus-Hotkey'), () => { const r = stats.addFail('hotkey'); if (r.ok) logger.info('Fail per Hotkey gezählt.'); }, {
+      onPause: () => { engine.setPaused(!engine.paused); logger.info(`Hotkey: ${engine.paused ? 'pausiert' : 'weiter'}.`); },
+      onSkip: () => { engine.skipCurrent(); logger.info('Hotkey: aktueller Effekt beendet.'); },
+    });
     setTimeout(() => engine.recover().catch(() => {}), 4000 * (Number(process.env.UCC_POLL_SCALE) || 1)).unref();
     twitch.listRewards().then((list) => {
       const ids = new Set(list.map((r) => r.id));
@@ -681,6 +700,7 @@ async function main() {
           try { return json(res, 200, { categories: await rt.twitch.searchCategories(qy) }); } catch (e) { return json(res, 502, { error: explain(e) }); }
         }
         if (req.method === 'GET' && p === '/api/update/status') return json(res, 200, updateJob);
+        if (req.method === 'GET' && p === '/api/backups') return json(res, 200, { list: listBackups(), keep: BACKUP_KEEP, pending: pendingRestore() });
         if (req.method === 'GET' && p === '/api/presets') return json(res, 200, { presets: listBundledPresets() });
         if (req.method !== 'POST') return json(res, 405, { error: 'Nur POST' });
         // Profil-Export/-Import und eigene Overlay-Sounds/-Bilder dürfen größer sein.
@@ -709,6 +729,7 @@ async function main() {
             // persönliche Spielwerte) nie übernommen.
             const wrapped = isImportEnvelope(body);
             let r;
+            rt.safetyBackup('import');
             try { r = importProfile(cfg, wrapped ? body.preset : body, wrapped ? body.accept || {} : {}); }
             catch (e) { return json(res, 400, { error: e.message }); }
             rt.actions = loadActions(cfg.game.profile);
@@ -729,6 +750,7 @@ async function main() {
             // One-Click-Setup: läuft durch denselben, schon getesteten Import-Pfad wie eine von
             // Hand hochgeladene Preset-Datei - keine eigene Übernahme-Logik.
             let r;
+            rt.safetyBackup('preset', { note: String(body.id || '').slice(0, 60) });
             try { r = importProfile(cfg, readBundledPreset(body.id), body.accept || {}); }
             catch (e) { return json(res, 400, { error: e.message }); }
             rt.actions = loadActions(cfg.game.profile);
@@ -755,6 +777,7 @@ async function main() {
             // Aktionen/Tasten eines anderen Profils zu verlieren - jede Profil-Aktionen-Datei
             // bleibt für sich bestehen (siehe config.js: actionsFile()).
             let next;
+            if (String(body.id) !== cfg.game.profile) rt.safetyBackup('game', { minAgeMs: 30 * 60 * 1000 });
             try { next = applyGameProfile(cfg, String(body.id)); }
             catch (e) { return json(res, 400, { error: e.message }); }
             rt.actions = loadActions(next.game.profile);
@@ -762,6 +785,26 @@ async function main() {
             engine.emitState();
             return json(res, 200, { ok: true, profile: next.game.profile });
           }
+          case '/api/backups/create': {
+            try { const b = createBackup('manual', { db: rt.db, note: String(body.note || ''), version: installedVersion(pkgVersion, buildInfo) }); return json(res, 200, { ok: true, backup: b, list: listBackups() }); } catch (e) { return json(res, 500, { error: `Sicherung fehlgeschlagen: ${e.message}` }); }
+          }
+          case '/api/backups/restore': {
+            // Merkt die Sicherung vor (vorher wird der jetzige Stand gesichert) und startet neu; das
+            // Zurückspielen passiert beim Start, bevor Einstellungen und Datenbank geöffnet werden.
+            let r;
+            try { r = scheduleRestore(String(body.id || ''), { db: rt.db, version: installedVersion(pkgVersion, buildInfo) }); } catch (e) { return json(res, 400, { error: e.message }); }
+            logger.info(`Wiederherstellen von ${r.from} vorgemerkt (vorher gesichert: ${r.safety}) - Neustart.`);
+            json(res, 200, { ok: true, ...r, restarting: body.restart !== false });
+            if (body.restart !== false) setTimeout(() => { relaunchSelf(); shutdown('Wiederherstellen'); }, 300);
+            return;
+          }
+          case '/api/hotkeys': {
+            let r;
+            try { r = applyHotkeys(cfg, body); } catch (e) { return json(res, 400, { error: e.message }); }
+            rt.bridge.restartPanicWatcher?.();
+            return json(res, 200, { ok: true, hotkeys: r, bridge: rt.bridge.kind });
+          }
+          case '/api/backups/cancel': cancelRestore(); return json(res, 200, { ok: true });
           case '/api/panic': await engine.panic('Not-Aus (Dashboard)'); return json(res, 200, { ok: true });
           case '/api/pause': engine.setPaused(body.paused); return json(res, 200, { ok: true });
           case '/api/clear': await engine.clearQueue(); return json(res, 200, { ok: true });
@@ -962,6 +1005,7 @@ async function main() {
             if (!inst.canInstall) return json(res, 409, { error: 'Automatisches Aktualisieren geht nur in der installierten Windows-Version.', reason: inst.reason, url: info.url });
             if (info.awaitingSignature) return json(res, 409, { error: 'Das Update ist noch nicht signiert. Bitte etwas später nochmal versuchen.', url: info.url });
             if (!info.installable) return json(res, 409, { error: 'Dieses Release hat keinen Installer mit Prüfsummen.', url: info.url });
+            rt.safetyBackup('update', { note: `vor ${info.latest}` });
             updateJob = { phase: 'downloading', version: info.latest, bytes: 0, total: info.setup.size || 0, error: null };
             json(res, 200, { ok: true, version: info.latest });
             downloadVerified(info, product.githubRepo, { publicKeys: product.releaseKeys, onProgress: (b, t) => { updateJob.bytes = b; updateJob.total = t; } })

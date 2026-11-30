@@ -23,6 +23,11 @@ const CONFIG_FILE = path.join(DATA, 'config.json');
 const TOKEN_FILE = path.join(DATA, 'tokens.json');
 const REWARD_FILE = path.join(DATA, 'rewards.json');
 const BITS_FILE = path.join(DATA, 'actions-bits.json');
+// Hotkeys (nur mit AutoHotkey): Not-Aus, Pause, Überspringen, Fail. Format wie AutoHotkey (^ = Strg,
+// ! = Alt, + = Umschalt, # = Windows), z. B. ^!End. Not-Aus darf nicht leer sein, alle verschieden.
+const HOTKEY_RE = /^[\^!+#]*[A-Za-z0-9]+$/;
+const HOTKEY_FIELDS = ['panicHotkey', 'pauseHotkey', 'skipHotkey', 'failHotkey'];
+const HOTKEY_LABEL = { panicHotkey: 'Not-Aus', pauseHotkey: 'Pause', skipHotkey: 'Überspringen', failHotkey: 'Fail' };
 const BITS_DEFAULT = path.join(ROOT, 'config', 'actions-bits.default.json');
 const UPLOADS_DIR = path.join(DATA, 'uploads');
 
@@ -101,7 +106,8 @@ export const DEFAULTS = {
     crosshairColor: [50, 250, 50],
     restoreMouseBinds: true,   // Sicherheitsnetz: bindet Maustasten beim Laden der cfg auf Standard (mouse1/mouse2) zurück
   },
-  bridge: { type: 'auto', ahkPath: '', panicHotkey: '^!End', failHotkey: '^!f' }, // failHotkey: Session Stats, leer = aus
+  // failHotkey: Session Stats; pauseHotkey: Pausieren/Weiter; skipHotkey: aktuellen Effekt beenden. Leer = aus.
+  bridge: { type: 'auto', ahkPath: '', panicHotkey: '^!End', failHotkey: '^!f', pauseHotkey: '^!Home', skipHotkey: '^!PgDn' },
   // Deine Tasten in CS2 (AutoHotkey-Namen). Anpassen, falls du sie umgebaut hast.
   keys: {
     primary: '1', secondary: '2', knife: '3', grenades: '4', c4: '5',
@@ -293,6 +299,12 @@ export function validatePortable(cfg) {
   if (cfg.bridge.failHotkey === undefined || cfg.bridge.failHotkey === null) cfg.bridge.failHotkey = '';
   if (cfg.bridge.failHotkey !== '' && !/^[\^!+#]*[A-Za-z0-9]+$/.test(cfg.bridge.failHotkey)) throw new Error('bridge.failHotkey ist ungültig (z. B. ^!f, leer = aus).');
   if (cfg.bridge.failHotkey && cfg.bridge.failHotkey.toLowerCase() === cfg.bridge.panicHotkey.toLowerCase()) throw new Error('Fail-Hotkey und Not-Aus-Hotkey dürfen nicht gleich sein.');
+  for (const k of ['pauseHotkey', 'skipHotkey']) {
+    // Ungültig oder doppelt: still ausschalten statt den Start zu verweigern (neue, optionale Tasten).
+    const v = typeof cfg.bridge[k] === 'string' ? cfg.bridge[k].trim() : '';
+    cfg.bridge[k] = HOTKEY_RE.test(v) ? v : '';
+  }
+  { const seen = new Set(); for (const k of HOTKEY_FIELDS) { const v = (cfg.bridge[k] || '').toLowerCase(); if (!v) continue; if (seen.has(v) && k !== 'panicHotkey') cfg.bridge[k] = ''; seen.add(v); } }
   const seasonDays = Math.round(Number(cfg.season?.lengthDays));
   if (!(seasonDays >= 1 && seasonDays <= 90)) throw new Error('season.lengthDays muss zwischen 1 und 90 liegen.');
   cfg.season.lengthDays = seasonDays;
@@ -765,6 +777,28 @@ export function normalizeStats(st) {
     announceChaosDeath: !!st.announceChaosDeath, overlayTheme: st.overlayTheme,
     overlay: { bar: ov.bar !== false, split: ov.split !== false, torture: ov.torture !== false, popups: ov.popups !== false } };
 }
+// Hotkeys im Dashboard ändern (siehe HOTKEY_* oben).
+export function applyHotkeys(cfg, patch) {
+  const next = { ...cfg.bridge };
+  for (const k of HOTKEY_FIELDS) {
+    if (!patch || patch[k] === undefined) continue;
+    const v = String(patch[k] ?? '').trim();
+    if (v === '' && k === 'panicHotkey') throw new Error('Der Not-Aus-Hotkey darf nicht leer sein.');
+    if (v !== '' && !HOTKEY_RE.test(v)) throw new Error(`${HOTKEY_LABEL[k]}-Hotkey ist ungültig (z. B. ^!End für Strg+Alt+Ende, leer = aus).`);
+    next[k] = v;
+  }
+  const seen = new Map();
+  for (const k of HOTKEY_FIELDS) {
+    const v = (next[k] || '').toLowerCase();
+    if (!v) continue;
+    if (seen.has(v)) throw new Error(`${HOTKEY_LABEL[k]}- und ${HOTKEY_LABEL[seen.get(v)]}-Hotkey dürfen nicht gleich sein.`);
+    seen.set(v, k);
+  }
+  for (const k of HOTKEY_FIELDS) cfg.bridge[k] = next[k] || '';
+  saveConfig(cfg);
+  return Object.fromEntries(HOTKEY_FIELDS.map((k) => [k, cfg.bridge[k]]));
+}
+
 export function applyStatsConfig(cfg, patch) {
   const allowed = ['enabled', 'autoStream', 'chaosWindowSec', 'streakMin', 'excludeModes', 'show', 'failCommand', 'failCooldownSec', 'announceChaosDeath', 'overlayTheme'];
   const next = { ...cfg.stats, overlay: { ...cfg.stats.overlay } };
@@ -775,6 +809,7 @@ export function applyStatsConfig(cfg, patch) {
     const k = String(patch.failHotkey || '').trim();
     if (k !== '' && !/^[\^!+#]*[A-Za-z0-9]+$/.test(k)) throw new Error('Fail-Hotkey ist ungültig (z. B. ^!f für Strg+Alt+F, leer = aus).');
     if (k && k.toLowerCase() === cfg.bridge.panicHotkey.toLowerCase()) throw new Error('Fail-Hotkey und Not-Aus-Hotkey dürfen nicht gleich sein.');
+    if (k && [cfg.bridge.pauseHotkey, cfg.bridge.skipHotkey].some((x) => x && x.toLowerCase() === k.toLowerCase())) throw new Error('Der Fail-Hotkey ist schon für Pause oder Überspringen vergeben.');
     cfg.bridge.failHotkey = k;
   }
   cfg.stats = stats;

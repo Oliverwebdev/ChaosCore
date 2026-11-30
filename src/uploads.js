@@ -165,13 +165,14 @@ export class Uploads extends EventEmitter {
   // Für die Prüfliste "Clip-Automatik bereit?": automatische Uploads brauchen ein verbundenes Konto.
   readiness() {
     const s = this.cfg.uploads;
-    if (s.when === 'manual') return [];
+    if (!s.enabled || s.when === 'manual') return [];
     return UPLOAD_PLATFORMS.filter((p) => s[p].auto).map((p) => ({ id: `upload_${p}`, ok: !!this.tokens[p]?.refresh_token, need: true }));
   }
 
   // ---------- Anmeldung (Loopback + PKCE) ----------
   async startLogin(platform) {
     if (!UPLOAD_PLATFORMS.includes(platform)) throw new Error('Unbekannte Plattform');
+    if (!this.cfg.uploads.enabled) throw new Error('Uploads sind ausgeschaltet (Einstellungen → System → Zusatzmodule)');
     const app = appFor(platform);
     if (!app) throw new Error(platform === 'youtube' ? 'Für YouTube sind noch keine App-Daten hinterlegt (Dashboard: eigene App eintragen).' : 'Für TikTok sind noch keine App-Daten hinterlegt (Dashboard: eigene App eintragen).');
     this.cancelLogin(platform);
@@ -330,7 +331,7 @@ export class Uploads extends EventEmitter {
   // Ein neuer Hochkant-Clip ist fertig (local-clips.js) - bei automatischen Uploads einreihen.
   onShort(row) {
     const s = this.cfg.uploads;
-    if (s.when === 'manual' || this.closed) return;
+    if (!s.enabled || s.when === 'manual' || this.closed) return;
     if ((row.score ?? 0) < s.minScore) return;
     if (s.maxPerStream && this.streamCount >= s.maxPerStream) { this.logger.info(`Automatischer Upload übersprungen: Obergrenze (${s.maxPerStream}) für diesen Stream erreicht.`); return; }
     let any = false;

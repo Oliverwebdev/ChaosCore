@@ -19,6 +19,10 @@ function paintUploads() {
   const d = upData;
   if (!d || !$('upCard')) return;
   const s = d.settings;
+  // Zusatzmodul: ausgeschaltet bleiben Upload-Bereich, Entwickler-App-Daten und die Knöpfe pro Highlight verborgen.
+  $('modUploads').checked = s.enabled;
+  $('upCard').hidden = !s.enabled;
+  $('devAppsCard').hidden = !s.enabled;
   if (!upPainted) {
     upPainted = true;
     $('upWhen').value = s.when; $('upMin').value = s.minScore; $('upMax').value = s.maxPerStream;
@@ -83,7 +87,7 @@ function upJobEl(j) {
 
 // Knöpfe „↑ YouTube“ / „↑ TikTok“ in einer Highlight-Zeile (nur mit lokalem Clip und verbundenem Konto).
 function upRowButtons(r) {
-  if (!upData || (!r.videoFile && !r.shortFile)) return [];
+  if (!upData?.settings.enabled || (!r.videoFile && !r.shortFile)) return [];
   const out = [];
   for (const pf of ['youtube', 'tiktok']) {
     if (!upData.accounts[pf].connected) continue;
@@ -135,6 +139,13 @@ $('upAppSave').onclick = async () => {
 };
 $('upAppClear').onclick = async () => {
   try { upData = await api('uploads/app', { platform: $('upAppPf').value, clientId: '' }); $('upAppId').value = ''; $('upAppSecret').value = ''; $('upAppMsg').textContent = tr('dash.upAppRemoved', 'Eigene App entfernt.'); paintUploads(); } catch (e) { $('upAppMsg').textContent = e.message; }
+};
+$('modUploads').onchange = async () => {
+  try {
+    upData = await api('uploads', { enabled: $('modUploads').checked });
+    $('modMsg').textContent = upData.settings.enabled ? tr('dash.modUploadsOn', 'Eingeschaltet – den Bereich findest du unter Highlights.') : tr('dash.modUploadsOff', 'Ausgeschaltet. Verbundene Konten bleiben gespeichert.');
+    paintUploads();
+  } catch (e) { $('modMsg').textContent = e.message; }
 };
 document.querySelector('[data-nav="highlights"]').addEventListener('click', loadUploads);
 loadUploads();

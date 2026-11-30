@@ -5,6 +5,7 @@ export const YT_PRIVACY = ['private', 'unlisted', 'public'];
 export const TIKTOK_DAILY = 5; // offene Entwürfe pro 24 h (TikTok-Regel)
 
 export const UPLOADS_DEFAULT = {
+  enabled: false, // Zusatzmodul: standardmäßig aus, Kern ist das lokale Speichern der Clips
   when: 'manual',
   minScore: 4,
   maxPerStream: 3,
@@ -20,6 +21,7 @@ export function normalizeUploads(v) {
   const yt = o.youtube && typeof o.youtube === 'object' ? o.youtube : {};
   const tt = o.tiktok && typeof o.tiktok === 'object' ? o.tiktok : {};
   return {
+    enabled: o.enabled === true,
     when: UPLOAD_WHEN.includes(o.when) ? o.when : UPLOADS_DEFAULT.when,
     minScore: n(o.minScore, UPLOADS_DEFAULT.minScore, 1, 8),
     maxPerStream: n(o.maxPerStream, UPLOADS_DEFAULT.maxPerStream, 0, 20),

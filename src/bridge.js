@@ -363,18 +363,21 @@ export function createBridge(cfg) {
     },
     // Not-Aus-Hotkey (nur AHK)
     // onFail (Session Stats): zweiter Hotkey cfg.bridge.failHotkey im selben Hilfsskript, meldet "fail"
-    // über die Standardausgabe. Leerer Hotkey = aus. Wird bei jedem (Neu-)Start des Skripts frisch gelesen.
-    startPanicWatcher(onPanic, onFail) {
+    // über die Standardausgabe. Ebenso pauseHotkey ("pause") und skipHotkey ("skip"), siehe more.
+    // Leerer Hotkey = aus. Wird bei jedem (Neu-)Start des Skripts frisch gelesen.
+    startPanicWatcher(onPanic, onFail, more = {}) {
       if (kind !== 'ahk') return;
       const launch = () => {
         if (panicStopped) return;
         const failKey = onFail ? (cfg.bridge.failHotkey || '') : '';
-        panicProc = spawn(ahk, [path.join(ROOT, 'ahk', 'panic.ahk'), cfg.bridge.panicHotkey, failKey], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+        const pauseKey = more.onPause ? (cfg.bridge.pauseHotkey || '') : '';
+        const skipKey = more.onSkip ? (cfg.bridge.skipHotkey || '') : '';
+        panicProc = spawn(ahk, [path.join(ROOT, 'ahk', 'panic.ahk'), cfg.bridge.panicHotkey, failKey, pauseKey, skipKey], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
         let buf = '';
         panicProc.stdout?.on('data', (d) => {
           buf += d;
           let i;
-          while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line === 'fail') onFail?.(); }
+          while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line === 'fail') onFail?.(); else if (line === 'pause') more.onPause?.(); else if (line === 'skip') more.onSkip?.(); }
           if (buf.length > 1000) buf = '';
         });
         panicProc.on('exit', (code) => {
@@ -386,7 +389,7 @@ export function createBridge(cfg) {
       };
       launch();
     },
-    // Hilfsskript neu starten, damit ein geänderter Fail-Hotkey sofort gilt.
+    // Hilfsskript neu starten, damit ein geänderter Hotkey sofort gilt.
     restartPanicWatcher() { try { panicProc?.kill(); } catch { /* egal */ } },
     close() {
       panicStopped = true;
