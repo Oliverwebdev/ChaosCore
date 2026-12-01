@@ -4360,6 +4360,35 @@ await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Pr
   for (const b of Object.keys(PZ_BLOCKS)) yes(new RegExp(`B\\.${b} = function`).test(lua), `Baustein ${b} fehlt in der Mod`);
 });
 
+await t('Zuschauer simulieren (CS2): Kanalpunkte und Bits nach Betrag, Cooldown wie echt, Overlay-Verlauf, keine Statistik und kein Twitch', async () => {
+  const before = await st();
+  const statusCalls = Object.keys(mock.st.redemptionStatus).length;
+  const hallBefore = JSON.stringify(before.state.hall);
+  const act = before.actions.find((a) => a.enabled && a.id === 'ceasefire') || before.actions.find((a) => a.enabled && !a.special);
+  eq((await api('simulate', { kind: 'points', id: 'gibtsnicht' })).status, 400, 'unbekannte Belohnung');
+  let r = (await api('simulate', { kind: 'points', id: act.id, user: 'SimFan', dry: true, ignoreCooldown: true })).json;
+  yes(r.ok && r.queued && r.title === act.title, JSON.stringify(r));
+  await waitFor(async () => (await st()).state.history.some((h) => h.user === 'SimFan' && h.title === act.title), 8000, 'Simulation im Overlay-Verlauf');
+  r = (await api('simulate', { kind: 'points', id: act.id, user: 'SimFan', dry: true })).json;
+  yes(r.ok && !r.queued && /Cooldown/.test(r.reason), `Cooldown wie bei echten Zuschauern: ${JSON.stringify(r)}`);
+  eq((await api('simulate', { kind: 'bits', bits: 50 })).status, 400, '50 Bits erreichen keine Stufe');
+  const bm = (await st()).bitsMenu.enabled;
+  if (bm) await api('bitsmenu', { enabled: false });
+  r = (await api('simulate', { kind: 'bits', bits: 520, user: 'BitsSim', dry: true, ignoreCooldown: true })).json;
+  const tiers = (await st()).bitsActions.filter((a) => a.enabled && a.cost <= 520);
+  const want = tiers.reduce((b, a) => (a.cost > b.cost ? a : b));
+  yes(r.ok && r.title === want.title && r.bits === 520, `höchste erreichte Stufe (${want.title}): ${JSON.stringify(r)}`);
+  if (bm) await api('bitsmenu', { enabled: true });
+  await sleep(1500);
+  const after = await st();
+  eq(JSON.stringify(after.state.hall), hallBefore, 'keine Statistik/Rangliste');
+  eq(Object.keys(mock.st.redemptionStatus).length, statusCalls, 'kein Twitch-Einlösungsstatus');
+  // Zomboid-Effekte zeigen im Dashboard, was im Spiel passiert (nicht mehr "nur Overlay")
+  const { describeAction } = await import('../src/effect-builder.js');
+  const pzAct = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'actions.pz.default.json'), 'utf8')).actions.find((a) => a.id === 'pz_behind');
+  yes(/3 Zombies erscheinen hinter dir/.test(describeAction(pzAct, 'de')), describeAction(pzAct, 'de'));
+});
+
 await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschaltet, Bits pro Spiel, Mod-Befehle mit Spendernamen, Gnadenregel erstattet, Mod-Installation', async () => {
   const pzLua = path.join(A.home, 'Zomboid', 'Lua');
   const pzm = startPzMock(pzLua);
@@ -4414,6 +4443,20 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(pzm.st.calls.length, n0, 'nichts ausgeführt, solange pausiert');
     pzm.st.paused = false;
     await done(id3);
+    // Simulation über die Mod: Zuschauername und Balance-Werte kommen an, Vorschau zeigt den Baustein
+    const nzz = pzm.st.calls.filter((c) => c.cmd === 'zombies').length;
+    let sr = (await api('simulate', { kind: 'points', id: 'pz_group', user: 'SimFan', ignoreCooldown: true })).json;
+    yes(sr.ok && sr.queued && sr.plan?.cmd === 'zombies' && sr.plan.args.count === 8 && sr.plan.args.maxActive === 25, JSON.stringify(sr));
+    await waitFor(() => pzm.st.calls.filter((c) => c.cmd === 'zombies').length > nzz, 6000, 'Simulation erreicht die Mod');
+    const cs = pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1);
+    eq(JSON.stringify([cs.user, cs.args.count]), '["SimFan",8]');
+    await waitFor(async () => (await st()).game.lastResult?.user === 'SimFan', 4000, 'Quittung der Mod im Dashboard');
+    sr = (await api('simulate', { kind: 'bits', bits: 2600, user: 'BitsSim', dry: true, ignoreCooldown: true })).json;
+    yes(sr.ok && sr.title === 'Letzte Chance' && sr.plan.cmd === 'last_chance', JSON.stringify(sr));
+    const nAll = pzm.st.calls.length;
+    await sleep(2500);
+    eq(pzm.st.calls.length, nAll, 'ohne Spiel: nichts an die Mod geschickt');
+    yes((await st()).actions.find((a) => a.id === 'pz_behind').plan?.cmd === 'zombies', 'Vorschau-Daten im Dashboard');
     // Diagnose zeigt die Mod
     const hz = (await api('health')).json.items.find((x) => x.id === 'game');
     eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));

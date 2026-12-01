@@ -687,6 +687,25 @@
       </section>
 
       <section class="section" data-section="rewards" data-area="effects">
+      <div class="card full sim-card" id="simCard" data-kind="points">
+        <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
+        <h2 data-i18n="dash.simHeading">Zuschauer simulieren</h2>
+        <div class="muted" data-i18n="dash.simExplain">Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Stufe nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit Grund und Effekt-Clip. Keine Statistik, kein Twitch, kein Chat.</div>
+        <div class="sim-row">
+          <div class="sim-kind" role="group"><button type="button" class="opt" data-k="points" data-i18n="dash.simPoints">Kanalpunkte</button><button type="button" class="opt" data-k="bits" data-i18n="dash.simBits">Bits</button></div>
+          <select class="ss-input sim-action" aria-label="Belohnung"></select>
+          <input class="ss-input sim-amount" type="number" min="1" max="1000000" value="100" aria-label="Bits">
+          <input class="ss-input sim-user" maxlength="25" value="Testzuschauer" aria-label="Name">
+          <button type="button" class="primary sim-go" data-i18n="dash.simGo">Simulieren</button>
+        </div>
+        <div class="sim-row sim-opts">
+          <label class="chk"><input type="checkbox" class="sim-dry"> <span data-i18n="dash.simDry">ohne Spiel (nur Overlay und Ablauf)</span></label>
+          <label class="chk"><input type="checkbox" class="sim-nocool"> <span data-i18n="dash.simNoCool">Cooldown ignorieren</span></label>
+        </div>
+        <div class="sim-preview muted"></div>
+        <div class="sim-out" aria-live="polite"></div>
+        <div class="sim-confirm muted" hidden></div>
+      </div>
       <div class="card full">
         <div class="fx-toolbar">
           <input id="fxSearch" class="ss-input" type="search" placeholder="Effekt suchen …" data-i18n-ph="dash.fxSearch" aria-label="Effekt suchen" data-i18n-aria="dash.fxSearch">
@@ -721,6 +740,25 @@
         <div class="bits-ladder" id="bitsActions"></div>
         <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="primary" type="button" id="fxNewBits" data-i18n="dash.fxNewBits">+ Neue Bits-Stufe</button><button type="button" id="fxImportBits" data-i18n="dash.fxImport">Effekt importieren</button></div>
         <div class="muted" style="margin-top:6px" data-i18n="dash.builtinBitsHint">Mitgelieferte Bits-Stufen lassen sich oben an/aus schalten und in der Schwelle ändern, aber nicht löschen.</div>
+      </div>
+      <div class="card full sim-card" id="simCardBits" data-kind="bits">
+        <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
+        <h2 data-i18n="dash.simHeading">Zuschauer simulieren</h2>
+        <div class="muted" data-i18n="dash.simExplain">Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Stufe nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit Grund und Effekt-Clip. Keine Statistik, kein Twitch, kein Chat.</div>
+        <div class="sim-row">
+          <div class="sim-kind" role="group"><button type="button" class="opt" data-k="points" data-i18n="dash.simPoints">Kanalpunkte</button><button type="button" class="opt" data-k="bits" data-i18n="dash.simBits">Bits</button></div>
+          <select class="ss-input sim-action" aria-label="Belohnung"></select>
+          <input class="ss-input sim-amount" type="number" min="1" max="1000000" value="100" aria-label="Bits">
+          <input class="ss-input sim-user" maxlength="25" value="Testzuschauer" aria-label="Name">
+          <button type="button" class="primary sim-go" data-i18n="dash.simGo">Simulieren</button>
+        </div>
+        <div class="sim-row sim-opts">
+          <label class="chk"><input type="checkbox" class="sim-dry"> <span data-i18n="dash.simDry">ohne Spiel (nur Overlay und Ablauf)</span></label>
+          <label class="chk"><input type="checkbox" class="sim-nocool"> <span data-i18n="dash.simNoCool">Cooldown ignorieren</span></label>
+        </div>
+        <div class="sim-preview muted"></div>
+        <div class="sim-out" aria-live="polite"></div>
+        <div class="sim-confirm muted" hidden></div>
       </div>
       <div class="card" id="bmCard">
         <div class="ss-head">
@@ -787,6 +825,7 @@
         <h2 data-i18n="dash.gmHeading">Deine Spiele</h2>
         <div class="muted" data-i18n="dash.gmExplain">Jedes Spiel hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Beim Wechsel schaltet ChaosCore die Belohnungen des alten Spiels auf Twitch aus und die des neuen an – mit einem Klick, oben neben „Einrichtung“.</div>
         <div id="gmList" class="gm-list" style="margin-top:8px"></div>
+        <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="gmTwitch" checked> <span><span data-i18n="dash.gmTwitchSwitch">Beim Wechsel Twitch-Belohnungen umstellen</span><br><small class="muted" data-i18n="dash.gmTwitchSwitchHint">Zum Testen ausschalten: Dann wechselt nur ChaosCore das Spiel, deine Belohnungen auf Twitch bleiben, wie sie sind. Einlösungen von Belohnungen des anderen Spiels werden dann ignoriert.</small></span></label>
         <span class="muted" id="gmMsg" style="display:block;margin-top:6px"></span>
       </div>
       <div class="card" style="order:2" id="pzCard" hidden>
@@ -1069,6 +1108,7 @@
   //@include dashboard/hotkeys.js
   //@include dashboard/health.js
   //@include dashboard/games.js
+  //@include dashboard/simulate.js
 })();
 </script>
 </body>

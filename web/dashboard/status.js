@@ -123,6 +123,7 @@ function paint(s) {
     if ($('gameProfile').value !== s.game.profile) $('gameProfile').value = s.game.profile;
     document.body.dataset.game = s.game.profile;
     if (typeof paintGames === 'function') paintGames(s.game);
+    if (typeof simLoad === 'function') simLoad(s);
   }
 
   const notes = [];

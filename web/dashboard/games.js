@@ -6,13 +6,17 @@ async function switchGameUi(id) {
   const g = gmLast;
   const name = g?.profiles.find((p) => p.id === id)?.name || id;
   if (g && id === g.profile) return;
-  if (!confirm(tr('dash.gmConfirm', 'Auf {game} wechseln? Wartende Effekte werden erstattet, die Kanalpunkte-Belohnungen des bisherigen Spiels auf Twitch ausgeschaltet und die von {game} eingeschaltet.').replaceAll('{game}', name))) { $('gameProfile').value = g?.profile || ''; return; }
+  const twitchSync = $('gmTwitch').checked;
+  if (!twitchSync) {
+    if (!confirm(tr('dash.gmConfirmLocal', 'Nur in ChaosCore auf {game} wechseln? Deine Twitch-Belohnungen bleiben unverändert (Testmodus).').replaceAll('{game}', name))) { $('gameProfile').value = g?.profile || ''; return; }
+  } else if (!confirm(tr('dash.gmConfirm', 'Auf {game} wechseln? Wartende Effekte werden erstattet, die Kanalpunkte-Belohnungen des bisherigen Spiels auf Twitch ausgeschaltet und die von {game} eingeschaltet.').replaceAll('{game}', name))) { $('gameProfile').value = g?.profile || ''; return; }
   $('gameProfile').disabled = true;
   try {
-    const r = await api('game/profile', { id });
+    const r = await api('game/profile', { id, twitch: twitchSync });
     let text = tr('dash.gmSwitched', 'Jetzt aktiv: {game}.').replace('{game}', name);
     if (r.twitch?.done) text += ' ' + tr('dash.gmTwitchDone', 'Twitch: {off} Belohnungen aus, {on} an.').replace('{off}', r.twitch.disabled).replace('{on}', r.twitch.synced.filter((x) => x.state !== 'übersprungen' && x.state !== 'fehler').length);
-    if (r.twitch?.errors?.length) banner(tr('dash.gmTwitchErr', 'Twitch-Belohnungen nicht vollständig umgestellt: {msg}').replace('{msg}', r.twitch.errors.join(' · ')), true);
+    if (!twitchSync) text += ' ' + tr('dash.gmLocalOnly', 'Twitch-Belohnungen unverändert.');
+    else if (r.twitch?.errors?.length) banner(tr('dash.gmTwitchErr', 'Twitch-Belohnungen nicht vollständig umgestellt: {msg}').replace('{msg}', r.twitch.errors.join(' · ')), true);
     if (r.twitch?.limit) banner(tr('dash.gmLimit', 'Achtung: {n} von {max} möglichen Belohnungen auf deinem Kanal (Twitch-Grenze, auch ausgeschaltete zählen).').replace('{n}', r.twitch.limit.total).replace('{max}', r.twitch.limit.max), true);
     showToast(text);
   } catch (e) { banner(tr('dash.profileSwitchFail', 'Profil nicht gewechselt: {msg}').replace('{msg}', e.message), true); }

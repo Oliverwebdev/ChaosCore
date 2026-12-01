@@ -1242,7 +1242,8 @@
       "backups": "Etwas verstellt? Zurück zu einem früheren Stand?",
       "hotkeys": "Mit Tasten steuern, ohne aus dem Spiel zu gehen?",
       "games": "Welche Spiele streamst du?",
-      "pz": "Project Zomboid verbinden?"
+      "pz": "Project Zomboid verbinden?",
+      "sim": "Ausprobieren, ohne echte Kanalpunkte oder Bits?"
     },
     "bitsLadder": "Bits-Leiter",
     "bitsRule1T": "Optional und im Hintergrund",
@@ -1560,6 +1561,24 @@
     "pzIdeaExplain": "Beschreib, was passieren soll. Die KI baut daraus einen Effekt – nur aus den geprüften Bausteinen, ohne eigenen Code. Du siehst ihn vor dem Übernehmen.",
     "pzIdeaPh": "z. B. Ein Zuschauer schenkt mir eine Pfanne mit seinem Namen",
     "pzIdeaGo": "✨ Vorschlag",
-    "pzIdeaSaved": "Gespeichert – der Effekt steht jetzt bei den Zomboid-Belohnungen."
+    "pzIdeaSaved": "Gespeichert – der Effekt steht jetzt bei den Zomboid-Belohnungen.",
+    "simHeading": "Zuschauer simulieren",
+    "simExplain": "Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Stufe nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit Grund und Effekt-Clip. Keine Statistik, kein Twitch, kein Chat.",
+    "simPoints": "Kanalpunkte",
+    "simBits": "Bits",
+    "simGo": "Simulieren",
+    "simDry": "ohne Spiel (nur Overlay und Ablauf)",
+    "simNoCool": "Cooldown ignorieren",
+    "simSends": "an das Spiel geht",
+    "simNoTier": "Dieser Betrag erreicht keine eingeschaltete Bits-Stufe.",
+    "simTier": "Stufe",
+    "simMenuNote": "(Das Bits-Menü ist an – die Simulation nutzt trotzdem die Bits-Leiter.)",
+    "simQueued": "„{title}“ läuft – Platz {n} in der Warteschlange. Ergebnis siehst du im Overlay und im Protokoll.",
+    "simRejected": "„{title}“ abgelehnt: {reason} (so sähe es auch ein Zuschauer).",
+    "gmTwitchSwitch": "Beim Wechsel Twitch-Belohnungen umstellen",
+    "gmTwitchSwitchHint": "Zum Testen ausschalten: Dann wechselt nur ChaosCore das Spiel, deine Belohnungen auf Twitch bleiben, wie sie sind. Einlösungen von Belohnungen des anderen Spiels werden dann ignoriert.",
+    "gmConfirmLocal": "Nur in ChaosCore auf {game} wechseln? Deine Twitch-Belohnungen bleiben unverändert (Testmodus).",
+    "gmLocalOnly": "Twitch-Belohnungen unverändert.",
+    "simConfirm": "Letzte Bestätigung aus dem Spiel: „{title}“ für {user} – {info}"
   }
 }

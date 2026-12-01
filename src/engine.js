@@ -7,7 +7,7 @@ import * as logger from './log.js';
 import { getLicenseState } from './license.js';
 import { CHAT_STATS_TRIGGER } from './config.js';
 import { hasGameEffect } from './validate.js';
-import { withBalance, PZ_REASONS } from './games/pz-blocks.js';
+import { withBalance, PZ_REASONS, PZ_BLOCKS } from './games/pz-blocks.js';
 import { getProfile } from './games/index.js';
 import { planCheer, menuAction, menuChatText, rouletteText, templateTitle, BITS_MENU_TEMPLATES, CHUNK_MS } from './bits-menu.js';
 
@@ -77,6 +77,9 @@ function amountText(unit, remaining, loc) {
   const secs = Math.ceil(remaining / 1000);
   return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} ${en ? 'min' : 'Min.'}`;
 }
+
+// Trocken = nichts im Spiel auslösen: Dashboard-Testlauf "Trocken" oder Simulation "ohne Spiel".
+const isDry = (item) => !!(item.test?.dry || item.simDry);
 
 function isOverlayOnly(action) {
   const eff = action.effect || {};
@@ -735,12 +738,70 @@ export class Engine extends EventEmitter {
     this.kick();
   }
 
+  // ---------- Simulation (Dashboard) ----------
+  // Ein ausgedachter Zuschauer löst eine Kanalpunkte-Belohnung aus oder cheert Bits - mit denselben Regeln
+  // wie echt: Bits-Leiter nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit
+  // Grund, Effekt-Clip. Nicht dabei: Statistik/Saison, Bits-Guthaben, Twitch-Einlösungsstatus, Chat-Meldungen,
+  // Zugriffsregeln (Sub/VIP). dry: ohne Spiel - der Effekt wird nur angezeigt, nichts im Spiel ausgelöst.
+  async simulate({ kind = 'points', actionId = '', bits = 0, user = '', dry = false, ignoreCooldown = false } = {}) {
+    const name = clean(user, 40) || 'Testzuschauer';
+    let action, cat;
+    if (kind === 'bits') {
+      bits = Math.floor(Number(bits));
+      if (!(bits > 0) || bits > 1000000) throw new Error('Bitte einen Bits-Betrag angeben');
+      const list = (this.bitsActions?.list || []).filter((a) => a.enabled);
+      const cands = list.filter((a) => a.cost <= bits);
+      if (!cands.length) throw new Error(list.length ? `${bits} Bits erreichen keine Stufe (kleinste: ${Math.min(...list.map((a) => a.cost))} Bits)` : 'Keine Bits-Stufe eingeschaltet');
+      action = cands.reduce((b, a) => (a.cost > b.cost ? a : b));
+      cat = withOverrides(action, this.bitsActions.categories[action.category]);
+    } else {
+      action = this.actions?.byId.get(String(actionId));
+      if (!action) throw new Error('Unbekannte Belohnung');
+      if (!action.enabled) throw new Error(`"${action.title}" ist ausgeschaltet`);
+      cat = withOverrides(action, this.actions.categories[action.category]);
+      bits = 0;
+    }
+    if (action.effect?.dynamic === 'clip') throw new Error('"Clip das!" lässt sich nicht simulieren (braucht einen echten Twitch-Clip)');
+    const item = { userId: null, user: name, action, cat, queuedAt: Date.now(), test: null, sim: true, simDry: !!dry, bits };
+    const out = { title: action.title, bits, plan: this.planFor(action) };
+    logger.info(`Simulation${dry ? ' (ohne Spiel)' : ''}: ${name} ${bits ? `cheert ${bits} Bits ->` : 'löst'} "${action.title}"${bits ? '' : ' aus'}.`);
+    const no = async (reason) => { await this.reject(item, reason); this.emitState(); return { ...out, queued: false, reason }; };
+    if (this.paused) return no('ChaosCore ist gerade pausiert');
+    if (!ignoreCooldown && !isGolden(action) && Date.now() < (this.cool.get(coolKey(action)) || 0)) return no('Cooldown läuft noch');
+    this.lastActivityAt = Date.now();
+    if (isGolden(action)) {
+      this.goldenEffect(item);
+      this.fx('alert', { user: item.user, title: action.title, flavor: action.flavor, color: cat.color, bits, fast: true });
+      await this.finish(item);
+      this.emitState();
+      return { ...out, queued: true, position: 0 };
+    }
+    if (isOverlayOnly(action)) {
+      this.emitState();
+      this.runFast(item).catch((e) => logger.error(`Schnelle Spur fehlgeschlagen: ${e.stack || e.message}`));
+      return { ...out, queued: true, position: 0 };
+    }
+    if (this.queue.length >= this.cfg.engine.maxQueue) return no('Warteschlange ist voll');
+    this.queue.push(item);
+    this.emitState();
+    this.kick();
+    return { ...out, queued: true, position: this.queue.length };
+  }
+
+  // Was ein Effekt im Spiel tun würde (für Vorschau und Simulation). Bei Mod-Spielen der Baustein mit
+  // den Werten, die nach dem Balance-Modell wirklich an die Mod gehen.
+  planFor(action) {
+    const g = action.effect?.game;
+    if (!g) return null;
+    return { cmd: g.cmd, label: PZ_BLOCKS[g.cmd]?.label || g.cmd, args: withBalance(g.cmd, g.args || {}, this.cfg.pz?.balance), durationMs: action.effect.durationMs ?? 3000 };
+  }
+
   async reject(item, reason, status = 'refunded', { manual = false, silent = false } = {}) {
     logger.warn(`${item.user}: "${item.action.title}" nicht ausgeführt (${reason}).`);
     if (item.dbId) this.db.set(item.dbId, status, { reason, finished: Date.now() });
     if (item.creditId) this.keepCredit(item, reason, manual, silent);
     if (!item.test && !item.system) { // system: von ChaosCore selbst ausgelöst (Chaos-Overload), keine Twitch-Einlösung dahinter
-      if (this.cfg.engine.autoRefund && !item.bits && !item.bitsMenu) await this.setStatus(item, 'CANCELED');
+      if (this.cfg.engine.autoRefund && !item.bits && !item.bitsMenu && !item.sim) await this.setStatus(item, 'CANCELED');
       this.fx('rejected', { user: item.user, title: item.action.title, reason, bits: isBitsItem(item) });
     }
   }
@@ -844,7 +905,7 @@ export class Engine extends EventEmitter {
     for (;;) {
       this.arrange();
       if (this.queue[0] !== item || this.closed) return 'removed';
-      let r = item.test ? 'ok' : this.evaluate(item.action);
+      let r = item.test || item.simDry ? 'ok' : this.evaluate(item.action);
       if (item.bitsMenu?.id === 'challenge' && r === 'needs_gsi') r = 'needs_gsi';
       if (r === 'ok' && item.bitsMenu && Date.now() < (this.cool.get(`bm:${item.bitsMenu.key}`) || 0)) r = 'wait'; // Cooldown des Menüpunkts
       if (r === 'ok' || r === 'needs_gsi' || r === 'blocked') return r;
@@ -1012,6 +1073,11 @@ export class Engine extends EventEmitter {
     const weight = item.bitsMenu ? item.bitsMenu.minutes : 1; // Bits-Menü: jede gekaufte Minute zählt
     if (!item.system && action.effect?.dynamic !== 'clip') this.addChaos(cat.chaos * weight, !!item.bits || !!item.bitsMenu);
     if (item.test || item.system) return; // system: ChaosCore-Effekt, keine Einlösung/Zuschauer zum Verbuchen
+    if (item.sim) { // Simulation: im Overlay wie echt, aber keine Statistik, kein Twitch, kein Chat
+      this.history.unshift({ user: item.user, title: action.title, color: cat.color, ts: Date.now() });
+      this.history.length = Math.min(this.history.length, 10);
+      return;
+    }
     if (item.creditId) { this.db.creditDelete(item.creditId); item.creditId = null; this.refreshCredits(); }
     this.db.set(item.dbId, 'done', { finished: Date.now() });
     this.checkMilestone(action);
@@ -1184,15 +1250,22 @@ export class Engine extends EventEmitter {
   // Abstand zum nächsten Effekt, Effekt-Clip). Abgelehnt (Gnadenregel, Budget, Gegenstand fehlt, keine
   // Antwort) = nicht ausgeführt: Punkte zurück bzw. Bits als Guthaben, wie bei jedem anderen Fehlschlag.
   async runGame(item, eff) {
-    if (!this.gameLink) return { ok: false, reason: 'Die Spiel-Mod ist nicht verbunden' };
+    if (!this.gameLink && !isDry(item)) return { ok: false, reason: 'Die Spiel-Mod ist nicht verbunden' };
     const cur = this.current;
     let stop = false;
     cur.handle = { stop: () => { stop = true; }, hardStop: () => { stop = true; } };
-    if (!item.test?.dry) {
+    if (isDry(item)) {
+      const pl = this.planFor({ effect: eff });
+      logger.info(`Trocken - an ${getProfile(this.cfg.game.profile).name} ginge: ${pl.label} ${JSON.stringify(pl.args)}`);
+    } else {
       const r = await this.gameLink.run(eff.game.cmd, withBalance(eff.game.cmd, eff.game.args || {}, this.cfg.pz?.balance), item.user);
       if (!r.ok) return { ok: false, reason: PZ_REASONS[r.err] || r.msg || 'Effekt fehlgeschlagen' };
+      // Quittung der Mod mit dem, was wirklich passiert ist (z. B. gespawnte Zombies, Gegenstände, neuer Wert) -
+      // im Protokoll nachprüfbar gegen die Vorschau ("an das Spiel geht").
+      logger.info(`${getProfile(this.cfg.game.profile).name} bestätigt "${item.action.title}" für ${item.user}: ${JSON.stringify(r.info || {})}`);
+      this.lastGameResult = { title: item.action.title, user: item.user, info: r.info || {}, at: Date.now() };
     }
-    const ms = Math.min(eff.durationMs ?? 3000, item.test?.dry ? 1500 : 600000);
+    const ms = Math.min(eff.durationMs ?? 3000, isDry(item) ? 1500 : 600000);
     cur.endsAt = Date.now() + real(ms);
     this.emitState();
     const until = Date.now() + real(ms);
@@ -1218,7 +1291,7 @@ export class Engine extends EventEmitter {
   async runThrow(kind, item) {
     const g = this.gsi.get();
     const keys = this.cfg.keys;
-    const verify = g.connected && !item.test?.dry;
+    const verify = g.connected && !isDry(item);
     if (g.connected && !g.grenades.length) return { ok: false, reason: 'Keine Granate im Inventar' };
     if (g.connected && kind === 'flash' && !g.grenades.includes('weapon_flashbang')) return { ok: false, reason: 'Keine Blendgranate im Inventar' };
     const want = kind === 'flash' ? 'weapon_flashbang' : null;
@@ -1382,7 +1455,7 @@ export class Engine extends EventEmitter {
     this.emitState();
 
     let handle;
-    if (item.test?.dry) {
+    if (isDry(item)) {
       let stop;
       const stopped = new Promise((r) => { stop = r; });
       const ms = est.untilStop ? 6000 : est.ms;

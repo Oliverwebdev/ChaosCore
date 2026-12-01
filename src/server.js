@@ -255,6 +255,7 @@ async function main() {
     prompt: a.prompt || '', flavor: a.flavor || '', color: a.color || null, cooldownSec: a.cooldownSec ?? null, onDeath: a.onDeath || 'stop',
     phase: (a.requires || ['live']).includes('live') ? 'live' : 'any', builder: a.builder || null, customEffect: !!a.customEffect,
     describe: describeAction(a, cfg.server.locale), special: !!(a.effect?.dynamic || a.effect?.overlay),
+    plan: a.effect?.game && rt.engine ? rt.engine.planFor(a) : null, // Mod-Spiele: was im Spiel passiert (mit Balance)
   });
   // Bauplan aus dem Editor prüfen und in Schritte übersetzen (wirft mit verständlichem Text).
   // self: die gerade bearbeitete Aktion. Enthält sie sich selbst als Baustein ("Vorhandener Effekt"),
@@ -307,6 +308,7 @@ async function main() {
         profile: cfg.game.profile,
         kind: getProfile(cfg.game.profile).kind || 'keys',
         link: rt.gameLink ? rt.gameLink.status() : null,
+        lastResult: rt.engine?.lastGameResult || null, // letzte Quittung der Spiel-Mod (was wirklich passiert ist)
         games: cfg.game.games,
         theme: getProfile(cfg.game.profile).theme || 'default',
         profileName: getProfile(cfg.game.profile).name,
@@ -1041,6 +1043,13 @@ async function main() {
             else results[body.id] = { result: body.result, note: String(body.note || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200), at: Date.now() };
             rt.db.kvSet('valve_test', results);
             return json(res, 200, { ok: true, results });
+          }
+          case '/api/simulate': {
+            // Zuschauer simulieren: Kanalpunkte (id) oder Bits (bits) - wie echt, ohne Statistik und Twitch
+            try {
+              const r = await engine.simulate({ kind: body.kind === 'bits' ? 'bits' : 'points', actionId: body.id, bits: body.bits, user: body.user, dry: !!body.dry, ignoreCooldown: !!body.ignoreCooldown });
+              return json(res, 200, { ok: true, ...r });
+            } catch (e) { return json(res, 400, { error: e.message }); }
           }
           case '/api/test':
             try { engine.enqueueTest(String(body.id), { dry: body.dry !== false }); return json(res, 200, { ok: true }); }

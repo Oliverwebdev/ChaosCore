@@ -1242,7 +1242,8 @@
       "backups": "Changed something by mistake? Go back to an earlier state?",
       "hotkeys": "Control with keys without leaving the game?",
       "games": "Which games do you stream?",
-      "pz": "Connect Project Zomboid?"
+      "pz": "Connect Project Zomboid?",
+      "sim": "Try it without real channel points or Bits?"
     },
     "bitsLadder": "Bits ladder",
     "bitsRule1T": "Optional and in the background",
@@ -1560,6 +1561,24 @@
     "pzIdeaExplain": "Describe what should happen. The AI builds an effect from it – only from the vetted building blocks, no code of its own. You see it before applying.",
     "pzIdeaPh": "e.g. A viewer gives me a frying pan with their name",
     "pzIdeaGo": "✨ Suggest",
-    "pzIdeaSaved": "Saved – the effect is now among the Zomboid rewards."
+    "pzIdeaSaved": "Saved – the effect is now among the Zomboid rewards.",
+    "simHeading": "Simulate a viewer",
+    "simExplain": "A made-up viewer triggers it – with the same rules as for real: Bits tier by amount, cooldown, queue, game state, overlay with the name, rejection with a reason and effect clip. No stats, no Twitch, no chat.",
+    "simPoints": "Channel points",
+    "simBits": "Bits",
+    "simGo": "Simulate",
+    "simDry": "without the game (overlay and flow only)",
+    "simNoCool": "Ignore cooldown",
+    "simSends": "sent to the game",
+    "simNoTier": "This amount doesn't reach any enabled Bits tier.",
+    "simTier": "Tier",
+    "simMenuNote": "(The Bits menu is on – the simulation still uses the Bits ladder.)",
+    "simQueued": "“{title}” is running – position {n} in the queue. See the result in the overlay and the log.",
+    "simRejected": "“{title}” rejected: {reason} (a viewer would see the same).",
+    "gmTwitchSwitch": "Switch Twitch rewards when changing games",
+    "gmTwitchSwitchHint": "Turn off for testing: only ChaosCore changes the game, your Twitch rewards stay as they are. Redemptions of the other game's rewards are then ignored.",
+    "gmConfirmLocal": "Switch to {game} in ChaosCore only? Your Twitch rewards stay unchanged (test mode).",
+    "gmLocalOnly": "Twitch rewards unchanged.",
+    "simConfirm": "Last confirmation from the game: “{title}” for {user} – {info}"
   }
 }

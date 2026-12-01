@@ -92,3 +92,25 @@ export const PZ_REASONS = {
   no_player: 'Keine Spielfigur aktiv',
   unknown_block: 'Die Mod kennt diesen Baustein nicht – Mod aktualisieren',
 };
+
+// Klartext für Dashboard und Vorschau: was der Effekt im Spiel tut (ohne Balance-Werte).
+const STAT_DE = { HUNGER: 'Hunger', THIRST: 'Durst', FATIGUE: 'Müdigkeit', PANIC: 'Panik', STRESS: 'Stress', BOREDOM: 'Langeweile', UNHAPPINESS: 'Traurigkeit', PAIN: 'Schmerz', ENDURANCE: 'Ausdauer', WETNESS: 'Nässe' };
+const STAT_EN = { HUNGER: 'hunger', THIRST: 'thirst', FATIGUE: 'fatigue', PANIC: 'panic', STRESS: 'stress', BOREDOM: 'boredom', UNHAPPINESS: 'unhappiness', PAIN: 'pain', ENDURANCE: 'endurance', WETNESS: 'wetness' };
+const itemName = (alts) => String((Array.isArray(alts) ? alts[0] : alts) || '').replace(/^Base\./, '');
+export function describeGameEffect(eff, locale = 'de') {
+  const en = locale === 'en';
+  const g = eff?.game || {};
+  const a = g.args || {};
+  const named = a.name ? (en ? ` named "${a.name.replace('{user}', '<viewer>')}"` : ` mit Namen „${a.name.replace('{user}', '<Zuschauer>')}“`) : '';
+  switch (g.cmd) {
+    case 'give': return en ? `Gives ${a.count || 1}× ${(a.items || []).map(itemName).join(', ')}${named}.` : `Schenkt ${a.count || 1}× ${(a.items || []).map(itemName).join(', ')}${named}.`;
+    case 'stat': { const pct = Math.round(Math.abs(a.delta || 0) * 100); const up = (a.delta || 0) > 0; return en ? `${up ? 'Raises' : 'Lowers'} ${STAT_EN[a.stat] || a.stat} by ${pct} % of its range.` : `${STAT_DE[a.stat] || a.stat} ${up ? 'steigt' : 'sinkt'} um ${pct} % des Bereichs.`; }
+    case 'heal': return en ? 'Stops bleeding, a little health, less pain. Does not cure infection.' : 'Stoppt Blutungen, etwas Gesundheit, weniger Schmerz. Heilt keine Infektion.';
+    case 'injury': return en ? 'A light scratch on an arm or leg, never infected. Not when health is low (mercy rule).' : 'Leichter Kratzer an Arm oder Bein, nie infiziert. Nicht bei wenig Leben (Gnadenregel).';
+    case 'noise': return en ? `A loud noise (radius ${a.radius || 25}) draws zombies.` : `Lauter Lärm (Umkreis ${a.radius || 25} Felder) lockt Zombies an.`;
+    case 'zombies': return en ? `${a.count || 3} zombies appear behind you, ${a.minDist || 14}–${a.maxDist || 22} tiles away (scaled by balance, capped, mercy rule).` : `${a.count || 3} Zombies erscheinen hinter dir, ${a.minDist || 14}–${a.maxDist || 22} Felder entfernt (nach Balance skaliert, mit Obergrenze und Gnadenregel).`;
+    case 'message': return en ? 'Shows a message on your character.' : 'Zeigt eine Nachricht an deiner Spielfigur.';
+    case 'last_chance': return en ? `Instead of instant death: panic, then ${a.waves || 3} waves of ${a.perWave || 4} zombies every ${a.waveSec || 20} s from changing directions.` : `Statt Sofort-Tod: Panik, dann ${a.waves || 3} Wellen à ${a.perWave || 4} Zombies alle ${a.waveSec || 20} s aus wechselnden Richtungen.`;
+    default: return en ? 'Game effect via the ChaosCore mod.' : 'Spiel-Effekt über die ChaosCore-Mod.';
+  }
+}
