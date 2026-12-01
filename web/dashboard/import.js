@@ -131,3 +131,29 @@ function twitchSyncPaint(s) {
   if ($('dirSync')) $('dirSync').textContent = twitchSyncText(j);
 }
 
+
+// ---------- Preisstufe (Kanal im Aufbau … großer Kanal) ----------
+const PRICE_F = { points: { start: 0.2, small: 0.5, normal: 1, high: 2 }, bits: { start: 0.1, small: 0.3, normal: 1, high: 2 } };
+let pricesPainted = '';
+function pricesPaint(s) {
+  const lv = s.game?.prices;
+  if (!lv) return;
+  const sig = lv.points + lv.bits;
+  if (sig !== pricesPainted && document.activeElement !== $('prPoints') && document.activeElement !== $('prBits')) { pricesPainted = sig; $('prPoints').value = lv.points; $('prBits').value = lv.bits; priceExample(); }
+}
+function priceExample() {
+  const p = Math.max(10, Math.round(1000 * PRICE_F.points[$('prPoints').value] / 10) * 10), b = Math.max(5, Math.round(5000 * PRICE_F.bits[$('prBits').value] / 25) * 25);
+  $('prExample').textContent = tr('dash.prExample', 'Beispiel: ein 1000-Punkte-Effekt kostet dann {p} Punkte, ein 5000-Bits-Effekt {b} Bits.').replace('{p}', p).replace('{b}', b);
+}
+$('prPoints').onchange = priceExample;
+$('prBits').onchange = priceExample;
+$('prApply').onclick = async () => {
+  if (!confirm(tr('dash.prConfirm', 'Preise aller mitgelieferten Effekte neu setzen? Von Hand geänderte Preise mitgelieferter Effekte werden ersetzt, eigene Effekte bleiben. Danach wird Twitch neu abgeglichen.'))) return;
+  $('prMsg').textContent = tr('dash.prWorking', 'Rechne Preise neu …');
+  try {
+    const r = await api('prices', { points: $('prPoints').value, bits: $('prBits').value });
+    $('prMsg').textContent = tr('dash.prDone', '{p} Kanalpunkte- und {b} Bits-Preise geändert.').replace('{p}', r.changed.points).replace('{b}', r.changed.bits) + (r.twitch?.pending ? ' ' + tr('dash.prTwitchLater', 'Twitch wird abgeglichen, sobald es verbunden ist.') : '');
+    pricesPainted = '';
+    refresh?.();
+  } catch (e) { $('prMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
+};

@@ -100,6 +100,10 @@ Preis, Cooldown und den Ablauf — mitgelieferte Effekte genauso wie eigene.
 - **Mit Twitch abgleichen** (Einstellungen → Kanalpunkte) räumt immer komplett auf: alle ChaosCore-Belohnungen
   auf Twitch werden gelöscht (offene Einlösungen erstattet), dann werden genau die eingeschalteten neu angelegt
   und nachgeprüft. Ist Twitch gerade nicht verbunden, holt ChaosCore das beim nächsten Verbinden nach.
+- **Preise für deinen Kanal** (Effekte, unter der Liste): Preisstufe getrennt für Kanalpunkte und Bits –
+  Kanal im Aufbau (Kanalpunkte × 0,2, Bits × 0,1), kleiner Kanal (× 0,5 / × 0,3), normal, großer Kanal (× 2).
+  Rechnet alle mitgelieferten Effekte neu (Bits-Stufen bleiben eindeutig), eigene Effekte bleiben; danach
+  wird Twitch neu abgeglichen.
 - **Effekt verschieben:** auf jeder Karte „→ Bits“ bzw. bei Bits-Stufen „→ Kanalpunkte“; ChaosCore schlägt
   einen passenden Preis vor.
 - **CS2:** Einstellungen → „Läuft alles, wie es soll?“ → **Profil-Selbsttest** prüft jede eingeschaltete

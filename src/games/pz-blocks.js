@@ -103,10 +103,13 @@ export function gameEffectProblem(eff) {
 }
 
 // Werte, die ChaosCore beim Ausführen ergänzt (Balance). Zombie-Anzahlen werden skaliert.
-export function withBalance(cmd, args, balanceId = 'balanced') {
+// mercy false = Gnadenregel aus (Einstellung „Schonung“): die Mod schont dann nicht bei wenig Leben oder vielen
+// Zombies in der Nähe. Die Zombie-Obergrenze bleibt (Leistung).
+export function withBalance(cmd, args, balanceId = 'balanced', { mercy = true } = {}) {
   const b = PZ_BALANCE[balanceId] || PZ_BALANCE.balanced;
   const out = { ...args };
   if (PZ_BLOCKS[cmd]?.pressure) Object.assign(out, { maxActive: b.maxActive, mercyHp: b.mercyHp, mercyNear: b.mercyNear });
+  if (PZ_BLOCKS[cmd]?.pressure && mercy === false) out.noMercy = true;
   if (cmd === 'zombies' && out.count) out.count = Math.max(1, Math.min(30, Math.round(out.count * b.scale)));
   if (cmd === 'last_chance' && out.perWave) out.perWave = Math.max(1, Math.min(12, Math.round(out.perWave * b.scale)));
   return out;

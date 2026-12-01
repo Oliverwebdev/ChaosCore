@@ -1341,6 +1341,30 @@ await t('Effekt zwischen Kanalpunkten und Bits verschieben (mit Twitch)', async 
   yes(s1.actions.find((a) => a.id === 'shift_police').enabled && !s1.bitsActions.some((a) => a.id === r1.target) && rw('Shift-Polizei'), 'wieder Kanalpunkte, Belohnung neu angelegt');
   eq((await api('action/move', { from: 'bits', id: 'bits_golden_kill' })).status, 400, 'Bits-Moment bleibt bei Bits');
 });
+await t('Preisstufe für kleine Kanäle: mitgelieferte Effekte günstiger (Kanalpunkte und Bits getrennt), Bits-Stufen bleiben eindeutig, Twitch neu abgeglichen, zurück auf normal', async () => {
+  const defP = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'actions.default.json'), 'utf8')).actions;
+  const defB = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'actions-bits.default.json'), 'utf8')).actions;
+  eq((await api('prices', { points: 'cheap' })).status, 400, 'unbekannte Stufe');
+  eq(JSON.stringify((await st()).game.prices), '{"points":"normal","bits":"normal"}');
+  const r = await api('prices', { points: 'start', bits: 'start' });
+  yes(r.json.ok && r.json.changed.points > 5 && r.json.changed.bits > 5, JSON.stringify(r.json).slice(0, 300));
+  const s1 = await st();
+  eq(JSON.stringify(s1.game.prices), '{"points":"start","bits":"start"}');
+  const sp = s1.actions.find((a) => a.id === 'shift_police'), dp = defP.find((a) => a.id === 'shift_police');
+  yes(sp.cost < dp.cost && sp.cost >= 10, `Kanalpunkte günstiger: ${dp.cost} -> ${sp.cost}`);
+  const own = s1.bitsActions.filter((a) => !a.custom && a.enabled !== false && !a.hardcore && !a.effect?.dynamic && !a.special);
+  const costs = own.map((a) => `${a.direction || '-'}:${a.cost}`);
+  eq(costs.length, new Set(costs).size, 'Bits-Stufen eindeutig');
+  const maxDef = Math.max(...defB.map((a) => a.cost)), maxNow = Math.max(...s1.bitsActions.filter((a) => !a.custom).map((a) => a.cost));
+  yes(maxNow <= maxDef * 0.2, `teuerste Bits-Stufe deutlich günstiger: ${maxDef} -> ${maxNow}`);
+  await waitFor(() => mock.st.rewards.some((x) => x.title === sp.title && x.cost === sp.cost), 8000, 'Twitch-Belohnung mit neuem Preis');
+  const back = await api('prices', { points: 'normal', bits: 'normal' });
+  yes(back.json.ok, JSON.stringify(back.json));
+  const s2 = await st();
+  eq(s2.actions.find((a) => a.id === 'shift_police').cost, dp.cost, 'wieder Katalogpreis');
+  yes(s2.bitsActions.filter((a) => !a.custom).every((a) => a.cost === defB.find((d) => d.id === a.id)?.cost), 'Bits wieder Katalogpreise');
+  await waitFor(() => mock.st.rewards.some((x) => x.title === sp.title && x.cost === dp.cost), 8000, 'Twitch wieder Normalpreis');
+});
 await t('Zugriffsregeln pro Aktion: nur die passende Rolle löst aus, andere werden mit klarem Grund erstattet', async () => {
   // Validierung: unbekannte Zugriffsregel wird abgelehnt, bei Kanalpunkten UND bei Bits.
   yes(!(await api('action/access', { id: 'movement_lock', access: 'admin' })).json.ok, 'unbekannte Zugriffsregel hätte abgelehnt werden müssen');
@@ -4487,6 +4511,8 @@ await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Pr
   const lua = ['CCEffects.lua', 'CCMore.lua'].map((f) => fs.readFileSync(path.join(luaDir, f), 'utf8')).join('\n');
   const { PZ_BLOCKS } = await import('../src/games/pz-blocks.js');
   for (const b of Object.keys(PZ_BLOCKS)) yes(new RegExp(`B\\.${b} = function`).test(lua), `Baustein ${b} fehlt in der Mod`);
+  const { withBalance } = await import('../src/games/pz-blocks.js');
+  yes(!withBalance('zombies', { count: 2 }, 'hard').noMercy && withBalance('zombies', { count: 2 }, 'hard', { mercy: false }).noMercy === true && !withBalance('give', {}, 'hard', { mercy: false }).noMercy, 'Schonung aus nur für Chaos-Bausteine');
 });
 
 await t('Zuschauer simulieren (CS2): Kanalpunkte und Bits nach Betrag, Cooldown wie echt, Overlay-Verlauf, keine Statistik und kein Twitch', async () => {

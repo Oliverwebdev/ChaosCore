@@ -824,7 +824,7 @@ export class Engine extends EventEmitter {
   // Vorschau: was an die Mod ginge (mit Stärke und Balance). Kombi: alle Schritte, Pool: alle Möglichkeiten.
   planFor(action) {
     const eff = action.effect || {};
-    const one = (g) => ({ cmd: g.cmd, label: PZ_BLOCKS[g.cmd]?.label || g.cmd, args: withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance) });
+    const one = (g) => ({ cmd: g.cmd, label: PZ_BLOCKS[g.cmd]?.label || g.cmd, args: withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance, { mercy: this.cfg.pz?.mercy !== false }) });
     if (eff.game) return { ...one(eff.game), durationMs: eff.durationMs ?? 3000 };
     if (eff.combo) return { cmd: 'combo', label: eff.combo.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' → '), args: {}, steps: eff.combo.map((c) => one(c.game)), durationMs: eff.durationMs ?? 3000 };
     if (eff.pool) return { cmd: 'pool', label: eff.pool.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' | '), args: {}, steps: eff.pool.map((c) => one(c.game)), durationMs: eff.durationMs ?? 3000 };
@@ -1331,7 +1331,7 @@ export class Engine extends EventEmitter {
       if (stop || cur.aborted) break;
       const g = stp.game;
       if (i > 0 && stp.waitMs) { const until = Date.now() + real(stp.waitMs); while (Date.now() < until && !stop && !cur.aborted) await sleep(100); if (stop || cur.aborted) break; }
-      let args = withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance);
+      let args = withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance, { mercy: this.cfg.pz?.mercy !== false });
       if (PZ_BLOCKS[g.cmd]?.hardcore) {
         const hc = this.cfg.pz?.hardcore || {};
         if (!hc.enabled) return { ok: false, reason: 'Hardcore ist ausgeschaltet' };

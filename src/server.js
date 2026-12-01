@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, gameBuilt, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, moveAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames, applyOverlayArrange } from './config.js';
+import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, gameBuilt, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, moveAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames, applyOverlayArrange, applyPriceLevel, priceLevels } from './config.js';
 import { describeOverlay, presetLayout, PANEL_SIZE, visibleWindows, DEFAULT_LAYOUT, PZ_DEFAULT_LAYOUT } from './overlay-describe.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs, saveObsPassword } from './obs.js';
@@ -330,6 +330,7 @@ async function main() {
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
         hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite,
         check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)
+        prices: priceLevels(cfg), // Preisstufen der mitgelieferten Effekte (Kanalpunkte / Bits)
         twitchSync: rt.rewardSync ? rt.rewardSync.state() : null, // großer Twitch-Abgleich (Fortschritt, Bericht)
         hardcoreLive: rt.engine?.hardcoreCountdown ? { abortsLeft: Math.max(0, (cfg.pz.hardcore.abortPerStream ?? 1) - (rt.engine.hardcoreAborts || 0)) } : null,
         lastResult: rt.engine?.lastGameResult || null, // letzte Quittung der Spiel-Mod (was wirklich passiert ist)
@@ -1056,6 +1057,16 @@ async function main() {
             try { copy = copyAction(bits ? 'bits' : 'points', String(body.id), cfg.game.profile); } catch (e) { return json(res, 400, { error: e.message }); }
             if (bits) reloadBits(); else reloadPoints();
             return json(res, 200, { ok: true, id: copy.id, title: copy.title });
+          }
+          case '/api/prices': {
+            // Preisstufe für mitgelieferte Effekte (z. B. „Kanal im Aufbau“): Preise neu rechnen, Twitch neu abgleichen
+            let r;
+            try { r = applyPriceLevel(cfg, { points: body.points, bits: body.bits }); } catch (e) { return json(res, 400, { error: e.message }); }
+            reloadPoints(); reloadBits();
+            logger.info(`Preisstufe: Kanalpunkte ${r.levels.points}, Bits ${r.levels.bits} (${r.changed.points} Kanalpunkte- und ${r.changed.bits} Bits-Preise geändert).`);
+            let twitch = null;
+            if (body.points !== undefined && r.changed.points) twitch = await rt.rewardSync.rebuild('prices');
+            return json(res, 200, { ok: true, ...r, twitch });
           }
           case '/api/action/move': {
             // Effekt zwischen Kanalpunkten und Bits verschieben; Twitch: Belohnung anlegen bzw. löschen

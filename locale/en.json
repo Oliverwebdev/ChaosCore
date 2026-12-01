@@ -2011,6 +2011,23 @@
     "arBannerBits": "Bits only",
     "arStack": "Never overlap windows (they slide down automatically)",
     "arObsSingle": "Create in OBS: one source",
-    "arObsSplit": "Create in OBS: one source per window"
+    "arObsSplit": "Create in OBS: one source per window",
+    "pzMercy": "Mercy rule: no new pressure at low health or with many zombies around",
+    "pzMercyHint": "Off = harder: chaos effects also land when things are already tight. The zombie cap stays. During the stream check mercy is always off; the character is protected there.",
+    "pzMercyOffQ": "Turn the mercy rule off? Chaos effects will then also land at low health and with many zombies around – the character can die from it.",
+    "prStart": "Growing channel (very cheap)",
+    "prSmall": "Small channel (cheap)",
+    "prNormal": "Normal",
+    "prHigh": "Big channel (pricier)",
+    "prHeading": "Prices for your channel",
+    "prExplain": "With few viewers hardly anyone redeems a 5000-Bits effect. The price level recalculates the prices of all built-in effects – separately for channel points and Bits. Your own effects stay as they are; manually changed prices of built-in effects are replaced.",
+    "prPoints": "Channel points",
+    "prBits": "Bits",
+    "prApply": "Apply prices",
+    "prExample": "Example: a 1000-point effect then costs {p} points, a 5000-Bits effect {b} Bits.",
+    "prConfirm": "Reset the prices of all built-in effects? Manually changed prices of built-in effects are replaced, your own effects stay. Twitch is synced afterwards.",
+    "prWorking": "Recalculating prices …",
+    "prDone": "{p} channel point and {b} Bits prices changed.",
+    "prTwitchLater": "Twitch will be synced as soon as it is connected."
   }
 }

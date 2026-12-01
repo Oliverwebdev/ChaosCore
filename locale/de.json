@@ -2011,6 +2011,23 @@
     "arBannerBits": "nur Bits",
     "arStack": "Fenster nie überlappen (rutschen automatisch nach unten)",
     "arObsSingle": "In OBS anlegen: eine Quelle",
-    "arObsSplit": "In OBS anlegen: je Fenster eine Quelle"
+    "arObsSplit": "In OBS anlegen: je Fenster eine Quelle",
+    "pzMercy": "Schonung (Gnadenregel): kein neuer Druck bei wenig Leben oder vielen Zombies",
+    "pzMercyHint": "Aus = schwerer: Chaos-Effekte kommen auch, wenn es schon eng ist. Die Zombie-Obergrenze bleibt. Beim Stream-Check ist die Schonung immer aus, die Figur ist dort geschützt.",
+    "pzMercyOffQ": "Schonung ausschalten? Chaos-Effekte kommen dann auch bei wenig Leben und vielen Zombies – die Figur kann dadurch sterben.",
+    "prStart": "Kanal im Aufbau (sehr günstig)",
+    "prSmall": "Kleiner Kanal (günstig)",
+    "prNormal": "Normal",
+    "prHigh": "Großer Kanal (teurer)",
+    "prHeading": "Preise für deinen Kanal",
+    "prExplain": "Bei wenigen Zuschauern löst kaum jemand einen 5000-Bits-Effekt aus. Die Preisstufe rechnet die Preise aller mitgelieferten Effekte neu – getrennt für Kanalpunkte und Bits. Eigene Effekte bleiben, wie sie sind; von Hand geänderte Preise mitgelieferter Effekte werden ersetzt.",
+    "prPoints": "Kanalpunkte",
+    "prBits": "Bits",
+    "prApply": "Preise übernehmen",
+    "prExample": "Beispiel: ein 1000-Punkte-Effekt kostet dann {p} Punkte, ein 5000-Bits-Effekt {b} Bits.",
+    "prConfirm": "Preise aller mitgelieferten Effekte neu setzen? Von Hand geänderte Preise mitgelieferter Effekte werden ersetzt, eigene Effekte bleiben. Danach wird Twitch neu abgeglichen.",
+    "prWorking": "Rechne Preise neu …",
+    "prDone": "{p} Kanalpunkte- und {b} Bits-Preise geändert.",
+    "prTwitchLater": "Twitch wird abgeglichen, sobald es verbunden ist."
   }
 }

@@ -109,6 +109,11 @@ stammen aus der Chaos Mod für Project Zomboid von clixff (MIT-Lizenz).
 Außerhalb von Hardcore tötet nichts direkt und nichts infiziert wirklich. Gnadenregel und Zombie-Obergrenze
 gelten für alle Chaos-Bausteine.
 
+**Schonung ausschalten (schwerer):** Einstellungen → Project Zomboid → „Schonung (Gnadenregel)“. Aus heißt:
+Chaos-Effekte kommen auch bei wenig Leben und vielen Zombies in der Nähe – die Figur kann dadurch sterben.
+Die Zombie-Obergrenze bleibt. Beim Stream-Check ist die Schonung immer aus (die Figur ist dort geschützt),
+damit jeder Effekt wirklich geprüft wird.
+
 **Effekte bearbeiten (Baukasten):** Effekte → „Bearbeiten“. Bei Zomboid wählst du statt Tasten:
 
 - **Form:** ein Baustein, eine **Kombi** (bis 5 Bausteine nacheinander, mit Wartezeit – z. B. Mitternacht →

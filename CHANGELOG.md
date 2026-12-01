@@ -76,6 +76,11 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
   price, stats as a row or a column, ready-made templates, **sample data** so every window can be arranged,
   single windows as their own source (`/overlay?only=history`), and one click to create the browser sources in
   OBS. Also available as a local API for helpers and scripts: [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md).
+- **Prices for your channel:** a price level for built-in effects, separately for channel points and Bits –
+  growing channel (points × 0.2, Bits × 0.1), small, normal, big. A 5000-Bits effect becomes 500 Bits for a
+  channel that is just starting. Own effects stay; Twitch is synced afterwards.
+- **Zomboid: mercy rule can be turned off** for a harder run (the zombie cap stays). During the stream check it
+  is always off – the character is protected there – so every effect gets tested instead of being skipped.
 - **Move effects between Bits and channel points** with one click ("→ Bits" / "→ Channel points"),
   with a suggested price.
 - **Twitch sync rebuilds from scratch:** removes every ChaosCore reward on Twitch (open redemptions are

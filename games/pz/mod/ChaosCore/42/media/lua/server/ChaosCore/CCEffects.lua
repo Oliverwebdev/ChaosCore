@@ -41,8 +41,12 @@ function C.findItem(types)
     return nil
 end
 
--- Gnadenregel: kein neuer Druck, wenn es ohnehin eng ist (Werte kommen aus ChaosCore, Balance-Modell)
+-- Gnadenregel: kein neuer Druck, wenn es ohnehin eng ist (Werte kommen aus ChaosCore, Balance-Modell).
+-- Aus, wenn der Streamer die Schonung abgeschaltet hat (noMercy) oder der Stream-Check läuft (Figur geschützt).
+local function noMercy(a) return (a and a.noMercy == true) or C.protect ~= nil end
+C.noMercy = noMercy
 local function mercy(p, a)
+    if noMercy(a) then return end
     local hp = C.health(p)
     if hp < num(a.mercyHp, 35, 5, 95) then error("mercy: Leben zu niedrig", 0) end
     if C.zombiesNear(p, 15) >= num(a.mercyNear, 12, 1, 200) then error("mercy: schon genug Zombies in der Nähe", 0) end
@@ -469,7 +473,7 @@ B.mishap = function(a, ctx)
         p:dropHandItems()
     elseif kind == "trip" then
         mercy(p, a)
-        if C.zombiesNear(p, 4) > 0 then error("mercy: Zombies direkt daneben", 0) end
+        if not noMercy(a) and C.zombiesNear(p, 4) > 0 then error("mercy: Zombies direkt daneben", 0) end
         p:setBumpType("stagger")
         p:setBumpFall(true)
     elseif kind == "battery" then
@@ -489,7 +493,7 @@ B.mishap = function(a, ctx)
         info.condition = w:getCondition()
     elseif kind == "sleep" then
         mercy(p, a)
-        if C.zombiesNear(p, 20) > 0 then error("mercy: Zombies in der Nähe", 0) end
+        if not noMercy(a) and C.zombiesNear(p, 20) > 0 then error("mercy: Zombies in der Nähe", 0) end
         p:setAsleep(true)
     elseif kind == "shout" then
         mercy(p, a)

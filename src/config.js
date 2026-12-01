@@ -139,7 +139,7 @@ export const DEFAULTS = {
   engine: { maxQueue: 3, holdTimeoutSec: 180, roundMaxSec: 125, autoRefund: true, queueWaitSec: 0 },
   contract: { distinctViewers: 2 },
   overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], optIn: [], statsLayout: 'row', bannerMode: 'both', autoStack: true, styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
-  pz: { balance: 'balanced', pzDir: '', directionMode: 'points-help', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
+  pz: { balance: 'balanced', mercy: true, pzDir: '', directionMode: 'points-help', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
   season: { lengthDays: 7 }, // Zeitraum für das Season-Chaos-Score-Ranking (Alleinstellungsmerkmal ggü. Crowd Control); läuft automatisch ab, im Dashboard auch jederzeit von Hand eine neue Season starten.
   // das bisher fest "Chaos Overload" genannte Ziel bei 100% ist jetzt ein
   // frei benennbares, aus mehreren Schwellen bestehendes "Community-Ziel" - die Standard-Einstellung
@@ -838,6 +838,7 @@ export function applyPz(cfg, patch) {
     if (!['gentle', 'balanced', 'hard'].includes(p.balance)) throw new Error('Unbekanntes Balance-Modell');
     cfg.pz.balance = p.balance;
   }
+  if (p.mercy !== undefined) cfg.pz.mercy = p.mercy !== false; // Gnadenregel aus = schwerer
   if (p.hardcore !== undefined) cfg.pz.hardcore = normalizeHardcore({ ...cfg.pz.hardcore, ...p.hardcore });
   if (p.overlayLite !== undefined) cfg.pz.overlayLite = p.overlayLite === true;
   if (p.pzDir !== undefined) {
@@ -1127,7 +1128,7 @@ function syncGameCatalog(raw, defFile, file, locale, kind) {
   raw.actions = raw.actions.filter((a) => a.custom || builtin.has(a.id));
   for (const d of def.actions) {
     const a = have.get(d.id);
-    if (!a) { raw.actions.push(structuredClone(d)); continue; }
+    if (!a) { const n = structuredClone(d); n.cost = scaledCost(kind, priceLevels(loadConfig())[kind], n.cost); raw.actions.push(n); continue; }
     if (a.custom) continue;
     a.direction = d.direction;
     a.category = d.category;
@@ -1569,6 +1570,70 @@ export function suggestMovedCost(from, cost) {
   const n = from === 'points' ? cost / 2 : cost * 2;
   return Math.max(50, Math.min(1000000, Math.round(n / 50) * 50));
 }
+// ---------- Preisstufen: mitgelieferte Effekte günstiger oder teurer machen ----------
+// Für kleine Kanäle ist ein 5000-Bits-Effekt unerreichbar. Die Stufe rechnet die Preise ALLER mitgelieferten
+// Effekte aus dem Katalog neu (eigene Effekte bleiben, wie sie sind) - getrennt für Kanalpunkte und Bits.
+export const PRICE_LEVELS = {
+  points: { start: 0.2, small: 0.5, normal: 1, high: 2 },
+  bits: { start: 0.1, small: 0.3, normal: 1, high: 2 },
+};
+const niceCost = (kind, v) => {
+  if (kind === 'points') { const n = v < 100 ? Math.round(v / 10) * 10 : v < 1000 ? Math.round(v / 25) * 25 : Math.round(v / 50) * 50; return Math.max(10, n); }
+  const n = v < 100 ? Math.round(v / 5) * 5 : v < 1000 ? Math.round(v / 25) * 25 : Math.round(v / 50) * 50;
+  return Math.max(5, n);
+};
+export function scaledCost(kind, level, cost) {
+  const f = PRICE_LEVELS[kind]?.[level] ?? 1;
+  return f === 1 ? cost : niceCost(kind, cost * f);
+}
+export function priceLevels(cfg, profileId = cfg.game?.profile || 'cs2') {
+  const p = cfg.prices?.[safeId(profileId)] || {};
+  return { points: PRICE_LEVELS.points[p.points] ? p.points : 'normal', bits: PRICE_LEVELS.bits[p.bits] ? p.bits : 'normal' };
+}
+// Setzt die Stufe und schreibt die Preise der mitgelieferten Effekte neu. Bits: jede Stufe bleibt in ihrer
+// Richtung eindeutig (sonst entscheidet die Cheer-Nachricht), die Reihenfolge bleibt erhalten.
+export function applyPriceLevel(cfg, { points, bits } = {}, profileId = cfg.game?.profile || 'cs2') {
+  const cur = priceLevels(cfg, profileId);
+  const next = { points: points ?? cur.points, bits: bits ?? cur.bits };
+  if (!PRICE_LEVELS.points[next.points]) throw new Error('Unbekannte Preisstufe für Kanalpunkte.');
+  if (!PRICE_LEVELS.bits[next.bits]) throw new Error('Unbekannte Preisstufe für Bits.');
+  const changed = { points: 0, bits: 0 };
+  for (const kind of ['points', 'bits']) {
+    if (kind === 'points' ? points === undefined : bits === undefined) continue;
+    const t = editTarget(kind, profileId);
+    const raw = readJson(t.file, null);
+    const def = readJson(t.def, null);
+    if (!raw || !def) continue;
+    const base = new Map(def.actions.map((a) => [a.id, a.cost]));
+    const own = raw.actions.filter((a) => !a.custom && base.has(a.id)).sort((x, y) => base.get(x.id) - base.get(y.id));
+    const last = new Map();
+    for (const a of own) {
+      let c = scaledCost(kind, next[kind], base.get(a.id));
+      // Bits-Momente (Goldener Kill …) liegen neben der Leiter; bei Stufe „normal“ gilt genau der Katalog
+      if (kind === 'bits' && next.bits !== 'normal' && !a.effect?.dynamic) {
+        const key = a.hardcore ? 'hc' : (a.direction || '-');
+        const prev = last.get(key) || 0;
+        if (c <= prev) c = prev + (prev < 100 ? 5 : 25);
+        last.set(key, c);
+      }
+      if (a.cost !== c) { a.cost = c; changed[kind]++; }
+    }
+    if (kind === 'bits' && next.bits !== 'normal') {
+      // eigene Bits-Stufen dürfen nicht auf denselben Betrag fallen: dann die eigene um 1 erhöhen
+      const taken = new Set(own.filter((a) => a.enabled !== false && !a.effect?.dynamic).map((a) => `${a.hardcore ? 'hc' : (a.direction || '-')}:${a.cost}`));
+      for (const a of raw.actions.filter((x) => x.custom && x.enabled !== false)) {
+        const k = (c) => `${a.hardcore ? 'hc' : (a.direction || '-')}:${c}`;
+        while (taken.has(k(a.cost))) { a.cost++; changed.bits++; }
+        taken.add(k(a.cost));
+      }
+    }
+    fs.writeFileSync(t.file, JSON.stringify(raw, null, 2));
+  }
+  cfg.prices = { ...(cfg.prices || {}), [safeId(profileId)]: next };
+  saveConfig(cfg);
+  return { levels: next, changed };
+}
+
 export function moveAction(from, id, { cost } = {}, profileId = 'cs2') {
   if (!['points', 'bits'].includes(from)) throw new Error('Unbekannte Seite.');
   const to = from === 'points' ? 'bits' : 'points';

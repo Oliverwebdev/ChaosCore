@@ -6,6 +6,7 @@ function paint(s) {
   $('brand').textContent = s.state.brand;
   if (!versionPainted && s.version) { versionPainted = true; $('versionInfo').textContent = `${s.state.brand} ${s.version}` + (s.build ? ` · Build ${s.build.build} (${s.build.commit.slice(0, 7)})` : ''); }
   fx.setStatus(s);
+  pricesPaint(s);
   if (overlayLoaded && s.state.overlay) { const on = (s.state.overlay.demo || 0) > Date.now(); if (!!$('arDemo').dataset.on !== on) paintArrange(s.state.overlay); }
   if (!overlayLoaded && s.state.overlay) {
     overlayLoaded = true;
