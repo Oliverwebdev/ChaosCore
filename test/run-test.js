@@ -4150,6 +4150,7 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
       // Reste der Testumgebung ausblenden (Update-Hinweis vom Test-GitHub, Toast, Testkanal-Name)
       await demo.evaluate(() => {
         document.getElementById('updateBadge').style.display = 'none';
+        document.getElementById('navUpdateTag').hidden = true;
         document.querySelectorAll('.toast').forEach((t) => t.remove());
         for (const c of document.querySelectorAll('#chips .chip')) c.innerHTML = c.innerHTML.replace('testcaster', 'Mr.Unknown_GER');
       });
@@ -4657,6 +4658,26 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
           const ov = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
           await ov.goto(`${base}/overlay`); await ov.waitForTimeout(1500);
           await ov.screenshot({ path: path.join(process.env.UCC_SHOTS, 'pz-overlay.png') });
+        }
+        // Bild für die README: Zomboid-Design, Effekte (Testreste ausgeblendet)
+        if (process.env.UCC_README_SHOTS) {
+          const demo = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
+          await demo.goto(`${base}/dashboard#token=${cfg.server.adminToken}`);
+          await demo.evaluate(() => { try { sessionStorage.setItem('ucc_section', 'effects'); sessionStorage.setItem('ucc_tabs', '{"effects":"list"}'); localStorage.setItem('ucc_theme', 'zomboid'); } catch { /* egal */ } });
+          await demo.reload(); await demo.waitForTimeout(2500);
+          await demo.evaluate(() => { document.querySelector('[data-nav="effects"]').click(); document.querySelector('#subtabs [data-tab="list"]')?.click(); });
+          await demo.waitForTimeout(800);
+          await demo.evaluate(() => {
+            document.getElementById('updateBadge').style.display = 'none';
+            document.getElementById('navUpdateTag').hidden = true;
+            document.querySelectorAll('.toast').forEach((t) => t.remove());
+            for (const c of document.querySelectorAll('#chips .chip')) c.innerHTML = c.innerHTML.replace('testcaster', 'Mr.Unknown_GER');
+            document.querySelectorAll('#actions .fx-card[data-custom="1"], #actions .fx-mini[data-custom="1"]').forEach((c) => c.remove());
+            window.scrollTo(0, 0);
+          });
+          await demo.screenshot({ path: path.join(process.env.UCC_README_SHOTS, 'zomboid.png') });
+          await demo.evaluate(() => { try { localStorage.removeItem('ucc_theme'); } catch { /* egal */ } });
+          await demo.close();
         }
         eq(JSON.stringify(errs), '[]', 'Skriptfehler mit Zomboid');
       } finally { await browser.close(); }

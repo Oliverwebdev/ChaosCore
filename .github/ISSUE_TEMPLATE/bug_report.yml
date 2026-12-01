@@ -18,7 +18,13 @@ body:
     id: game
     attributes:
       label: Game / Spiel
-      options: [CS2, Other / Anderes]
+      options: [CS2, Project Zomboid, Other / Anderes]
+  - type: input
+    id: modversion
+    attributes:
+      label: Project Zomboid only – mod version and game build / Nur Project Zomboid – Mod-Version und Spiel-Build
+      description: Mod version is shown under Settings → Games → Project Zomboid, the build at the bottom of the game's main menu. / Mod-Version unter Einstellungen → Spiele → Project Zomboid, Build unten im Hauptmenü des Spiels.
+      placeholder: "Mod 1.3.1, Build 42.13
   - type: textarea
     id: what
     attributes:

@@ -14,6 +14,7 @@
   <a href="https://github.com/Oliverwebdev/ChaosCore/releases"><img alt="Download" src="https://img.shields.io/github/v/release/Oliverwebdev/ChaosCore?include_prereleases&label=download&color=B026FF&style=for-the-badge"></a>
   <a href="https://github.com/Oliverwebdev/ChaosCore/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Oliverwebdev/ChaosCore/tests.yml?branch=main&label=tests&style=for-the-badge"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-00f0ff?style=for-the-badge">
+  <img alt="Spiele: CS2 und Project Zomboid" src="https://img.shields.io/badge/games-CS2%20%7C%20Project%20Zomboid-c9b26b?style=for-the-badge">
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-5cff9a?style=for-the-badge"></a>
 </p>
 
@@ -24,25 +25,28 @@
 ---
 
 **ChaosCore macht deine Zuschauer zum unberechenbarsten Teammate, das du je hattest.**
-Sie geben Twitch-**Kanalpunkte** oder **Bits** aus, und in deinem Spiel passiert etwas — *live*:
-WASD dreht sich um, dein Fadenkreuz wird so groß wie eine Wand, du darfst nur noch das Messer
-halten. Und wenn du deswegen stirbst, merkt sich ChaosCore, **wer es war**.
+Sie geben Twitch-**Kanalpunkte** oder **Bits** aus, und in deinem Spiel passiert etwas — *live*.
+
+- In **Counter-Strike 2** dreht sich WASD um, dein Fadenkreuz wird so groß wie eine Wand, du darfst nur
+  noch das Messer halten — und wenn du deswegen stirbst, merkt sich ChaosCore, **wer es war**.
+- In **Project Zomboid** entscheidet der Chat, ob du überlebst: einer schenkt dir einen Verband mit seinem
+  Namen, der Nächste schickt dir drei Zombies in den Rücken, Nebel zieht auf, ein Hubschrauber kreist.
 
 Läuft komplett auf deinem PC. Keine Cloud, kein Konto bei uns, kein Stream-Key, kein Speicherzugriff aufs Spiel.
 
 <p align="center">
   <img src="docs/images/overlay.png" alt="ChaosCore OBS overlay: alert, queue, history, chaos meter and session stats" width="100%">
-  <br><sub>Das OBS-Overlay im Stream: Alert, Warteschlange, letzte Effekte, Chaos-Level, Top-Einlöser und Session Stats (Beispieldaten).</sub>
+  <br><sub>Das OBS-Overlay im CS2-Stream: Alert, Warteschlange, letzte Effekte, Chaos-Level, Top-Einlöser und Session Stats (Beispieldaten).</sub>
 </p>
 
 ## Warum es ChaosCore gibt
 
-Ich streame CS2 als [Mr.Unknown_GER](https://twitch.tv/mr_unknown_ger). Kanalpunkte enden meistens
+Ich streame als [Mr.Unknown_GER](https://twitch.tv/mr_unknown_ger). Kanalpunkte enden meistens
 als Sound oder Chatzeile — kurz lustig, dann vergessen. Ich wollte, dass meine Zuschauer wirklich
-*ins Spiel greifen*: meine Steuerung umdrehen, mir das Gewehr wegnehmen, mich im dümmsten Moment
-blenden. Und es sollte hinterher zählen — sterbe ich, weil jemand mein WASD invertiert hat, soll
-genau dieser Zuschauer den Kill gutgeschrieben bekommen. Das ist ChaosCore: zuerst für meinen
-eigenen Stream gebaut, so gemacht, dass jeder Streamer es in ein paar Minuten einrichten kann.
+*ins Spiel greifen*: meine Steuerung umdrehen, mir das Gewehr wegnehmen, meine Figur mit einem
+Erste-Hilfe-Kasten retten oder unter einer Horde begraben. Und es sollte hinterher zählen — wer mich
+erwischt hat, bekommt es gutgeschrieben. Das ist ChaosCore: zuerst für meinen eigenen Stream gebaut,
+so gemacht, dass jeder Streamer es in ein paar Minuten einrichten kann.
 
 ## Download
 
@@ -50,145 +54,148 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 
 1. Die `Setup.exe` herunterladen und doppelklicken. Keine Administrator-Rechte, nichts
    nachzuinstallieren — Node.js und AutoHotkey sind dabei.
-2. Das Einrichtungs-Fenster führt dich in etwa fünf Minuten durch alles (Twitch-App, Anmeldung,
-   Spiel, Belohnungen). Jeder Schritt wird geprüft und erklärt.
+2. Das Einrichtungs-Fenster führt dich in etwa fünf Minuten durch alles: Twitch-App, Anmeldung, welche
+   Spiele du streamst, Spieldateien bzw. die Zomboid-Mod, Belohnungen. Jeder Schritt wird geprüft und erklärt.
 3. In OBS eine **Browser-Quelle** anlegen: `http://127.0.0.1:7788/overlay`, 1920 × 1080. Fertig.
 
 Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 
-> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.0 Beta**). Die CS2-Effekte und
-> die Neuerungen von 2.0 sind live in CS2 und OBS unter Windows getestet.
-> Rechne mit Ecken und Kanten — [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose)
-> sind sehr willkommen. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist.
+> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.2 Beta**). CS2 ist live in CS2 und OBS
+> unter Windows getestet, Project Zomboid im echten Spiel. Rechne mit Ecken und Kanten —
+> [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
+> Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist.
 
-## Neu in 2.2 (in Entwicklung)
+## Spiele
 
-- **Mehr als ein Spiel.** Sag ChaosCore, welche Spiele du streamst; jedes hat eigene Kanalpunkte-Belohnungen
-  und Bits-Stufen. Umschalten mit einem Klick – ChaosCore schaltet die Belohnungen des alten Spiels auf
-  Twitch aus und die des neuen an.
-- **Project Zomboid (Build 42, Einzelspieler).** Eine kleine lokale Mod (kein Workshop), die nur geprüfte
-  Bausteine ausführt: Gegenstände mit dem Namen des Zuschauers, Hunger/Müdigkeit/Panik, Erste Hilfe, Zombies
-  von hinten und *Letzte Chance* statt Sofort-Tod – mit Zombie-Budget und Gnadenregel. Eigener Overlay-Look.
-  Im echten Spiel noch nicht getestet – siehe [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
-- **Effekt-Clips** von kurz vor einem Effekt bis zu seinem Ende, **automatische Sicherungen**, **Hotkeys für
-  Pause/Überspringen** und ein **Diagnosezentrum** mit Ampel pro Dienst.
-- Uploads zu YouTube/TikTok sind jetzt ein Zusatzmodul; Clips werden immer lokal gespeichert.
+| | Counter-Strike 2 | Project Zomboid (Build 42, Einzelspieler) |
+|---|---|---|
+| **Wie Effekte ins Spiel kommen** | Simulierte Tastatur-/Mauseingaben über AutoHotkey, nur ins aktive Spielfenster | Eine kleine lokale Mod, die ChaosCore installiert (kein Workshop) und die nur geprüfte Bausteine ausführt |
+| **Spiel auslesen** | Valves offizielle Game State Integration | Herzschlag der Mod: Leben, Zombies in der Nähe, Überlebenszeit, Kills … |
+| **Effekte** | 23 fertige Effekte (WASD invertiert, Knife Time, Fadenkreuz riesig, Kauf-Sperre …) | 60 Kanalpunkte-Effekte und 62 Bits-Stufen — jeder Effekt **♥ hilft** oder **☠ macht Chaos** |
+| **Statistik** | Session Stats mit Toden *durch Chaos* und Folter-Rangliste | Hilfe gegen Chaos, Helfer und Chaosstifter, was deine Figur erlebt hat, ein Nachruf pro Figur |
 
-## Neu in 2.0
+Du wählst einmal deine Spiele; jedes hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Wechseln ist ein
+Klick — ChaosCore schaltet die Belohnungen des alten Spiels auf Twitch aus und die des neuen an.
 
-- **Ein neues Dashboard für jeden Bildschirm.** Acht klare Bereiche (Live, Effekte, Highlights,
-  Statistik, Community, Overlay, Bits, Einstellungen) und ein Live-Feld mit Not-Aus, das immer
-  sichtbar bleibt — vom schmalen OBS-Dock bis zum Ultrawide-Monitor. Drei Designs: Dunkel,
-  Unknown, Hell.
-- **Live-Cockpit.** Ring mit der Restzeit des laufenden Effekts und ein Postfach „Braucht dich“,
-  das nur zeigt, was eine Handlung braucht — jeweils mit dem passenden Knopf.
-- **Overlay-Bühne.** Das Overlay über einem CS2-Bild mit markierten Anzeigen (Radar, Killfeed,
-  Leben, Munition) anordnen. ChaosCore warnt, wenn ein Fenster sie verdeckt; die
-  Standard-Anordnung lässt sie frei.
-- **Bits-Leiter ohne Zufall.** Goldener Kill, Rundentaufe, Goldener Rahmen, Fluch der Runde,
-  Boss-Runde, Chaos-Parlament — wer cheert, bekommt genau, was auf der Stufe steht.
-- **Highlights als Zeitleiste**, Regeln als Sätze, Clip-Obergrenze pro Stream und die
-  OBS-Puffer-Länge direkt aus ChaosCore.
-- **ffmpeg per Knopf** für Hochkant-Versionen: wird nur nach Klick geladen, gegen eine fest
-  hinterlegte SHA-256-Prüfsumme geprüft und im eigenen ChaosCore-Ordner abgelegt — wieder entfernbar.
-- **Fadenkreuz riesig mit jedem Fadenkreuz.** ChaosCore liest dein eigenes Fadenkreuz aus CS2 und
-  stellt genau das danach wieder her; Kreis, Punkt und Quadrat werden dafür kurz zum Kreuz.
-- **Eigene OBS-Overlays.** Overlays, die OBS als „Lokale Datei“ lädt, dürfen den Live-Datenstrom
-  (`/events`) mitlesen; normale Webseiten weiterhin nicht.
-- **Erst-Test in echtem CS2.** Schritt-für-Schritt-Liste vom Offline-Spiel mit Bots bis zum
-  offiziellen Casual.
-- **Nur noch CS2.** Alles ist jetzt auf CS2 ausgerichtet.
+## Project Zomboid
 
-Alle Änderungen: [`CHANGELOG.md`](CHANGELOG.md).
+<p align="center">
+  <img src="docs/images/zomboid.png" alt="ChaosCore-Dashboard im Zomboid-Design: Effekte wie Eigenschaften, Hilfe grün, Chaos rot" width="100%">
+  <br><sub>Das Dashboard im Zomboid-Design: Effekte sehen aus wie Eigenschaften bei der Figurenerstellung (Beispieldaten).</sub>
+</p>
+
+- **Hilfe oder Chaos.** Geschenke mit Zuschauernamen (*„Lenas Axt“*), Wasser, Kaffee, Erste Hilfe, ein
+  Feldchirurg, ein Versorgungsabwurf oder ein Fluchtwagen — oder Heißhunger, Niesanfälle, Lärm, Zombies von
+  hinten, Nebel, Gewitter, ein Hubschrauber, Feuer, ein Fake-Biss und die Wellen der **Letzten Chance**.
+  Eine Vorgabe entscheidet: *Kanalpunkte helfen, Bits schaden* (oder umgekehrt, oder beides überall).
+- **Passt zu Twitchs Grenzen.** Twitch erlaubt 50 Belohnungen pro Kanal, deshalb schalten die Vorgaben bei
+  Kanalpunkten 20 **Kern**-Effekte ein; die Karte **Twitch-Plätze** zeigt, was belegt und was frei ist.
+- **Effekt-Baukasten ohne Code.** Einzelne Bausteine, **Kombis** (Lärm, 10 s später Zombies),
+  **Zufallstöpfe** für Kanalpunkte, ein **Schutzengel**, der den nächsten Chaos-Effekt abwehrt, Stärke
+  sanft/normal/heftig und Bedingungen (nur nachts, nur draußen, Mindest-Leben).
+- **Stream-Check.** Ein Knopf löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt, ob
+  jeder wirklich gewirkt hat — bevor du live gehst.
+- **Hardcore — nur mit deinem Ja.** Echter, infizierter Biss oder Todesurteil, nur für Bits, mit
+  Mindestpreis (ab Werk 5.000 Bits), Countdown im Overlay und Abbrechen-Knopf für dich. Ab Werk aus.
+- **Sicher ab Werk.** Gnadenregel bei wenig Leben, Zombie-Obergrenze, außerhalb von Hardcore tötet nichts
+  und nichts infiziert wirklich. Effekte warten, solange das Spiel pausiert ist, und laufen nach dem Laden
+  eines Spielstands nie doppelt.
+- **Statistik.** Strecke zu Fuß und im Auto, Schüsse, Treffer und Trefferquote, Kratzer, Bisse,
+  Knochenbrüche, Erfahrung, Schlaf — pro Figur, Stream und Season, dazu ein Nachruf, wenn die Figur stirbt.
+
+Ausführlich: [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 
 ## Was es kann
 
 | | |
 |---|---|
-| **Echte Effekte im Spiel** | 23 fertige CS2-Effekte (WASD invertiert, Feuerpause, Knife Time, Fadenkreuz riesig, Maus invertiert, Utility-Steuer, Kauf-Sperre, …). Fadenkreuz-Effekte funktionieren mit jedem Fadenkreuz und stellen immer dein eigenes wieder her. |
-| **Kanalpunkte *und* Bits** | Für jeden Kanal nutzbar, seit Twitch im Mai 2026 [Monetarisierung für alle](https://blog.twitch.tv/en/2026/05/13/monetization-for-all/) geöffnet hat — kein Affiliate nötig. |
-| **Bits-Leiter — optional, nie Zufall** | Kleine Bits, goldene Momente: *Goldener Kill* (dein nächster Kill wird dem Zuschauer gewidmet), *Rundentaufe*, *Goldener Rahmen*, *Fluch der Runde*, *Boss-Runde* und das *Chaos-Parlament*, in dem der Chat abstimmt. Wer cheert, bekommt genau, was auf der Stufe steht — kein Zufall, keine Wetten. |
-| **Bits-Menü: 100 Bits = 1 Minute** | Optional: Zuschauer wählen den Effekt per Stichwort im Cheer (`Cheer300 wasd` = 3 Minuten WASD invertiert), pro Minute oder pro Runde. Dazu ein Chaos-Mix in fester Reihenfolge, Mutproben, Gemeinschaftstopf und ein eigenes Bits-Feld im Overlay. Bits haben Vorrang, gehen nie verloren und Kanalpunkte kommen trotzdem regelmäßig dran. |
-| **Session Stats** | Kills, Tode, K/D, Fails, Runden und Matches pro Stream — Tode getrennt in *natürlich* und *durch Chaos*. Wer dich erwischt hat, landet in der **Folter-Rangliste**. |
-| **Effekt-Baukasten ohne Code** | Bausteine verketten, wiederholen, zufällig wählen — und jeden Effekt (auch die mitgelieferten) bearbeiten, kopieren, testen und als Datei teilen. |
-| **Highlights** | Starke Momente werden automatisch erkannt: Stream-Marker, Twitch-Clips (mit Obergrenze pro Stream) und eine Zeitleiste mit eigenen, abwechslungsreichen Titeln für den Schnitt. Optional lokale Clips über OBS — Puffer-Länge direkt aus ChaosCore, dazu eine Hochkant-Version für Shorts mit deinem Logo (ffmpeg per Knopf). |
-| **Raid, Follow, Abo, Hype Train** | Lösen auf Wunsch selbst einen Effekt aus — als Begrüßung oder Dankeschön. |
-| **OBS & System-Aktionen** | Szene wechseln, Quelle umschalten, Stream mit Countdown beenden oder ein anderes Spiel starten — nur nach Freischaltung, auf Wunsch mit deinem OK. |
-| **OBS-Overlay** | Alerts, Warteschlange, Verlauf, Chaos-Level, Community-Ziel, Season-Ranking, Session Stats, goldene Bits-Momente. Anordnen auf einer Bühne, die die CS2-Anzeigen (Radar, Killfeed, Leben, Munition) markiert und warnt, wenn ein Fenster sie verdeckt; jedes Fenster eigenes Design (Dunkel, Hell, Glas, eigene Farben). Auch eigene Overlay-Dateien können den Live-Datenstrom lesen. |
-| **Ein Dashboard für jeden Bildschirm** | Acht klare Bereiche und ein Live-Feld mit Not-Aus — vom schmalen OBS-Dock bis zum Ultrawide-Monitor. Einstellungen als Fragen, Effekte als durchsuchbare Galerie. |
-| **Erst-Test in echtem CS2** | Eine Schritt-für-Schritt-Liste vom Offline-Spiel mit Bots bis zum offiziellen Casual — damit du weißt, dass alles klappt, bevor du live gehst. |
-| **Mini-Ansicht & Updates per Klick** | Kleine Ansicht mit der Warteliste im Fokus zum Danebenlegen, und Updates direkt von GitHub — geprüft und mit einem Klick installiert. |
-| **Community** | Community-Ziel mit Schwellen, Seasons über mehrere Streams mit Chaos-Score, Daily Contract, Auto-Lebendig, Chat-Befehle. |
-| **Presets teilen** | Dein ganzes Setup (Tasten, Effekte, Layout, sogar eigene Sounds/Bilder) als eine Datei — mit Vorschau vor jedem Import. |
-| **Deutsch & Englisch** | Einrichtung, Dashboard, Overlay und Chat-Meldungen. |
+| **Kanalpunkte *und* Bits** | Für jeden Kanal nutzbar, seit Twitch im Mai 2026 die [Monetarisierung für alle](https://blog.twitch.tv/en/2026/05/13/monetization-for-all/) geöffnet hat — kein Affiliate nötig. |
+| **Bits ohne Zufall** | Zuschauer bekommen immer genau das, was auf der Stufe steht. CS2: *Goldener Kill*, *Rundentaufe*, *Boss-Runde*, *Chaos-Parlament*, optional das Bits-Menü (`Cheer300 wasd` = 3 Minuten). Zomboid: eine Leiter von 100 bis 5.000 Bits, dazu Hardcore auf Wunsch. |
+| **Effekt-Baukasten ohne Code** | Jeden Effekt bearbeiten, kopieren, testen und teilen, auch die mitgelieferten; eine KI baut auf Wunsch aus einer Idee einen Effekt aus geprüften Bausteinen. |
+| **Ausprobieren vor dem Stream** | „Zuschauer simulieren“ löst Belohnungen und Bits wie echt aus, ohne Twitch oder deine Statistik zu berühren; für CS2 gibt es eine Erst-Test-Checkliste, für Zomboid den Stream-Check. |
+| **Highlights & Clips** | Starke Momente werden Stream-Marker, Twitch-Clips und lokale OBS-Clips — auch hochkant mit deinem Logo (ffmpeg per Klick). Optional Upload zu YouTube Shorts und TikTok, optional KI für Titel und Hashtags. |
+| **Raid, Follow, Abo, Hype Train** | Können selbst einen Effekt auslösen — als Begrüßung oder Dankeschön. |
+| **OBS** | Ein eigener Bereich: Verbindung, Overlay-Quelle, Clips & Aufnahme und System-Aktionen (Szene wechseln, Quelle ein/aus, Stream nach Countdown beenden, Spiel starten) — nur freigeschaltet, auf Wunsch mit deinem OK. |
+| **OBS-Overlay** | Alerts, Warteschlange, Verlauf, Chaos-Level bzw. *Hilfe gegen Chaos*, Community-Ziel, Statistik, Bits-Momente, Hardcore-Countdown. Auf einer Bühne anordnen, die die Spielanzeigen markiert; jedes Fenster gestalten; Sparmodus für schwächere PCs. |
+| **Dashboard für jeden Bildschirm** | Zehn Bereiche, jeder in Unterreiter geteilt, damit nichts zur endlosen Liste wird, und ein Live-Feld mit Not-Aus — vom schmalen OBS-Dock bis zum Ultrawide-Monitor. Vier Designs: Dunkel, Unknown, Hell und Zomboid. |
+| **Updates, Sicherungen, Diagnose** | Signierte Updates per Klick (auch Wechsel auf jede andere Version), automatische Sicherungen, ein Systemcheck mit Ampel pro Dienst und „Beheben“-Knopf, der an die richtige Stelle springt. |
+| **Community** | Community-Ziel, Seasons, Daily Contract, Auto-Lebendig, Chat-Befehle, teilbare Presets mit Vorschau vor dem Import. |
+| **Deutsch & Englisch** | Einrichtung, Dashboard, Overlay und Chat-Nachrichten. |
 
 <p align="center">
-  <img src="docs/images/dashboard.png" alt="Das ChaosCore-2.0-Dashboard: Live-Bereich mit laufendem Effekt, Zahlen der Session und letzten Highlights" width="100%">
-  <br><sub>Das Dashboard in 2.0: laufender Effekt mit Restzeit, Zahlen der Session, letzte Highlights und das Live-Feld mit Not-Aus (Beispieldaten).</sub>
+  <img src="docs/images/dashboard.png" alt="Das ChaosCore-Dashboard: Live-Bereich mit laufendem Effekt, Session-Zahlen und letzten Highlights" width="100%">
+  <br><sub>Das Dashboard mit CS2: laufender Effekt mit Restzeit, Session-Zahlen, letzte Highlights und das Live-Feld mit Not-Aus (Beispieldaten).</sub>
 </p>
 
 ## Sicher im Stream
 
-- **Feste Effektliste.** Zuschauer wählen nur, was *du* eingerichtet hast — nie Konsolenbefehle aus dem Chat.
-- **Eingaben nur ins Spiel.** Der Fokus wird vor jeder einzelnen Eingabe geprüft. Wechselst du
-  mitten im Effekt das Fenster, bricht er sofort ab und alle Tasten werden losgelassen.
-- **Not-Aus** im Dashboard und per Hotkey `Strg+Alt+Ende`.
-- **Warteschlange, Cooldowns, Limits pro Zuschauer.** Ungültige Einlösungen werden automatisch mit Begründung erstattet.
-- **Gehärteter Preset-Import.** Fremde Presets können weder Windows-/Enter-/Escape-/Alt-Tasten
-  nutzen noch Fokusprüfung oder Not-Aus ändern; eine fehlerhafte Datei wird komplett abgelehnt.
-- **Nur lokal.** Der Server hört nur auf `127.0.0.1`, Tokens bleiben in deinem Datenordner, und der
+- **Feste Effektliste.** Zuschauer wählen aus dem, was *du* eingerichtet hast — nie Konsolenbefehle oder Code aus dem Chat.
+- **CS2: Eingaben gehen nur ins Spiel.** Vor jeder einzelnen Eingabe wird der Fokus geprüft. Wechselst du
+  mitten im Effekt mit Alt-Tab, stoppt er sofort und lässt jede Taste los.
+- **Zomboid: nur geprüfte Bausteine.** Jeder Wert wird in ChaosCore und noch einmal in der Mod begrenzt;
+  Gnadenregel und Zombie-Obergrenze; Hardcore bleibt aus, bis du es einschaltest.
+- **Not-Aus** im Dashboard und als Hotkey `Strg+Alt+Ende` — stoppt in Zomboid auch laufende Wellen und
+  setzt das Wetter zurück.
+- **Warteschlange, Cooldowns und Limits pro Zuschauer.** Was nicht laufen kann, wird automatisch erstattet, mit Grund.
+- **Abgesicherter Preset-Import.** Fremde Presets dürfen keine gefährlichen Tasten nutzen, nicht an
+  Fokusprüfung oder Not-Aus-Hotkey, und eine fehlerhafte Datei wird als Ganzes abgelehnt.
+- **Nur lokal.** Der Server hört auf `127.0.0.1`, Tokens bleiben in deinem Datenordner, und der
   Fehlerbericht wird nie automatisch verschickt.
 
-> **Eigenverantwortung:** ChaosCore simuliert Tastatur- und Mauseingaben wie ein Makro. Ob ein
-> Anti-Cheat-System darauf reagiert, kann sich jederzeit ändern und liegt außerhalb von ChaosCore.
-> Nutzung auf eigenes Risiko: Nutze nur Effekte ohne Vorteil im Spiel und prüfe die aktuellen Regeln
-> des Spiels und von Twitch. ChaosCore lässt dich das beim ersten Start einmal bestätigen.
+> **Deine Verantwortung:** In CS2 simuliert ChaosCore Tastatur- und Mauseingaben wie ein Makro. Ob ein
+> Anti-Cheat darauf reagiert, kann sich jederzeit ändern und liegt außerhalb von ChaosCore. Nutzung auf
+> eigenes Risiko, nur Effekte ohne Vorteil im Spiel, und prüfe die aktuellen Regeln des Spiels und von
+> Twitch. ChaosCore lässt dich das beim ersten Start einmal bestätigen.
 
-## So funktioniert's
+## So funktioniert es
 
 ```mermaid
 flowchart LR
   V[Zuschauer] -- Kanalpunkte / Bits --> T[Twitch EventSub]
-  T --> E[ChaosCore-Engine<br/>Warteschlange · Limits · Erstattung]
-  E -- simulierte Eingaben --> G[Spiel]
-  G -- Game State Integration --> E
+  T --> E[ChaosCore<br/>Warteschlange · Limits · Erstattung]
+  E -- simulierte Eingaben --> CS[CS2]
+  CS -- Game State Integration --> E
+  E -- Befehlsdatei --> M[Zomboid-Mod]
+  M -- Quittung + Herzschlag --> E
   E --> O[OBS-Overlay]
   E --> D[Dashboard]
 ```
 
-ChaosCore ist ein kleiner lokaler Node.js-Server. Er empfängt Twitch EventSub, schickt Effekte
-über AutoHotkey ins Spielfenster, liest den Spielzustand über Valves offizielle Game State
-Integration (CS2, kein Speicherzugriff) und liefert Dashboard und Overlay an Browser und OBS.
+ChaosCore ist ein kleiner lokaler Node.js-Server. Er hört auf Twitch EventSub und liefert Dashboard und
+Overlay an deinen Browser und OBS. Für **CS2** schickt er Effekte über AutoHotkey ins Spielfenster und liest
+den Spielzustand über Valves offizielle Game State Integration (kein Speicherzugriff). Für **Project Zomboid**
+spricht er über Dateien im Lua-Ordner des Spiels mit seiner eigenen Mod: Jeder Befehl wird quittiert, läuft
+höchstens einmal und wartet, solange das Spiel pausiert ist.
 
-## Aus dem Quellcode bauen
+## Selbst bauen
 
-Benötigt Node.js ≥ 22.13 (nutzt das eingebaute `node:sqlite`; keine npm-Abhängigkeiten).
+Braucht Node.js ≥ 22.13 (nutzt das eingebaute `node:sqlite`; keine npm-Abhängigkeiten).
 
 ```bash
 git clone https://github.com/Oliverwebdev/ChaosCore.git
 cd ChaosCore
 npm run setup     # geführte Einrichtung im Terminal
 npm start         # Server starten
-npm test          # kompletter Selbsttest gegen simuliertes Twitch (~4 Min.)
+npm test          # kompletter Selbsttest gegen simuliertes Twitch, OBS und Zomboid-Mod (~15 Min.)
+python3 test/pz-mod-lua.py   # die echte Zomboid-Mod (Lua 5.1) gegen nachgebaute Spielfunktionen (braucht lupa)
 ```
 
 Der Windows-Installer wird unter Linux/WSL mit `npm run build:win` gebaut
 (braucht `gcc-mingw-w64-x86-64-win32`, `nsis`, `zip`, `unzip`, `python3-pil`).
 
-Schnellstart: [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md) · Alle Funktionen und Einstellungen:
-[`docs/HANDBUCH.md`](docs/HANDBUCH.md).
+Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funktionen und Einstellungen in
+[`docs/HANDBUCH.md`](docs/HANDBUCH.md), Project Zomboid in [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 
-## Stand & Roadmap
+## Stand & Fahrplan
 
-- [x] CS2-Profil mit 23 Effekten, Bits-Stufen, Overlay, Dashboard, Presets, Seasons, Community-Ziel
-- [x] Session Stats mit Chaos-Tod-Zuordnung (Beta)
-- [x] Bits-Menü, Mini-Ansicht, eigenes Design je Overlay-Fenster, Updates per Klick (Beta)
-- [x] 1.2: Effekt-Editor, Bits-Ausbau, Highlights & Clips, Raid/Follow/Abo/Hype Train, OBS & System-Aktionen, signierte Updates
-- [x] 2.0 (Beta): Fokus auf CS2, neues Dashboard für jede Bildschirmgröße, Overlay-Bühne mit CS2-Anzeigen, Bits-Leiter ohne Zufall, Erst-Test-Checkliste
-- [ ] Praxistests auf Windows in echten Streams
+- [x] 1.x: CS2-Effekte, Bits-Stufen, Overlay, Dashboard, Presets, Seasons, Session Stats, Effekt-Editor, Highlights, OBS- & System-Aktionen, signierte Updates
+- [x] 2.0: neues Dashboard für jede Bildschirmgröße, Overlay-Bühne mit Spielanzeigen, Bits-Leiter ohne Zufall, Erst-Test-Checkliste
+- [x] 2.1: Uploads zu YouTube Shorts & TikTok, Belohnung „Clip das!“, KI-Assistent, Clip-Bereitschaft
+- [x] 2.2 (Beta): mehrere Spiele, **Project Zomboid** (Mod, Hilfe & Chaos, Baukasten, Stream-Check, Hardcore, Statistik), Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
+- [ ] Weitere Spiele
 - [ ] Signierter Installer
 
-Den Fortschritt siehst du unter [Releases](https://github.com/Oliverwebdev/ChaosCore/releases) und im Commit-Verlauf.
+Alle Änderungen: [`CHANGELOG.md`](CHANGELOG.md). Fortschritt unter [Releases](https://github.com/Oliverwebdev/ChaosCore/releases).
 
 ## Mitmachen
 
@@ -197,12 +204,13 @@ Sicherheitslücke gefunden? Bitte zuerst [SECURITY.md](SECURITY.md) lesen.
 
 ## Lizenz
 
-ChaosCore ist freie Software unter der [GNU General Public License v3.0](LICENSE) oder neuer.
-Mitgelieferte Fremdsoftware (Node.js, AutoHotkey) behält ihre eigenen Lizenzen — siehe
+ChaosCore ist freie Software unter der [GNU General Public License v3.0](LICENSE) oder später.
+Mitgelieferte Software (Node.js, AutoHotkey) behält ihre eigenen Lizenzen — siehe
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 Gemacht von [WebDevOli](https://github.com/Oliverwebdev) · live auf Twitch als
 [Mr.Unknown_GER](https://twitch.tv/mr_unknown_ger).
 
-<sub>ChaosCore ist nicht mit Twitch oder Valve verbunden. Twitch ist eine Marke von
-Twitch Interactive, Inc. Counter-Strike und CS2 sind Marken der Valve Corporation.</sub>
+<sub>ChaosCore ist nicht mit Twitch, Valve oder The Indie Stone verbunden. Twitch ist eine Marke von Twitch
+Interactive, Inc. Counter-Strike und CS2 sind Marken der Valve Corporation. Project Zomboid ist eine Marke
+von The Indie Stone.</sub>
