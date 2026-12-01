@@ -378,9 +378,22 @@ B.weather = function(a, ctx)
         elseif kind == "heat" then val = num(a.temp, 38, 25, 45)
         else val = num(a.temp, -15, -30, 5) end
         local f = cm:getClimateFloat(id)
+        -- Ein "modded" Wert wirkt erst mit Mischanteil 1 (ab Werk 0 = keine Wirkung). Fehlt das in einer
+        -- Spielversion, nehmen wir den Admin-Wert (wie das Klima-Menü im Debug-Modus).
+        local how = "modded"
         f:setEnableModded(true)
         f:setModdedValue(val)
-        timed("weather_" .. kind, num(a.seconds, 300, 30, 1800), function() f:setEnableModded(false) end)
+        if not pcall(function() f:setModdedInterpolate(1.0) end) then
+            how = "admin"
+            pcall(function() f:setEnableModded(false); f:setEnableAdmin(true); f:setAdminValue(val) end)
+        end
+        timed("weather_" .. kind, num(a.seconds, 300, 30, 1800), function()
+            pcall(function() f:setModdedInterpolate(0) end)
+            pcall(function() f:setEnableModded(false) end)
+            pcall(function() f:setEnableAdmin(false) end)
+        end)
+        if a.text then say(p, str(a.text, 80), a.good) end
+        return { kind = kind, value = val, how = how }
     end
     if a.text then say(p, str(a.text, 80), a.good) end
     return { kind = kind }

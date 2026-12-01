@@ -48,6 +48,8 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 - **Zomboid statistics, more detail (mod 1.3.0):** distance on foot and by car, shots, swings, hits and hit
   rate, scratches, lacerations, bites, gunshot wounds, fractures, burns, damage taken, XP, level-ups and sleep,
   per character, stream and season; an obituary for the last character. Wounds sent by chat don't count.
+- **Fixed (mod 1.3.1):** fog, heat wave and cold snap had no visible effect – the game only applies such a
+  weather value with full blend weight, which is now set (fallback: admin value).
 - **Dashboard sub-tabs:** every area is split into tabs instead of one long list (e.g. Settings: Games ·
   Automation · Safety). New areas **OBS** (connection, overlay source, clips & recording, scenes & programs)
   and **ChaosCore & PC** (updates, program & PC, backups & presets, advanced). "Fix" buttons and links jump

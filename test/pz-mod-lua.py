@@ -96,7 +96,7 @@ timeOfDay = 12
 worldHours = 100
 function getGameTime() return { setTimeOfDay = function(_, h) timeOfDay = h end, getTimeOfDay = function() return timeOfDay end, getWorldAgeHours = function() return worldHours end } end
 ClimateManager = { FLOAT_FOG_INTENSITY = 5, FLOAT_TEMPERATURE = 4 }
-climate = { [4] = { modded = false, value = 0 }, [5] = { modded = false, value = 0 } }
+climate = { [4] = { modded = false, value = 0, interp = 0 }, [5] = { modded = false, value = 0, interp = 0 } }
 function getClimateManager() return {
   transmitTriggerStorm = function(_, h) log.weather[#log.weather + 1] = "storm" end,
   transmitTriggerBlizzard = function(_, h) log.weather[#log.weather + 1] = "blizzard" end,
@@ -104,7 +104,8 @@ function getClimateManager() return {
   transmitServerStartRain = function(_, v) log.weather[#log.weather + 1] = "rain" end,
   stopWeatherAndThunder = function() log.weather[#log.weather + 1] = "clear" end,
   transmitServerTriggerLightning = function() log.lightning = log.lightning + 1 end,
-  getClimateFloat = function(_, id) local c = climate[id]; return { setEnableModded = function(_, b) c.modded = b end, setModdedValue = function(_, v) c.value = v end } end } end
+  getClimateFloat = function(_, id) local c = climate[id]; return { setEnableModded = function(_, b) c.modded = b end, setModdedValue = function(_, v) c.value = v end,
+    setModdedInterpolate = function(_, v) c.interp = v end } end } end
 function testHelicopter() log.heli = log.heli + 1 end
 IsoDirections = { N = "N" }
 IsoFireManager = { StartFire = function(cell, sq, any, e, life) log.fires[#log.fires + 1] = life end }
@@ -224,7 +225,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.3.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.3.1" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -356,7 +357,7 @@ def run(cmd, args):
     return results().get(seq[0])
 write_cmds("S3", []); tick()
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.3.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+check(st["mod"] == "1.3.1" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
 r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
 check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
 r = run("noise", {"radius": 30, "sound": ["Nope"]})
@@ -369,9 +370,9 @@ for k in ["storm", "blizzard", "clear"]:
     check(run("weather", {"kind": k, "hours": 2})["ok"], f"Wetter {k}")
 check(list(L.eval("log.weather").values())[-3:] == ["storm", "blizzard", "clear"], "Wetter-Ereignisse ausgelöst")
 r = run("weather", {"kind": "fog", "strength": 0.9, "seconds": 60})
-check(r["ok"] and L.eval("climate[5].modded") is True and abs(L.eval("climate[5].value") - 0.9) < 1e-6, f"Nebel an: {r}")
+check(r["ok"] and L.eval("climate[5].modded") is True and abs(L.eval("climate[5].value") - 0.9) < 1e-6 and L.eval("climate[5].interp") == 1 and r["info"]["how"] == "modded", f"Nebel an (mit Mischanteil 1, sonst unsichtbar): {r}")
 for _ in range(25): tick(3)
-check(L.eval("climate[5].modded") is False, "Nebel endet nach Ablauf")
+check(L.eval("climate[5].modded") is False and L.eval("climate[5].interp") == 0, "Nebel endet nach Ablauf")
 r = run("weather", {"kind": "heat", "temp": 40, "seconds": 600})
 check(r["ok"] and L.eval("climate[4].modded") is True, "Hitzewelle an")
 check(run("weather", {"kind": "lightning"})["ok"] and L.eval("log.lightning") == 1, "Blitz")
