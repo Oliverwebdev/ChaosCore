@@ -1731,6 +1731,7 @@
     "tierBits": "Bits",
     "tierBitsHelp": "Bits-Hilfe",
     "spRow1": "KNIFE TIME",
-    "spRow2": "MAUS INVERTIERT"
+    "spRow2": "MAUS INVERTIERT",
+    "simMsgPh": "Cheer-Nachricht (optional, z. B. hilfe)"
   }
 }

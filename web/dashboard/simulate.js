@@ -8,13 +8,14 @@ const simPlanText = (a) => {
   if (a.plan) t += ` → ${tr('dash.simSends', 'an das Spiel geht')}: ${a.plan.label} ${JSON.stringify(a.plan.args)}`;
   return t;
 };
-// wie engine.pickBitsTier (ohne Cheer-Nachricht): höchste erreichte Stufe, bei Gleichstand die Richtung der Vorgabe
-function simTier(bits) {
+// wie engine.pickBitsTier: höchste erreichte Stufe, bei Gleichstand entscheidet die Cheer-Nachricht, sonst die Vorgabe
+function simTier(bits, message = '') {
   const list = (simData?.bitsActions || []).filter((a) => a.enabled && a.cost <= bits);
   if (!list.length) return null;
   const top = Math.max(...list.map((a) => a.cost));
   const at = list.filter((a) => a.cost === top);
-  const want = simData?.game?.directionMode === 'points-harm' ? 'help' : 'harm';
+  const msg = String(message).toLowerCase();
+  const want = /\b(hilfe|help|hilf|heal|rette?)\b/.test(msg) ? 'help' : /\b(chaos|harm|schaden|zombies?)\b/.test(msg) ? 'harm' : (simData?.game?.directionMode === 'points-harm' ? 'help' : 'harm');
   return at.find((a) => a.direction === want) || at[0];
 }
 function simPaint(card) {
@@ -22,10 +23,11 @@ function simPaint(card) {
   for (const b of card.querySelectorAll('.sim-kind .opt')) b.classList.toggle('on', b.dataset.k === kind);
   const sel = card.querySelector('.sim-action');
   const amount = card.querySelector('.sim-amount');
-  sel.hidden = kind !== 'points'; amount.hidden = kind !== 'bits';
+  const msgIn = card.querySelector('.sim-msg');
+  sel.hidden = kind !== 'points'; amount.hidden = kind !== 'bits'; msgIn.hidden = kind !== 'bits';
   let a = null;
   if (kind === 'points') a = (simData?.actions || []).find((x) => x.id === sel.value);
-  else a = simTier(Number(amount.value) || 0);
+  else a = simTier(Number(amount.value) || 0, msgIn.value);
   const pre = card.querySelector('.sim-preview');
   if (kind === 'bits' && !a) pre.textContent = tr('dash.simNoTier', 'Dieser Betrag erreicht keine eingeschaltete Bits-Stufe.');
   else pre.textContent = a ? `${kind === 'bits' ? `${tr('dash.simTier', 'Stufe')}: ${a.title} (${a.cost} Bits) · ` : ''}${simPlanText(a)}` : '';
@@ -55,6 +57,7 @@ for (const card of simCards()) {
   card.querySelectorAll('.sim-kind .opt').forEach((b) => { b.onclick = () => { card.dataset.kind = b.dataset.k; simPaint(card); }; });
   card.querySelector('.sim-action').onchange = () => simPaint(card);
   card.querySelector('.sim-amount').oninput = () => simPaint(card);
+  card.querySelector('.sim-msg').oninput = () => simPaint(card);
   card.querySelector('.sim-go').onclick = async () => {
     const out = card.querySelector('.sim-out');
     const go = card.querySelector('.sim-go');
@@ -63,7 +66,7 @@ for (const card of simCards()) {
     try {
       const r = await api('simulate', {
         kind, id: card.querySelector('.sim-action').value, bits: Number(card.querySelector('.sim-amount').value) || 0,
-        user: card.querySelector('.sim-user').value, dry: card.querySelector('.sim-dry').checked, ignoreCooldown: card.querySelector('.sim-nocool').checked,
+        user: card.querySelector('.sim-user').value, message: kind === 'bits' ? card.querySelector('.sim-msg').value : '', dry: card.querySelector('.sim-dry').checked, ignoreCooldown: card.querySelector('.sim-nocool').checked,
       });
       out.textContent = r.queued
         ? tr('dash.simQueued', '„{title}“ läuft – Platz {n} in der Warteschlange. Ergebnis siehst du im Overlay und im Protokoll.').replace('{title}', r.title).replace('{n}', r.position || 1)

@@ -1731,6 +1731,7 @@
     "tierBits": "Bits",
     "tierBitsHelp": "Bits help",
     "spRow1": "KNIFE TIME",
-    "spRow2": "MOUSE INVERTED"
+    "spRow2": "MOUSE INVERTED",
+    "simMsgPh": "Cheer message (optional, e.g. help)"
   }
 }
