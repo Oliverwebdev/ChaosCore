@@ -3,7 +3,8 @@
 // zusammen in EINEM Skript, in dieser Reihenfolge.
 // ---- Highlights ----
 const HL_TYPES = { chaos_death: ['dash.hlTChaos', 'Chaos-Tod'], clutch: ['dash.hlTClutch', 'Kills trotz Effekt'], bits_big: ['dash.hlTBits', 'Große Bits (ab 500)'], challenge: ['dash.hlTChallenge', 'Herausforderung'],
-  streak: ['dash.hlTStreak', 'Kill-Serie'], pot: ['dash.hlTPot', 'Gemeinschaftstopf voll'], goal: ['dash.hlTGoal', 'Community-Ziel'], raid: ['dash.hlTRaid', 'Raid'] };
+  streak: ['dash.hlTStreak', 'Kill-Serie'], pot: ['dash.hlTPot', 'Gemeinschaftstopf voll'], goal: ['dash.hlTGoal', 'Community-Ziel'], raid: ['dash.hlTRaid', 'Raid'],
+  pz_last_chance: ['dash.hlTPzLc', 'Zomboid: Letzte Chance überlebt'], pz_chaos_death: ['dash.hlTPzDeath', 'Zomboid: Tod durch Chaos'] };
 let hlData = null, hlFormPainted = false, catMap = new Map(), hlOwn = [];
 function paintHlOwn() {
   $('hlOwnList').replaceChildren(...hlOwn.map((c, i) => {

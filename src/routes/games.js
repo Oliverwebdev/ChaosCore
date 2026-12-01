@@ -1,7 +1,7 @@
 // Routen: Spiel-Pakete (derzeit Project Zomboid). GET /api/pz; POST /api/pz, /api/pz/install, /api/pz/test.
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
-import { ROOT, applyPz, addAction, loadActions, loadRewardMap } from '../config.js';
-import { syncOne, explain } from '../rewards.js';
+import { ROOT, applyPz, addAction, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES } from '../config.js';
+import { syncRewards, syncOne, explain } from '../rewards.js';
 import { modState, installMod, pzDirs } from '../games/adapters/pz.js';
 import { PZ_BALANCE, PZ_BLOCKS, gameEffectProblem } from '../games/pz-blocks.js';
 
@@ -32,6 +32,30 @@ export const post = {
     rt.applyGameLink?.();
     return json(res, 200, { ok: true, ...pzState(cfg, rt) });
   },
+  '/api/pz/direction': async ({ body, res, json, cfg, rt, logger }) => {
+    // Vorgabe "wer hilft, wer schadet": Kanalpunkte und Bits passend an/aus, Twitch-Belohnungen abgleichen
+    if (!DIRECTION_MODES.includes(body.mode)) return json(res, 400, { error: 'Unbekannte Vorgabe' });
+    const r = applyDirectionPreset(cfg, body.mode, 'pz');
+    let twitch = null;
+    if (cfg.game.profile === 'pz') {
+      rt.actions = loadActions('pz'); rt.bitsActions = loadBitsActions();
+      rt.engine.setActions(rt.actions); rt.engine.setBitsActions(rt.bitsActions);
+      if (r.changed && rt.twitch?.status === 'connected') {
+        try { const out = await syncRewards(rt.twitch, rt.actions); rt.rewardMap = loadRewardMap(); rt.engine.setRewardMap(rt.rewardMap); twitch = { errors: out.filter((x) => x.state === 'fehler').map((x) => `${x.title}: ${x.message}`) }; }
+        catch (e) { twitch = { errors: [explain(e)] }; }
+      }
+      rt.engine.emitState();
+    }
+    logger.info(`Zomboid-Vorgabe: ${body.mode} (${r.changed} Effekte umgeschaltet).`);
+    return json(res, 200, { ok: true, mode: cfg.pz.directionMode, changed: r.changed, twitch });
+  },
+  '/api/pz/stats/reset': async ({ body, res, json, rt, logger }) => {
+    // Zomboid-Statistik: Stream-Werte (Standard) oder die ganze Season zurücksetzen
+    const scope = body.scope === 'season' ? 'season' : 'session';
+    rt.pzStats.reset(scope);
+    logger.info(scope === 'season' ? 'Zomboid-Season zurückgesetzt.' : 'Zomboid-Stream-Statistik zurückgesetzt.');
+    return json(res, 200, { ok: true, scope, stats: rt.pzStats.publicState() });
+  },
   '/api/pz/install': async ({ res, json, cfg, rt, logger }) => {
     // Kopiert die mitgelieferte Mod nach Zomboid\mods\ChaosCore (nur lokal, kein Workshop)
     let st;
@@ -60,7 +84,7 @@ export const post = {
     const problem = proposalProblem(p, cats);
     if (problem) return json(res, 400, { error: problem });
     let created;
-    try { created = addAction({ title: p.title, cost: p.cost, category: p.category, prompt: p.prompt || '', builtEffect: { effect: { game: { cmd: p.effect.game.cmd, args: p.effect.game.args || {} }, durationMs: p.effect.durationMs ?? 3000 }, requires: [] } }, 'pz'); }
+    try { created = addAction({ title: p.title, cost: p.cost, category: p.category, prompt: p.prompt || '', direction: ['help', 'harm'].includes(p.direction) ? p.direction : (PZ_BLOCKS[p.effect.game.cmd]?.pressure ? 'harm' : 'help'), builtEffect: { effect: { game: { cmd: p.effect.game.cmd, args: p.effect.game.args || {} }, durationMs: p.effect.durationMs ?? 3000 }, requires: [] } }, 'pz'); }
     catch (e) { return json(res, 400, { error: e.message }); }
     let warning = null;
     if (cfg.game.profile === 'pz') {

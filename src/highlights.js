@@ -12,7 +12,7 @@ import { findFfmpeg } from './local-clips.js';
 
 const real = (ms) => ms * TIME_SCALE;
 
-export const HIGHLIGHT_TYPES = ['chaos_death', 'clutch', 'bits_big', 'challenge', 'streak', 'pot', 'goal', 'raid', 'viewer_clip'];
+export const HIGHLIGHT_TYPES = ['chaos_death', 'clutch', 'bits_big', 'challenge', 'streak', 'pot', 'goal', 'raid', 'viewer_clip', 'pz_last_chance', 'pz_chaos_death'];
 
 export const HIGHLIGHT_DEFAULT = {
   enabled: true,
@@ -79,6 +79,8 @@ export function score(m) {
     case 'pot': return 3;
     case 'goal': return 3;
     case 'raid': return 2;
+    case 'pz_last_chance': return 4; // Project Zomboid: Letzte Chance überlebt
+    case 'pz_chaos_death': return 4; // Project Zomboid: Figur stirbt kurz nach einem Chaos-Effekt
     default: return 1;
   }
 }
@@ -163,12 +165,15 @@ export class Highlights extends EventEmitter {
     return this.ffCache.ok;
   }
 
+  // Runde/Karte aus CS2 - bei anderen Spielen gibt es sie nicht (sonst stünde "auf Mirage" im Zomboid-Titel)
+  gsiCtx() { return (this.cfg.game?.profile || 'cs2') === 'cs2' ? (this.gsi?.get?.() || {}) : {}; }
+
   // Ein Moment aus Engine/Session-Stats. m: { type, user?, effect?, secs?, kills?, bits?, result?, ... }
   add(m) {
     const h = this.cfg.highlights;
     if (this.closed || !h?.enabled || !h.types[m.type]) return;
     if (m.system && !h.autoCurse) return; // Auto-Fluch-Tode nur, wenn so eingestellt
-    const g = this.gsi?.get?.() || {};
+    const g = this.gsiCtx();
     const moment = { ...m, at: Date.now(), round: m.round ?? g.round ?? null, map: m.map ?? g.map ?? null, score: score(m) };
     if (this.group && (moment.at - this.group.first > real(MAX_SPAN_MS))) this.flushNow();
     if (!this.group) this.group = { first: moment.at, moments: [] };
@@ -246,7 +251,7 @@ export class Highlights extends EventEmitter {
   async viewerClip(user) {
     const chk = this.viewerClipCheck();
     if (!chk.ok) return chk;
-    const g = this.gsi?.get?.() || {};
+    const g = this.gsiCtx();
     const ts = Date.now();
     const offsetSec = this.streamStart ? Math.max(0, (ts - this.streamStart) / 1000) : null;
     const title = this.titles.make({ type: 'viewer_clip', user, round: g.round ?? null, map: g.map ?? null, streamTime: offsetSec !== null ? hms(offsetSec) : null });

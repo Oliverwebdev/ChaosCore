@@ -122,8 +122,10 @@ function paint(s) {
     }
     if ($('gameProfile').value !== s.game.profile) $('gameProfile').value = s.game.profile;
     document.body.dataset.game = s.game.profile;
+    if (window.__I18N_GAME__ !== undefined && window.__I18N_GAME__ !== s.game.profile) { window.__I18N_GAME__ = s.game.profile; window.reloadI18n?.(); } // Begriffe des Spiels
     if (typeof paintGames === 'function') paintGames(s.game);
     if (typeof simLoad === 'function') simLoad(s);
+    if (typeof pzsPaint === 'function') pzsPaint(s);
   }
 
   const notes = [];
@@ -156,7 +158,11 @@ function paint(s) {
   const c = s.state.current;
   $('now').replaceChildren(c ? el('div', {}, el('b', {}, c.title), el('span', { class: 'muted' }, (c.test ? tr('dash.testRun', 'Testlauf') : tr('dash.byUser', 'von {user}').replace('{user}', c.user)) + (c.untilStop ? tr('dash.untilRoundEnd', ' · bis Rundenende') : ''))) : el('span', { class: 'muted' }, tr('dash.nothingActive', 'Nichts aktiv.')));
   $('queue').replaceChildren(...(s.state.queue.length ? s.state.queue.map((q, i) => el('div', {}, `${i + 1}. ${q.title} `, el('span', { class: 'muted' }, q.user))) : [tr('dash.queueEmpty', 'leer')]));
-  $('chaos').style.width = Math.min(100, s.state.chaos) + '%';
+  // Zomboid: Seitenleiste zeigt Hilfe gegen Chaos dieses Streams statt Chaos-Level
+  const pzb = s.game?.profile === 'pz' ? s.game.pzStats?.session : null;
+  const pzt = pzb ? pzb.help + pzb.harm : 0;
+  $('chaos').style.width = pzb ? (pzt ? (pzb.help / pzt) * 100 : 50) + '%' : Math.min(100, s.state.chaos) + '%';
+  $('chaos').parentElement.classList.toggle('duel', !!pzb);
   const ct = s.state.contract;
   $('contract').textContent = tr('dash.contract', 'Daily Contract: {have}/{target} Zuschauer').replace('{have}', Math.min(ct.have, ct.target)).replace('{target}', ct.target) + (ct.done ? ' ✔' : '');
 
@@ -188,7 +194,7 @@ function paint(s) {
         catch (e) { banner(tr('dash.toggleFail', 'Konnte nicht umschalten: {msg}').replace('{msg}', e.message), true); cb.checked = !cb.checked; }
         delete tbody.dataset.busy; refresh();
       });
-      const tags = [el('span', { class: 'tag ' + a.category }, tierLabel(a.category))];
+      const tags = [a.direction ? dirTag(a.direction) : null, el('span', { class: 'tag ' + a.category }, tierLabel(a.category))].filter(Boolean);
       if (a.legacy) tags.push(el('span', { class: 'tag' }, tr('dash.legacyTag', 'alt')));
       if (a.custom) tags.push(el('span', { class: 'tag' }, tr('dash.customTag', 'eigener')));
       if (a.enabled && !a.linked) tags.push(el('span', { class: 'tag warn' }, tr('dash.notLinkedTag', 'nicht verbunden')));
@@ -218,7 +224,7 @@ function paint(s) {
         delete tbody.dataset.busy; refresh();
       } }, '✕'));
       // Galerie-Karte: oben an/aus und Stufe, dann Name und was der Effekt tut (als Satz), unten Auslöser und Werkzeuge
-      const card = el('article', { class: 'fx-card' + (a.enabled ? '' : ' off'), 'data-title': a.title.toLowerCase(), 'data-on': a.enabled ? '1' : '0', 'data-custom': a.custom ? '1' : '0' },
+      const card = el('article', { class: 'fx-card' + (a.enabled ? '' : ' off') + (a.direction ? ` dir-${a.direction}` : ''), 'data-title': a.title.toLowerCase(), 'data-on': a.enabled ? '1' : '0', 'data-custom': a.custom ? '1' : '0', 'data-dir': a.direction || '' },
         el('div', { class: 'fx-c-top' }, sw, ...tags),
         el('h3', { class: 'fx-c-title' }, a.title),
         el('p', { class: 'fx-c-desc' }, a.describe || ''), ...invalidNote(a),
@@ -268,9 +274,9 @@ function paint(s) {
         el('button', { type: 'button', onclick: () => fx.open('bits', a) }, tr('dash.fxEdit', 'Bearbeiten')),
         el('button', { type: 'button', onclick: () => fx.copy('bits', a) }, tr('dash.fxCopy', 'Kopie')), ...del.childNodes));
       // Sprosse der Bits-Leiter: links der Preis, in der Mitte was passiert, rechts Schalter und Werkzeuge
-      return el('div', { class: 'rung' + (a.enabled ? '' : ' off') },
+      return el('div', { class: 'rung' + (a.enabled ? '' : ' off') + (a.direction ? ` dir-${a.direction}` : '') },
         el('label', { class: 'rung-cost' }, el('span', { class: 'gem', 'aria-hidden': 'true' }, '◆'), costInput, el('small', {}, tr('dash.thBits', 'Bits'))),
-        el('div', { class: 'rung-main' }, el('b', {}, a.title), el('small', {}, a.describe || ''), ...invalidNote(a)),
+        el('div', { class: 'rung-main' }, el('b', {}, a.title, a.direction ? ' ' : '', a.direction ? dirTag(a.direction) : ''), el('small', {}, a.describe || ''), ...invalidNote(a)),
         el('div', { class: 'rung-tools' }, sw, accessSelect(a, 'bits/action/access', bitsTbody, refresh).firstChild || el('span'), ...tests.childNodes, ...tools.firstChild.childNodes));
     }));
   }
@@ -286,11 +292,13 @@ $('panic').onclick = () => api('panic', {}).catch((e) => banner(e.message, true)
 
 // ---- Effekt-Galerie: Suche und Filter (rein in der Anzeige, nichts wird gespeichert) ----
 let fxFilter = 'all';
+// Richtung eines Effekts (Spiel-Pakete): hilft dem Streamer oder macht Chaos
+const dirTag = (d) => el('span', { class: `tag dir ${d}` }, d === 'help' ? tr('dash.dirHelp', '♥ Hilfe') : tr('dash.dirHarm', '☠ Chaos'));
 function applyFxFilter() {
   const q = $('fxSearch').value.trim().toLowerCase();
   let shown = 0;
   for (const c of $('actions').children) {
-    const ok = (!q || c.dataset.title.includes(q)) && (fxFilter === 'all' || (fxFilter === 'on' && c.dataset.on === '1') || (fxFilter === 'off' && c.dataset.on === '0') || (fxFilter === 'custom' && c.dataset.custom === '1'));
+    const ok = (!q || c.dataset.title.includes(q)) && (fxFilter === 'all' || (fxFilter === 'on' && c.dataset.on === '1') || (fxFilter === 'off' && c.dataset.on === '0') || (fxFilter === 'custom' && c.dataset.custom === '1') || (fxFilter === 'help' && c.dataset.dir === 'help') || (fxFilter === 'harm' && c.dataset.dir === 'harm'));
     c.hidden = !ok; if (ok) shown++;
   }
   $('actions').dataset.empty = shown ? '' : tr('dash.fxNoMatch', 'Kein Effekt passt zur Suche.');

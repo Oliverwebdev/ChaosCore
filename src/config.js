@@ -16,6 +16,7 @@ import { OBS_DEFAULT, normalizeObs, SYSTEM_DEFAULT, normalizeSystem, checkProgra
 import { LOCAL_CLIPS_DEFAULT, normalizeLocalClips } from './local-clips.js';
 import { UPLOADS_DEFAULT, normalizeUploads } from './upload-settings.js';
 import { AI_DEFAULT, normalizeAi } from './ai-settings.js';
+import { gameEffectProblem } from './games/pz-blocks.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA = process.env.UCC_DATA_DIR ? path.resolve(process.env.UCC_DATA_DIR) : path.join(ROOT, 'data');
@@ -137,7 +138,7 @@ export const DEFAULTS = {
   engine: { maxQueue: 3, holdTimeoutSec: 180, roundMaxSec: 125, autoRefund: true, queueWaitSec: 0 },
   contract: { distinctViewers: 2 },
   overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
-  pz: { balance: 'balanced', pzDir: '' }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
+  pz: { balance: 'balanced', pzDir: '', directionMode: 'points-help' }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
   season: { lengthDays: 7 }, // Zeitraum für das Season-Chaos-Score-Ranking (Alleinstellungsmerkmal ggü. Crowd Control); läuft automatisch ab, im Dashboard auch jederzeit von Hand eine neue Season starten.
   // das bisher fest "Chaos Overload" genannte Ziel bei 100% ist jetzt ein
   // frei benennbares, aus mehreren Schwellen bestehendes "Community-Ziel" - die Standard-Einstellung
@@ -279,6 +280,7 @@ export function validatePortable(cfg) {
   cfg.game.games = normalizeGames(cfg.game.games, cfg.game.profile);
   if (!['gentle', 'balanced', 'hard'].includes(cfg.pz?.balance)) cfg.pz = { ...(cfg.pz || {}), balance: 'balanced' };
   if (typeof cfg.pz.pzDir !== 'string') cfg.pz.pzDir = '';
+  if (!DIRECTION_MODES.includes(cfg.pz.directionMode)) cfg.pz.directionMode = 'points-help';
   validateKeys(cfg.keys, cfg.game.profile);
   if (!['both', 'today', 'all'].includes(cfg.overlay.topMode)) throw new Error('overlay.topMode muss "both", "today" oder "all" sein.');
   cfg.overlay.topRotateSec = Math.min(120, Math.max(4, Number(cfg.overlay.topRotateSec) || 12));
@@ -1063,6 +1065,66 @@ function localizeDefaultActions(def, locale) {
   return { ...def, actions: def.actions.map((a) => localizeAction(a, locale)) };
 }
 
+// Spiel-Pakete (nicht CS2): neuere Katalog-Version (catalogVersion) einspielen. Neue mitgelieferte Effekte
+// kommen dazu, bei vorhandenen mitgelieferten werden Baustein, Richtung (Hilfe/Chaos) und Stufe erneuert -
+// deine Preise, Titel und eigenen Effekte bleiben. Mitgelieferte Effekte, die es nicht mehr gibt, fallen weg.
+// An/Aus folgt danach der eingestellten Richtungs-Vorgabe (applyDirectionPreset), außer bei "eigene Auswahl".
+function syncGameCatalog(raw, defFile, file, locale, kind) {
+  const def0 = readJson(defFile, null);
+  if (!def0 || (raw.catalogVersion || 1) >= (def0.catalogVersion || 1)) return raw;
+  const def = localizeDefaultActions(def0, locale);
+  const builtin = new Map(def.actions.map((a) => [a.id, a]));
+  const have = new Map(raw.actions.map((a) => [a.id, a]));
+  raw.categories = { ...def.categories, ...raw.categories };
+  raw.actions = raw.actions.filter((a) => a.custom || builtin.has(a.id));
+  for (const d of def.actions) {
+    const a = have.get(d.id);
+    if (!a) { raw.actions.push(structuredClone(d)); continue; }
+    if (a.custom) continue;
+    a.direction = d.direction;
+    a.category = d.category;
+    if (!a.customEffect) a.effect = structuredClone(d.effect);
+  }
+  const mode = loadConfig().pz?.directionMode || 'points-help';
+  if (mode !== 'custom') for (const a of raw.actions) if (!a.custom && a.direction) a.enabled = directionEnabled(mode, kind, a.direction);
+  raw.catalogVersion = def0.catalogVersion;
+  fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  return raw;
+}
+
+// Richtungs-Vorgabe: welche Effekte bei Kanalpunkten (kind 'points') bzw. Bits ('bits') an sind.
+//   points-help: Kanalpunkte helfen, Bits schaden · points-harm: umgekehrt · all: alles an · custom: frei
+export const DIRECTION_MODES = ['points-help', 'points-harm', 'all', 'custom'];
+export function directionEnabled(mode, kind, direction) {
+  if (mode === 'all') return true;
+  const helpSide = mode === 'points-harm' ? 'bits' : 'points';
+  return direction === 'help' ? kind === helpSide : kind !== helpSide;
+}
+
+// Vorgabe anwenden: schaltet die mitgelieferten und eigenen Effekte mit Richtung um (beide Listen des Spiels).
+// Gibt zurück, wie viele Effekte geändert wurden. "custom" ändert nichts, merkt sich nur die Wahl.
+export function applyDirectionPreset(cfg, mode, profileId) {
+  if (!DIRECTION_MODES.includes(mode)) throw new Error('Unbekannte Vorgabe');
+  cfg.pz.directionMode = mode;
+  saveConfig(cfg);
+  if (mode === 'custom') return { changed: 0 };
+  let changed = 0;
+  for (const [kind, file] of [['points', actionsFile(profileId)], ['bits', bitsFile(profileId)]]) {
+    if (kind === 'points') loadActions(profileId);
+    else if (profileId === activeProfile()) loadBitsActions();
+    else if (!fs.existsSync(file)) { const d = readJson(bitsDefaultFile(profileId), null); if (d) fs.writeFileSync(file, JSON.stringify(localizeDefaultActions(d, cfg.server.locale), null, 2)); }
+    const raw = readJson(file, null);
+    if (!raw) continue;
+    for (const a of raw.actions) {
+      if (!a.direction) continue;
+      const on = directionEnabled(mode, kind, a.direction);
+      if (!!a.enabled !== on) { a.enabled = on; changed++; }
+    }
+    fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  }
+  return { changed };
+}
+
 // Aktualisiert eine ältere data/actions.json: Effekte und Texte kommen aus der Vorlage,
 // deine Preise, Titel, Kategorien und An/Aus-Schalter bleiben erhalten (außer bei "customEffect": true).
 function migrateActions(raw, locale) {
@@ -1120,6 +1182,7 @@ export function loadActions(profileId = 'cs2') {
   let raw = readJson(file, null);
   if (!raw || !Array.isArray(raw.actions) || !raw.categories) throw new Error(`${path.basename(file)} hat ein ungültiges Format.`);
   if (profileId === 'cs2') raw = migrateActions(raw, locale); // Migration bisher nur für CS2 gepflegt
+  else raw = syncGameCatalog(raw, actionsDefaultFile(profileId), file, locale, 'points');
   const byId = new Map();
   for (const a of raw.actions) {
     if (!a.id || !a.title || !a.category || !raw.categories[a.category]) {
@@ -1186,7 +1249,7 @@ export function setActionCost(id, cost, profileId = 'cs2') {
 //   2. templateId: übernimmt den Effekt einer bestehenden Aktion unverändert (z. B. "Bewegungssperre"
 //      als Vorlage für eine teurere Variante).
 //   3. keines von beiden: löst nur eine Overlay-Meldung/Sound aus, kein Spiel-Effekt.
-export function addAction({ title, cost, category, prompt, templateId, builtEffect }, profileId = 'cs2') {
+export function addAction({ title, cost, category, prompt, templateId, builtEffect, direction }, profileId = 'cs2') {
   loadActions(profileId); // stellt sicher, dass die Aktionen-Datei existiert und aktuell ist
   const file = actionsFile(profileId);
   const raw = readJson(file, null);
@@ -1208,7 +1271,7 @@ export function addAction({ title, cost, category, prompt, templateId, builtEffe
     requires = structuredClone(tpl.requires || []);
   }
   const id = 'custom_' + crypto.randomBytes(5).toString('hex');
-  const action = { id, title, cost, category, enabled: true, custom: true, prompt, flavor: prompt, requires, effect, ...(templateId ? { templateId } : {}), ...(builtEffect?.builder ? { builder: builtEffect.builder } : {}) };
+  const action = { id, title, cost, category, enabled: true, custom: true, prompt, flavor: prompt, requires, effect, ...(templateId ? { templateId } : {}), ...(builtEffect?.builder ? { builder: builtEffect.builder } : {}), ...(['help', 'harm'].includes(direction) ? { direction } : {}) };
   raw.actions.push(action);
   fs.writeFileSync(file, JSON.stringify(raw, null, 2));
   return action;
@@ -1241,6 +1304,7 @@ export function loadBitsActions() {
   if (!raw || !Array.isArray(raw.actions) || !raw.categories) throw new Error(`${path.basename(bitsFile())} hat ein ungültiges Format.`);
   const bitsCfg = loadConfig();
   raw = migrateBitsActions(raw, bitsCfg.server.locale);
+  if (activeProfile() !== 'cs2') raw = syncGameCatalog(raw, bitsDefaultFile(), bitsFile(), bitsCfg.server.locale, 'bits');
   const byId = new Map();
   for (const a of raw.actions) {
     if (!a.id || !a.title || !a.category || !raw.categories[a.category]) {
@@ -1305,7 +1369,15 @@ export function setBitsActionCost(id, cost) {
 }
 
 // Neue, eigene Bits-Stufe anlegen (Dashboard). Gleiche drei Wege zum Effekt wie bei addAction.
-export function addBitsAction({ title, cost, prompt, templateId, builtEffect }) {
+// Spiel-Effekt aus dem Editor (Mod-Spiele wie Project Zomboid): genau ein geprüfter Baustein.
+export function gameBuilt(game, durationMs = 3000) {
+  const eff = { game: { cmd: String(game?.cmd || ''), args: game?.args && typeof game.args === 'object' ? game.args : {} }, durationMs: Math.round(Number(durationMs ?? 3000)) };
+  const problem = gameEffectProblem(eff);
+  if (problem) throw new Error(`So geht es nicht: ${problem}.`);
+  return { effect: eff, requires: [] };
+}
+
+export function addBitsAction({ title, cost, prompt, templateId, builtEffect, direction }) {
   loadBitsActions();
   const raw = readJson(bitsFile(), null);
   title = String(title || '').trim();
@@ -1325,7 +1397,7 @@ export function addBitsAction({ title, cost, prompt, templateId, builtEffect }) 
     requires = structuredClone(tpl.requires || []);
   }
   const id = 'bits_custom_' + crypto.randomBytes(5).toString('hex');
-  const action = { id, title, cost, category: 'bits', enabled: true, custom: true, prompt, flavor: prompt, requires, effect, ...(templateId ? { templateId } : {}), ...(builtEffect?.builder ? { builder: builtEffect.builder } : {}) };
+  const action = { id, title, cost, category: 'bits', enabled: true, custom: true, prompt, flavor: prompt, requires, effect, ...(templateId ? { templateId } : {}), ...(builtEffect?.builder ? { builder: builtEffect.builder } : {}), ...(['help', 'harm'].includes(direction) ? { direction } : {}) };
   raw.actions.push(action);
   fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
   return action;
@@ -1375,6 +1447,12 @@ export function updateAction(kind, id, patch, profileId = 'cs2') {
   if (p.cooldownSec !== undefined) { if (p.cooldownSec === null || p.cooldownSec === '') delete a.cooldownSec; else a.cooldownSec = Math.round(Number(p.cooldownSec)); }
   if (p.access !== undefined) a.access = normalizeAccess(p.access);
   if (p.onDeath !== undefined) { if (p.onDeath === 'continue') a.onDeath = 'continue'; else delete a.onDeath; }
+  if (p.direction !== undefined) { if (['help', 'harm'].includes(p.direction)) a.direction = p.direction; else delete a.direction; }
+  if (p.game) {
+    // Mod-Spiele: Baustein mit Werten (geprüft), ersetzt den Ablauf
+    const g = gameBuilt(p.game, p.durationMs ?? a.effect?.durationMs ?? 3000);
+    a.effect = g.effect; a.requires = g.requires; delete a.builder; a.customEffect = true;
+  }
   if (p.built) {
     a.effect = p.built.effect;
     a.requires = p.built.requires;
@@ -1425,6 +1503,7 @@ export function restoreAction(kind, id, profileId = 'cs2') {
   const ld = localizeAction(structuredClone(d), loadConfig().server.locale);
   for (const k of ['color', 'cooldownSec', 'onDeath', 'builder', 'customEffect', 'customText']) delete a[k];
   Object.assign(a, { title: ld.title, prompt: ld.prompt, flavor: ld.flavor, category: ld.category, requires: ld.requires, effect: ld.effect });
+  if (ld.direction) a.direction = ld.direction; // Spiel-Pakete: Richtung kommt mit zurück
   fs.writeFileSync(t.file, JSON.stringify(raw, null, 2));
   return a;
 }

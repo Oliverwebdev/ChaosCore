@@ -30,8 +30,10 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 
 ## Aktueller Stand
 
-- Letzter Lauf: `npm test` 184/184, Lua-Mod 14 Prüfungen OK. Testbuild dev.23 (mit „Zuschauer simulieren“).
-- Nächster Schritt: Oliver testet auf Windows (CS2 unverändert? Zomboid im Test-Spielstand), dann Merge.
+- Letzter Lauf: `npm test` 185/185, Lua-Mod OK. Dashboard für Zomboid überarbeitet (Versionen, Hilfe/Chaos, Statistik,
+  Overlay, Baustein-Editor, Highlights). Testbuild dev.24.
+- Nächster Schritt: Oliver testet auf Windows (CS2 unverändert? Zomboid im Test-Spielstand, Mod 1.1.0 neu installieren), dann Merge.
+- Offene Rückfrage: Not-Aus beendet jetzt laufende Wellen in der Mod (Annahme) - so gewollt?
 
 ## Offene Punkte
 

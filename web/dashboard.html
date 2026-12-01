@@ -155,7 +155,38 @@
     </details>
       </section>
       <section class="section wide" data-section="session" data-area="stats">
-      <div class="card" style="grid-column:1/-1">
+      <div class="card" style="grid-column:1/-1" data-only="pz" id="pzsCard">
+        <div class="ss-head">
+          <h2 style="margin:0" data-i18n="dash.pzsHeading">Überleben mit Chat</h2>
+          <div class="opts" id="pzsScope" role="group"><button type="button" class="opt on" data-scope="session" data-i18n="dash.pzsStream">Dieser Stream</button><button type="button" class="opt" data-scope="season" data-i18n="dash.pzsSeason">Season</button></div>
+        </div>
+        <div class="muted" id="pzsInfo" style="margin-top:6px"></div>
+        <div class="pzs-duel" style="margin-top:12px">
+          <div class="pzs-bar" id="pzsBar"><i class="h"></i><i class="x"></i></div>
+          <div class="ss-legend"><span id="pzsHelpTxt"></span><span id="pzsHarmTxt"></span></div>
+          <b id="pzsVerdict" style="display:block;margin-top:6px"></b>
+        </div>
+        <div class="tiles" id="pzsTiles" style="margin-top:12px"></div>
+        <button type="button" class="ghostBtn" id="pzsReset" style="margin-top:12px" data-i18n="dash.pzsReset">Zurücksetzen</button>
+      </div>
+      <div class="card" data-only="pz">
+        <h2 data-i18n="dash.pzsHelpers">Helfer</h2>
+        <div class="muted" data-i18n="dash.pzsHelpersD">Wer dich am häufigsten gerettet, versorgt oder beschenkt hat.</div>
+        <table style="margin-top:8px"><tbody id="pzsHelpers"></tbody></table>
+        <h3 style="margin-top:14px" data-i18n="dash.pzsGifters">Großzügigste</h3>
+        <table><tbody id="pzsGifters"></tbody></table>
+      </div>
+      <div class="card" data-only="pz">
+        <h2 data-i18n="dash.pzsHarmers">Chaosstifter</h2>
+        <div class="muted" data-i18n="dash.pzsHarmersD">Wer dir am häufigsten Zombies, Lärm und Kratzer geschickt hat.</div>
+        <table style="margin-top:8px"><tbody id="pzsHarmers"></tbody></table>
+        <h3 style="margin-top:14px" data-i18n="dash.pzsZombies">Zombie-Lieferanten</h3>
+        <table><tbody id="pzsZombies"></tbody></table>
+        <h3 style="margin-top:14px" data-i18n="dash.pzsFatal">Hat dich erwischt</h3>
+        <div class="muted" data-i18n="dash.pzsFatalD">Tod bis 90 Sekunden nach einem Chaos-Effekt.</div>
+        <table><tbody id="pzsFatal"></tbody></table>
+      </div>
+      <div class="card" style="grid-column:1/-1" data-only="cs2">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.stHeading">Session Stats</h2>
           <div class="chips" id="ssChips"></div>
@@ -177,17 +208,17 @@
           <div class="ss-pick" id="ssPick"></div>
         </details>
       </div>
-      <div class="card">
+      <div class="card" data-only="cs2">
         <h2 data-i18n="dash.stTimelineHeading">Tode in dieser Sitzung</h2>
         <div class="muted" data-i18n="dash.stTimelineExplain">Ein Tod zählt als „Chaos“, wenn er während eines Zuschauer-Effekts passiert oder kurz danach (Zeitfenster unten einstellbar). Falsch zugeordnet? Einfach umbuchen.</div>
         <div class="ss-tl" id="ssTimeline" style="margin-top:10px"></div>
       </div>
-      <div class="card">
+      <div class="card" data-only="cs2">
         <h2 data-i18n="dash.stTortureHeading">Folter-Rangliste</h2>
         <div class="muted" data-i18n="dash.stTortureExplain">Wer dich in dieser Sitzung am häufigsten mit einem Effekt erledigt hat.</div>
         <table style="margin-top:8px"><tbody id="ssTorture"></tbody></table>
       </div>
-      <div class="card">
+      <div class="card" data-only="cs2">
         <h2 data-i18n="dash.stSettingsHeading">Einstellungen</h2>
         <div class="stack">
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="ssEnabled"> <span data-i18n="dash.stEnabled">Session Stats aktiv</span></label>
@@ -216,7 +247,7 @@
         <button class="primary" id="ssSave" style="margin-top:10px" data-i18n="dash.stSave">Einstellungen speichern</button>
         <span class="muted" id="ssSaveMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="grid-column:1/-1">
+      <div class="card" style="grid-column:1/-1" data-only="cs2">
         <h2 data-i18n="dash.stHistoryHeading">Vergangene Sitzungen</h2>
         <div class="scroll"><table style="white-space:nowrap"><thead><tr><th data-i18n="dash.stThDate">Datum</th><th data-i18n="dash.stThDuration">Dauer</th><th>K / D</th><th data-i18n="dash.stThChaos">Chaos-Tode</th><th data-i18n="dash.stThFails">Fails</th><th data-i18n="dash.stThTop">Top-Folterer</th><th></th></tr></thead><tbody id="ssHistory"></tbody></table></div>
       </div>
@@ -240,7 +271,7 @@
         <div class="hl-rule"><div><span data-i18n="dash.hlRuleMarker1">Ab</span> <input id="hlMin" class="ss-input" type="number" min="1" max="8" style="width:64px;min-height:32px;padding:4px 8px;display:inline-block"> <span data-i18n="dash.hlRuleMarker2">Punkten setzt ChaosCore einen Marker in deinem Stream - im VOD springst du direkt hin.</span></div><label class="switch"><input id="hlMarkers" type="checkbox" aria-label="Marker im Stream setzen" data-i18n-aria="dash.hlMarkers"><span></span></label></div>
         <div class="hl-rule"><div><span data-i18n="dash.hlRuleClip1">Ab</span> <input id="hlClipMin" class="ss-input" type="number" min="1" max="8" style="width:64px;min-height:32px;padding:4px 8px;display:inline-block"> <span data-i18n="dash.hlRuleClip2">Punkten entsteht ein Twitch-Clip - höchstens</span> <input id="hlMaxClips" class="ss-input" type="number" min="0" max="50" style="width:64px;min-height:32px;padding:4px 8px;display:inline-block"> <span data-i18n="dash.hlRuleClip3">pro Stream (0 = ohne Grenze).</span></div><label class="switch"><input id="hlClips" type="checkbox" aria-label="Clips erstellen" data-i18n-aria="dash.hlClips"><span></span></label></div>
         <div class="hl-rule"><div><span data-i18n="dash.hlRuleLocal1">Ab</span> <input id="lcMin" class="ss-input" type="number" min="1" max="8" style="width:64px;min-height:32px;padding:4px 8px;display:inline-block"> <span data-i18n="dash.hlRuleLocal2">Punkten speichert OBS das Video auf deinem PC:</span> <input id="lcReplay" class="ss-input" type="number" min="5" max="300" style="width:76px;min-height:32px;padding:4px 8px;display:inline-block"> <span data-i18n="dash.hlRuleLocal3">Sekunden davor und</span> <input id="lcAfter" class="ss-input" type="number" min="0" max="60" style="width:64px;min-height:32px;padding:4px 8px;display:inline-block"> <span data-i18n="dash.hlRuleLocal4">danach.</span></div><label class="switch"><input id="lcEnabled" type="checkbox" aria-label="Lokale Clips speichern" data-i18n-aria="dash.lcEnabled"><span></span></label></div>
-        <div class="hl-rule"><div><span data-i18n="dash.hlRuleCurse">Tode durch den Auto-Fluch zählen als Moment (2 Punkte). Sie entstehen ohne Zuschauer und sind meist weniger spannend.</span></div><label class="switch"><input id="hlAutoCurse" type="checkbox" aria-label="Auto-Fluch-Tode zählen" data-i18n-aria="dash.hlAutoCurse"><span></span></label></div>
+        <div class="hl-rule" data-only="cs2"><div><span data-i18n="dash.hlRuleCurse">Tode durch den Auto-Fluch zählen als Moment (2 Punkte). Sie entstehen ohne Zuschauer und sind meist weniger spannend.</span></div><label class="switch"><input id="hlAutoCurse" type="checkbox" aria-label="Auto-Fluch-Tode zählen" data-i18n-aria="dash.hlAutoCurse"><span></span></label></div>
         <div class="explain" style="margin-top:10px"><span class="ei">i</span><div><b data-i18n="dash.hlWhatHead">Mit diesen Einstellungen</b><small id="hlWhat"></small></div></div>
         <div class="hl-rule"><div><span data-i18n="dash.hlRuleShort1">Aus jedem lokalen Clip wird eine Hochkant-Version für Shorts, mit Titel und Logo. Groß zu sehen ist</span>
           <select id="lcCrop" class="ss-input" style="width:auto;min-height:32px;padding:4px 8px;display:inline-block"><option value="center" data-i18n="dash.cropCenter">die Bildmitte</option><option value="left" data-i18n="dash.cropLeft">die linke Seite</option><option value="right" data-i18n="dash.cropRight">die rechte Seite</option><option value="full" data-i18n="dash.cropFull">das ganze Bild (kleiner)</option></select>.</div><label class="switch"><input id="lcShorts" type="checkbox" aria-label="Automatisch erstellen" data-i18n-aria="dash.lcShorts"><span></span></label></div>
@@ -378,7 +409,7 @@
       </div>
       </section>
       <section class="section" data-section="season" data-area="stats">
-      <div class="card">
+      <div class="card" data-only="cs2">
         <h2 data-i18n="dash.seasonHeading">Season · Chaos-Score</h2>
         <div class="muted" id="seasonInfo"></div>
         <table style="margin-top:8px"><tbody id="seasonHall"></tbody></table>
@@ -442,7 +473,7 @@
             </div>
             <span class="muted" id="stMsg"></span>
           <div class="style-preview" id="stPreviewWrap" aria-hidden="true">
-            <div class="sp-panel" id="stPreview"><div class="sp-lbl" id="stPreviewLbl">WARTESCHLANGE</div><div class="sp-row">KNIFE TIME <small>Kekskruemel</small></div><div class="sp-row">MAUS INVERTIERT <small>LilaLaune</small></div></div>
+            <div class="sp-panel" id="stPreview"><div class="sp-lbl" id="stPreviewLbl">WARTESCHLANGE</div><div class="sp-row"><span data-i18n="dash.spRow1">KNIFE TIME</span> <small>Kekskruemel</small></div><div class="sp-row"><span data-i18n="dash.spRow2">MAUS INVERTIERT</span> <small>LilaLaune</small></div></div>
           </div>
           </div>
           <div class="muted" id="selStatsNote" hidden data-i18n="dash.selStatsNote">Das Aussehen von Session Stats stellst du unter Statistik ein.</div>
@@ -525,7 +556,7 @@
       </section>
       <section class="section" data-section="automation" data-area="settings">
       <!-- Erst-Test in echtem CS2: Schritt für Schritt vom Offline-Spiel bis zum offiziellen Casual-Server. -->
-      <div class="card full" id="vtCard" style="order:0">
+      <div class="card full" id="vtCard" style="order:0" data-only="cs2">
         <h3 class="q" data-i18n="dash.vtQ">Hast du ChaosCore schon in echtem CS2 getestet?</h3>
         <h2 data-i18n="dash.vtHeading">Erst-Test in CS2</h2>
         <div class="muted" data-i18n="dash.vtExplain">ChaosCore drückt Tasten für dich. Valve erlaubt das nicht ausdrücklich - darum in dieser Reihenfolge testen: erst offline mit Bots, dann auf einem Community-Server, zuletzt in Casual. In Competitive und Premier laufen ab Werk keine Effekte. Hake jeden Schritt ab - so siehst du, was schon sicher funktioniert.</div>
@@ -585,7 +616,7 @@
         </div>
         <span class="muted" id="sysMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="order:2" id="modeLockCard" style="display:none">
+      <div class="card" style="order:2" id="modeLockCard" style="display:none" data-only="cs2">
         <h3 class="q" data-i18n="dash.q.mlHeading">In welchen Spielmodi sollen keine Effekte laufen?</h3>
         <h2 data-i18n="dash.mlHeading">Spielmodi</h2>
         <div class="muted" data-i18n="dash.mlExplain">In gesperrten Modi laufen keine Effekte - dort würden fremde Mitspieler mitverlieren. Kanalpunkte werden erstattet, Bits gutgeschrieben und laufen später weiter.</div>
@@ -687,6 +718,18 @@
       </section>
 
       <section class="section" data-section="rewards" data-area="effects">
+      <div class="card full" id="dirCard" data-only="pz">
+        <h3 class="q" data-i18n="dash.q.direction">Wer soll dir helfen, wer dir schaden?</h3>
+        <h2 data-i18n="dash.dirHeading">Hilfe und Chaos</h2>
+        <div class="muted" data-i18n="dash.dirExplain">Jeder Zomboid-Effekt hilft dir (♥) oder macht dir das Leben schwer (☠) – und es gibt ihn für Kanalpunkte und für Bits. Wähle eine Vorgabe; danach kannst du jeden Effekt einzeln an- und ausschalten.</div>
+        <div class="dir-modes" role="radiogroup">
+          <label class="dir-mode"><input type="radio" name="dirMode" value="points-help"> <span><b data-i18n="dash.dirPH">Kanalpunkte helfen, Bits schaden</b><small data-i18n="dash.dirPHd">Zuschauer retten dich mit Punkten, wer cheert, schickt Zombies.</small></span></label>
+          <label class="dir-mode"><input type="radio" name="dirMode" value="points-harm"> <span><b data-i18n="dash.dirPX">Kanalpunkte schaden, Bits helfen</b><small data-i18n="dash.dirPXd">Chaos für alle, Rettung kostet Bits.</small></span></label>
+          <label class="dir-mode"><input type="radio" name="dirMode" value="all"> <span><b data-i18n="dash.dirAll">Beides überall</b><small data-i18n="dash.dirAlld">Alle Effekte für Punkte und Bits. Bei gleichem Bits-Betrag entscheidet die Cheer-Nachricht („hilfe“ oder „chaos“).</small></span></label>
+          <label class="dir-mode" id="dirCustomOpt"><input type="radio" name="dirMode" value="custom"> <span><b data-i18n="dash.dirCustom">Eigene Auswahl</b><small data-i18n="dash.dirCustomd">Du hast Effekte einzeln umgeschaltet. Eine Vorgabe oben setzt alles wieder passend.</small></span></label>
+        </div>
+        <span class="muted" id="dirMsg" style="display:block;margin-top:6px"></span>
+      </div>
       <div class="card full sim-card" id="simCard" data-kind="points">
         <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
         <h2 data-i18n="dash.simHeading">Zuschauer simulieren</h2>
@@ -714,6 +757,8 @@
             <button type="button" class="opt" data-f="on" data-i18n="dash.fxFOn">Eingeschaltet</button>
             <button type="button" class="opt" data-f="off" data-i18n="dash.fxFOff">Aus</button>
             <button type="button" class="opt" data-f="custom" data-i18n="dash.fxFCustom">Eigene</button>
+            <button type="button" class="opt" data-f="help" data-only="pz" data-i18n="dash.fxFHelp">♥ Hilfe</button>
+            <button type="button" class="opt" data-f="harm" data-only="pz" data-i18n="dash.fxFHarm">☠ Chaos</button>
           </div>
           <span class="grow"></span>
           <button class="primary" type="button" id="fxNew" data-i18n="dash.fxNew">+ Neuer Effekt</button>
@@ -760,7 +805,7 @@
         <div class="sim-out" aria-live="polite"></div>
         <div class="sim-confirm muted" hidden></div>
       </div>
-      <div class="card" id="bmCard">
+      <div class="card" id="bmCard" data-only="cs2">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.bmHeading2">Bits-Menü: Chaos nach Minuten</h2>
           <label style="display:flex;align-items:center;gap:8px"><span class="muted" data-i18n="dash.bmEnabled">aktiv</span><span class="switch"><input id="bmEnabled" type="checkbox"><span></span></span></label>
@@ -869,9 +914,9 @@
         <div class="muted" style="margin-top:10px" data-i18n="dash.diagHint">Bei Problemen: „Fehlerbericht erstellen" bündelt Protokoll, Systemstatus und die aktuellen Einstellungen (ohne Zugangsdaten) in eine Datei zum Weiterschicken.</div>
         <textarea id="reportNote" data-i18n-ph="dash.reportNotePh" placeholder="Was ist passiert? (optional, hilft beim Einordnen)" maxlength="2000" rows="2" style="width:100%;margin-top:6px;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:inherit"></textarea>
         <button id="diagBtn" style="margin-top:6px" data-i18n="dash.diagBtn">Fehlerbericht erstellen</button>
-        <div class="muted" style="margin-top:10px" data-i18n="dash.selftestHint">Profil-Selbsttest: prüft jede konfigurierte Aktion des aktiven Spiel-Profils gegen deine Tastenbelegung (ohne tatsächlich Tasten zu senden) — findet Tippfehler, bevor ein Zuschauer sie auslöst.</div>
-        <div id="selftestList" class="muted"></div>
-        <button id="selftestBtn" style="margin-top:6px" data-i18n="dash.selftestBtn">Profil-Selbsttest</button>
+        <div class="muted" style="margin-top:10px" data-only="cs2" data-i18n="dash.selftestHint">Profil-Selbsttest: prüft jede konfigurierte Aktion des aktiven Spiel-Profils gegen deine Tastenbelegung (ohne tatsächlich Tasten zu senden) — findet Tippfehler, bevor ein Zuschauer sie auslöst.</div>
+        <div id="selftestList" class="muted" data-only="cs2"></div>
+        <button id="selftestBtn" style="margin-top:6px" data-only="cs2" data-i18n="dash.selftestBtn">Profil-Selbsttest</button>
       </div>
       <div class="card" style="order:9">
         <h3 class="q" data-i18n="dash.q.versionHeading">Ist ChaosCore aktuell?</h3>
@@ -891,6 +936,14 @@
             <option value="beta" data-i18n="dash.updateChannelBeta">Auch Beta-Versionen</option>
           </select>
         </div>
+      </div>
+      <div class="card" style="order:9" id="relCard">
+        <h3 class="q" data-i18n="dash.q.releases">Eine andere Version ausprobieren oder zurück?</h3>
+        <h2 data-i18n="dash.relHeading">Versionen</h2>
+        <div class="muted" data-i18n="dash.relExplain">Alle veröffentlichten Versionen von GitHub mit ihren Änderungen. Installiert wird nur, was geprüft ist (Prüfsumme, Signatur). Vor jedem Wechsel sichert ChaosCore deine Einstellungen.</div>
+        <div class="muted" id="relBlocked" hidden style="margin-top:6px;color:var(--warn)"></div>
+        <div id="relList" class="rel-list" style="margin-top:8px"></div>
+        <button type="button" id="relReload" style="margin-top:8px" data-i18n="dash.relReload">Jetzt auf GitHub nachsehen</button>
       </div>
       <div class="card" style="order:8">
         <h3 class="q" data-i18n="dash.q.profileHeading">Willst du deine Einstellungen sichern oder teilen?</h3>
@@ -938,7 +991,7 @@
           </div>
         </div>
       </div>
-      <div class="card" style="order:5">
+      <div class="card" style="order:5" data-only="cs2">
         <h3 class="q" data-i18n="dash.q.critHeading">Welche Tasten dürfen Effekte nie drücken?</h3>
         <h2 data-i18n="dash.critHeading">Kritische Tasten</h2>
         <div class="muted" data-i18n="dash.critExplain">Enter, Escape, Alt und ähnliche Tasten können außerhalb des Spiels viel auslösen. Deine eigenen Aktionen dürfen sie erst drücken, wenn du sie hier ausdrücklich freigibst. Importierte Presets dürfen sie nie mitbringen, und die Windows-Tasten sowie Kombinationen wie Alt+F4 bleiben immer gesperrt.</div>
@@ -948,7 +1001,7 @@
         </div>
         <span class="muted" id="critMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="order:11">
+      <div class="card" style="order:11" data-only="cs2">
         <h3 class="q" data-i18n="dash.q.gsiRecHeading">Für die Fehlersuche: Spielzustand aufzeichnen?</h3>
         <h2 data-i18n="dash.gsiRecHeading">Spielzustand aufzeichnen</h2>
         <div class="muted" data-i18n="dash.gsiRecExplain">Zeichnet die Daten auf, die das Spiel an ChaosCore schickt (für Tests und Fehlersuche bei den Session Stats). Das Zugangs-Token wird nie gespeichert. Die Datei bleibt auf deinem PC. Endet nach 3 Stunden von selbst.</div>
@@ -1061,6 +1114,18 @@
       </div>
       <div id="fxSentence" class="fx-sentence" aria-live="polite"></div>
     </div>
+    <!-- Mod-Spiele (Project Zomboid): ein geprüfter Baustein mit Werten statt Tasten-Ablauf -->
+    <div id="fxGameBox" hidden>
+      <div class="fx-row">
+        <div><label class="muted" for="fxGDir" data-i18n="dash.fxGDir">Richtung</label>
+          <select id="fxGDir" class="ss-input"><option value="help" data-i18n="dash.fxGDirHelp">♥ hilft dir</option><option value="harm" data-i18n="dash.fxGDirHarm">☠ macht Chaos</option></select></div>
+        <div><label class="muted" for="fxGCmd" data-i18n="dash.fxGCmd">Baustein</label><select id="fxGCmd" class="ss-input"></select></div>
+        <div><label class="muted" for="fxGDur" data-i18n="dash.fxGDur">Anzeige im Overlay (Sek.)</label><input id="fxGDur" class="ss-input" type="number" min="0" max="600" step="1"></div>
+      </div>
+      <div id="fxGArgs" class="fx-row" style="margin-top:8px"></div>
+      <div id="fxGSentence" class="fx-sentence" aria-live="polite"></div>
+      <div class="muted" style="font-size:12px;margin-top:6px" data-i18n="dash.fxGNote">ChaosCore prüft jeden Wert. Zombies, Lärm, Kratzer und Letzte Chance bekommen zusätzlich die Balance-Grenzen (Zombie-Obergrenze, Gnadenregel).</div>
+    </div>
 
     <details class="fx-more"><summary data-i18n="dash.fxWhen">Wann er läuft und Farbe</summary>
       <div class="fx-row" style="margin-top:8px">
@@ -1109,6 +1174,7 @@
   //@include dashboard/health.js
   //@include dashboard/games.js
   //@include dashboard/simulate.js
+  //@include dashboard/pz-stats.js
 })();
 </script>
 </body>

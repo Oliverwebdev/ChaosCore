@@ -8,9 +8,14 @@ const simPlanText = (a) => {
   if (a.plan) t += ` → ${tr('dash.simSends', 'an das Spiel geht')}: ${a.plan.label} ${JSON.stringify(a.plan.args)}`;
   return t;
 };
+// wie engine.pickBitsTier (ohne Cheer-Nachricht): höchste erreichte Stufe, bei Gleichstand die Richtung der Vorgabe
 function simTier(bits) {
   const list = (simData?.bitsActions || []).filter((a) => a.enabled && a.cost <= bits);
-  return list.length ? list.reduce((b, a) => (a.cost > b.cost ? a : b)) : null;
+  if (!list.length) return null;
+  const top = Math.max(...list.map((a) => a.cost));
+  const at = list.filter((a) => a.cost === top);
+  const want = simData?.game?.directionMode === 'points-harm' ? 'help' : 'harm';
+  return at.find((a) => a.direction === want) || at[0];
 }
 function simPaint(card) {
   const kind = card.dataset.kind;

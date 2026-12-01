@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames } from './config.js';
+import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, gameBuilt, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames } from './config.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs, saveObsPassword } from './obs.js';
 import { SystemActions, describe as describeSystem } from './system-actions.js';
@@ -39,9 +39,10 @@ import { renderPage } from './web-pages.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
 import { PzLink } from './games/adapters/pz.js';
-import { itemsOfActions } from './games/pz-blocks.js';
+import { PzStats } from './games/pz-stats.js';
+import { itemsOfActions, PZ_BLOCKS } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
-import { checkForUpdate, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
+import { checkForUpdate, listReleases, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
 import { product } from './product.js';
 import { createShortcuts, relaunchSelf } from './shortcuts.js';
 import * as logger from './log.js';
@@ -78,6 +79,15 @@ async function updateCheck(cfg, force = false) {
 }
 // Fürs Dashboard ohne die Download-Adressen.
 const publicUpdate = ({ setup, sums, sig, ...rest }) => ({ ...rest, size: setup?.size || null });
+
+// Alle Versionen (Einstellungen → Versionen). 5 Minuten zwischengespeichert, "Neu laden" fragt sofort.
+let lastReleases = null;
+async function releasesList(force = false) {
+  if (!force && lastReleases && Date.now() - lastReleases.at < 5 * 60 * 1000) return lastReleases.result;
+  const result = await listReleases(product.githubRepo, installedVersion(pkgVersion, buildInfo), { requireSignature: product.releaseKeys.length > 0 });
+  lastReleases = { at: Date.now(), result };
+  return result;
+}
 const WEB = path.join(ROOT, 'web');
 const PAGES = { '/overlay': 'overlay.html', '/dashboard': 'dashboard.html', '/setup': 'setup.html' };
 const ASSETS = { '/favicon.svg': ['web/favicon.svg', 'image/svg+xml'], '/icon.png': ['assets/icon.png', 'image/png'], '/i18n.js': ['web/i18n.js', 'text/javascript; charset=utf-8'] };
@@ -256,6 +266,8 @@ async function main() {
     phase: (a.requires || ['live']).includes('live') ? 'live' : 'any', builder: a.builder || null, customEffect: !!a.customEffect,
     describe: describeAction(a, cfg.server.locale), special: !!(a.effect?.dynamic || a.effect?.overlay),
     plan: a.effect?.game && rt.engine ? rt.engine.planFor(a) : null, // Mod-Spiele: was im Spiel passiert (mit Balance)
+    direction: a.direction || null, // Spiel-Pakete: 'help' | 'harm'
+    game: a.effect?.game ? { cmd: a.effect.game.cmd, args: a.effect.game.args || {}, durationMs: a.effect.durationMs ?? 3000 } : null, // Baustein-Editor
   });
   // Bauplan aus dem Editor prüfen und in Schritte übersetzen (wirft mit verständlichem Text).
   // self: die gerade bearbeitete Aktion. Enthält sie sich selbst als Baustein ("Vorhandener Effekt"),
@@ -308,7 +320,10 @@ async function main() {
         profile: cfg.game.profile,
         kind: getProfile(cfg.game.profile).kind || 'keys',
         link: rt.gameLink ? rt.gameLink.status() : null,
+        directionMode: cfg.pz.directionMode, // Zomboid: wer hilft, wer schadet (Vorgabe)
+        blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
         lastResult: rt.engine?.lastGameResult || null, // letzte Quittung der Spiel-Mod (was wirklich passiert ist)
+        pzStats: cfg.game.games.includes('pz') || cfg.game.profile === 'pz' ? rt.pzStats?.publicState() || null : null,
         games: cfg.game.games,
         theme: getProfile(cfg.game.profile).theme || 'default',
         profileName: getProfile(cfg.game.profile).name,
@@ -330,6 +345,8 @@ async function main() {
   }
 
   // ---------- Dienste starten (nach Einrichtung oder direkt beim Start) ----------
+  // Einzeln an/aus geschaltet (Effekt mit Richtung): die Vorgabe gilt nicht mehr -> "Eigene Auswahl".
+  const markCustomDirection = (a) => { if (a?.direction && cfg.pz.directionMode !== 'custom') { cfg.pz.directionMode = 'custom'; saveConfig(cfg); } };
   async function startServices() {
     if (rt.ready) return;
     const c = loadConfig();
@@ -399,10 +416,15 @@ async function main() {
     localClips.on('short', (row) => uploads.onShort(row));
     highlights.extraReadiness = () => uploads.readiness();
     const setLiveAll = (live) => { highlights.setLive(live); uploads.setLive(live); ai.setLive(live); if (!live) localClips.flushPendingShorts(); };
+    // Zomboid-Statistik (Season in data/pz-stats.json); starke Momente gehen in die Highlights
+    rt.pzStats = new PzStats({ file: path.join(DATA, 'pz-stats.json'), logger });
+    engine.on('game_result', (r) => rt.pzStats.onEffect(r));
+    rt.pzStats.on('change', () => engine.emitState());
+    rt.pzStats.on('moment', (m) => { engine.emit('moment', m); engine.fx('pz_moment', { kind: m.type, user: m.user, effect: m.effect, hours: m.hours }); }); // Highlights + Overlay
     // Spiele mit eigener Mod (Project Zomboid): Verbindung läuft nur, solange das Spiel aktiv ist.
     rt.applyGameLink = () => {
       const want = getProfile(cfg.game.profile).kind === 'mod';
-      if (want && !rt.gameLink) { rt.gameLink = new PzLink({ cfg, logger }); rt.gameLink.start(); }
+      if (want && !rt.gameLink) { rt.gameLink = new PzLink({ cfg, logger }); rt.gameLink.on('beat', (b) => rt.pzStats.onBeat(b)); rt.gameLink.start(); }
       if (!want && rt.gameLink) { rt.gameLink.close(); rt.gameLink = null; }
       if (rt.gameLink) rt.gameLink.writeItems(itemsOfActions(rt.actions?.list, rt.bitsActions?.list));
       engine.setGameLink(rt.gameLink);
@@ -411,7 +433,7 @@ async function main() {
     const switchProfile = (id) => switchGame({ cfg, rt, to: String(id), logger, backup: rt.safetyBackup })
       .catch((e) => logger.warn(`Spielwechsel fehlgeschlagen: ${e.message}`));
     const system = new SystemActions({ cfg, obs, fx: (type, data) => engine.fx(type, data), switchProfile });
-    engine.extraState = () => ({ obs: obs.publicState(), system: system.publicState(), clips: highlights.readiness() });
+    engine.extraState = () => ({ obs: obs.publicState(), system: system.publicState(), clips: highlights.readiness(), pz: cfg.game.profile === 'pz' && rt.pzStats ? rt.pzStats.publicState() : null });
     uploads.on('change', () => { push({ type: 'uploads' }); engine.emitState(); });
     // OBS bricht mitten im Stream weg: lokale Clips pausieren - einmal deutlich ins Log (das Cockpit zeigt es ebenfalls).
     let obsWasUp = false;
@@ -508,7 +530,7 @@ async function main() {
 
       // Übersetzungstexte: bewusst ohne Admin-Token, genau wie /events - das Setup-Fenster
       // (vor dem Login) UND das OBS-Overlay (ganz ohne Login) brauchen beide Zugriff.
-      if (req.method === 'GET' && p === '/api/i18n') return json(res, 200, { lang: cfg.server.locale, strings: stringsFor(cfg.server.locale) });
+      if (req.method === 'GET' && p === '/api/i18n') return json(res, 200, { lang: cfg.server.locale, game: cfg.game.profile, strings: stringsFor(cfg.server.locale, cfg.game.profile) });
 
       // Eigener Overlay-Sound/-Bild: genau wie /events bewusst ohne Admin-Token, weil
       // das OBS-Overlay (browser source, kein Login) sie direkt per <audio>/<img src> laden muss.
@@ -643,6 +665,13 @@ async function main() {
         if (req.method === 'GET' && p === '/api/diagnostics') {
           if (!needReady(res)) return;
           return json(res, 200, await buildDiagnostics());
+        }
+        if (req.method === 'GET' && p === '/api/update/releases') {
+          try {
+            const r = await releasesList(url.searchParams.get('force') === '1');
+            const inst = installInfo(ROOT, `${product.name}.exe`);
+            return json(res, 200, { ...r, list: (r.list || []).map(publicUpdate), canInstall: inst.canInstall, installBlocked: inst.canInstall ? null : inst.reason });
+          } catch (e) { return json(res, 200, { configured: true, list: [], error: e.message }); }
         }
         if (req.method === 'GET' && p === '/api/update-check') {
           try { return json(res, 200, publicUpdate(await updateCheck(cfg, url.searchParams.get('force') === '1'))); }
@@ -961,13 +990,25 @@ async function main() {
           case '/api/update/install': {
             // Nur nach ausdrücklichem Klick im Dashboard. Lädt, prüft (SHA-256) und installiert.
             if (['downloading', 'installing'].includes(updateJob.phase)) return json(res, 409, { error: 'Update läuft schon.' });
-            const info = await updateCheck(cfg, true);
-            if (!info.newer) return json(res, 409, { error: 'Keine neuere Version verfügbar.' });
+            // version: eine bestimmte Version (Einstellungen → Versionen), auch eine ältere - dann nur mit
+            // downgrade:true (Bestätigung im Dashboard). Ohne version: die neueste passende.
+            let info;
+            if (body.version) {
+              const all = await releasesList(true);
+              info = (all.list || []).find((r) => r.version === String(body.version).replace(/^v/i, ''));
+              if (!info) return json(res, 404, { error: all.error || 'Diese Version gibt es auf GitHub nicht.' });
+              if (info.same) return json(res, 409, { error: 'Diese Version ist schon installiert.' });
+              if (info.older && body.downgrade !== true) return json(res, 409, { error: 'Das ist eine ältere Version - bitte bestätigen.', needsConfirm: true });
+            } else {
+              info = await updateCheck(cfg, true);
+              if (!info.newer) return json(res, 409, { error: 'Keine neuere Version verfügbar.' });
+            }
             const inst = installInfo(ROOT, `${product.name}.exe`);
             if (!inst.canInstall) return json(res, 409, { error: 'Automatisches Aktualisieren geht nur in der installierten Windows-Version.', reason: inst.reason, url: info.url });
             if (info.awaitingSignature) return json(res, 409, { error: 'Das Update ist noch nicht signiert. Bitte etwas später nochmal versuchen.', url: info.url });
             if (!info.installable) return json(res, 409, { error: 'Dieses Release hat keinen Installer mit Prüfsummen.', url: info.url });
-            rt.safetyBackup('update', { note: `vor ${info.latest}` });
+            rt.safetyBackup('update', { note: `vor Wechsel auf ${info.latest}` });
+            if (info.older) logger.warn(`Wechsel auf die ältere Version ${info.latest} angefordert (Sicherung angelegt).`);
             updateJob = { phase: 'downloading', version: info.latest, bytes: 0, total: info.setup.size || 0, error: null };
             json(res, 200, { ok: true, version: info.latest });
             downloadVerified(info, product.githubRepo, { publicKeys: product.releaseKeys, onProgress: (b, t) => { updateJob.bytes = b; updateJob.total = t; } })
@@ -1047,7 +1088,7 @@ async function main() {
           case '/api/simulate': {
             // Zuschauer simulieren: Kanalpunkte (id) oder Bits (bits) - wie echt, ohne Statistik und Twitch
             try {
-              const r = await engine.simulate({ kind: body.kind === 'bits' ? 'bits' : 'points', actionId: body.id, bits: body.bits, user: body.user, dry: !!body.dry, ignoreCooldown: !!body.ignoreCooldown });
+              const r = await engine.simulate({ kind: body.kind === 'bits' ? 'bits' : 'points', actionId: body.id, bits: body.bits, user: body.user, dry: !!body.dry, ignoreCooldown: !!body.ignoreCooldown, message: String(body.message || '').slice(0, 200) });
               return json(res, 200, { ok: true, ...r });
             } catch (e) { return json(res, 400, { error: e.message }); }
           }
@@ -1060,6 +1101,7 @@ async function main() {
               return json(res, 400, { error: `Diese Aktion ist ungültig und bleibt aus: ${rt.actions.byId.get(String(body.id)).invalid}` });
             }
             setActionEnabled(String(body.id), !!body.enabled, cfg.game.profile);
+            markCustomDirection(rt.actions.byId.get(String(body.id)));
             rt.actions = loadActions(cfg.game.profile);
             engine.setActions(rt.actions);
             let warning = null;
@@ -1232,6 +1274,7 @@ async function main() {
             try {
               let builtEffect;
               if (body.builder) builtEffect = buildChecked(body.builder).built; // geprüft wie jeder andere Effekt
+              else if (body.game && getProfile(cfg.game.profile).kind === 'mod') builtEffect = gameBuilt(body.game, body.durationMs);
               created = addAction({ ...body, builtEffect }, cfg.game.profile);
             } catch (e) { return json(res, 400, { error: e.message }); }
             rt.actions = loadActions(cfg.game.profile);
@@ -1264,6 +1307,7 @@ async function main() {
             }
             try { setBitsActionEnabled(String(body.id), !!body.enabled); }
             catch (e) { return json(res, 400, { error: e.message }); }
+            markCustomDirection(rt.bitsActions.byId.get(String(body.id)));
             rt.bitsActions = loadBitsActions();
             engine.setBitsActions(rt.bitsActions);
             return json(res, 200, { ok: true });
@@ -1283,6 +1327,7 @@ async function main() {
             try {
               let builtEffect;
               if (body.builder) builtEffect = buildChecked(body.builder).built; // geprüft wie jeder andere Effekt
+              else if (body.game && getProfile(cfg.game.profile).kind === 'mod') builtEffect = gameBuilt(body.game, body.durationMs);
               created = addBitsAction({ ...body, builtEffect });
             } catch (e) { return json(res, 400, { error: e.message }); }
             rt.bitsActions = loadBitsActions();
@@ -1386,7 +1431,7 @@ ${line}
     if (rt.ready) {
       try { await rt.engine.panic('Programm beendet'); } catch { /* egal */ }
       if (rt.bridge.kind === 'ahk') await new Promise((r) => setTimeout(r, 1200)); // Maustasten/Crosshair im Spiel wiederherstellen
-      rt.engine.close(); rt.gameLink?.close(); rt.highlights?.close(); rt.uploads?.close(); rt.ai?.close(); rt.system?.close(); rt.obs?.stop(); rt.stats?.close(); rt.twitch.close(); rt.bridge.close(); rt.db.close();
+      rt.engine.close(); rt.gameLink?.close(); rt.pzStats?.close(); rt.highlights?.close(); rt.uploads?.close(); rt.ai?.close(); rt.system?.close(); rt.obs?.stop(); rt.stats?.close(); rt.twitch.close(); rt.bridge.close(); rt.db.close();
     }
     server.close();
     setTimeout(() => process.exit(0), 300).unref();

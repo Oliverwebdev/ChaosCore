@@ -32,12 +32,16 @@
       if (!res.ok) return;
       const data = await res.json();
       window.__I18N__ = data.strings || {};
+      window.__I18N_GAME__ = data.game || null;
       if (data.lang) document.documentElement.lang = data.lang;
+      if (data.game) document.documentElement.dataset.game = data.game; // Spiel-Pakete: eigene Begriffe, CS2-Teile ausblenden
       apply(window.__I18N__);
       // Seiten, die Texte per Skript zeichnen, zeichnen danach neu (sonst bliebe dort der deutsche Standardtext).
       document.dispatchEvent(new Event('i18n-ready'));
     } catch { /* kein Netz/Server noch nicht bereit - Seite bleibt beim eingebauten Text */ }
   }
+  // Nach einem Spielwechsel neu laden (andere Begriffe), ohne die Seite neu zu laden.
+  window.reloadI18n = run;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
 })();

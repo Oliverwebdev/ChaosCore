@@ -83,13 +83,21 @@ export async function checkForUpdate(repo, currentVersion, { channel = 'stable',
   candidates.sort((a, b) => compareVersions(b.tag_name, a.tag_name));
   const rel = candidates[0];
   if (!rel) return { configured: true, channel, current: currentVersion, latest: null, newer: false, error: list.length ? null : 'Noch kein Release auf GitHub veröffentlicht.' };
+  return { configured: true, channel, ...releaseInfo(rel, repo, currentVersion, requireSignature) };
+}
+
+// Ein GitHub-Release als installierbare Version beschrieben (für Update und Versionswechsel).
+function releaseInfo(rel, repo, currentVersion, requireSignature) {
   const latest = rel.tag_name.replace(/^v/i, '');
   const setup = (rel.assets || []).find((a) => /-Setup\.exe$/i.test(a.name));
   const sums = (rel.assets || []).find((a) => a.name === 'SHA256SUMS.txt');
   const sig = (rel.assets || []).find((a) => a.name === 'SHA256SUMS.txt.sig');
+  const cmp = compareVersions(latest, currentVersion);
   return {
-    configured: true, channel, current: currentVersion, latest, prerelease: !!rel.prerelease,
-    newer: compareVersions(latest, currentVersion) > 0,
+    current: currentVersion, latest, version: latest, prerelease: !!rel.prerelease,
+    newer: cmp > 0, older: cmp < 0, same: cmp === 0,
+    published: rel.published_at || rel.created_at || null,
+    name: String(rel.name || rel.tag_name).slice(0, 120),
     url: rel.html_url || `https://github.com/${repo}/releases`,
     notes: String(rel.body || '').slice(0, 4000),
     installable: !!(setup && sums && (sig || !requireSignature)),
@@ -100,6 +108,20 @@ export async function checkForUpdate(repo, currentVersion, { channel = 'stable',
     sums: sums ? { url: sums.browser_download_url } : null,
     sig: sig ? { url: sig.browser_download_url } : null,
   };
+}
+
+// Alle veröffentlichten Versionen (ohne Entwürfe), neueste zuerst - für "Versionen" in den Einstellungen.
+export async function listReleases(repo, currentVersion, { fetchImpl = fetch, requireSignature = false } = {}) {
+  repo = String(repo || '').trim();
+  if (!repo) return { configured: false, list: [] };
+  if (!REPO_RE.test(repo)) return { configured: true, list: [], error: `Ungültiges Repo-Format in product.json: "${repo}".` };
+  let list;
+  try { list = await getJson(`${API()}/repos/${repo}/releases?per_page=50`, fetchImpl); }
+  catch (e) { return { configured: true, list: [], error: e.status ? e.message : `Keine Verbindung zu GitHub (${e.cause?.code || e.message}).` }; }
+  if (!Array.isArray(list)) return { configured: true, list: [], error: 'Antwort von GitHub war unerwartet.' };
+  const out = list.filter((r) => !r.draft && typeof r.tag_name === 'string').map((r) => releaseInfo(r, repo, currentVersion, requireSignature));
+  out.sort((a, b) => compareVersions(b.version, a.version));
+  return { configured: true, current: currentVersion, list: out };
 }
 
 // ---------- Installation ----------

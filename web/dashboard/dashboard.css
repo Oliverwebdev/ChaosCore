@@ -584,3 +584,32 @@ a.linkbtn:hover { border-color: var(--accent-line); }
 .sim-preview { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .sim-out { margin-top: 6px; font-weight: 600; overflow-wrap: anywhere; }
 .sim-confirm { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
+/* Versionen */
+.rel-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.rel-row { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.rel-row.current { border-color: var(--accent); }
+.rel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rel-head .grow { flex: 1; }
+.rel-notes { white-space: pre-wrap; font: inherit; font-size: 12px; margin: 6px 0 0; max-height: 220px; overflow-y: auto; overflow-wrap: anywhere; }
+/* Spiel-Pakete: Teile, die nur zu einem Spiel gehören (body[data-game] setzt status.js) */
+body[data-game]:not([data-game="cs2"]) [data-only="cs2"] { display: none !important; }
+body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
+/* Hilfe und Chaos */
+.tag.dir.help { background: color-mix(in srgb, #3BA55D 22%, transparent); color: #6fe39a; border-color: #3BA55D; }
+.tag.dir.harm { background: color-mix(in srgb, #B3261E 22%, transparent); color: #ff8a80; border-color: #B3261E; }
+.fx-card.dir-help { border-top: 3px solid #3BA55D; }
+.fx-card.dir-harm { border-top: 3px solid #B3261E; }
+.rung.dir-help .gem { color: #3BA55D; }
+.dir-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 10px; }
+.dir-mode { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; }
+.dir-mode:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.dir-mode b { display: block; }
+.dir-mode small { color: var(--muted, #9aa); }
+/* Zomboid-Statistik: Hilfe gegen Chaos */
+.pzs-bar { --help: 50%; display: flex; height: 14px; border-radius: 99px; overflow: hidden; background: var(--line); }
+.pzs-bar .h { width: var(--help); background: #3BA55D; transition: width .4s; }
+.pzs-bar .x { flex: 1; background: #B3261E; }
+.tile.help { border-color: color-mix(in srgb, #3BA55D 45%, var(--line)); }
+.tile.help .lbl { color: #6fe39a; }
+.meter.duel { background: #B3261E; }
+.meter.duel i { background: #3BA55D !important; box-shadow: none !important; }

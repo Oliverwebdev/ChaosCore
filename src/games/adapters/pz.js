@@ -83,7 +83,11 @@ export class PzLink extends EventEmitter {
 
   tick() {
     const st = readJson(this.file('chaoscore_status.json'));
-    if (st) this.last = st;
+    if (st) {
+      const fresh = !this.last || st.t !== this.last.t;
+      this.last = st;
+      if (fresh) this.emit('beat', st); // Statistik (Zähler der Mod)
+    }
     if (!this.pending.size) return;
     const res = readJson(this.file('chaoscore_res.json'));
     for (const r of res?.results || []) {
@@ -102,7 +106,7 @@ export class PzLink extends EventEmitter {
     const connected = !!(s && Date.now() / 1000 - Number(s.t || 0) < STALE_SEC);
     return {
       connected, mod: s?.mod || null, inGame: connected && !!s.inGame, alive: connected && !!s.alive, paused: connected && !!s.paused,
-      hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, missing: s?.missing || [], active: connected ? s.active || [] : [],
+      hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, hours: connected && s.alive ? s.hours ?? null : null, kills: connected && s.alive ? s.kills ?? null : null, missing: s?.missing || [], active: connected ? s.active || [] : [],
     };
   }
 

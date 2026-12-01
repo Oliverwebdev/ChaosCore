@@ -24,6 +24,9 @@ Ergebnis-Begriffe: `BESTANDEN` · `TEILWEISE` · `NICHT GETESTET` · `NICHT AUSF
 | 2026-12-01 | Simulation | `npm test` | BESTANDEN 184/184 | Zuschauer simulieren (CS2 + Zomboid-Attrappe), Bits-Stufe nach Betrag, Cooldown, keine Statistik/Twitch; Fehler gefunden: Zomboid-Effekte hießen „nur Overlay“, Lazarett-Text versprach einen Verband – behoben |
 | 2026-12-01 | Simulation | Bildschirmfotos Desktop/Handy | BESTANDEN (Sichtprüfung) | |
 | 2026-12-01 | Build | `npm run build:win -- --build=dev.23` | BESTANDEN | Setup b514db8a…, Commit 057e1cf |
+| 2026-12-01 | Dashboard für Zomboid | `npm test` | BESTANDEN 185/185 | neu: Versionen; Hilfe/Chaos-Vorgaben inkl. Twitch-Abgleich und Bits-Gleichstand; Statistik (Hilfe, Geschenke, Kills aus Herzschlag, Tod durch Chaos, Simulation zählt nicht, Zurücksetzen); Baustein-Editor; Dashboard im Browser mit Zomboid. Gefunden und behoben: Einzelschalter lieferte „Interner Fehler“ (Hilfsfunktion im falschen Bereich), Overlay-Meldung verlor ihren Typ, Bühne zeigte vor dem Laden der Texte CS2-Flächen, „auf Mirage“ in Zomboid-Highlights |
+| 2026-12-01 | Dashboard für Zomboid | `python3 test/pz-mod-lua.py` | BESTANDEN | Mod 1.1.0: Zähler im Herzschlag, Letzte Chance überlebt/nicht überlebt, Not-Aus beendet Wellen |
+| 2026-12-01 | Dashboard für Zomboid | Bildschirmfotos Zomboid (Live, Effekte, Statistik, Overlay, Bits; 390/1440 px; Overlay 1920) | BESTANDEN (Sichtprüfung) | |
 
 ## Fehlende Tests (bekannt)
 

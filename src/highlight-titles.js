@@ -63,6 +63,16 @@ const T = {
       trocken: ['Zuschauer-Clip von {user}', 'Clip: {user}, Runde {round}', 'Geclippt von {user}'],
     },
     raid: { frech: ['Raid von {user} - Chaos zur Begrüßung', '{user} raidet, {effect} begrüßt', 'Willkommen, {user}: {effect} zum Raid'] },
+    pz_last_chance: {
+      frech: ['Letzte Chance überlebt - sorry, {user}', '{user} schickt die Horde, ich bleib stehen', 'Wellen von {user} überlebt', 'Letzte Chance von {user}? Nicht heute'],
+      episch: ['Aus der Horde zurückgekehrt - {user} hat es versucht', 'Die letzte Chance genutzt, trotz {user}'],
+      trocken: ['Letzte Chance überlebt ({user})', 'Überlebt: Letzte Chance von {user}'],
+    },
+    pz_chaos_death: {
+      frech: ['{effect} von {user} war zu viel', '{user} schickt {effect} - und das war es', 'Gefressen nach {effect}, danke {user}', '{user} hat mich den Zombies serviert'],
+      episch: ['{effect} von {user} besiegelt mein Schicksal', 'Gefallen nach {effect} - {user} hat entschieden'],
+      trocken: ['Tod nach {effect} ({user})', 'Chaos-Tod: {effect} von {user}'],
+    },
   },
   en: {
     chaos_death: {
@@ -91,6 +101,8 @@ const T = {
     goal: { frech: ['Community goal reached: {effect}', '{effect} reached - chat takes over'] },
     viewer_clip: { frech: ['{user} says: you have to see this', 'Clip by {user} - round {round}', '{user} hits record', 'Saved for eternity by {user}'], trocken: ['Viewer clip by {user}', 'Clip: {user}, round {round}'] },
     raid: { frech: ['Raid from {user} - chaos as a welcome', '{user} raids, {effect} says hi'] },
+    pz_last_chance: { frech: ['Survived the last chance - sorry, {user}', '{user} sends the horde, I stay standing', "Survived {user}'s waves"], trocken: ['Last chance survived ({user})'] },
+    pz_chaos_death: { frech: ['{effect} from {user} was too much', '{user} sends {effect} - game over', "{user} served me to the zombies"], trocken: ['Death after {effect} ({user})'] },
   },
 };
 

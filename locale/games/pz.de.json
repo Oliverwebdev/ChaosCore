@@ -1,0 +1,41 @@
+{
+  "overlay": {
+    "activeChallenge": "Aktiver Effekt",
+    "untilRoundEnd": "läuft",
+    "chaosLevel": "Hilfe gegen Chaos",
+    "lastTriggered": "Zuletzt vom Chat"
+  },
+  "dash": {
+    "layoutChaos": "Hilfe gegen Chaos",
+    "layoutHall": "Helfer & Chaosstifter",
+    "layoutStats": "Überleben",
+    "layoutEffect": "Aktiver Effekt",
+    "layoutSeason": "Season (Chaos-Score)",
+    "smpChaos": "♥ 12 : 9 ☠",
+    "smpQueue": "1. Kleine Horde · Tom",
+    "smpHistory": "Verband vom Chat · Mia",
+    "smpHall": "♥ 1. Lena · ☠ 1. Tom",
+    "smpEffect": "BESUCH VON HINTEN · Lena · 0:20",
+    "smpStats": "Überlebt 3T 4h · Zombies 12/30",
+    "smpBits": "Kleine Horde · 800 Bits",
+    "descChaos": "Zeigt, ob dein Chat dir in diesem Stream mehr hilft (grün) oder mehr Chaos schickt (rot).",
+    "descHall": "Wechselt zwischen den Helfern und den Chaosstiftern dieses Streams, dazu der Daily Contract.",
+    "descStats": "Überlebenszeit, geschickte und erledigte Zombies, Geschenke, Letzte Chance und wer dich erwischt hat.",
+    "descEffect": "Zeigt groß, welcher Effekt gerade läuft und wer ihn geschickt hat.",
+    "stageBg": "Dein Zomboid-Bild",
+    "stageHint": "Fenster anklicken, um es einzustellen. Ziehen verschiebt es - alles ist sofort in OBS zu sehen. Die gestrichelten Flächen sind ungefähr die Anzeigen von Project Zomboid (Build 42, Standard-HUD).",
+    "warnCovers": "„{panel}“ liegt über der Zomboid-Anzeige „{zone}“",
+    "warnHint": "Ein Stück verschieben - die gestrichelten Flächen sind Anzeigen von Project Zomboid.",
+    "hlPointsExplain": "Jeder Moment bekommt Punkte - je spektakulärer, desto mehr (Letzte Chance überlebt, Tod durch Chaos, große Bits …). Mehrere Momente kurz nacheinander werden zu einem Highlight.",
+    "lvIdleText": "Deine Zuschauer können dir jederzeit helfen - oder Ärger schicken.",
+    "area": {
+      "stats": {
+        "d": "Hilfe gegen Chaos, Geschenke, Zombies, Überleben - dieser Stream und die Season."
+      }
+    },
+    "chaosLevel": "Hilfe gegen Chaos",
+    "dryExplain": "„Trocken“ zeigt nur das Overlay. „Echt“ schickt den Effekt über die ChaosCore-Mod ins Spiel (Spielstand muss laufen). Jede Änderung hier (an/aus, neu, gelöscht) wird sofort automatisch mit Twitch abgeglichen.",
+    "spRow1": "KLEINE HORDE",
+    "spRow2": "VERBAND VOM CHAT"
+  }
+}

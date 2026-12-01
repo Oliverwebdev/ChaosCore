@@ -22,6 +22,12 @@
   body[data-game="zomboid"] #effect .bar i, body[data-game="zomboid"] #chaos .bar i { box-shadow: none; background: var(--c, var(--accent)); }
   body[data-game="zomboid"] #chaos .bar i { background: linear-gradient(90deg, #6E7F4A, #B3261E); }
   body[data-game="zomboid"] #contract .bar i { background: #6E7F4A; box-shadow: none; }
+  /* Zomboid: Hilfe (grün) gegen Chaos (rot) */
+  #chaos.duel .bar { background: #8E2A22; }
+  #chaos.duel .bar i, body[data-game="zomboid"] #chaos.duel .bar i { background: #4F8A3C; box-shadow: none; }
+  #hall.pz-harm #hallLabel { color: #E07A6E; }
+  #alert[data-dir="help"] { --c: #4F8A3C !important; }
+  #alert[data-dir="harm"] { --c: #B3261E !important; }
   .mono { font-family: "Cascadia Mono", Consolas, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
   .panel { background: var(--panel); border: 1px solid var(--line); box-shadow: 0 0 22px -6px var(--accent), inset 0 0 0 1px rgba(255,255,255,.03);
     clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
@@ -199,6 +205,8 @@
   #stats.show { display: block; }
   #stats.t-dark { --s-bg: rgba(16, 18, 24, .74); --s-line: rgba(255,255,255,.12); --s-ink: #f2f4f8; --s-dim: #9aa3b2; --s-nat: #60a5fa; --s-cha: #f472b6; --s-glow: rgba(0,0,0,.5); }
   #stats.t-light { --s-bg: rgba(255, 255, 255, .82); --s-line: rgba(20, 24, 36, .12); --s-ink: #151923; --s-dim: #5b6575; --s-nat: #2563eb; --s-cha: #db2777; --s-glow: rgba(20,24,36,.25); }
+  /* Zomboid: Werte-Leiste im gleichen Papier-Look wie die anderen Fenster */
+  body[data-game="zomboid"] #stats.pz { --s-bg: rgba(24, 22, 17, .88); --s-line: rgba(201, 178, 107, .42); --s-ink: #ECE4D0; --s-dim: #A79C80; --s-cha: #E07A6E; --s-glow: rgba(0,0,0,.9); border-radius: 3px; }
   #stats .s-bar { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(52px, auto)); gap: 6px 16px; }
   #stats .s-item { display: flex; flex-direction: column; min-width: 0; }
   #stats .s-item b { font-size: 30px; line-height: 1.05; font-weight: 750; font-variant-numeric: tabular-nums; transition: transform .35s ease, color .35s ease; }
@@ -316,6 +324,8 @@
   const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits'];
   // gleiche Werte wie LAYOUT_EDITOR_DEFAULTS im Dashboard (web/dashboard/overlay-layout.js)
   const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 } };
+  // Project Zomboid: Effekt und Bits höher, die Schnellleiste unten bleibt frei (wie PZ_LAYOUT_DEFAULTS im Dashboard)
+  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 } };
   let styleSig = '';
   function applyStyles(styles) {
     const sig = JSON.stringify(styles);
@@ -338,13 +348,14 @@
   }
   let layoutSig = '';
   function applyLayout(layout) {
-    const sig = JSON.stringify(layout || {});
+    const sig = document.body.dataset.game + JSON.stringify(layout || {});
     if (sig === layoutSig) return;
     layoutSig = sig;
     for (const id of LAYOUT_PANELS) {
       const el = $(id);
       // 2.0: ohne eigene Position gilt eine Anordnung, die die CS2-Anzeigen (Radar, Killfeed, Leben, Munition) frei lässt.
-      const pos = (layout && layout[id]) || (document.body.classList.contains('only-stats') ? null : DEFAULT_LAYOUT[id]);
+      const def = document.body.dataset.game === 'zomboid' ? PZ_LAYOUT : DEFAULT_LAYOUT;
+      const pos = (layout && layout[id]) || (document.body.classList.contains('only-stats') ? null : def[id]);
       if (pos) {
         el.style.left = pos.x + '%';
         el.style.top = pos.y + '%';
@@ -387,7 +398,9 @@
   function render(s) {
     state = s; sound = s.sound;
     if (s.accent) root.style.setProperty('--accent', s.accent);
-    document.body.dataset.game = s.gameTheme || 'default'; // Spiel-Look (z. B. zomboid), siehe CSS oben
+    const gameNow = s.gameTheme || 'default';
+    if (document.body.dataset.game && document.body.dataset.game !== gameNow) window.reloadI18n?.(); // Texte des Spiels
+    document.body.dataset.game = gameNow; // Spiel-Look (z. B. zomboid), siehe CSS oben
     $('brand').textContent = s.brand || 'CHAOSCORE';
     // eigener Sound/Logo nur einmal laden, nicht bei jedem Statuswechsel neu (das SSE
     // schickt den Status sehr häufig) - und sauber wieder abschalten, wenn er entfernt wurde.
@@ -396,12 +409,23 @@
     const logo = $('customLogo');
     if (s.hasCustomImage && !customImageLoaded) { logo.src = '/overlay-asset/image?v=' + Date.now(); logo.style.display = ''; customImageLoaded = true; }
     else if (!s.hasCustomImage && customImageLoaded) { logo.style.display = 'none'; logo.removeAttribute('src'); customImageLoaded = false; }
-    $('chaosVal').textContent = s.chaos + '%';
-    $('chaosBar').style.width = Math.min(100, s.chaos) + '%';
-    // der Streamer kann das Community-Ziel frei umbenennen - fällt ohne
-    // eigenen Namen auf den bisherigen Text zurück (data-i18n bleibt dafür im HTML unverändert).
-    if (s.communityGoal?.name) $('chaosLabel').textContent = s.communityGoal.name;
-    $('chaos').classList.toggle('hot', s.chaos >= 75);
+    const pz = s.pz?.session;
+    $('chaos').classList.toggle('duel', !!pz);
+    if (pz) {
+      // Project Zomboid: statt Chaos-Level "Hilfe gegen Chaos" dieses Streams
+      const tot = pz.help + pz.harm;
+      $('chaosVal').textContent = '♥ ' + pz.help + ' : ' + pz.harm + ' ☠';
+      $('chaosBar').style.width = (tot ? (pz.help / tot) * 100 : 50) + '%';
+      $('chaosLabel').textContent = tr('overlay.pzDuel', 'Hilfe gegen Chaos');
+      $('chaos').classList.remove('hot');
+    } else {
+      $('chaosVal').textContent = s.chaos + '%';
+      $('chaosBar').style.width = Math.min(100, s.chaos) + '%';
+      // der Streamer kann das Community-Ziel frei umbenennen - fällt ohne
+      // eigenen Namen auf den bisherigen Text zurück (data-i18n bleibt dafür im HTML unverändert).
+      $('chaosLabel').textContent = s.communityGoal?.name || tr('overlay.chaosLevel', 'Chaos-Level');
+      $('chaos').classList.toggle('hot', s.chaos >= 75);
+    }
     document.body.classList.toggle('is-paused', !!s.paused);
     // Testversion-Wasserzeichen (eine abgelaufene Testversion startet
     // server.js erst gar nicht - hier geht es nur um die Sichtbarkeit während der Laufzeit).
@@ -449,6 +473,8 @@
   let statsSig = '', statsVals = {}, popTimer = null;
   function renderStats(st) {
     const box = $('stats');
+    if (state?.pz) return renderPzStats(state.pz);
+    box.classList.remove('pz');
     const on = !!(st && st.enabled && st.active);
     box.classList.toggle('show', on);
     if (!on) { statsSig = ''; return; }
@@ -493,6 +519,34 @@
     tort.style.display = ov.torture === false || !top ? 'none' : '';
     if (top) { const b = document.createElement('b'); b.textContent = top.name; tort.replaceChildren(tr('overlay.stTopTorturer', 'Top-Folterer') + ': ', b, ` · ${top.n}× 💀`); }
   }
+  // Zomboid: Überleben, Zombies, Letzte Chance und wer dich erwischt hat (dieser Stream)
+  function renderPzStats(all) {
+    const box = $('stats');
+    const b = all.session;
+    box.classList.add('show', 'pz');
+    const items = [
+      ['hours', tr('overlay.pzHours', 'Überlebt'), Math.floor(all.hours / 24) + 'T ' + Math.floor(all.hours % 24) + 'h'],
+      ['sent', tr('overlay.pzSent', 'Zombies geschickt'), String(b.zombiesSent)],
+      ['down', tr('overlay.pzDown', 'erledigt'), String(b.zombiesDown)],
+      ['gifts', tr('overlay.pzGifts', 'Geschenke'), String(b.gifts)],
+      ['lc', tr('overlay.pzLc', 'Letzte Chance'), b.lcSurvived + '/' + (b.lcSurvived + b.lcFailed)],
+    ];
+    const sig = JSON.stringify(items) + JSON.stringify(b.fatal[0] || null);
+    if (sig === statsSig) return;
+    statsSig = sig;
+    const bar = $('sBar'); bar.style.display = ''; bar.style.setProperty('--n', items.length); bar.textContent = '';
+    for (const [k, l, v] of items) {
+      const d = document.createElement('div'); d.className = 's-item'; d.dataset.k = k;
+      const bb = document.createElement('b'); bb.textContent = v; if (k === 'sent') bb.className = 'cha';
+      const sp = document.createElement('span'); sp.textContent = l;
+      d.append(bb, sp); bar.appendChild(d);
+    }
+    $('sSplit').style.display = 'none';
+    const top = b.fatal[0];
+    const tort = $('sTort');
+    tort.style.display = top ? '' : 'none';
+    if (top) { const e = document.createElement('b'); e.textContent = top.user; tort.replaceChildren(tr('overlay.pzFatal', 'Hat dich erwischt') + ': ', e, ` · ${top.n}× ✝`); }
+  }
   function statsPop(kind, title, sub) {
     const st = state?.stats;
     if (!st || !st.active || st.overlay?.popups === false || document.body.classList.contains('no-stats')) return;
@@ -531,20 +585,25 @@
   function drawHall() {
     const s = state; if (!s) return;
     const ov = s.overlay || {};
-    const lists = { today: s.hallToday || [], all: s.hall || [] };
+    // Zomboid: Helfer und Chaosstifter dieses Streams statt Top-Einlöser
+    const pz = s.pz?.session;
+    const lists = pz ? { today: pz.helpers.map((r) => ({ name: r.user, total: r.n })), all: pz.harmers.map((r) => ({ name: r.user, total: r.n })) }
+      : { today: s.hallToday || [], all: s.hall || [] };
     const mode = ov.topMode || 'both';
     let view = mode === 'both' ? hallView : mode;
     if (!lists[view].length) view = lists[view === 'today' ? 'all' : 'today'].length ? (view === 'today' ? 'all' : 'today') : view;
     const rows = lists[view].slice(0, ov.topCount || 5);
-    const sig = view + '|' + rows.map((r) => r.name + r.total).join('|');
+    const sig = (pz ? 'pz' : '') + view + '|' + rows.map((r) => r.name + r.total).join('|');
     if (sig === hallSig) return;
     hallSig = sig;
-    $('hallLabel').textContent = tr('overlay.topRedeemers', 'Top Einlöser') + ' · ' + (view === 'today' ? tr('overlay.today', 'Heute') : tr('overlay.allTime', 'Gesamt'));
+    $('hallLabel').textContent = pz ? (view === 'today' ? tr('overlay.pzHelpers', '♥ Helfer') : tr('overlay.pzHarmers', '☠ Chaosstifter'))
+      : tr('overlay.topRedeemers', 'Top Einlöser') + ' · ' + (view === 'today' ? tr('overlay.today', 'Heute') : tr('overlay.allTime', 'Gesamt'));
+    $('hall').classList.toggle('pz-harm', !!pz && view === 'all');
     const h = $('hallList'); h.textContent = '';
     for (const r of rows) {
       const li = document.createElement('li');
       const a = document.createElement('span'); a.textContent = r.name;
-      const b = document.createElement('span'); b.textContent = r.total + '×';
+      const b = document.createElement('span'); b.textContent = pz ? r.total + (view === 'today' ? ' ♥' : ' ☠') : r.total + '×';
       li.append(a, b); h.appendChild(li);
     }
   }
@@ -646,7 +705,8 @@
     $('alWho').dataset.bits = f.bits > 0 ? f.bits : '';
     $('alWho').textContent = (f.test ? tr('overlay.testPrefix', 'TEST') + ' · ' : '') + f.user;
     const w = $('alWhat'); w.textContent = f.title; w.dataset.t = f.title;
-    $('alFlav').textContent = f.flavor || '';
+    a.dataset.dir = f.dir || '';
+    $('alFlav').textContent = f.flavor || (f.dir === 'help' ? tr('overlay.pzHelps', 'hilft dir') : f.dir === 'harm' ? tr('overlay.pzHarms', 'schickt Ärger') : '');
     a.classList.remove('show'); void a.offsetWidth; a.classList.add('show');
     beep(f.bits > 0 ? [[523, .08], [659, .08], [784, .08], [1046, .1], [1318, .22]] : f.sub ? [[330, .09], [520, .12]] : [[220, .08], [440, .08], [660, .16]]);
     clearTimeout(alertTimer); alertTimer = setTimeout(() => a.classList.remove('show'), f.sub ? 3800 : 4800);
@@ -767,6 +827,10 @@
         beep([[392, .1], [523, .1], [659, .1], [784, .25]]); break;
       case 'panic': center(tr('overlay.panicStop', 'Not-Aus'), tr('overlay.everythingStopped', 'ALLES GESTOPPT'), tr('overlay.chatControlPaused', 'ChaosCore wurde pausiert.'), { ms: 3500, bad: true }); beep([[160, .3, 'sawtooth', .08]]); break;
       case 'countdown': center(tr('overlay.testRun', 'Testlauf'), tr('overlay.startIn', 'Start in') + ' ' + f.seconds + ' s', tr('overlay.switchToGame', 'Wechsle jetzt ins Spiel.'), { ms: 4500 }); break;
+      case 'pz_moment':
+        if (f.kind === 'pz_last_chance') { center(tr('overlay.pzLcHead', 'Letzte Chance'), tr('overlay.pzLcWin', 'ÜBERLEBT'), f.user ? tr('overlay.pzLcBy', 'Die Horde von {user} ist erledigt.').replace('{user}', f.user) : '', { ms: 5000, land: true }); beep([[392, .1], [523, .1], [659, .25]]); }
+        else if (f.kind === 'pz_chaos_death') { center(tr('overlay.pzDeathHead', 'Tod durch Chaos'), tr('overlay.pzDeathWin', 'GEFRESSEN'), tr('overlay.pzDeathBy', '{effect} von {user} war zu viel.').replace('{effect}', f.effect || '?').replace('{user}', f.user || '?'), { ms: 5000, bad: true }); beep([[160, .3, 'sawtooth', .08]]); }
+        break;
       case 'stats_chaos_death': statsPop('death', tr('overlay.stPopDeath', '💀 {user} hat zugeschlagen').replace('{user}', f.user || '?'), f.title || ''); break;
       case 'stats_streak': statsPop('streak', tr('overlay.stPopStreak', '🔥 {n} Kills in dieser Runde').replace('{n}', f.streak), ''); break;
       case 'stats_fail': statsPop('fail', tr('overlay.stPopFail', '🤦 Fail!'), ''); break;

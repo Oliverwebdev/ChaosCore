@@ -118,6 +118,8 @@ function player:isDead() return self.dead end
 function player:getX() return 100 end
 function player:getY() return 100 end
 function player:getZ() return 0 end
+function player:getHoursSurvived() return 12.34 end
+function player:getZombieKills() return 42 end
 function player:getInventory() return inv end
 function player:getStats() return stats end
 function player:getBodyDamage() return bd end
@@ -160,7 +162,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.0.0" and st["inGame"] and st["alive"] and st["hp"] == 80, f"Herzschlag: {st}")
+check(st["mod"] == "1.1.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -245,7 +247,30 @@ tick()
 check(results()[15]["ok"], f"Letzte Chance: {results().get(15)}")
 for _ in range(40): tick(1)
 check(len(L.eval("log.spawns")) - n0 == 3, f"3 Wellen erwartet, {len(L.eval('log.spawns')) - n0}")
+down0 = json.loads(py_read("chaoscore_status.json"))["ccDown"]
+L.execute("for _, z in ipairs(zombies) do z.dead = true end")  # alle Wellen erledigt
+for _ in range(12): tick(1)
 check(L.eval("ChaosCore.ticks.last_chance") is None, "Letzte Chance endet")
+st = json.loads(py_read("chaoscore_status.json"))
+check(st["lcSurvived"] == 1 and st["lcFailed"] == 0 and st["ccDown"] > down0, f"Letzte Chance überlebt, Zombies erledigt gezählt: {st}")
+# Letzte Chance mit Tod der Figur -> nicht überlebt
+write_cmds("S1", [{"seq": 16, "cmd": "last_chance", "args": {"waves": 2, "perWave": 1, "waveSec": 10, "maxActive": 20}}])
+tick()
+check(results()[16]["ok"], f"Letzte Chance 2: {results().get(16)}")
+L.execute("player.dead = true")
+tick(1); tick(1)
+L.execute("player.dead = false")
+tick(1)
+st = json.loads(py_read("chaoscore_status.json"))
+check(st["lcFailed"] == 1 and L.eval("ChaosCore.ticks.last_chance") is None, f"Tod während Letzter Chance: {st}")
+
+# Not-Aus: laufende Wellen enden sofort
+write_cmds("S1", [{"seq": 17, "cmd": "last_chance", "args": {"waves": 3, "perWave": 1, "waveSec": 10, "maxActive": 20}}])
+tick()
+check(L.eval("ChaosCore.ticks.last_chance") is not None, "Letzte Chance läuft")
+write_cmds("S1", [{"seq": 18, "cmd": "stop", "args": {}}])
+tick()
+check(results()[18]["ok"] and L.eval("ChaosCore.ticks.last_chance") is None, f"Not-Aus beendet die Wellen: {results().get(18)}")
 
 # 13) Neue Sitzung (ChaosCore neu gestartet): beginnt wieder bei 1
 write_cmds("S2", [{"seq": 1, "cmd": "message", "args": {"text": "neu"}}])

@@ -61,6 +61,10 @@ function paintLive(s) {
   if (s.twitch.status === 'auth_failed') item(tr('dash.reloginTitle', 'Twitch-Login abgelaufen'), tr('dash.lvReloginText', 'Ohne Anmeldung kommen keine Einlösungen an.'), tr('dash.reloginBtn', 'Jetzt neu anmelden'), () => $('reloginBtn').click());
   const credits = st.bitsCredit || [];
   if (credits.length) item(tr('dash.lvCreditTitle', 'Bezahltes Chaos wartet'), tr('dash.lvCreditText', '{n}× Bits-Guthaben ist noch offen - einreihen oder verwerfen.').replace('{n}', credits.length), tr('dash.lvOpenBits', 'Ansehen'), () => { lvGo('bits'); $('creditList').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  const pz = s.game?.profile === 'pz';
+  const lk = s.game?.link;
+  if (pz && lk && !lk.connected) item(tr('dash.lvPzTitle', 'Project Zomboid meldet sich nicht'), tr('dash.lvPzText', 'Effekte warten, bis das Spiel mit der ChaosCore-Mod läuft. Mod installiert und im Spielstand aktiviert?'), tr('dash.lvPzBtn', 'Mod prüfen'), () => { lvGo('settings'); $('gamesCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  else if (pz && lk?.connected && !lk.alive) item(tr('dash.lvPzDeadTitle', 'Keine Spielfigur'), tr('dash.lvPzDeadText', 'Im Hauptmenü oder Figur tot: Effekte warten, bis du wieder spielst.'), tr('dash.pause', 'Pausieren'), () => $('pause').click());
   if (s.game?.supportsGsi && !s.gsi.connected) item(tr('dash.lvGsiTitle', 'CS2 meldet sich nicht'), tr('dash.lvGsiText', 'Ohne Spielzustand zählen keine Kills und Tode, und Effekte warten nicht auf die Runde. Starte CS2 - oder richte die Verbindung in der Einrichtung ein.'), tr('dash.openSetup', '⚙ Einrichtung'), () => $('openSetup').click());
   if (!s.actions.some((a) => a.enabled && a.linked)) item(tr('dash.lvNoRewardTitle', 'Keine Belohnung auf Twitch'), tr('dash.lvNoRewardText', 'Zuschauer sehen noch nichts zum Einlösen.'), tr('dash.lvSync', 'Abgleichen'), () => lvGo('effects'));
   if (st.game?.blockedMode) item(tr('dash.lvBlockedTitle', 'Effekte pausieren im Spielmodus'), tr('dash.lvBlockedText', '„{mode}“ ist gesperrt - Kanalpunkte gehen zurück.').replace('{mode}', modeName(st.game.blockedMode)), tr('dash.lvSettings', 'Einstellungen'), () => { lvGo('settings'); $('mlModes').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
@@ -97,7 +101,17 @@ function paintLive(s) {
   const tile = (lbl, n, d, cls = '') => el('div', { class: 'tile ' + cls }, el('div', { class: 'lbl' }, lbl), el('div', { class: 'n' }, n), el('div', { class: 'd' }, d));
   const v = (x) => (live && t ? String(x) : '–');
   const ct = st.contract;
-  $('lvTiles').replaceChildren(
+  if (pz) {
+    // Zomboid: Lage der Figur und wer heute hilft oder Chaos macht
+    const ps = s.game.pzStats?.session;
+    const n = (x) => (x == null ? '–' : String(x));
+    $('lvTiles').replaceChildren(
+      tile(tr('dash.lvPzHp', 'Leben'), lk?.connected && lk.alive ? `${lk.hp}` : '–', lk?.connected ? (lk.paused ? tr('dash.paused', 'Pausiert') : tr('dash.lvPzLinked', 'Mod verbunden')) : tr('dash.lvPzOff', 'Spiel nicht verbunden')),
+      tile(tr('dash.lvPzNear', 'Zombies nah'), lk?.connected && lk.alive ? n(lk.zombiesNear) : '–', tr('dash.lvPzNearD', 'im Umkreis von 20 Feldern'), (lk?.zombiesNear || 0) >= 12 ? 'chaos' : ''),
+      tile(tr('dash.lvPzHours', 'Überlebt'), lk?.hours != null ? `${Math.floor(lk.hours / 24)} T ${Math.floor(lk.hours % 24)} h` : '–', tr('dash.lvPzHoursD', 'Spielzeit dieser Figur')),
+      tile(tr('dash.lvPzHelp', '♥ Hilfe'), n(ps?.help), tr('dash.lvPzHelpD', '{n} Geschenke').replace('{n}', ps?.gifts ?? 0), 'help'),
+      tile(tr('dash.lvPzHarm', '☠ Chaos'), n(ps?.harm), tr('dash.lvPzHarmD', '{n} Zombies geschickt').replace('{n}', ps?.zombiesSent ?? 0), 'chaos'));
+  } else $('lvTiles').replaceChildren(
     tile(tr('dash.lvKills', 'Kills'), v(t?.kills), live ? tr('dash.lvKd', 'K/D {kd}').replace('{kd}', t.kd) : tr('dash.lvNoSession', 'keine Session aktiv')),
     tile(tr('dash.lvDeaths', 'Tode'), v(t?.deaths), live ? tr('dash.lvNatural', '{n} ganz ohne Chaos').replace('{n}', t.deathsNatural) : ''),
     tile(tr('dash.lvChaosDeaths', 'Chaos-Tode'), v(t?.deathsChaos), tr('dash.lvChaosDeathsD', 'durch einen Effekt'), 'chaos'),

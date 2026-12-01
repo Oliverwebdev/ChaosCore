@@ -45,6 +45,25 @@ Dashboard → Project Zomboid → **Balance**:
 Greift die **Gnadenregel** oder ist die Obergrenze erreicht, wird der Effekt nicht ausgeführt:
 Kanalpunkte gehen zurück, Bits bleiben als Guthaben. Das Overlay zeigt den Grund.
 
+## Wer hilft, wer schadet?
+
+Jeder Zomboid-Effekt hat eine Richtung: **♥ Hilfe** (Verband, Wasser, Essen, Kaffee, Erste Hilfe, Waffen
+mit Widmung) oder **☠ Chaos** (Hunger, Müdigkeit, Lärm, Kratzer, Zombies, Horde, Letzte Chance). Jeden
+Effekt gibt es für Kanalpunkte **und** für Bits. Dashboard → Effekte → **Hilfe und Chaos**:
+
+| Vorgabe | Kanalpunkte | Bits |
+| --- | --- | --- |
+| Kanalpunkte helfen, Bits schaden (Standard) | ♥ an, ☠ aus | ♥ aus, ☠ an |
+| Kanalpunkte schaden, Bits helfen | ♥ aus, ☠ an | ♥ an, ☠ aus |
+| Beides überall | alles an | alles an |
+
+Danach kannst du jeden Effekt einzeln an- oder ausschalten; die Vorgabe zeigt dann „Eigene Auswahl“.
+Auf Twitch werden nur eingeschaltete Effekte zu Belohnungen (Twitch erlaubt 50 pro Kanal).
+
+**Gleiche Bits-Summe, zwei Effekte?** Bei „Beides überall“ liegen Hilfe und Chaos teils auf demselben
+Betrag (z. B. 300 Bits: Kaffee oder Besuch von hinten). Dann entscheidet die Cheer-Nachricht:
+„hilfe“/„help“ → Hilfe, „chaos“/„zombies“ → Chaos. Ohne Stichwort gilt die Bits-Richtung der Vorgabe.
+
 ## Was die Effekte tun
 
 - **Gegenstände** bekommen den Namen des Zuschauers („Zuschauer123s Axt“). Gibt es einen Gegenstand in
@@ -53,17 +72,44 @@ Kanalpunkte gehen zurück, Bits bleiben als Guthaben. Das Overlay zeigt den Grun
 - **Kratzer** sind immer ohne Infektion. Nichts tötet direkt, nichts infiziert.
 - **Letzte Chance** (höchste Bits-Stufe) statt Sofort-Tod: Panik, dann drei Wellen aus wechselnden
   Richtungen. Wer gut spielt, überlebt.
-- **Bits-Leiter** ohne Zufall: 100 Schläger mit Widmung · 200 Lazarett · 300 Unruhe · 500 Sirenen-Lärm ·
-  1000 Horde · 2500 Letzte Chance.
+- **Bits ohne Zufall:** es läuft immer die höchste erreichte Stufe. Chaos: 100 Heißhunger · 150 Müdigkeit ·
+  200 Lärm · 250 Kratzer · 300 Besuch von hinten · 500 Sirenen-Lärm · 800 Kleine Horde · 1000 Horde ·
+  2500 Letzte Chance. Hilfe: 100 Verband · 150 Wasser · 200 Notration · 250 Durchatmen · 300 Kaffee ·
+  400 Erste Hilfe · 500 Schläger · 800 Lazarett · 1000 Axt.
 
-Preise und Ein/Aus änderst du im Dashboard wie bei CS2. Neue Effekte: Dashboard → Project Zomboid →
-**Neuer Effekt aus deiner Idee** (braucht einen verbundenen KI-Assistenten). Die KI wählt nur einen der
-Bausteine und Werte innerhalb der Grenzen; du siehst den Vorschlag, bevor er gespeichert wird.
+**Effekte bearbeiten:** Effekte → „Bearbeiten“. Bei Zomboid wählst du statt Tasten einen **Baustein**
+(Gegenstand, Wert ändern, Erste Hilfe, Kratzer, Lärm, Zombies, Nachricht, Letzte Chance) und seine Werte –
+z. B. wie viele Zombies, wie weit weg, welcher Gegenstand mit welchem Namen. Jeder Wert hat Grenzen, die
+ChaosCore prüft; die Balance gilt zusätzlich. „+ Neuer Effekt“ baut einen eigenen Effekt auf dieselbe Art.
+Ausprobieren: Effekte → **Zuschauer simulieren**.
+
+Neue Effekte aus einer Idee: Einstellungen → Project Zomboid → **Neuer Effekt aus deiner Idee** (braucht
+einen verbundenen KI-Assistenten). Die KI wählt nur einen der Bausteine und Werte innerhalb der Grenzen;
+du siehst den Vorschlag, bevor er gespeichert wird.
+
+## Statistik
+
+Statistik → **Überleben mit Chat**, umschaltbar zwischen diesem Stream und der Season:
+
+- **Hilfe gegen Chaos:** wie oft der Chat geholfen und wie oft er Chaos geschickt hat.
+- **Geschenke**, **Zombies geschickt / erledigt**, deine **Kills**, **Letzte Chance** überlebt,
+  **Tode** (davon durch Chaos: Tod bis 90 Sekunden nach einem Chaos-Effekt), **längstes Überleben**,
+  wie oft die **Gnadenregel** dich geschont hat.
+- Ranglisten: **Helfer**, **Großzügigste**, **Chaosstifter**, **Zombie-Lieferanten**, **Hat dich erwischt**.
+
+Simulationen zählen nie. Die Werte kommen aus den Quittungen der Mod und ihrem Herzschlag (Mod 1.1.0 –
+nach dem Update „Neu installieren“). „Zurücksetzen“ leert den Stream, in der Season-Ansicht die Season.
 
 ## Overlay und Clips
 
 - Solange Project Zomboid aktiv ist, wechselt das Overlay in einen eigenen Zomboid-Look.
-  Wer was ausgelöst hat, steht wie gewohnt im Overlay. In der Ego-Perspektive (Viewpoint) sind
+  Wer was ausgelöst hat, steht wie gewohnt im Overlay – Hilfe grün, Chaos rot.
+- Statt Chaos-Level zeigt es **Hilfe gegen Chaos**, statt Top-Einlösern abwechselnd **Helfer** und
+  **Chaosstifter**, statt CS2-Werten Überlebenszeit, Zombies, Geschenke und Letzte Chance.
+- **Highlights:** „Letzte Chance überlebt“ und „Tod durch Chaos“ zählen als starke Momente (Marker, Clip)
+  und erscheinen groß im Overlay.
+- Im Bereich Overlay zeigt die Bühne die Zomboid-Anzeigen (Seitenleiste, Uhr, Stimmungs-Symbole,
+  Schnellleiste, Bildmitte für Viewpoint) als gestrichelte Flächen. In der Ego-Perspektive (Viewpoint) sind
   Texte über der Spielfigur kaum zu sehen – das Overlay ist die verlässliche Anzeige.
 - **Effekt-Clips:** Highlights → lokale Clips → „Effekt-Clips“. Standard: bei Bits und Belohnungen ab
   1000 Punkten wird ein Clip von kurz vor dem Effekt bis zu seinem Ende gespeichert. Der

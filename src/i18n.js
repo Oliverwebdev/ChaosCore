@@ -33,12 +33,29 @@ export function normalizeLocale(lang) {
   return SUPPORTED_LOCALES.includes(l) ? l : 'de';
 }
 
+// Spiel-Pakete bringen eigene Begriffe mit: locale/games/<spiel>.<sprache>.json überschreibt die
+// allgemeinen Texte, solange dieses Spiel aktiv ist (z. B. Zomboid: "Helfer" statt "Folterer").
+function loadGame(game, lang) {
+  if (!/^[a-z0-9]{1,20}$/.test(String(game || ''))) return {};
+  const k = `game:${game}:${lang}`;
+  if (cache[k]) return cache[k];
+  let data = {};
+  try { data = JSON.parse(fs.readFileSync(path.join(LOCALE_DIR, 'games', `${game}.${lang}.json`), 'utf8')); } catch { data = {}; }
+  cache[k] = data;
+  return data;
+}
+
 // Alle Texte für eine Sprache, immer vollständig (fehlende Schlüssel kommen aus Deutsch).
-export function stringsFor(lang) {
-  const base = flatten(loadRaw('de'));
+// game: aktives Spiel - dessen Begriffe gewinnen (Deutsch als Grundlage auch dort).
+export function stringsFor(lang, game = null) {
   const lc = normalizeLocale(lang);
-  if (lc === 'de') return base;
-  return { ...base, ...flatten(loadRaw(lc)) };
+  const out = flatten(loadRaw('de'));
+  if (lc !== 'de') Object.assign(out, flatten(loadRaw(lc)));
+  if (game) {
+    Object.assign(out, flatten(loadGame(game, 'de')));
+    if (lc !== 'de') Object.assign(out, flatten(loadGame(game, lc)));
+  }
+  return out;
 }
 
 // Für Server-seitige Texte (Log, E-Mail an dich selbst o.ä.), nicht für die Weboberflächen.

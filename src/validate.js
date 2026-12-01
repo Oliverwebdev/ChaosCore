@@ -25,6 +25,7 @@ const ACTION_FIELDS = new Set([
   'id', 'title', 'title_en', 'cost', 'category', 'enabled', 'prompt', 'prompt_en', 'flavor', 'flavor_en',
   'requires', 'effect', 'access', 'legacy', 'custom', 'customEffect', 'templateId',
   'color', 'cooldownSec', 'onDeath', 'builder', 'customText', 'since',
+  'direction', // Spiel-Pakete: 'help' (hilft dem Streamer) oder 'harm' (Chaos)
 ]);
 const EFFECT_FIELDS = new Set(['steps', 'variants', 'dynamic', 'overlay', 'displayMs', 'options', 'game', 'durationMs']); // game/durationMs: Spiele mit Mod (Project Zomboid)
 export const MAX_VARIANTS = 8;
@@ -59,6 +60,7 @@ export function actionProblem(a, ctx) {
   if (a.color !== undefined && a.color !== null && (typeof a.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(a.color))) return 'hat keine gültige Farbe (z. B. #B026FF)';
   if (a.cooldownSec !== undefined && a.cooldownSec !== null && !intIn(a.cooldownSec, 0, 3600)) return 'braucht einen Cooldown von 0 bis 3600 Sekunden';
   if (a.onDeath !== undefined && !ON_DEATH.includes(a.onDeath)) return `hat eine unbekannte Regel bei Tod "${a.onDeath}"`;
+  if (a.direction !== undefined && !['help', 'harm'].includes(a.direction)) return 'hat eine unbekannte Richtung (erlaubt: help, harm)';
   if (a.builder !== undefined && (!isObj(a.builder) || JSON.stringify(a.builder).length > 4000)) return 'hat einen ungültigen Bauplan';
   if (ctx.strict) {
     const extra = unknownField(a, ACTION_FIELDS);

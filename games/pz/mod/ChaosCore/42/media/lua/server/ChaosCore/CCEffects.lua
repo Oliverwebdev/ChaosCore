@@ -162,11 +162,13 @@ end
 C.spawnSpot = spawnSpot
 
 C.spawned = C.spawned or {}
+C.counts = C.counts or { ccDown = 0, lcSurvived = 0, lcFailed = 0 } -- für die Statistik (Herzschlag)
 local function aliveSpawned()
     local n, keep = 0, {}
     for _, z in ipairs(C.spawned) do
         local ok, dead = pcall(function() return z:isDead() end)
-        if ok and not dead then n = n + 1; keep[#keep + 1] = z end
+        if ok and not dead then n = n + 1; keep[#keep + 1] = z
+        elseif ok then C.counts.ccDown = C.counts.ccDown + 1 end -- von ChaosCore geschickt und erledigt
     end
     C.spawned = keep
     return n
@@ -229,16 +231,35 @@ B.last_chance = function(a, ctx)
     local done, nextAt = 0, C.now()
     C.ticks.last_chance = function(now)
         local pl = C.player()
-        if not pl then return true end
+        if not pl then C.counts.lcFailed = C.counts.lcFailed + 1; return true end -- Figur tot: nicht überlebt
         if now < nextAt then return false end
+        if done >= waves then
+            -- letzte Welle war vor "every" Sekunden: Figur lebt noch und die Zombies dieser Runde sind weg -> überlebt
+            if aliveSpawned() == 0 or now >= nextAt + every * 2 then
+                C.counts.lcSurvived = C.counts.lcSurvived + 1
+                say(pl, "Letzte Chance überlebt!", true)
+                return true
+            end
+            return false
+        end
         nextAt = now + every
         done = done + 1
         local ok = pcall(mercy, pl, a)
         local room = maxActive - aliveSpawned()
         if ok and room > 0 then C.spawnGroup(pl, math.min(per, room), { minDist = 12, maxDist = 20, behind = (done % 2 == 1) }) end
-        return done >= waves
+        return false
     end
     return { waves = waves, perWave = per }
+end
+
+---------------------------------------------------------------- stop: Not-Aus aus ChaosCore
+-- Kein Zuschauer-Baustein (steht nicht im Katalog): beendet laufende Wellen. Erschienene Zombies bleiben.
+B.stop = function(a, ctx)
+    local stopped = {}
+    for name, _ in pairs(C.ticks) do stopped[#stopped + 1] = name end
+    C.ticks = {}
+    if #stopped > 0 then say(ctx.player, "Not-Aus", true) end
+    return { stopped = stopped }
 end
 
 ---------------------------------------------------------------- Prüfung beim Start: welche Gegenstände fehlen?

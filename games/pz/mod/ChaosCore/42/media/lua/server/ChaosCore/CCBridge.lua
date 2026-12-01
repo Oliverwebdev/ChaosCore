@@ -16,7 +16,7 @@ require "ChaosCore/CCJson"
 ChaosCore = ChaosCore or {}
 local C = ChaosCore
 local J = CCJson
-C.version = "1.0.0"
+C.version = "1.1.0"
 C.handlers = C.handlers or {}
 C.blocks = C.blocks or {}   -- Bausteine: name -> function(args, ctx) -> info (Fehler per error())
 C.ticks = C.ticks or {}     -- laufende, zeitlich gestaffelte Effekte: name -> function(now) -> true = fertig
@@ -88,6 +88,10 @@ local function writeStatus()
         hp = alive and math.floor(C.health(p)) or 0,
         zombiesNear = alive and C.zombiesNear(p, 20) or 0,
         lastSeq = C.lastSeq, missing = C.missing, active = {},
+        -- Statistik: Zähler seit Spielstart der Mod (ChaosCore rechnet die Unterschiede)
+        hours = alive and math.floor(p:getHoursSurvived() * 10) / 10 or 0,
+        kills = alive and p:getZombieKills() or 0,
+        ccDown = C.counts and C.counts.ccDown or 0, lcSurvived = C.counts and C.counts.lcSurvived or 0, lcFailed = C.counts and C.counts.lcFailed or 0,
     }
     for name, _ in pairs(C.ticks) do doc.active[#doc.active + 1] = name end
     writeFile(STATUS_FILE, J.encode(doc))

@@ -664,6 +664,8 @@ const upMock = await startUploadMock(); // Google/YouTube und TikTok nachgebaut
 const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(ROOT, 'src/server.js')],
   { env: { ...A.env, UCC_TIME_SCALE: '0.02', UCC_POLL_SCALE: '0.02', UCC_UPLOAD_API: upMock.base, UCC_AI_API: upMock.base, UCC_GITHUB_API: ghBase, UCC_GITHUB_DOWNLOAD: ghBase, UCC_FFMPEG_PKG_URL: `${ghBase}/ffmpeg/good.zip`, UCC_FFMPEG_PKG_SHA256: ffSha }, cwd: ROOT });
 let srvOut = '';
+// Bricht der Lauf ab (z. B. Server weg), die letzten Server-Zeilen zeigen - sonst ist die Ursache unsichtbar.
+process.on('exit', (code) => { if (code && !globalThis.__runDone) console.log(`\n--- Server-Ausgabe (Ende) ---\n${srvOut.split('\n').slice(-60).join('\n')}`); });
 srv.stdout.on('data', (d) => { srvOut += d; });
 srv.stderr.on('data', (d) => { srvOut += d; });
 const base = `http://127.0.0.1:${cfg.server.port}`;
@@ -1633,6 +1635,21 @@ await t('Update-Prüfung: richtiges Release je Kanal, nur mit Klick, außerhalb 
   eq(inst.status, 409, 'hier (kein installiertes Windows) wird nichts installiert');
   eq(inst.json.reason, 'not_windows');
   eq((await api('update/channel', { channel: 'auto' })).json.channelSetting, 'auto');
+});
+await t('Versionen: alle Releases (neueste zuerst, ohne Entwürfe), installierte markiert, ältere nur mit Bestätigung, gleiche nie', async () => {
+  const cur = (await st()).version;
+  gh.releases = [ghRelease('v1.0.0', false), ghRelease(`v${cur}`, false), ghRelease('v99.0.0-beta.1', true), { ...ghRelease('v99.1.0', false), draft: true }];
+  const d = (await api('update/releases?force=1')).json;
+  eq(JSON.stringify(d.list.map((r) => r.version)), JSON.stringify(['99.0.0-beta.1', cur, '1.0.0']), 'Reihenfolge, Entwurf fehlt');
+  const [beta, same, old] = d.list;
+  yes(beta.newer && beta.prerelease && same.same && old.older && old.notes === 'Notes v1.0.0' && !('setup' in old), JSON.stringify(d.list[0]));
+  eq(d.canInstall, false, 'kein installiertes Windows im Test');
+  eq((await api('update/install', { version: cur })).status, 409, 'gleiche Version');
+  const o = await api('update/install', { version: '1.0.0' });
+  yes(o.status === 409 && o.json.needsConfirm, 'ältere Version braucht Bestätigung');
+  const o2 = await api('update/install', { version: '1.0.0', downgrade: true });
+  yes(o2.status === 409 && o2.json.reason === 'not_windows', 'mit Bestätigung: hier trotzdem nichts installiert (kein Windows)');
+  eq((await api('update/install', { version: '7.7.7' })).status, 404, 'unbekannte Version');
 });
 await t('Update-Download: Prüfsumme muss stimmen, nur Adressen aus dem eigenen Repo', async () => {
   const { downloadVerified, installInfo } = await import('../src/update-check.js');
@@ -4408,7 +4425,28 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes(rw('Verband vom Chat') && mock.st.rewards.find((x) => x.title === 'Verband vom Chat').is_enabled !== false, 'PZ-Belohnung angelegt und an');
     let s1 = await st();
     eq(JSON.stringify([s1.game.profile, s1.game.kind, s1.game.theme]), '["pz","mod","zomboid"]');
-    yes(s1.bitsActions.some((a) => a.id === 'pz_bits_unrest') && !s1.bitsActions.some((a) => a.id === 'bits_golden_kill'), 'Bits-Leiter des Spiels');
+    yes(s1.bitsActions.some((a) => a.id === 'pz_bits_behind') && !s1.bitsActions.some((a) => a.id === 'bits_golden_kill'), 'Bits-Leiter des Spiels');
+    // Hilfe und Chaos: Standard "Kanalpunkte helfen, Bits schaden" - Chaos-Effekte sind keine Belohnung
+    eq(s1.game.directionMode, 'points-help', 'Vorgabe');
+    const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
+    yes(dirOnly(s1.actions).length === 18 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help')) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm')), 'Punkte helfen, Bits schaden');
+    yes(!rw('Besuch von hinten'), 'Chaos-Effekt nicht als Belohnung angelegt');
+    eq((await api('pz/direction', { mode: 'quatsch' })).status, 400, 'unbekannte Vorgabe');
+    let dr = (await api('pz/direction', { mode: 'points-harm' })).json;
+    yes(dr.ok && dr.changed >= 36 && dr.twitch && !dr.twitch.errors.length, JSON.stringify(dr).slice(0, 400));
+    s1 = await st();
+    yes(dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'harm')) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'help')), 'umgekehrt');
+    const twr = (t) => mock.st.rewards.find((x) => x.title === t);
+    yes(twr('Besuch von hinten') && twr('Besuch von hinten').is_enabled !== false && twr('Verband vom Chat')?.is_enabled === false, 'Twitch folgt der Vorgabe');
+    dr = (await api('pz/direction', { mode: 'all' })).json;
+    yes(dr.ok && dirOnly((await st()).actions).every((a) => a.enabled) && dirOnly((await st()).bitsActions).every((a) => a.enabled), 'beides überall');
+    // gleiche Bits-Stufe: die Cheer-Nachricht entscheidet, sonst Chaos
+    eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer300 hilfe!' })).json.title, 'Kaffee vom Chat');
+    eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true })).json.title, 'Besuch von hinten');
+    // einzeln umschalten -> "Eigene Auswahl"
+    await api('action', { id: 'pz_axe', enabled: false });
+    eq((await st()).game.directionMode, 'custom', 'Einzelschalter');
+    await api('action', { id: 'pz_axe', enabled: true });
     await waitFor(async () => (await st()).game.link?.connected, 4000, 'Mod verbunden');
     const items = JSON.parse(fs.readFileSync(path.join(pzLua, 'chaoscore_items.json'), 'utf8')).items;
     yes(items.some((alts) => alts.includes('Base.Axe')), 'Gegenstandsliste für die Mod');
@@ -4443,6 +4481,20 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(pzm.st.calls.length, n0, 'nichts ausgeführt, solange pausiert');
     pzm.st.paused = false;
     await done(id3);
+    // Statistik: Hilfe, Geschenke, Kills aus dem Herzschlag, Tod durch Chaos (kurz nach den Bits von bitsfan)
+    let ps = (await st()).game.pzStats.session;
+    yes(ps.help >= 2 && ps.gifts >= 1 && ps.harm >= 1 && ps.helpers.some((h) => h.user === 'Zuschauer123') && ps.harmers.some((h) => h.user === 'bitsfan'), JSON.stringify(ps).slice(0, 500));
+    pzm.st.kills += 3;
+    await waitFor(async () => (await st()).game.pzStats.session.kills >= 3, 4000, 'Kills aus dem Herzschlag');
+    const ne = events.length;
+    pzm.st.alive = false;
+    await waitFor(async () => (await st()).game.pzStats.session.chaosDeaths === 1, 4000, 'Tod durch Chaos');
+    ps = (await st()).game.pzStats.session;
+    eq(JSON.stringify([ps.deaths, ps.fatal[0]?.user]), '[1,"bitsfan"]', 'wer dich erwischt hat');
+    yes(events.slice(ne).some((e) => e.type === 'fx' && e.fx.type === 'pz_moment' && e.fx.user === 'bitsfan'), 'Overlay-Meldung');
+    pzm.st.alive = true;
+    await waitFor(async () => (await st()).game.link?.alive, 4000, 'Figur lebt wieder');
+    yes((await st()).game.pzStats.season.chaosDeaths >= 1, 'Season zählt mit');
     // Simulation über die Mod: Zuschauername und Balance-Werte kommen an, Vorschau zeigt den Baustein
     const nzz = pzm.st.calls.filter((c) => c.cmd === 'zombies').length;
     let sr = (await api('simulate', { kind: 'points', id: 'pz_group', user: 'SimFan', ignoreCooldown: true })).json;
@@ -4451,18 +4503,68 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const cs = pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1);
     eq(JSON.stringify([cs.user, cs.args.count]), '["SimFan",8]');
     await waitFor(async () => (await st()).game.lastResult?.user === 'SimFan', 4000, 'Quittung der Mod im Dashboard');
+    yes(!(await st()).game.pzStats.session.harmers.some((h) => h.user === 'SimFan'), 'Simulation zählt nicht in der Statistik');
+    eq((await api('pz/stats/reset', { scope: 'session' })).json.stats.session.help, 0, 'Stream-Werte zurückgesetzt');
+    yes((await st()).game.pzStats.season.help >= 2, 'Season bleibt');
     sr = (await api('simulate', { kind: 'bits', bits: 2600, user: 'BitsSim', dry: true, ignoreCooldown: true })).json;
     yes(sr.ok && sr.title === 'Letzte Chance' && sr.plan.cmd === 'last_chance', JSON.stringify(sr));
     const nAll = pzm.st.calls.length;
     await sleep(2500);
     eq(pzm.st.calls.length, nAll, 'ohne Spiel: nichts an die Mod geschickt');
     yes((await st()).actions.find((a) => a.id === 'pz_behind').plan?.cmd === 'zombies', 'Vorschau-Daten im Dashboard');
+    // Effekt-Editor für Zomboid: Baustein mit Werten bearbeiten, Grenzen geprüft, neuer Effekt, zurücksetzen
+    let ea = (await st()).actions.find((a) => a.id === 'pz_behind');
+    yes(ea.game?.cmd === 'zombies' && ea.game.args.count === 3 && (await st()).game.blocks?.zombies, 'Editor bekommt Baustein und Bausteinliste');
+    eq((await api('action/update', { id: 'pz_behind', game: { cmd: 'zombies', args: { count: 99 } } })).status, 400, 'Wert außerhalb der Grenze');
+    yes((await api('action/update', { id: 'pz_behind', game: { cmd: 'zombies', args: { count: 5, behind: true } }, durationMs: 4000, direction: 'harm' })).json.ok, 'Baustein geändert');
+    ea = (await st()).actions.find((a) => a.id === 'pz_behind');
+    yes(ea.game.args.count === 5 && ea.game.durationMs === 4000 && ea.customEffect && /5 Zombies/.test(ea.describe), JSON.stringify(ea).slice(0, 300));
+    const nr = (await api('action/add', { title: 'Testgeschenk', cost: 111, category: 'help', game: { cmd: 'give', args: { items: [['Base.Axe']], name: '{user}s Axt' } }, direction: 'help' })).json;
+    const na = (await st()).actions.find((a) => a.id === nr.id);
+    yes(nr.ok && na?.game?.cmd === 'give' && na.direction === 'help', JSON.stringify(nr));
+    await api('action/delete', { id: nr.id });
+    yes((await api('action/restore', { id: 'pz_behind' })).json.ok && (await st()).actions.find((a) => a.id === 'pz_behind').game.args.count === 3, 'zurückgesetzt');
+    // Dashboard und Overlay mit Zomboid im echten Browser: keine Skriptfehler, Zomboid-Karten sichtbar, CS2-Karten weg
+    let chromium = null;
+    try { ({ chromium } = (await import('node:module')).createRequire(import.meta.url)('playwright')); } catch { /* ohne Playwright */ }
+    const browser = chromium ? await chromium.launch().catch(() => null) : null;
+    if (browser) {
+      try {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        const errs = [];
+        page.on('pageerror', (e) => errs.push(e.message));
+        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+        await page.goto(`${base}/dashboard#token=${cfg.server.adminToken}`);
+        await page.waitForTimeout(1500);
+        await page.click('[data-nav="stats"]'); await page.waitForTimeout(300);
+        yes(await page.isVisible('#pzsCard') && !(await page.isVisible('#ssStartStop')), 'Statistik: Zomboid statt CS2');
+        yes(/Helfer|Helpers/.test(await page.textContent('[data-section="session"]')), 'Helfer-Rangliste');
+        await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
+        yes(await page.isVisible('#dirCard') && (await page.$$('.fx-card .tag.dir')).length >= 18, 'Hilfe/Chaos-Vorgabe und Abzeichen');
+        await page.click('[data-nav="overlay"]'); await page.waitForTimeout(300);
+        yes(/Zomboid/.test(await page.textContent('#layoutCanvas')), 'Bühne mit Zomboid-Anzeigen');
+        if (process.env.UCC_SHOTS) {
+          for (const [w, h] of [[390, 844], [1440, 900]]) {
+            await page.setViewportSize({ width: w, height: h });
+            for (const nav of ['live', 'effects', 'stats', 'overlay', 'bits']) {
+              await page.evaluate((n) => document.querySelector(`[data-nav="${n}"]`).click(), nav);
+              await page.waitForTimeout(300);
+              await page.screenshot({ path: path.join(process.env.UCC_SHOTS, `pz-${w}-${nav}.png`), fullPage: true });
+            }
+          }
+          const ov = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+          await ov.goto(`${base}/overlay`); await ov.waitForTimeout(1500);
+          await ov.screenshot({ path: path.join(process.env.UCC_SHOTS, 'pz-overlay.png') });
+        }
+        eq(JSON.stringify(errs), '[]', 'Skriptfehler mit Zomboid');
+      } finally { await browser.close(); }
+    }
     // Diagnose zeigt die Mod
     const hz = (await api('health')).json.items.find((x) => x.id === 'game');
     eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.0.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.1.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;
@@ -4566,6 +4668,7 @@ upMock.close().catch(() => {});
 const mockStopped = await Promise.race([mock.stop().then(() => true), sleep(3000).then(() => false)]);
 if (!mockStopped) console.log('  (Hinweis: der simulierte Twitch-Server hat sich nicht innerhalb von 3 s geschlossen - Aufräumen übersprungen)');
 fs.rmSync(tmp, { recursive: true, force: true });
+globalThis.__runDone = true;
 console.log(`\n${failed ? '✖' : '✔'} ${passed} bestanden, ${failed} fehlgeschlagen${failed ? `: ${failures.join(' | ')}` : ''}\n`);
 if (failed) console.log(srvOut.split('\n').slice(-40).join('\n'));
 process.exit(failed ? 1 : 0);

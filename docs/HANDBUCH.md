@@ -409,6 +409,10 @@ Einstellungen, Statistiken und dein Twitch-Login bleiben erhalten.
   dahin steht im Dashboard „wird gerade noch signiert". Details: `SECURITY.md`.
 - Ohne Klick wird nie etwas installiert. Die portable Version und ein Start aus dem Quellcode zeigen
   nur den Download-Link.
+- **Versionen** (Einstellungen → Versionen): listet alle Versionen auf GitHub mit Datum, Beta-Kennzeichen
+  und Änderungen. „Neu laden“ fragt sofort nach. Jede Version lässt sich installieren, auch eine **ältere**
+  (zurückwechseln) – nach einer Rückfrage; vorher legt ChaosCore eine Sicherung an. Eine ältere Version
+  kennt neuere Einstellungen evtl. nicht; die Sicherung stellt den Stand von vorher wieder her.
 - Wer gar keine Anfrage ins Netz möchte: `githubRepo` in `product.json` leeren.
 
 ## Fehlersuche

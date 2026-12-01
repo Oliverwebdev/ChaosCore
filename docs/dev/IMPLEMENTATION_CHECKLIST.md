@@ -44,6 +44,19 @@ Status-Begriffe (eindeutig):
 | Z9 | Viewpoint (First Person) berücksichtigen | Oliver 30.11. | UMGESETZT + GETESTET (automatisch) |
 | Z10 | KI baut neue Effekte aus Bausteinen (kein Code) | Oliver 30.11. | UMGESETZT + GETESTET (automatisch) |
 
+## Dashboard für Zomboid (Oliver 01.12.)
+
+| ID | Anforderung | Quelle | Status |
+| --- | --- | --- | --- |
+| D1 | Versionen: alle Releases anzeigen, wechseln (auch zurück, mit Sicherung) | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| D2 | Spieltexte: Zomboid-Begriffe, CS2-Karten ausgeblendet | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| D3 | Hilfe/Chaos: Vorgabe pro Spiel + frei pro Effekt, Bits-Gleichstand per Nachricht | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| D4 | Effekt-Editor mit Bausteinen für Zomboid | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| D5 | Statistik: Geschenke, Zombies, Überleben, Helfer & Chaosstifter (Stream/Season) | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| D6 | Overlay: Zomboid-Bühne, Hilfe gegen Chaos, Ranglisten, Meldungen | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| D7 | Highlights: Letzte Chance überlebt, Tod durch Chaos | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| D8 | Not-Aus beendet laufende Wellen in der Mod | Annahme (Frage offen) | UMGESETZT + GETESTET (Lua) |
+
 ## Hinweis
 
 „GETESTET (automatisch)“ heißt: npm test bzw. Lua-Test gegen nachgebaute Spielfunktionen. Nichts davon ist

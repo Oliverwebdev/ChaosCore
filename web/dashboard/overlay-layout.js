@@ -57,9 +57,20 @@ const CS2_ZONES = [
   ['radar', 'dash.zRadar', 'Radar', 0.8, 1.5, 15, 27], ['money', 'dash.zMoney', 'Geld', 0.8, 31, 10, 6], ['round', 'dash.zRound', 'Rundenzeit & Punkte', 41, 0.8, 18, 6.5],
   ['kill', 'dash.zKill', 'Killfeed', 76, 2, 23, 16], ['hp', 'dash.zHp', 'Leben & Rüstung', 0.8, 88, 20, 10.5], ['ammo', 'dash.zAmmo', 'Munition', 80, 88, 19, 10.5],
 ];
+// Project Zomboid (Build 42, Standard-HUD, ungefähr): Seitenleiste links, Uhr und Stimmungs-Symbole rechts,
+// Schnellleiste unten. Mit Viewpoint (Ego-Sicht) bleibt die Bildmitte frei.
+const PZ_ZONES = [
+  ['side', 'dash.zPzSide', 'Seitenleiste', 0, 12, 2.4, 40], ['clock', 'dash.zPzClock', 'Uhr & Temperatur', 85, 0.6, 14.4, 8],
+  ['moodles', 'dash.zPzMoodles', 'Stimmungs-Symbole', 97.6, 10, 2.4, 44], ['hotbar', 'dash.zPzHotbar', 'Schnellleiste', 33, 91, 34, 8.5],
+  ['center', 'dash.zPzCenter', 'Bildmitte (Viewpoint)', 40, 36, 20, 28],
+];
+// Zomboid: Effekt- und Bits-Fenster etwas höher, damit die Schnellleiste frei bleibt (gleich wie im Overlay)
+const PZ_LAYOUT_DEFAULTS = { ...LAYOUT_EDITOR_DEFAULTS, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 } };
+const layoutDefault = (id) => (document.documentElement.dataset.game === 'pz' ? PZ_LAYOUT_DEFAULTS : LAYOUT_EDITOR_DEFAULTS)[id];
+const hudZones = () => (document.documentElement.dataset.game === 'pz' ? PZ_ZONES : CS2_ZONES);
 let layoutSel = 'effect';
 const panelRect = (id) => {
-  const pos = layoutData[id] || LAYOUT_EDITOR_DEFAULTS[id];
+  const pos = layoutData[id] || layoutDefault(id);
   const k = pos.scale || 1;
   const [w, h] = PANEL_SIZE[id];
   return { x: pos.x, y: pos.y, w: (w * k) / 19.2, h: (h * k) / 10.8, k };
@@ -71,7 +82,7 @@ function layoutWarnings() {
   for (const id of Object.keys(LAYOUT_EDITOR_DEFAULTS)) {
     if (hiddenPanels.includes(id)) continue;
     const r = panelRect(id);
-    for (const [zid, key, fb, x, y, w, h] of CS2_ZONES) {
+    for (const [zid, key, fb, x, y, w, h] of hudZones()) {
       if (overlap(r, { x, y, w, h }) > Math.min(r.w * r.h, w * h) * 0.15) out.push([id, zid, tr('dash.warnCovers', '„{panel}“ liegt über der CS2-Anzeige „{zone}“').replace('{panel}', labels[id]).replace('{zone}', tr(key, fb))]);
     }
     if (r.x + r.w > 100.5 || r.y + r.h > 100.5) out.push([id, 'edge', tr('dash.warnEdge', '„{panel}“ ragt über den Bildrand').replace('{panel}', labels[id])]);
@@ -159,7 +170,7 @@ function paintLayoutEditor() {
   const labels = layoutLabels();
   const warns = layoutWarnings();
   const warnIds = new Set(warns.map((w) => w[0]));
-  const nodes = CS2_ZONES.map(([, key, fb, x, y, w, h]) => el('div', { class: 'zone', style: `left:${x}%;top:${y}%;width:${w}%;height:${h}%` }, tr(key, fb)));
+  const nodes = hudZones().map(([, key, fb, x, y, w, h]) => el('div', { class: 'zone', style: `left:${x}%;top:${y}%;width:${w}%;height:${h}%` }, tr(key, fb)));
   nodes.unshift(el('div', { class: 'stage-hint' }, tr('dash.stageBg', 'Dein CS2-Bild')));
   for (const id of Object.keys(LAYOUT_EDITOR_DEFAULTS)) {
     const r = panelRect(id);
@@ -183,7 +194,7 @@ $('selVisible').onchange = () => {
 };
 $('selScale').oninput = () => {
   const id = layoutSel;
-  layoutData[id] = { ...(layoutData[id] || LAYOUT_EDITOR_DEFAULTS[id]), scale: Number($('selScale').value) };
+  layoutData[id] = { ...(layoutData[id] || layoutDefault(id)), scale: Number($('selScale').value) };
   paintLayoutEditor();
   clearTimeout(paintSelected.t); paintSelected.t = setTimeout(saveLayout, 400);
 };
@@ -243,3 +254,5 @@ $('layoutReset').onclick = async () => {
   await saveLayout();
 };
 let profilesPainted = false;
+// Texte und Spiel (Zomboid-Anzeigen) kommen evtl. erst nach dem ersten Zeichnen: dann neu zeichnen
+document.addEventListener('i18n-ready', () => { if (layoutData) { paintLayoutEditor(); paintVisibility(); } });

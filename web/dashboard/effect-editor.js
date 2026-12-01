@@ -97,9 +97,88 @@ const fx = (() => {
       } catch (e) { $('fxSentence').textContent = e.message; }
     }, 250);
   }
+  // ---- Mod-Spiele (Project Zomboid): ein Baustein mit Werten ----
+  const G_LABELS = {
+    items: ['dash.fxGItems', 'Gegenstände (z. B. Base.Axe; mehrere mit Komma, Alternativen mit |)'], count: ['dash.fxGCount', 'Anzahl'],
+    name: ['dash.fxGName', 'Name am Gegenstand ({user} = Zuschauer)'], text: ['dash.fxGText', 'Text an der Spielfigur'], stat: ['dash.fxGStat', 'Wert'],
+    delta: ['dash.fxGDelta', 'Änderung (-1 bis 1 = Anteil des Bereichs)'], good: ['dash.fxGGood', 'als gute Nachricht (grün)'], health: ['dash.fxGHealth', 'Gesundheit +'],
+    radius: ['dash.fxGRadius', 'Umkreis (Felder)'], volume: ['dash.fxGVolume', 'Lautstärke'], minDist: ['dash.fxGMin', 'Abstand min. (Felder)'], maxDist: ['dash.fxGMax', 'Abstand max. (Felder)'],
+    outfit: ['dash.fxGOutfit', 'Kleidung (Outfit, leer = gemischt)'], behind: ['dash.fxGBehind', 'hinter dir erscheinen'], hunt: ['dash.fxGHunt', 'kommen direkt auf dich zu'],
+    waves: ['dash.fxGWaves', 'Wellen'], perWave: ['dash.fxGPerWave', 'Zombies je Welle'], waveSec: ['dash.fxGWaveSec', 'Sekunden zwischen Wellen'],
+  };
+  const itemsText = (v) => (Array.isArray(v) ? v.map((alts) => (Array.isArray(alts) ? alts.join('|') : alts)).join(', ') : '');
+  const itemsParse = (t) => String(t || '').split(',').map((x) => x.split('|').map((y) => y.trim()).filter(Boolean)).filter((x) => x.length);
+  function paintGame() {
+    const g = st.game;
+    const blocks = S.game.blocks;
+    const spec = blocks[g.cmd] || { args: {} };
+    $('fxGArgs').replaceChildren(...Object.entries(spec.args).map(([k, rule]) => {
+      const lbl = el('label', { class: 'muted' }, tr(...(G_LABELS[k] || ['', k])));
+      let inp;
+      if (Array.isArray(rule) && typeof rule[0] === 'number') {
+        inp = el('input', { class: 'ss-input', type: 'number', min: String(rule[0]), max: String(rule[1]), step: rule[1] <= 1 ? '0.05' : '1', value: g.args[k] ?? '' });
+        inp.onchange = () => { if (inp.value === '') delete g.args[k]; else g.args[k] = Math.min(rule[1], Math.max(rule[0], Number(inp.value))); gChanged(); };
+      } else if (Array.isArray(rule)) {
+        inp = el('select', { class: 'ss-input' }, ...rule.map((v) => el('option', { value: v }, v)));
+        inp.value = g.args[k] ?? rule[0]; g.args[k] = inp.value;
+        inp.onchange = () => { g.args[k] = inp.value; gChanged(); };
+      } else if (rule === 'bool') {
+        inp = el('input', { type: 'checkbox' }); inp.checked = g.args[k] ?? (k === 'behind' || k === 'hunt');
+        inp.onchange = () => { g.args[k] = inp.checked; gChanged(); };
+        return el('div', { style: 'display:flex;align-items:flex-end' }, el('label', { style: 'display:flex;gap:6px;align-items:center' }, inp, lbl.textContent));
+      } else if (rule === 'items') {
+        inp = el('input', { class: 'ss-input', maxlength: '300', value: itemsText(g.args[k]), placeholder: 'Base.Axe, Base.Bandage' });
+        inp.onchange = () => { g.args[k] = itemsParse(inp.value); gChanged(); };
+      } else {
+        inp = el('input', { class: 'ss-input', maxlength: String(rule.slice(4)), value: g.args[k] ?? '' });
+        inp.onchange = () => { if (inp.value.trim()) g.args[k] = inp.value.trim(); else delete g.args[k]; gChanged(); };
+      }
+      return el('div', {}, lbl, inp);
+    }));
+    gChanged(false);
+  }
+  function gChanged(mark = true) {
+    if (mark) st.dirty = true;
+    // Klartext wie auf der Effekt-Karte (lokal, ohne Balance-Werte)
+    const g = st.game, a = g.args;
+    const sentence = {
+      give: () => tr('dash.fxGsGive', 'Schenkt {n}× {items}.').replace('{n}', a.count || 1).replace('{items}', itemsText(a.items).replace(/Base\./g, '') || '…'),
+      stat: () => tr('dash.fxGsStat', '{stat} ändert sich um {p} % des Bereichs.').replace('{stat}', a.stat || '…').replace('{p}', Math.round((a.delta || 0) * 100)),
+      heal: () => tr('dash.fxGsHeal', 'Stoppt Blutungen, etwas Gesundheit, weniger Schmerz. Heilt keine Infektion.'),
+      injury: () => tr('dash.fxGsInjury', 'Leichter Kratzer an Arm oder Bein, nie infiziert.'),
+      noise: () => tr('dash.fxGsNoise', 'Lauter Lärm (Umkreis {r} Felder) lockt Zombies an.').replace('{r}', a.radius || 25),
+      zombies: () => tr('dash.fxGsZombies', '{n} Zombies erscheinen {where}, {a}–{b} Felder entfernt.').replace('{n}', a.count || 3).replace('{where}', a.behind === false ? tr('dash.fxGsAround', 'um dich herum') : tr('dash.fxGsBehind', 'hinter dir')).replace('{a}', a.minDist || 14).replace('{b}', a.maxDist || 22),
+      message: () => tr('dash.fxGsMessage', 'Zeigt „{t}“ an deiner Spielfigur.').replace('{t}', a.text || '…'),
+      last_chance: () => tr('dash.fxGsLc', 'Panik, dann {w} Wellen à {p} Zombies alle {s} s.').replace('{w}', a.waves || 3).replace('{p}', a.perWave || 4).replace('{s}', a.waveSec || 20),
+    }[g.cmd];
+    $('fxGSentence').textContent = sentence ? sentence() : '';
+  }
+  function openGame(a) {
+    const blocks = S.game.blocks;
+    st.game = structuredClone(a?.game || { cmd: 'message', args: { text: '' }, durationMs: 3000 });
+    $('fxGCmd').replaceChildren(...Object.entries(blocks).map(([id, b]) => el('option', { value: id }, b.label)));
+    $('fxGCmd').value = st.game.cmd;
+    $('fxGDur').value = String(Math.round((st.game.durationMs ?? 3000) / 1000));
+    $('fxGDir').value = a?.direction || (blocks[st.game.cmd]?.pressure ? 'harm' : 'help');
+    paintGame();
+  }
+  $('fxGCmd').onchange = () => {
+    const cmd = $('fxGCmd').value;
+    st.game = { cmd, args: {}, durationMs: st.game.durationMs };
+    $('fxGDir').value = S.game.blocks[cmd]?.pressure ? 'harm' : 'help';
+    st.dirty = true; paintGame();
+  };
+  $('fxGDur').onchange = () => { st.game.durationMs = Math.min(600, Math.max(0, Number($('fxGDur').value) || 0)) * 1000; st.dirty = true; };
+  $('fxGDir').onchange = () => { st.dirty = true; };
+  const gamePayload = () => {
+    const args = {};
+    for (const [k, v] of Object.entries(st.game.args)) if (v !== '' && v !== undefined && !(Array.isArray(v) && !v.length)) args[k] = v;
+    return { game: { cmd: st.game.cmd, args }, durationMs: st.game.durationMs ?? 3000, direction: $('fxGDir').value };
+  };
+
   function open(kind, a) {
     if (!S) return;
-    st = { kind, a: a || null, dirty: !a, special: !!a?.special, blocks: [] };
+    st = { kind, a: a || null, dirty: !a, special: !!a?.special, blocks: [], game: null };
     const bits = kind === 'bits';
     $('fxHead').textContent = a ? tr('dash.fxEditTitle', 'Effekt bearbeiten') + ` – ${a.title}` : (bits ? tr('dash.fxNewBits', '+ Neue Bits-Stufe').replace('+ ', '') : tr('dash.fxNew', '+ Neuer Effekt').replace('+ ', ''));
     $('fxCostLabel').textContent = bits ? tr('dash.thBits', 'Bits') : tr('dash.thPoints', 'Punkte');
@@ -112,7 +191,10 @@ const fx = (() => {
     $('fxPhase').value = a?.phase || 'live'; $('fxDeath').value = a?.onDeath || 'stop';
     $('fxColorOn').checked = !!a?.color; $('fxColor').value = a?.color || '#B026FF';
     $('fxCooldown').value = a?.cooldownSec ?? ''; $('fxAccess').value = a?.access || 'everyone';
-    $('fxSpecial').hidden = !st.special; $('fxFlowBox').hidden = st.special;
+    const modGame = !!S.game?.blocks && !st.special && (!a || a.game);
+    $('fxSpecial').hidden = !st.special; $('fxFlowBox').hidden = st.special || modGame; $('fxGameBox').hidden = !modGame;
+    // CS2-Regeln (Runde, Tod) gibt es bei Mod-Spielen nicht
+    for (const id of ['fxPhase', 'fxDeath']) $(id).parentElement.hidden = modGame;
     if (st.special) $('fxSpecial').textContent = tr('dash.fxSpecial', 'Sondereffekt mit fester Logik: {text} Den Ablauf kannst du hier nicht ändern - Name, Texte, Preis und Regeln schon.').replace('{text}', a.describe + ' ');
     const spec = a?.builder;
     if (spec) { st.blocks = structuredClone(spec.blocks || []); $('fxOrder').value = spec.order || 'all'; $('fxRepeat').value = spec.repeat || 1; }
@@ -126,7 +208,8 @@ const fx = (() => {
       return btn;
     }));
     msg('');
-    paintBlocks(); schedulePreview();
+    if (modGame) openGame(a);
+    else { paintBlocks(); schedulePreview(); }
     $('fxDlg').showModal();
     $('fxName').focus();
   }
@@ -137,16 +220,18 @@ const fx = (() => {
     if (!title || !cost) { msg(tr('dash.fillTitleCost', 'Name und Preis ausfüllen.'), true); return; }
     const extra = { prompt: $('fxPrompt').value.trim(), flavor: $('fxFlavor').value.trim(), phase: $('fxPhase').value, onDeath: $('fxDeath').value,
       color: $('fxColorOn').checked ? $('fxColor').value : '', cooldownSec: $('fxCooldown').value === '' ? null : Number($('fxCooldown').value), access: $('fxAccess').value };
-    const builder = !st.special && st.dirty && st.blocks.length ? specOf() : undefined;
+    const builder = !st.special && !st.game && st.dirty && st.blocks.length ? specOf() : undefined;
+    const game = st.game ? gamePayload() : null;
+    if (game) { delete extra.phase; delete extra.onDeath; } // CS2-Regeln, bei Mod-Spielen ohne Bedeutung
     $('fxSave').disabled = true; msg(tr('dash.fxSaving', 'Speichere …'));
     try {
       let id = st.a?.id, warning = null;
       if (!id) {
-        const r = await api(`${base}/add`, { title, cost, category: bits ? undefined : $('fxCat').value, prompt: extra.prompt, builder });
+        const r = await api(`${base}/add`, { title, cost, category: bits ? undefined : $('fxCat').value, prompt: extra.prompt, builder, ...(game || {}) });
         id = r.id; warning = r.warning;
         await api(`${base}/update`, { id, ...extra });
       } else {
-        const r = await api(`${base}/update`, { id, title, cost, ...(bits ? {} : { category: $('fxCat').value }), ...extra, ...(builder ? { builder } : {}) });
+        const r = await api(`${base}/update`, { id, title, cost, ...(bits ? {} : { category: $('fxCat').value }), ...extra, ...(builder ? { builder } : {}), ...(game && st.dirty ? game : {}) });
         warning = r.warning;
       }
       if (warning) banner(warning, true);
@@ -184,6 +269,7 @@ const fx = (() => {
   $('fxOrder').onchange = () => changed();
   $('fxRepeat').onchange = () => changed();
   $('fxTest').onclick = async () => {
+    if (st.game && (st.dirty || !st.a)) { msg(tr('dash.fxGSaveFirst', 'Erst speichern, dann testen (Simulation unter Effekte → Zuschauer simulieren).'), true); return; }
     if (st.special || (!st.dirty && st.a)) { if (st.a) { await test(st.a.id, true); msg(tr('dash.fxTested', 'Läuft trocken - schau ins Overlay.')); } return; }
     try { await api('builder/test', { builder: specOf(), self: selfRef(), title: $('fxName').value.trim() || 'Test', dry: true }); msg(tr('dash.fxTested', 'Läuft trocken - schau ins Overlay.')); }
     catch (e) { msg(e.message, true); }

@@ -26,6 +26,7 @@ async function switchGameUi(id) {
 
 function paintGames(g) {
   gmLast = g;
+  if (!document.activeElement?.closest?.('#dirCard')) paintDirection(g);
   const list = $('gmList');
   const sig = JSON.stringify([g.games, g.profile]);
   if (list.dataset.sig !== sig) {
@@ -113,3 +114,20 @@ $('pzIdeaGo').onclick = async () => {
   } catch (e) { out.replaceChildren(e.message); }
   $('pzIdeaGo').disabled = false;
 };
+
+// Hilfe und Chaos: Vorgabe wählen (Kanalpunkte/Bits passend an/aus, Twitch-Abgleich)
+function paintDirection(g) {
+  const mode = g?.directionMode || 'points-help';
+  for (const r of document.querySelectorAll('input[name="dirMode"]')) r.checked = r.value === mode;
+}
+for (const r of document.querySelectorAll('input[name="dirMode"]')) {
+  r.addEventListener('change', async () => {
+    if (r.value === 'custom') { $('dirMsg').textContent = tr('dash.dirCustomHint', 'Schalte die Effekte unten einzeln an oder aus.'); return; }
+    if (!confirm(tr('dash.dirConfirm', 'Vorgabe übernehmen? Kanalpunkte- und Bits-Effekte werden passend an- und ausgeschaltet, bei Twitch entsprechend die Belohnungen.'))) { paintDirection(gmLast); return; }
+    try {
+      const x = await api('pz/direction', { mode: r.value });
+      $('dirMsg').textContent = tr('dash.dirDone', 'Übernommen – {n} Effekte umgeschaltet.').replace('{n}', x.changed) + (x.twitch?.errors?.length ? ` ${x.twitch.errors.join(' · ')}` : '');
+    } catch (e) { $('dirMsg').textContent = e.message; }
+    refresh();
+  });
+}

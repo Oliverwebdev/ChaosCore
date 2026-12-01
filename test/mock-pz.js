@@ -5,13 +5,13 @@ import path from 'node:path';
 
 export function startPzMock(luaDir, { pollMs = 30 } = {}) {
   fs.mkdirSync(luaDir, { recursive: true });
-  const st = { running: true, paused: false, alive: true, hp: 90, calls: [], answer: {}, lastSeq: {}, results: [], missing: [] };
+  const st = { running: true, paused: false, alive: true, hp: 90, hours: 5, kills: 10, ccDown: 0, lcSurvived: 0, lcFailed: 0, boot: 'mock', calls: [], answer: {}, lastSeq: {}, results: [], missing: [] };
   const f = (n) => path.join(luaDir, n);
   const read = (n) => { try { return JSON.parse(fs.readFileSync(f(n), 'utf8')); } catch { return null; } };
   const write = (n, v) => { fs.writeFileSync(`${f(n)}.m`, JSON.stringify(v)); fs.renameSync(`${f(n)}.m`, f(n)); };
   const timer = setInterval(() => {
     if (!st.running) return;
-    write('chaoscore_status.json', { v: 1, mod: '1.0.0', boot: 'mock', t: Date.now() / 1000, inGame: true, alive: st.alive, paused: st.paused, hp: st.hp, zombiesNear: 0, lastSeq: st.lastSeq, missing: st.missing, active: [] });
+    write('chaoscore_status.json', { v: 1, mod: '1.1.0', boot: st.boot, t: Date.now() / 1000, inGame: true, alive: st.alive, paused: st.paused, hp: st.hp, zombiesNear: 0, lastSeq: st.lastSeq, missing: st.missing, active: [], hours: st.alive ? st.hours : 0, kills: st.alive ? st.kills : 0, ccDown: st.ccDown, lcSurvived: st.lcSurvived, lcFailed: st.lcFailed });
     if (st.paused) return;
     const doc = read('chaoscore_cmd.json');
     if (!doc?.list) return;

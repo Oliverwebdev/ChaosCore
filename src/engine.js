@@ -81,6 +81,20 @@ function amountText(unit, remaining, loc) {
 // Trocken = nichts im Spiel auslösen: Dashboard-Testlauf "Trocken" oder Simulation "ohne Spiel".
 const isDry = (item) => !!(item.test?.dry || item.simDry);
 
+// Bits-Stufe für einen Betrag: die höchste erreichte. Liegen dort mehrere Stufen mit verschiedener Richtung
+// (Spiel-Pakete, Vorgabe "alles an"), entscheidet die Cheer-Nachricht ("hilfe"/"help" bzw. "chaos"), sonst die
+// Richtung, die Bits laut Vorgabe haben. Kein Zufall.
+export function pickBitsTier(list, bits, message = '', mode = 'points-help') {
+  const cands = list.filter((a) => a.enabled && a.cost <= bits);
+  if (!cands.length) return null;
+  const top = Math.max(...cands.map((a) => a.cost));
+  const atTop = cands.filter((a) => a.cost === top);
+  if (atTop.length === 1 || !atTop.some((a) => a.direction)) return atTop[0];
+  const msg = String(message || '').toLowerCase();
+  const want = /\b(hilfe|help|hilf|heal|rette?)\b/.test(msg) ? 'help' : /\b(chaos|harm|schaden|zombies?)\b/.test(msg) ? 'harm' : (mode === 'points-harm' ? 'help' : 'harm');
+  return atTop.find((a) => a.direction === want) || atTop[0];
+}
+
 function isOverlayOnly(action) {
   const eff = action.effect || {};
   return !(eff.steps?.length || eff.variants?.length) && !eff.dynamic && !eff.game; // game: läuft über die Spiel-Mod, also durch die Warteschlange
@@ -466,9 +480,8 @@ export class Engine extends EventEmitter {
     if (this.cfg.bitsMenu?.enabled) return this.onCheerMenu(ev, bits);
     this.tallyBits(ev.is_anonymous ? 'Anonym' : clean(ev.user_name || ev.user_login, 40), bits);
     if (!this.bitsActions) return; // Bits-Belohnungen noch nicht geladen/aktiviert
-    const candidates = this.bitsActions.list.filter((a) => a.enabled && a.cost <= bits);
-    if (!candidates.length) return; // keine Stufe erreicht, z. B. 50 Bits bei Mindeststufe 100
-    const action = candidates.reduce((best, a) => (a.cost > best.cost ? a : best));
+    const action = pickBitsTier(this.bitsActions.list, bits, typeof ev.message === 'string' ? ev.message : ev.message?.text, this.cfg.pz?.directionMode);
+    if (!action) return; // keine Stufe erreicht, z. B. 50 Bits bei Mindeststufe 100
     const cat = withOverrides(action, this.bitsActions.categories[action.category]);
     const userId = ev.is_anonymous ? null : (ev.user_id || null);
     const item = {
@@ -497,7 +510,7 @@ export class Engine extends EventEmitter {
       logger.info(`${item.user} cheert ${bits} Bits -> "${action.title}" (goldener Moment).`);
       this.db.set(dbId, 'running', { started: Date.now() });
       this.goldenEffect(item);
-      this.fx('alert', { user: item.user, title: action.title, flavor: action.flavor, color: cat.color, bits, fast: true });
+      this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, bits, fast: true });
       await this.finish(item);
       this.emitState();
       return;
@@ -743,16 +756,15 @@ export class Engine extends EventEmitter {
   // wie echt: Bits-Leiter nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit
   // Grund, Effekt-Clip. Nicht dabei: Statistik/Saison, Bits-Guthaben, Twitch-Einlösungsstatus, Chat-Meldungen,
   // Zugriffsregeln (Sub/VIP). dry: ohne Spiel - der Effekt wird nur angezeigt, nichts im Spiel ausgelöst.
-  async simulate({ kind = 'points', actionId = '', bits = 0, user = '', dry = false, ignoreCooldown = false } = {}) {
+  async simulate({ kind = 'points', actionId = '', bits = 0, user = '', dry = false, ignoreCooldown = false, message = '' } = {}) {
     const name = clean(user, 40) || 'Testzuschauer';
     let action, cat;
     if (kind === 'bits') {
       bits = Math.floor(Number(bits));
       if (!(bits > 0) || bits > 1000000) throw new Error('Bitte einen Bits-Betrag angeben');
       const list = (this.bitsActions?.list || []).filter((a) => a.enabled);
-      const cands = list.filter((a) => a.cost <= bits);
-      if (!cands.length) throw new Error(list.length ? `${bits} Bits erreichen keine Stufe (kleinste: ${Math.min(...list.map((a) => a.cost))} Bits)` : 'Keine Bits-Stufe eingeschaltet');
-      action = cands.reduce((b, a) => (a.cost > b.cost ? a : b));
+      action = pickBitsTier(list, bits, message, this.cfg.pz?.directionMode);
+      if (!action) throw new Error(list.length ? `${bits} Bits erreichen keine Stufe (kleinste: ${Math.min(...list.map((a) => a.cost))} Bits)` : 'Keine Bits-Stufe eingeschaltet');
       cat = withOverrides(action, this.bitsActions.categories[action.category]);
     } else {
       action = this.actions?.byId.get(String(actionId));
@@ -771,7 +783,7 @@ export class Engine extends EventEmitter {
     this.lastActivityAt = Date.now();
     if (isGolden(action)) {
       this.goldenEffect(item);
-      this.fx('alert', { user: item.user, title: action.title, flavor: action.flavor, color: cat.color, bits, fast: true });
+      this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, bits, fast: true });
       await this.finish(item);
       this.emitState();
       return { ...out, queued: true, position: 0 };
@@ -941,7 +953,7 @@ export class Engine extends EventEmitter {
         this.emitState();
         await sleep(eff.displayMs);
       } else {
-        this.fx('alert', { user: item.user, title: action.title, flavor: action.flavor, color: cat.color, test: !!item.test, fast: true });
+        this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, test: !!item.test, fast: true });
         this.emitState();
       }
     } catch (e) {
@@ -984,7 +996,7 @@ export class Engine extends EventEmitter {
     this.current = { item, title: action.title, user: item.user, color: cat.color, flavor: action.flavor, startedAt: now, endsAt: null, untilStop: false, handle: null };
     if (item.dbId) this.db.set(item.dbId, 'running', { started: now });
     // Bits bekommen einen größeren Auftritt - der Betrag nur beim ersten Abschnitt eines Kaufs.
-    this.fx('alert', { user: item.user, title: action.title, flavor: action.flavor, color: cat.color, test: !!item.test,
+    this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, test: !!item.test,
       bits: isBitsItem(item) ? (bm?.part > 0 ? -1 : (item.bits || 0)) : 0, community: item.user === 'Community' && !item.userId });
     // System-Aktionen (Experte) hängen an echten Auslösungen durch Zuschauer - nicht an Tests oder
     // ChaosCore-eigenen Effekten, und bei mehrteiligen Bits-Käufen nur am ersten Abschnitt.
@@ -1259,6 +1271,8 @@ export class Engine extends EventEmitter {
       logger.info(`Trocken - an ${getProfile(this.cfg.game.profile).name} ginge: ${pl.label} ${JSON.stringify(pl.args)}`);
     } else {
       const r = await this.gameLink.run(eff.game.cmd, withBalance(eff.game.cmd, eff.game.args || {}, this.cfg.pz?.balance), item.user);
+      // für die Statistik (Simulationen zählen dort nicht)
+      this.emit('game_result', { user: item.user, action: item.action, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
       if (!r.ok) return { ok: false, reason: PZ_REASONS[r.err] || r.msg || 'Effekt fehlgeschlagen' };
       // Quittung der Mod mit dem, was wirklich passiert ist (z. B. gespawnte Zombies, Gegenstände, neuer Wert) -
       // im Protokoll nachprüfbar gegen die Vorschau ("an das Spiel geht").
@@ -1492,6 +1506,8 @@ export class Engine extends EventEmitter {
     }
     this.bridge.panicAll();
     this.bridge.restore?.();
+    // Mod-Spiele: laufende Wellen (Letzte Chance) im Spiel beenden - bereits erschienene Zombies bleiben
+    if (this.gameLink) this.gameLink.run('stop', {}, '', { timeoutMs: 3000 }).then((r) => { if (r.ok) logger.info(`Not-Aus im Spiel: ${JSON.stringify(r.info || {})}`); });
     for (const it of waiting) await this.reject(it, reason, 'refunded', { manual: true });
     this.fx('panic', {});
     this.emitState();

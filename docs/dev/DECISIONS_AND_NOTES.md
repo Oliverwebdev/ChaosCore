@@ -45,3 +45,12 @@ Bereits getroffene Entscheidungen – nicht erneut diskutieren, ohne dass Oliver
   stattdessen Anleitung für einen eigenen Test-Spielstand.
 - FACEIT: geprüft – FACEIT verbietet Skripte/Makros mit Vorteil, nennt AutoHotkey nicht; Doku sagt genau das.
 - %LOCALAPPDATA% für Zwischendateien: nicht umgesetzt (Risiko für bestehende Installationen > Nutzen).
+
+## Ergänzt am 01.12. (Dashboard für Zomboid)
+
+- Richtung je Effekt (Hilfe/Chaos); Vorgabe pro Spiel (Standard: Kanalpunkte helfen, Bits schaden), danach frei
+  pro Effekt („Eigene Auswahl“). Jeder Effekt existiert für Punkte und Bits; ausgeschaltete legen keine Twitch-Belohnung an.
+- Bits-Gleichstand (zwei Stufen, gleicher Betrag): Cheer-Nachricht entscheidet, sonst Bits-Richtung der Vorgabe. Kein Zufall.
+- „Tod durch Chaos“ = Tod bis 90 s nach einem Chaos-Effekt. Simulationen zählen nie in die Statistik.
+- Not-Aus schickt der Mod „stop“: laufende Wellen enden, erschienene Zombies bleiben (Annahme, Rückfrage an Oliver offen).
+- Mod 1.1.0 (Herzschlag mit Zählern): nach dem Update im Dashboard „Neu installieren“.

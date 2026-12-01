@@ -27,6 +27,17 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
   dashboard. Logins are never included.
 - **Hotkeys** for pause/resume and ending the current effect, set by pressing the keys.
 - **Diagnostics center:** one status light per service with a button to the place to fix it.
+- **Zomboid: help and chaos.** Every Zomboid effect helps or harms and exists for channel points and Bits.
+  Presets: points help / Bits harm (default), the reverse, or both everywhere; then switch single effects.
+  Same Bits amount for two effects: the cheer message decides ("help"/"chaos").
+- **Zomboid stats:** help vs chaos, gifts, zombies sent and taken down, kills, Last Chance survived, deaths
+  by chaos, longest survival; helpers, troublemakers and more, per stream and season (mod 1.1.0).
+- **Zomboid dashboard and overlay:** live tiles (health, zombies near, survival), Zomboid wording,
+  "help vs chaos" bar, helper/troublemaker rankings, Zomboid HUD areas on the overlay stage, highlights
+  "Last Chance survived" and "death by chaos".
+- **Zomboid effect editor:** edit or create effects as one vetted building block with checked values.
+- **Versions:** Settings → Versions lists all releases and installs any of them, also an older one
+  (with confirmation and a backup first).
 
 ### Changed
 - The product name is ChaosCore everywhere. The CS2 binds file is now `chaoscore.cfg`; the old file is

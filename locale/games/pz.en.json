@@ -1,0 +1,41 @@
+{
+  "overlay": {
+    "activeChallenge": "Active effect",
+    "untilRoundEnd": "running",
+    "chaosLevel": "Help vs chaos",
+    "lastTriggered": "Latest from chat"
+  },
+  "dash": {
+    "layoutChaos": "Help vs chaos",
+    "layoutHall": "Helpers & troublemakers",
+    "layoutStats": "Survival",
+    "layoutEffect": "Active effect",
+    "layoutSeason": "Season (chaos score)",
+    "smpChaos": "♥ 12 : 9 ☠",
+    "smpQueue": "1. Small horde · Tom",
+    "smpHistory": "Bandage from chat · Mia",
+    "smpHall": "♥ 1. Lena · ☠ 1. Tom",
+    "smpEffect": "VISIT FROM BEHIND · Lena · 0:20",
+    "smpStats": "Survived 3d 4h · Zombies 12/30",
+    "smpBits": "Small horde · 800 Bits",
+    "descChaos": "Shows whether your chat helps you more (green) or sends more chaos (red) this stream.",
+    "descHall": "Switches between this stream's helpers and troublemakers, plus the daily contract.",
+    "descStats": "Survival time, zombies sent and taken down, gifts, last chance and who got you.",
+    "descEffect": "Shows the running effect big, and who sent it.",
+    "stageBg": "Your Zomboid screen",
+    "stageHint": "Click a window to set it up. Drag to move it - OBS shows it right away. The dashed areas are roughly Project Zomboid's HUD (Build 42, default).",
+    "warnCovers": "“{panel}” covers the Zomboid HUD element “{zone}”",
+    "warnHint": "Move it a little - the dashed areas are Project Zomboid's HUD.",
+    "hlPointsExplain": "Every moment gets points - the more spectacular, the more (last chance survived, death by chaos, big Bits …). Several moments close together become one highlight.",
+    "lvIdleText": "Your viewers can help you any time - or send trouble.",
+    "area": {
+      "stats": {
+        "d": "Help vs chaos, gifts, zombies, survival - this stream and the season."
+      }
+    },
+    "chaosLevel": "Help vs chaos",
+    "dryExplain": "“Dry” only shows the overlay. “Real” sends the effect into the game through the ChaosCore mod (a save must be running). Every change here (on/off, new, deleted) is synced with Twitch right away.",
+    "spRow1": "SMALL HORDE",
+    "spRow2": "BANDAGE FROM CHAT"
+  }
+}
