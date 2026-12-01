@@ -3,7 +3,7 @@
 // zusammen in EINEM Skript, in dieser Reihenfolge.
 // ---------- Overlay-Layout (Drag & Drop) ----------
 // Standard-Anordnung (2.0): lässt die CS2-Anzeigen frei. Gleiche Werte wie DEFAULT_LAYOUT in web/overlay.html.
-const LAYOUT_EDITOR_DEFAULTS = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 } };
+const LAYOUT_EDITOR_DEFAULTS = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 } };
 const layoutLabels = () => ({
   chaos: tr('dash.layoutChaos', 'Chaos-Meter'),
   queue: tr('dash.layoutQueue', 'Warteschlange'),
@@ -13,13 +13,14 @@ const layoutLabels = () => ({
   season: tr('dash.layoutSeason', 'Season-Ranking'),
   stats: tr('dash.layoutStats', 'Session Stats'),
   bits: tr('dash.layoutBits', 'Bits-Bühne'),
+  banner: tr('dash.layoutBanner', 'Effekt-Banner'),
 });
 // Fenster mit eigenem Aussehen (Session Stats wird unter Statistik gestaltet)
 const STYLE_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'bits'];
 let layoutData = null;
 let hiddenPanels = [];
 async function saveHidden() {
-  try { await api('overlay/hidden', { hidden: hiddenPanels }); $('layoutMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); }
+  try { await api('overlay/arrange', { visible: Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => !hiddenPanels.includes(id)) }); $('layoutMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); }
   catch (e) { $('layoutMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
 }
 function paintVisibility() {
@@ -36,11 +37,11 @@ function paintVisibility() {
 }
 // Ungefähre Größe jedes Fensters im echten Overlay (Pixel bei 1920 x 1080) - damit die Bühne zeigt, wie viel
 // Platz ein Fenster einnimmt, und ob es eine CS2-Anzeige verdeckt.
-const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120] };
+const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 48] };
 const PANEL_SAMPLE = {
   chaos: () => tr('dash.smpChaos', '72 % bis Overload'), queue: () => tr('dash.smpQueue', '1. Kauf-Sperre · Tom'), history: () => tr('dash.smpHistory', 'WASD invertiert · Mia'),
   hall: () => tr('dash.smpHall', '1. Lena · 2. Tom'), effect: () => tr('dash.smpEffect', 'MAUS-DRIFT · Lena · 0:38'), season: () => tr('dash.smpSeason', '1. Lena 1240'),
-  stats: () => tr('dash.smpStats', 'K 18 · T 11 · Chaos-Tode 3'), bits: () => tr('dash.smpBits', 'Topf 320 / 500'),
+  stats: () => tr('dash.smpStats', 'K 18 · T 11 · Chaos-Tode 3'), bits: () => tr('dash.smpBits', 'Topf 320 / 500'), banner: () => tr('dash.smpBanner', '300 Kauf-Sperre · 500 Maus-Drift · ◆ 100 Sprung-Spam'),
 };
 const PANEL_DESC = {
   chaos: ['dash.descChaos', 'Füllt sich mit jedem Effekt. Bei 100 % gibt es den Chaos-Overload für alle.'],
@@ -51,6 +52,7 @@ const PANEL_DESC = {
   season: ['dash.descSeason', 'Die Bestenliste der laufenden Season über mehrere Streams.'],
   stats: ['dash.descStats', 'Kills, Tode und wer dich mit einem Effekt erledigt hat - live aus CS2.'],
   bits: ['dash.descBits', 'Erscheint nur, wenn jemand Bits gibt: Premium-Moment, Topf, Mutprobe - in Gold.'],
+  banner: ['dash.descBanner', 'Laufband mit allen einlösbaren Effekten und Preisen (Kanalpunkte und Bits), seitenweise im Wechsel.'],
 };
 // CS2-Anzeigen (Prozent der Bildfläche) bei Standard-HUD in 16:9
 const CS2_ZONES = [
@@ -65,7 +67,7 @@ const PZ_ZONES = [
   ['center', 'dash.zPzCenter', 'Bildmitte (Viewpoint)', 40, 36, 20, 28],
 ];
 // Zomboid: Effekt- und Bits-Fenster etwas höher, damit die Schnellleiste frei bleibt (gleich wie im Overlay)
-const PZ_LAYOUT_DEFAULTS = { ...LAYOUT_EDITOR_DEFAULTS, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 } };
+const PZ_LAYOUT_DEFAULTS = { ...LAYOUT_EDITOR_DEFAULTS, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 }, banner: { x: 21.9, y: 86 } };
 const layoutDefault = (id) => (document.documentElement.dataset.game === 'pz' ? PZ_LAYOUT_DEFAULTS : LAYOUT_EDITOR_DEFAULTS)[id];
 const hudZones = () => (document.documentElement.dataset.game === 'pz' ? PZ_ZONES : CS2_ZONES);
 let layoutSel = 'effect';
@@ -253,6 +255,47 @@ $('layoutReset').onclick = async () => {
   paintLayoutEditor();
   await saveLayout();
 };
+// ---------- Vorlagen, Optionen, Beispieldaten, OBS-Quellen ----------
+function paintArrange(ov) {
+  $('arStats').value = ov.statsLayout || 'row';
+  $('arBanner').value = ov.bannerMode || 'both';
+  $('arStack').checked = ov.autoStack !== false;
+  const on = (ov.demo || 0) > Date.now();
+  $('arDemo').textContent = on ? tr('dash.arDemoOff', 'Beispieldaten ausblenden') : tr('dash.arDemoOn', 'Beispieldaten zeigen (10 Min.)');
+  $('arDemo').dataset.on = on ? '1' : '';
+}
+async function arrange(body, msg) {
+  try {
+    const r = await api('overlay/arrange', body);
+    const ov = r.overlay;
+    layoutData = Object.fromEntries(ov.windows.filter((w) => w.position.custom).map((w) => [w.id, { x: w.position.x, y: w.position.y, ...(w.position.scale !== 1 ? { scale: w.position.scale } : {}) }]));
+    hiddenPanels = ov.windows.filter((w) => !w.visible).map((w) => w.id);
+    paintLayoutEditor(); paintVisibility();
+    $('arMsg').textContent = msg || tr('dash.layoutSaved', 'Gespeichert.');
+  } catch (e) { $('arMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
+}
+$('arPresetApply').onclick = () => {
+  if (!confirm(tr('dash.arPresetConfirm', 'Vorlage übernehmen? Deine bisherigen Positionen und sichtbaren Fenster werden ersetzt.'))) return;
+  arrange({ preset: $('arPreset').value }, tr('dash.arPresetDone', 'Vorlage übernommen - in OBS sofort zu sehen.'));
+};
+$('arStats').onchange = () => arrange({ options: { statsLayout: $('arStats').value } });
+$('arBanner').onchange = () => arrange({ options: { bannerMode: $('arBanner').value } });
+$('arStack').onchange = () => arrange({ options: { autoStack: $('arStack').checked } });
+$('arDemo').onclick = async () => {
+  try { await api('overlay/demo', { on: !$('arDemo').dataset.on, minutes: 10 }); } catch (e) { $('arMsg').textContent = e.message; }
+};
+async function obsSources(mode) {
+  const q = mode === 'single' ? tr('dash.arObsSingleQ', 'In der aktuellen OBS-Szene eine Browser-Quelle „ChaosCore Overlay“ (1920 × 1080) anlegen oder aktualisieren?')
+    : tr('dash.arObsSplitQ', 'In der aktuellen OBS-Szene für jedes sichtbare Fenster eine eigene Browser-Quelle („ChaosCore …“) anlegen oder aktualisieren? Andere Quellen bleiben unberührt.');
+  if (!confirm(q)) return;
+  $('arMsg').textContent = tr('dash.arObsWorking', 'Spreche mit OBS …');
+  try {
+    const r = await api('obs/overlay-sources', { mode });
+    $('arMsg').textContent = tr('dash.arObsDone', 'OBS-Szene „{scene}“: {c} angelegt, {u} aktualisiert.').replace('{scene}', r.scene).replace('{c}', r.created.length).replace('{u}', r.updated.length);
+  } catch (e) { $('arMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
+}
+$('arObsSingle').onclick = () => obsSources('single');
+$('arObsSplit').onclick = () => obsSources('split');
 let profilesPainted = false;
 // Texte und Spiel (Zomboid-Anzeigen) kommen evtl. erst nach dem ersten Zeichnen: dann neu zeichnen
 document.addEventListener('i18n-ready', () => { if (layoutData) { paintLayoutEditor(); paintVisibility(); } });

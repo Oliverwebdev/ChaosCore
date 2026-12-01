@@ -147,6 +147,9 @@
   /* Im Dashboard ausgeschaltete Fenster */
   body.off-chaos #chaos, body.off-queue #queue, body.off-history #history, body.off-hall #hall,
   body.off-effect #effect, body.off-season #season, body.off-stats #stats, body.off-bits #bits { display: none !important; }
+  /* Beispieldaten (Anordnen in OBS): kleine Markierung, damit niemand sie für echt hält */
+  #demoTag { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); font-size: 12px; letter-spacing: .12em; color: #ffd166; text-transform: uppercase; display: none; text-shadow: 0 0 6px rgba(0,0,0,.7); }
+  body.demo #demoTag { display: block; }
 
 
   /* ---- Goldene Bits-Momente (2.0) ---- */
@@ -230,6 +233,28 @@
   #stats .s-pop small { display: block; font-weight: 400; font-size: 12px; color: var(--s-dim); margin-top: 2px; }
   body.no-stats #stats { display: none !important; }
   @media (prefers-reduced-motion: reduce) { #stats *, #stats { transition: none !important; } }
+  /* Statistik als Spalte (Overlay → Anordnung → Statistik als Spalte) */
+  #stats.vert { min-width: 220px; }
+  #stats.vert .s-bar { grid-template-columns: 1fr !important; gap: 4px; }
+  #stats.vert .s-item { flex-direction: row-reverse; justify-content: space-between; align-items: baseline; gap: 14px; }
+  #stats.vert .s-item b { font-size: 22px; }
+  #stats.vert .s-item span { font-size: 11px; }
+  /* ---- Effekt-Banner: was man einlösen kann, seitenweise im Wechsel ---- */
+  #banner { position: absolute; left: 21.9%; top: 94.6%; width: 1080px; height: 48px; display: none; padding: 0 14px; align-items: center; gap: 14px; overflow: hidden; }
+  #banner.show { display: flex; }
+  #banner .bn-k { flex: none; font-size: 12px; color: var(--accent); }
+  #banner .bn-k.bits { color: #F4B400; }
+  #banner .bn-list { flex: 1; display: flex; gap: 22px; white-space: nowrap; overflow: hidden; transition: opacity .35s; }
+  #banner .bn-list.fade { opacity: 0; }
+  #banner .bn-i { font-size: 16px; font-weight: 700; }
+  #banner .bn-i em { font-style: normal; font-weight: 800; margin-right: 6px; color: var(--accent); }
+  #banner .bn-i.bits em { color: #F4B400; }
+  #banner .bn-i.help { color: #9BD08A; }
+  #banner .bn-i.harm { color: #F0A49A; }
+  body.off-banner #banner { display: none !important; }
+  /* Einzelnes Fenster als eigene OBS-Quelle: ?only=history (mehrere mit Komma) */
+  body.only-some > .panel:not(.only-on), body.only-some > #stats:not(.only-on) { display: none !important; }
+  body.only-some #alert.only-on, body.only-some #center.only-on { display: block; }
   #conn { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 11px; color: #ff6b6b; display: none; }
   #conn.show { display: block; }
   /* Testversion-Wasserzeichen - dezent, aber jederzeit lesbar, nicht übersehbar */
@@ -240,6 +265,7 @@
 <body>
   <style id="customCss"></style>
   <div id="flash"></div>
+  <div id="demoTag" class="mono" data-i18n="overlay.demoTag">Beispieldaten – zum Anordnen</div>
   <div id="testVersion" class="mono" data-i18n="overlay.testVersion">Testversion — nicht für den Live-Einsatz bestimmt</div>
 
   <div id="chaos" class="panel">
@@ -293,6 +319,8 @@
     <div class="b-top mono" id="bTop"></div>
   </div>
 
+  <div id="banner" class="panel" aria-live="off"><span class="bn-k mono" id="bnK"></span><div class="bn-list" id="bnList"></div></div>
+
   <div id="alert" class="panel">
     <div class="who mono" id="alWho"></div>
     <div class="what" id="alWhat"></div>
@@ -319,15 +347,20 @@
   for (const k of ['history', 'top', 'chaos', 'stats']) if (qs.get(k) === '0') document.body.classList.add('no-' + k);
   // ?only=stats: eigene OBS-Quelle nur mit den Session Stats (alles andere ausgeblendet).
   if (qs.get('only') === 'stats') document.body.classList.add('only-stats');
+  // ?only=history oder ?only=queue,effect: nur diese Fenster, oben links angeordnet - für je eine eigene OBS-Quelle
+  const ONLY = qs.get('only') && qs.get('only') !== 'stats' ? qs.get('only').split(',').map((x) => x.trim()).filter(Boolean) : null;
+  if (ONLY) { document.body.classList.add('only-some'); for (const id of ONLY) document.getElementById(id)?.classList.add('only-on'); }
+  const URL_DEMO = qs.get('demo') === '1';
   let state = null, sound = true, effectTimer = null, alertTimer = null, centerTimer = null, toastTimer = null;
 
   // ---------- Panel-Layout (per Drag & Drop im Dashboard verschoben) ----------
   // Fehlt ein Panel in layout, bleibt es bei seiner festen CSS-Position (left/top/right/bottom).
-  const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits'];
+  const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits', 'banner'];
+  const OPT_IN = ['banner'];
   // gleiche Werte wie LAYOUT_EDITOR_DEFAULTS im Dashboard (web/dashboard/overlay-layout.js)
-  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 } };
+  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 } };
   // Project Zomboid: Effekt und Bits höher, die Schnellleiste unten bleibt frei (wie PZ_LAYOUT_DEFAULTS im Dashboard)
-  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 } };
+  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 }, banner: { x: 21.9, y: 86 } };
   let styleSig = '';
   function applyStyles(styles) {
     const sig = JSON.stringify(styles);
@@ -358,6 +391,8 @@
       // 2.0: ohne eigene Position gilt eine Anordnung, die die CS2-Anzeigen (Radar, Killfeed, Leben, Munition) frei lässt.
       const def = document.body.dataset.game === 'zomboid' ? PZ_LAYOUT : DEFAULT_LAYOUT;
       const pos = (layout && layout[id]) || (document.body.classList.contains('only-stats') ? null : def[id]);
+      if (ONLY) { el.style.left = '12px'; el.style.top = '12px'; el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.transformOrigin = 'top left'; el.style.transform = pos?.scale && pos.scale !== 1 ? `scale(${pos.scale})` : ''; continue; }
+      delete el.dataset.baseTop;
       if (pos) {
         el.style.left = pos.x + '%';
         el.style.top = pos.y + '%';
@@ -397,7 +432,10 @@
   }
 
   // ---------- Zustand ----------
-  function render(s) {
+  function render(s0) {
+    const demo = URL_DEMO || (s0.overlay?.demo || 0) > Date.now();
+    document.body.classList.toggle('demo', demo);
+    const s = demo ? withDemo(s0) : s0;
     state = s; sound = s.sound;
     if (s.accent) root.style.setProperty('--accent', s.accent);
     const gameNow = s.gameTheme || 'default';
@@ -446,7 +484,7 @@
     document.body.classList.toggle('no-history', ov.history === false);
     document.body.classList.toggle('no-top', ov.top === false);
     applyLayout(ov.layout);
-    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id));
+    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
     applyStyles(ov.styles || {});
     if ($('customCss').textContent !== (ov.customCss || '')) $('customCss').textContent = ov.customCss || '';
     renderHall(s);
@@ -464,7 +502,94 @@
     document.body.classList.toggle('reduce-flash', !!ov.reduceFlash);
     renderSeason(s.season);
     renderStats(s.stats);
+    $('stats').classList.toggle('vert', ov.statsLayout === 'column');
+    renderBanner(ov.menu, ov.bannerMode);
+    scheduleStack(ov.autoStack !== false);
   }
+
+  // ---------- Beispieldaten: jedes Fenster zeigt etwas, damit man es in OBS anordnen kann ----------
+  function withDemo(s) {
+    const now = Date.now();
+    const d = structuredClone(s);
+    const pz = d.gameTheme === 'zomboid';
+    const names = ['Lena', 'Tom', 'Mia', 'Kai', 'Noah', 'Emma', 'Ben', 'Lea', 'Finn', 'Ida', 'Paul', 'Zoe', 'Max', 'Ella', 'Jan'];
+    const fx = pz ? ['Sprinter', 'Zweiter Atem', 'Schwarmgeist', 'Lagerfeuer', 'Platter Reifen'] : ['WASD invertiert', 'Kauf-Sperre', 'Maus-Drift', 'Nur Messer', 'Sprung-Spam'];
+    if (!d.queue?.length) d.queue = [{ title: fx[1], user: 'Tom', color: '' }, { title: fx[2], user: 'Mia', color: '', bits: true }];
+    if (!d.history?.length) d.history = names.map((n, i) => ({ ts: now - i * 70000, user: n, title: fx[i % fx.length], color: '' }));
+    if (!d.current) d.current = { title: fx[0], user: 'Lena', color: '', startedAt: now - 20000, endsAt: now + 40000 };
+    if (!d.hall?.length) d.hall = names.slice(0, 5).map((n, i) => ({ name: n, total: 12 - i * 2 }));
+    if (!d.hallToday?.length) d.hallToday = names.slice(2, 7).map((n, i) => ({ name: n, total: 6 - i }));
+    if (!d.season?.chaosHall?.length) d.season = { chaosHall: names.slice(0, 5).map((n, i) => ({ name: n, chaos: 1240 - i * 180 })), endsAt: now + 9 * 86400000 };
+    d.bitsStage = d.bitsStage?.current ? d.bitsStage : { ...(d.bitsStage || {}), current: { title: fx[3], user: 'Kai', unit: 'minute', endsAt: now + 50000, totalMs: 60000 }, top: { name: 'Kai', bits: 500 } };
+    if (!d.stats?.active && !d.pz) d.stats = { enabled: true, active: true, show: ['kills', 'deaths', 'kd', 'deathsChaos'], totals: { kills: 18, deaths: 11, kd: 1.64, deathsChaos: 3, deathsNatural: 8 }, torture: [{ name: 'Lena', n: 2 }], overlay: {} };
+    if (!d.overlay.menu?.length) d.overlay = { ...d.overlay, menu: fx.map((t, i) => ({ title: t, cost: 300 + i * 200, kind: i % 2 ? 'bits' : 'points', dir: pz ? (i % 2 ? 'harm' : 'help') : null })) };
+    return d;
+  }
+
+  // ---------- Effekt-Banner ----------
+  let bnTimer = null, bnSig = '', bnPage = 0;
+  function renderBanner(menu, mode) {
+    const box = $('banner');
+    const list = menu || [];
+    box.classList.toggle('show', list.length > 0);
+    const sig = JSON.stringify(list);
+    if (sig === bnSig) return;
+    bnSig = sig; bnPage = 0; clearInterval(bnTimer);
+    if (!list.length) return;
+    const draw = () => {
+      const ul = $('bnList');
+      const w = ul.clientWidth || 900;
+      const items = [];
+      let used = 0;
+      const all = list.length;
+      for (let i = 0; i < all; i++) {
+        const it = list[(bnPage + i) % all];
+        const est = (it.title.length + String(it.cost).length + 4) * 9 + 22;
+        if (items.length && used + est > w) break;
+        used += est; items.push(it);
+        if (items.length >= all) break;
+      }
+      const kind = items[0]?.kind;
+      $('bnK').textContent = kind === 'bits' ? tr('overlay.bannerBits', '◆ Bits') : tr('overlay.bannerPoints', 'Kanalpunkte');
+      $('bnK').classList.toggle('bits', kind === 'bits');
+      ul.replaceChildren(...items.map((it) => {
+        const d = document.createElement('span'); d.className = 'bn-i ' + (it.kind === 'bits' ? 'bits ' : '') + (it.dir || '');
+        const e = document.createElement('em'); e.textContent = String(it.cost);
+        d.append(e, it.title); return d;
+      }));
+      bnPage = (bnPage + items.length) % all;
+    };
+    draw();
+    if (list.length > 3) bnTimer = setInterval(() => { $('bnList').classList.add('fade'); setTimeout(() => { draw(); $('bnList').classList.remove('fade'); }, 380); }, 8000);
+  }
+
+  // ---------- Keine Überlappung: Fenster in derselben Spalte rutschen nach unten ----------
+  let stackRaf = 0, stackOn = true;
+  function scheduleStack(on) { stackOn = on; cancelAnimationFrame(stackRaf); stackRaf = requestAnimationFrame(stack); }
+  function stack() {
+    if (ONLY || document.body.classList.contains('only-stats')) return;
+    const H = window.innerHeight || 1080, W = window.innerWidth || 1920;
+    const els = LAYOUT_PANELS.map((id) => $(id)).filter(Boolean);
+    for (const el of els) if (el.dataset.baseTop !== undefined) el.style.top = el.dataset.baseTop;
+    if (!stackOn) return;
+    const vis = els.filter((el) => el.offsetParent !== null && getComputedStyle(el).display !== 'none' && el.style.top);
+    const rects = vis.map((el) => ({ el, r: el.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top);
+    const placed = [];
+    for (const it of rects) {
+      let top = it.r.top;
+      for (const p of placed) {
+        const xo = Math.min(it.r.right, p.right) - Math.max(it.r.left, p.left);
+        if (xo > 20 && top < p.bottom + 8 && top + it.r.height > p.top) top = p.bottom + 8;
+      }
+      if (top !== it.r.top) {
+        if (it.el.dataset.baseTop === undefined) it.el.dataset.baseTop = it.el.style.top;
+        it.el.style.top = ((top / H) * 100).toFixed(3) + '%';
+      }
+      placed.push({ left: it.r.left, right: it.r.right, top, bottom: top + it.r.height });
+    }
+    void W;
+  }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => scheduleStack(stackOn)); for (const id of LAYOUT_PANELS) if ($(id)) ro.observe($(id)); }
 
   // ---------- Session Stats ----------
   const S_LABELS = {

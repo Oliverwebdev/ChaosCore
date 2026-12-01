@@ -1,7 +1,7 @@
 // Routen: Spiel-Pakete (derzeit Project Zomboid). GET /api/pz; POST /api/pz, /api/pz/install, /api/pz/test.
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
 import { ROOT, applyPz, addAction, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds } from '../config.js';
-import { syncRewards, syncOne, explain } from '../rewards.js';
+import { syncOne, explain } from '../rewards.js';
 import { modState, installMod, pzDirs } from '../games/adapters/pz.js';
 import { PZ_BALANCE, PZ_BLOCKS, gameEffectProblem } from '../games/pz-blocks.js';
 
@@ -28,7 +28,11 @@ async function rewardSlots(cfg, rt) {
   const ours = new Set(Object.keys(loadRewardMap()));
   const linked = new Set(allLinkedRewardIds());
   let list = null; let error = null;
-  if (rt.twitch?.status === 'connected') { try { list = await rt.twitch.listRewards(); } catch (e) { error = explain(e); } }
+  let all = null;
+  if (rt.twitch?.status === 'connected') {
+    try { list = await rt.twitch.listRewards(); } catch (e) { error = explain(e); }
+    try { all = await rt.twitch.listAllRewards(); } catch { /* nur zum Zählen */ }
+  }
   const acts = rt.actions?.list || [];
   const bits = rt.bitsActions?.list || [];
   const out = {
@@ -37,7 +41,10 @@ async function rewardSlots(cfg, rt) {
     effects: { points: acts.length, pointsOn: acts.filter((a) => a.enabled).length, bits: bits.length, bitsOn: bits.filter((a) => a.enabled).length },
   };
   if (list) {
-    const used = list.length;
+    const mine = new Set(list.map((r) => r.id));
+    const outside = (all || []).filter((r) => !mine.has(r.id)); // von Hand oder von anderen Programmen - ChaosCore kann sie nicht löschen
+    const used = list.length + outside.length;
+    out.outside = outside.length;
     out.used = used;
     out.free = Math.max(0, TWITCH_REWARD_LIMIT - used);
     out.thisGame = list.filter((r) => ours.has(r.id)).length;
@@ -45,8 +52,9 @@ async function rewardSlots(cfg, rt) {
     out.otherGames = list.filter((r) => !ours.has(r.id) && linked.has(r.id)).length;
     out.foreign = list.filter((r) => !linked.has(r.id) && !ours.has(r.id)).length; // von ChaosCore verwaltbar, aber keinem Effekt zugeordnet
     out.wouldNeed = acts.filter((a) => a.enabled && !Object.values(loadRewardMap()).includes(a.id)).length; // eingeschaltet, aber noch keine Belohnung
-    out.rewards = list.map((r) => ({ title: r.title, cost: r.cost, on: !!r.is_enabled, owner: ours.has(r.id) ? 'game' : linked.has(r.id) ? 'other' : 'foreign' }))
-      .sort((a, b) => ({ game: 0, other: 1, foreign: 2 }[a.owner] - { game: 0, other: 1, foreign: 2 }[b.owner]) || a.cost - b.cost);
+    out.rewards = [...list.map((r) => ({ title: r.title, cost: r.cost, on: !!r.is_enabled, owner: ours.has(r.id) ? 'game' : linked.has(r.id) ? 'other' : 'foreign' })),
+      ...outside.map((r) => ({ title: r.title, cost: r.cost, on: r.is_enabled !== false, owner: 'outside' }))]
+      .sort((a, b) => ({ game: 0, other: 1, foreign: 2, outside: 3 }[a.owner] - { game: 0, other: 1, foreign: 2, outside: 3 }[b.owner]) || a.cost - b.cost);
   }
   return out;
 }
@@ -71,9 +79,10 @@ export const post = {
     if (cfg.game.profile === 'pz') {
       rt.actions = loadActions('pz'); rt.bitsActions = loadBitsActions();
       rt.engine.setActions(rt.actions); rt.engine.setBitsActions(rt.bitsActions);
-      if (r.changed && rt.twitch?.status === 'connected') {
-        try { const out = await syncRewards(rt.twitch, rt.actions); rt.rewardMap = loadRewardMap(); rt.engine.setRewardMap(rt.rewardMap); twitch = { errors: out.filter((x) => x.state === 'fehler').map((x) => `${x.title}: ${x.message}`) }; }
-        catch (e) { twitch = { errors: [explain(e)] }; }
+      // Twitch: sauber neu aufbauen (alles von ChaosCore löschen, gewählte Effekte anlegen); ohne Verbindung vorgemerkt
+      if (r.changed && rt.rewardSync) {
+        const rep = await rt.rewardSync.rebuild('direction');
+        twitch = rep.pending ? { pending: true, errors: [] } : { report: rep, errors: [...rep.failed.map((x) => `${x.title}: ${x.message}`), ...rep.noRoom.map((t) => `${t}: kein Platz auf Twitch`), ...rep.errors] };
       }
       rt.engine.emitState();
     }

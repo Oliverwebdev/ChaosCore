@@ -53,6 +53,13 @@ bringt alles zurück. Die Ansicht wird gemerkt.
   Die erste Einlösung überhaupt löst sie nicht aus.
 - Einstellungen in `data/config.json` unter `overlay`: `history`, `top`, `historyCount`, `topCount`,
   `topMode` (`"both"`, `"today"` oder `"all"`) und `topRotateSec` (Wechselzeit, 4 bis 120 Sekunden).
+- **Effekt-Banner** (Overlay → Anordnung, einschalten): einlösbare Effekte mit Preis, Kanalpunkte und/oder
+  Bits, seitenweise im Wechsel.
+- **Vorlagen & Anordnen:** fertige Anordnungen (Standard, Banner unten mit Statistik-Spalte rechts, Schlicht),
+  Statistik als Zeile oder Spalte, **Beispieldaten** (10 Minuten jedes Fenster mit Beispielinhalt, zum
+  Anordnen in OBS) und Quellen direkt in OBS anlegen (eine Quelle oder je Fenster eine). Fenster überlappen
+  nicht: wächst eines, rutscht das darunter mit. Einzelnes Fenster als eigene Quelle: `/overlay?only=history`.
+  Alles auch per Schnittstelle, Anleitung: [`OBS-LAYOUT.md`](OBS-LAYOUT.md).
 
 ## Wichtige Befehle
 | Befehl | Zweck |
@@ -87,9 +94,14 @@ Preis, Cooldown und den Ablauf — mitgelieferte Effekte genauso wie eigene.
 - **Welche Spiele?** In der Einrichtung (Schritt 1) oder unter Einstellungen → Spiele → **Deine Spiele**.
   Jedes Spiel hat eigene Kanalpunkte-Belohnungen und eigene Bits-Stufen.
 - **Wechseln mit einem Klick:** oben im Dashboard (ab zwei Spielen sichtbar). ChaosCore sichert vorher den
-  Stand, erstattet wartende Effekte, schaltet die Belohnungen des alten Spiels auf Twitch **aus** (sie
-  bleiben angelegt) und die des neuen **an**. Twitch erlaubt höchstens 50 Belohnungen pro Kanal – auch
-  ausgeschaltete zählen; das Dashboard warnt, wenn es eng wird.
+  Stand, erstattet wartende Effekte, **löscht** die ChaosCore-Belohnungen des alten Spiels auf
+  Twitch und legt die des neuen **neu an**. Belohnungen anderer Programme bleiben unangetastet. Twitch erlaubt
+  höchstens 50 Belohnungen pro Kanal (auch fremde zählen); das Dashboard warnt, wenn es eng wird.
+- **Mit Twitch abgleichen** (Einstellungen → Kanalpunkte) räumt immer komplett auf: alle ChaosCore-Belohnungen
+  auf Twitch werden gelöscht (offene Einlösungen erstattet), dann werden genau die eingeschalteten neu angelegt
+  und nachgeprüft. Ist Twitch gerade nicht verbunden, holt ChaosCore das beim nächsten Verbinden nach.
+- **Effekt verschieben:** auf jeder Karte „→ Bits“ bzw. bei Bits-Stufen „→ Kanalpunkte“; ChaosCore schlägt
+  einen passenden Preis vor.
 - **CS2:** Einstellungen → „Läuft alles, wie es soll?“ → **Profil-Selbsttest** prüft jede eingeschaltete
   Aktion gegen deine Tastenbelegung, bevor du live gehst.
 - **Project Zomboid:** eigene Anleitung [`ZOMBOID.md`](ZOMBOID.md).

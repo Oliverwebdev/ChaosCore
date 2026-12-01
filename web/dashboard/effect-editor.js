@@ -141,6 +141,11 @@ const fx = (() => {
       } else if (rule === 'items') {
         inp = el('input', { class: 'ss-input', maxlength: '300', value: itemsText(game.args[k]), placeholder: 'Base.Axe, Base.Bandage' });
         inp.onchange = () => { game.args[k] = itemsParse(inp.value); onChange(); };
+      } else if (rule === 'lines') {
+        // Texte, einer pro Zeile (z. B. Tipps oder Rufe der Figur)
+        inp = el('textarea', { class: 'ss-input', rows: '3', maxlength: '1000', placeholder: tr('dash.fxLinesHint', 'Ein Text pro Zeile') });
+        inp.value = (game.args[k] || []).join('\n');
+        inp.onchange = () => { const v = inp.value.split('\n').map((t) => t.trim().slice(0, 80)).filter(Boolean).slice(0, 12); if (v.length) game.args[k] = v; else delete game.args[k]; onChange(); };
       } else if (rule === 'names') {
         inp = el('input', { class: 'ss-input', maxlength: '170', value: (game.args[k] || []).join(', '), placeholder: 'breakdoor, CarAlarm' });
         inp.onchange = () => { const v = namesParse(inp.value); if (v.length) game.args[k] = v; else delete game.args[k]; onChange(); };
@@ -373,6 +378,17 @@ const fx = (() => {
     copy: async (kind, a) => {
       try { const r = await api(`${kind === 'bits' ? 'bits/action' : 'action'}/copy`, { id: a.id }); lastKey = ''; lastBitsKey = ''; await refresh(); const c = (kind === 'bits' ? S.bitsActions : S.actions).find((x) => x.id === r.id); if (c) open(kind, c); }
       catch (e) { banner(e.message, true); }
+    },
+    // Zwischen Kanalpunkten und Bits verschieben (Preis wird vorgeschlagen und lässt sich danach ändern)
+    move: async (kind, a) => {
+      const to = kind === 'bits' ? tr('dash.thPoints', 'Kanalpunkte') : 'Bits';
+      if (!confirm(tr('dash.fxMoveConfirm', '„{t}“ zu {to} verschieben? Auf dieser Seite wird er ausgeschaltet (eigene Effekte: entfernt), auf der anderen eingeschaltet.').replace('{t}', a.title).replace('{to}', to))) return;
+      try {
+        const r = await api('action/move', { from: kind, id: a.id });
+        banner(tr('dash.fxMoved', '„{t}“ ist jetzt bei {to} ({c} {u}). Preis anpassen: auf der Karte.').replace('{t}', r.title).replace('{to}', to).replace('{c}', r.cost).replace('{u}', r.to === 'bits' ? 'Bits' : tr('dash.ptsShort', 'P.')) + (r.warning ? ` ${r.warning}` : ''), !!r.warning);
+        lastKey = ''; lastBitsKey = '';
+        await refresh();
+      } catch (e) { banner(e.message, true); }
     },
     importAs: (kind) => { importKind = kind; $('fxImportFile').click(); },
   };

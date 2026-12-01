@@ -14,7 +14,7 @@ export const PZ_BLOCKS = {
   heal: { label: 'Erste Hilfe', args: { health: [0, 40], text: 'text80' } },
   injury: { label: 'Leichter Kratzer', args: { text: 'text80' }, pressure: true },
   noise: { label: 'Lärm (lockt Zombies an)', args: { radius: [5, 60], volume: [10, 100], away: [0, 60], sound: 'names', text: 'text80' }, pressure: true },
-  zombies: { label: 'Zombies', args: { count: [1, 30], minDist: [6, 40], maxDist: [8, 50], form: ['behind', 'around', 'two_sides', 'building'], outfit: 'text40', behind: 'bool', hunt: 'bool', crawler: 'bool', sitting: 'bool', sound: 'names', text: 'text80' }, pressure: true },
+  zombies: { label: 'Zombies', args: { count: [1, 30], minDist: [6, 40], maxDist: [8, 50], form: ['behind', 'around', 'two_sides', 'building'], outfit: 'text40', behind: 'bool', hunt: 'bool', crawler: 'bool', sitting: 'bool', sprinter: 'bool', sound: 'names', text: 'text80' }, pressure: true },
   message: { label: 'Nachricht im Spiel', args: { text: 'text80', good: 'bool' } },
   last_chance: { label: 'Letzte Chance (Wellen statt Sofort-Tod)', args: { waves: [1, 6], perWave: [1, 12], waveSec: [8, 60], text: 'text80' }, pressure: true },
   time: { label: 'Uhrzeit', args: { hour: [0, 23.9], text: 'text80', good: 'bool' }, since: '1.2.0' },
@@ -28,6 +28,11 @@ export const PZ_BLOCKS = {
   vehicle: { label: 'Fahrzeug in der Nähe', args: { cars: 'items', fuel: [0, 1], text: 'text80' }, since: '1.2.0' },
   airdrop: { label: 'Versorgungsabwurf', args: { items: 'items', dist: [3, 20], sound: 'names', text: 'text80' }, since: '1.2.0' },
   hardcore: { label: 'Hardcore: echter Biss oder Tod', args: { kind: ['bite', 'death'], text: 'text80' }, hardcore: true, since: '1.2.0' },
+  // ab Mod 1.4.0 (Ideen teils nach der Chaos Mod von clixff, MIT): Zombies, Figur, Umgebung, Fahrzeug
+  zombie_mod: { label: 'Zombies beeinflussen', args: { kind: ['freeze', 'flee', 'one_hp', 'drop_food', 'outfit', 'smell', 'hivemind', 'hydra', 'rain'], seconds: [5, 600], radius: [5, 60], max: [1, 30], count: [1, 15], look: ['Police', 'skeleton', 'naked', 'Clown', 'Fireman', 'Doctor'], text: 'text80' }, pressure: true, since: '1.4.0' },
+  player_mod: { label: 'Die Figur', args: { kind: ['endurance', 'knockback', 'repair', 'bandage_all', 'haircut', 'tips', 'mirror', 'move_or_bleed', 'shout_loop', 'cough', 'no_sprint', 'sneak', 'drop_shoes', 'drop_pants'], seconds: [5, 600], damage: [0.5, 4], every: [2, 20], lines: 'lines', text: 'text80' }, pressure: true, since: '1.4.0' },
+  world_mod: { label: 'Umgebung', args: { kind: ['unlock_doors', 'campfire', 'tvs', 'windows_break', 'open_doors', 'lights_off', 'alarm'], radius: [3, 25], max: [1, 30], sound: 'names', text: 'text80' }, pressure: true, since: '1.4.0' },
+  vehicle_mod: { label: 'Fahrzeug', args: { kind: ['keys', 'flat_tire', 'empty_tank'], text: 'text80' }, since: '1.4.0' },
 };
 
 // Kann die installierte Mod diesen Baustein? (Mod meldet ihre Bausteine im Herzschlag; ältere Mods nur ihre Version)
@@ -76,6 +81,8 @@ export function gameEffectProblem(eff) {
       if (typeof v !== 'string' || v.length > Number(rule.slice(4))) return `"${k}" muss ein Text mit höchstens ${rule.slice(4)} Zeichen sein`;
     } else if (rule === 'names') {
       if (!Array.isArray(v) || !v.length || v.length > 4 || v.some((t) => typeof t !== 'string' || !/^[A-Za-z0-9_]{1,40}$/.test(t))) return `"${k}": 1 bis 4 Sound-Namen aus Buchstaben, Ziffern und _`;
+    } else if (rule === 'lines') {
+      if (!Array.isArray(v) || !v.length || v.length > 12 || v.some((t) => typeof t !== 'string' || !t.trim() || t.length > 80)) return `"${k}": 1 bis 12 Texte mit je höchstens 80 Zeichen`;
     } else if (rule === 'items') {
       if (!Array.isArray(v) || !v.length || v.length > 5) return '"items" braucht 1 bis 5 Einträge';
       for (const alts of v) {
@@ -87,7 +94,8 @@ export function gameEffectProblem(eff) {
   if (g.cmd === 'give' && !args.items) return 'Baustein "give" braucht "items"';
   if (g.cmd === 'stat' && (!args.stat || args.delta === undefined)) return 'Baustein "stat" braucht "stat" und "delta"';
   if (g.cmd === 'stat' && (args.stat2 !== undefined) !== (args.delta2 !== undefined)) return 'zweiter Wert braucht "stat2" und "delta2"';
-  for (const need of [['weather', 'kind'], ['sickness', 'kind'], ['mishap', 'kind'], ['xp', 'perk'], ['hardcore', 'kind'], ['time', 'hour'], ['airdrop', 'items']]) {
+  if (g.cmd === 'player_mod' && args.kind === 'tips' && !args.lines) return 'Tipps brauchen "lines"';
+  for (const need of [['weather', 'kind'], ['sickness', 'kind'], ['mishap', 'kind'], ['xp', 'perk'], ['hardcore', 'kind'], ['time', 'hour'], ['airdrop', 'items'], ['zombie_mod', 'kind'], ['player_mod', 'kind'], ['world_mod', 'kind'], ['vehicle_mod', 'kind']]) {
     if (g.cmd === need[0] && args[need[1]] === undefined) return `Baustein "${need[0]}" braucht "${need[1]}"`;
   }
   if (eff.durationMs !== undefined && (!Number.isInteger(eff.durationMs) || eff.durationMs < 0 || eff.durationMs > 600000)) return '"effect.durationMs" muss zwischen 0 und 600000 liegen';
@@ -149,6 +157,42 @@ const MISHAP_DE = { drop: () => 'Die Waffe fällt aus der Hand.', trip: () => 'D
   blunt: (a) => `Die Waffe in der Hand verliert ${Math.round((1 - (a.keep ?? 0.5)) * 100)} % ihres Zustands.`, sleep: () => 'Die Figur schläft kurz ein (nur ohne Zombies in 20 Feldern).', shout: (a) => `Die Figur ruft „${a.text || 'HIER BIN ICH!'}“ – laut.` };
 const MISHAP_EN = { drop: () => 'The weapon drops from the hand.', trip: () => 'The character stumbles (not with zombies right next to it).', battery: () => 'Flashlights are dead.',
   blunt: (a) => `The weapon in hand loses ${Math.round((1 - (a.keep ?? 0.5)) * 100)} % of its condition.`, sleep: () => 'The character dozes off (only without zombies within 20 tiles).', shout: (a) => `The character shouts “${a.text || 'OVER HERE!'}” – loudly.` };
+const sec = (a, d) => { const s = a.seconds || d; return s >= 120 && s % 60 === 0 ? `${s / 60} Min.` : `${s} s`; };
+const secEn = (a, d) => { const s = a.seconds || d; return s >= 120 && s % 60 === 0 ? `${s / 60} min` : `${s} s`; };
+const ZM_DE = { freeze: (a) => `${sec(a, 30)} lang stehen alle Zombies im Umkreis von ${a.radius || 30} Feldern still.`, flee: (a) => `Zombies im Umkreis von ${a.radius || 30} Feldern drehen ab und laufen weg.`,
+  one_hp: (a) => `${sec(a, 30)} lang fällt jeder Zombie nach einem Treffer.`, drop_food: (a) => `${sec(a, 30)} lang lassen erledigte Zombies Essen fallen.`,
+  outfit: (a) => ({ skeleton: 'Zombies in der Nähe werden zu Skeletten.', naked: 'Zombies in der Nähe stehen ohne Kleidung da.' }[a.look] || `Zombies in der Nähe tragen ${a.look || 'Police'}-Kleidung.`),
+  smell: (a) => `${sec(a, 30)} lang kommen alle Zombies im Umkreis von ${a.radius || 30} Feldern gezielt auf dich zu (Gnadenregel).`,
+  hivemind: (a) => `${sec(a, 30)} lang: Sieht dich ein Zombie, wissen es alle im Umkreis von ${a.radius || 30} Feldern (Gnadenregel).`,
+  hydra: (a) => `${sec(a, 30)} lang kommt jeder erledigte Zombie als Klon zurück, höchstens ${a.max || 12} (Gnadenregel).`,
+  rain: (a) => `${a.count || 8} Zombies tauchen über ${sec(a, 30)} nach und nach um dich herum auf (Gnadenregel).` };
+const ZM_EN = { freeze: (a) => `For ${secEn(a, 30)} every zombie within ${a.radius || 30} tiles stands still.`, flee: (a) => `Zombies within ${a.radius || 30} tiles turn and walk away.`,
+  one_hp: (a) => `For ${secEn(a, 30)} every zombie drops after one hit.`, drop_food: (a) => `For ${secEn(a, 30)} killed zombies drop food.`,
+  outfit: (a) => ({ skeleton: 'Zombies nearby turn into skeletons.', naked: 'Zombies nearby lose their clothes.' }[a.look] || `Zombies nearby wear ${a.look || 'Police'} outfits.`),
+  smell: (a) => `For ${secEn(a, 30)} every zombie within ${a.radius || 30} tiles heads straight for you (mercy rule).`,
+  hivemind: (a) => `For ${secEn(a, 30)}: if one zombie sees you, all within ${a.radius || 30} tiles know (mercy rule).`,
+  hydra: (a) => `For ${secEn(a, 30)} every killed zombie comes back as a clone, at most ${a.max || 12} (mercy rule).`,
+  rain: (a) => `${a.count || 8} zombies show up around you over ${secEn(a, 30)} (mercy rule).` };
+const PM_DE = { endurance: (a) => `${sec(a, 30)} lang unendliche Ausdauer.`, knockback: (a) => `${sec(a, 30)} lang werfen deine Treffer Zombies um.`, repair: () => 'Alle Waffen im Inventar werden repariert.',
+  bandage_all: () => 'Jede Wunde wird verbunden.', haircut: () => 'Die Figur bekommt eine neue Frisur.', tips: (a) => `${sec(a, 30)} lang gibt die Figur Tipps vom Chat von sich.`,
+  mirror: (a) => `${sec(a, 30)} lang trifft jeder deiner Treffer auch dich (Gnadenregel).`, move_or_bleed: (a) => `${sec(a, 20)} lang kostet Stillstehen Leben (Gnadenregel).`,
+  shout_loop: (a) => `${sec(a, 30)} lang ruft die Figur immer wieder laut (lockt Zombies).`, cough: (a) => `${sec(a, 30)} lang Hustenanfälle (lockt Zombies).`,
+  no_sprint: (a) => `${sec(a, 30)} lang kein Rennen und kein Springen.`, sneak: (a) => `${sec(a, 30)} lang Zwangs-Schleichen.`,
+  drop_shoes: () => 'Die Schuhe liegen auf dem Boden, daneben Glasscherben.', drop_pants: () => 'Die Hose liegt auf dem Boden.' };
+const PM_EN = { endurance: (a) => `Infinite endurance for ${secEn(a, 30)}.`, knockback: (a) => `For ${secEn(a, 30)} your hits knock zombies down.`, repair: () => 'Every weapon in the inventory is repaired.',
+  bandage_all: () => 'Every wound gets bandaged.', haircut: () => 'The character gets a new haircut.', tips: (a) => `For ${secEn(a, 30)} the character shares tips from chat.`,
+  mirror: (a) => `For ${secEn(a, 30)} each of your hits hurts you too (mercy rule).`, move_or_bleed: (a) => `For ${secEn(a, 20)} standing still costs health (mercy rule).`,
+  shout_loop: (a) => `For ${secEn(a, 30)} the character keeps shouting (draws zombies).`, cough: (a) => `Coughing fits for ${secEn(a, 30)} (draws zombies).`,
+  no_sprint: (a) => `No running or jumping for ${secEn(a, 30)}.`, sneak: (a) => `Forced sneaking for ${secEn(a, 30)}.`,
+  drop_shoes: () => 'The shoes lie on the floor, broken glass next to them.', drop_pants: () => 'The pants lie on the floor.' };
+const WM_DE = { unlock_doors: (a) => `Türen im Umkreis von ${a.radius || 15} Feldern sind aufgeschlossen.`, campfire: () => 'Ein brennendes Lagerfeuer neben dir (nur draußen).',
+  tvs: (a) => `Fernseher und Radios im Umkreis von ${a.radius || 15} Feldern gehen laut an.`, windows_break: (a) => `Fenster im Umkreis von ${a.radius || 15} Feldern zerbrechen – laut.`,
+  open_doors: (a) => `Türen und Fenster im Umkreis von ${a.radius || 15} Feldern gehen auf.`, lights_off: (a) => `Lampen im Umkreis von ${a.radius || 15} Feldern gehen aus.`, alarm: () => 'Die Alarmanlage des nächsten Hauses geht los.' };
+const WM_EN = { unlock_doors: (a) => `Doors within ${a.radius || 15} tiles are unlocked.`, campfire: () => 'A burning campfire next to you (outdoors only).',
+  tvs: (a) => `TVs and radios within ${a.radius || 15} tiles turn on loudly.`, windows_break: (a) => `Windows within ${a.radius || 15} tiles shatter – loudly.`,
+  open_doors: (a) => `Doors and windows within ${a.radius || 15} tiles swing open.`, lights_off: (a) => `Lights within ${a.radius || 15} tiles go out.`, alarm: () => 'The nearest house alarm goes off.' };
+const VM_DE = { keys: () => 'Schlüssel für bis zu 3 Autos in der Nähe.', flat_tire: () => 'Ein Reifen deines Autos (oder des nächsten) ist platt.', empty_tank: () => 'Der Tank deines Autos (oder des nächsten) ist leer.' };
+const VM_EN = { keys: () => 'Keys for up to 3 cars nearby.', flat_tire: () => 'A tire of your car (or the nearest) is flat.', empty_tank: () => 'The tank of your car (or the nearest) is empty.' };
 const itemName = (alts) => String((Array.isArray(alts) ? alts[0] : alts) || '').replace(/^Base\./, '');
 export function describeGameEffect(eff, locale = 'de') {
   const en = locale === 'en';
@@ -168,7 +212,7 @@ export function describeGameEffect(eff, locale = 'de') {
       ? (en ? `A loud noise ${a.away} tiles away draws zombies away from you.` : `Lauter Lärm ${a.away} Felder entfernt lockt Zombies von dir weg.`)
       : (en ? `A loud noise (radius ${a.radius || 25}) draws zombies${a.sound ? ', with sound' : ''}.` : `Lauter Lärm (Umkreis ${a.radius || 25} Felder) lockt Zombies an${a.sound ? ', mit Geräusch' : ''}.`);
     case 'zombies': {
-      const kind = a.crawler ? (en ? 'crawling ' : 'kriechende ') : a.sitting ? (en ? 'sitting ' : 'sitzende ') : '';
+      const kind = a.crawler ? (en ? 'crawling ' : 'kriechende ') : a.sitting ? (en ? 'sitting ' : 'sitzende ') : a.sprinter ? (en ? 'sprinting ' : 'rennende ') : '';
       const where = { around: en ? 'around you' : 'um dich herum', two_sides: en ? 'from two sides' : 'von zwei Seiten', building: en ? 'in the next building' : 'im nächsten Gebäude' }[a.form]
         || (a.behind === false ? (en ? 'around you' : 'um dich herum') : (en ? 'behind you' : 'hinter dir'));
       const dist = a.form === 'building' ? '' : `, ${a.minDist || 14}–${a.maxDist || 22} ${en ? 'tiles away' : 'Felder entfernt'}`;
@@ -186,6 +230,10 @@ export function describeGameEffect(eff, locale = 'de') {
     case 'fire': return en ? `A fire ${a.dist || 12} tiles away, outdoors, never on you or in a building.` : `Feuer ${a.dist || 12} Felder entfernt, draußen, nie an dir oder in einem Gebäude.`;
     case 'vehicle': return en ? `A car (${(a.cars || []).map(itemName).join(' / ')}) with ${Math.round((a.fuel ?? 0.3) * 100)} % fuel appears nearby.` : `Ein Auto (${(a.cars || []).map(itemName).join(' / ')}) mit ${Math.round((a.fuel ?? 0.3) * 100)} % Tank steht in der Nähe.`;
     case 'airdrop': return en ? `${(a.items || []).length} items land ${a.dist || 7} tiles away.` : `${(a.items || []).length} Gegenstände landen ${a.dist || 7} Felder entfernt.`;
+    case 'zombie_mod': return (en ? ZM_EN : ZM_DE)[a.kind]?.(a) || '';
+    case 'player_mod': return (en ? PM_EN : PM_DE)[a.kind]?.(a) || '';
+    case 'world_mod': return (en ? WM_EN : WM_DE)[a.kind]?.(a) || '';
+    case 'vehicle_mod': return (en ? VM_EN : VM_DE)[a.kind]?.(a) || '';
     case 'hardcore': return a.kind === 'death' ? (en ? 'HARDCORE: the character dies instantly (only if you allowed hardcore).' : 'HARDCORE: Die Figur stirbt sofort (nur, wenn du Hardcore erlaubt hast).') : (en ? 'HARDCORE: a real, infected bite (only if you allowed hardcore).' : 'HARDCORE: ein echter, infizierter Biss (nur, wenn du Hardcore erlaubt hast).');
     default: return en ? 'Game effect via the ChaosCore mod.' : 'Spiel-Effekt über die ChaosCore-Mod.';
   }

@@ -15,7 +15,7 @@ Neue **Browser-Quelle**, Adresse `http://127.0.0.1:7788/overlay`, Größe 1920 x
 
 ## 3. Im Stream
 - Programm über das Icon starten, danach das Spiel starten (CS2 neu starten, damit die Dateien geladen werden; in Project Zomboid die Mod „ChaosCore“ im Spielstand aktivieren).
-- Oben wählst du das aktive Spiel; ChaosCore schaltet die passenden Belohnungen auf Twitch an und die des anderen Spiels aus.
+- Oben wählst du das aktive Spiel; ChaosCore legt die passenden Belohnungen auf Twitch an und löscht die des anderen Spiels.
 - Das Dashboard zeigt links die Bereiche (Live, Effekte, Highlights, Statistik, Community, Overlay, OBS, Bits, Einstellungen, ChaosCore & PC), oben die Unterreiter des Bereichs und rechts immer das Live-Feld mit Warteschlange und **Not-Aus** (Hotkey `Strg+Alt+Ende`).
 - Vor dem ersten Stream: bei CS2 Einstellungen → Spiele → „Hast du ChaosCore schon in echtem CS2 getestet?“ einmal Schritt für Schritt durchgehen; bei Project Zomboid Effekte → Vorbereitung → **Stream-Check** starten.
 - Du kannst das Dashboard-Fenster schließen. Das Programm läuft im Hintergrund weiter. Zum Beenden: Dashboard öffnen (Icon erneut anklicken) und "Beenden".

@@ -24,7 +24,7 @@ Hunger/Müdigkeit/Panik ändern, Erste Hilfe, leichter Kratzer, Lärm, Zombies, 
 3. **Im Spiel aktivieren:** Hauptmenü → **Mods** → „ChaosCore“ einschalten. Beim Spielstand ebenfalls
    (neues Spiel: im Mod-Schritt; bestehender Spielstand: „Laden“ → Mods).
 4. **Spiel wechseln:** oben im Dashboard Project Zomboid auswählen. ChaosCore erstattet wartende
-   Effekte, schaltet die CS2-Belohnungen auf Twitch aus und die Zomboid-Belohnungen an.
+   Effekte, löscht die CS2-Belohnungen auf Twitch und legt die Zomboid-Belohnungen an.
 5. **Verbindung testen:** Spielstand laden, dann im Dashboard **Verbindung testen**. Im Spiel erscheint
    „ChaosCore ist verbunden“.
 
@@ -91,6 +91,20 @@ passiert. Bausteine der Mod (ab Mod 1.2):
 | Welt | Hubschrauber-Ereignis, Feuer in sicherem Abstand, Fluchtwagen, Versorgungsabwurf, Lehrstunde (Erfahrung) |
 | Letzte Chance | statt Sofort-Tod: Panik, dann Wellen aus wechselnden Richtungen – überlebbar |
 | Hardcore | echter Biss oder Tod – nur mit deinem Ja (siehe unten) |
+
+Ab Mod 1.4.0 kommen vier weitere Bausteine dazu (35 neue Effekte, alle für Kanalpunkte und Bits):
+
+| Baustein | Was er kann |
+| --- | --- |
+| Zombies beeinflussen | erstarren, weglaufen, ein Treffer reicht, Proviant-Zombies (helfen); Schwarmgeist, „Sie riechen dich“, Zombie-Hydra (Klone, höchstens 10), Zombie-Regen, Skelett- und Polizei-Party (Chaos) |
+| Die Figur | Zweiter Atem, Wucht, Waffen reparieren, alles verbinden, Tipps vom Chat (helfen); Spiegelschaden, Beweg dich oder blute, Dauerschreien, Husten, kein Sprint, Schleichzwang, Schuhe/Hose weg, neue Frisur (Chaos) |
+| Umgebung | Türen aufschließen, Lagerfeuer (helfen); Fernseher an, Fenster zerbrechen, Türen auf, Licht aus, Alarmanlage (Chaos) |
+| Fahrzeug | Schlüsselbund (helfen); platter Reifen, Tank leer (Chaos) |
+| Zombies (neu) | „Sprinter“: gerufene Zombies rennen |
+
+Alle neuen Chaos-Effekte laufen über Gnadenregel und Zombie-Obergrenze; ihre Spieltexte gibt es auf Deutsch
+und Englisch. Mit einer älteren Mod blendet ChaosCore sie aus, bis die Mod aktualisiert ist. Einige Ideen
+stammen aus der Chaos Mod für Project Zomboid von clixff (MIT-Lizenz).
 
 Außerhalb von Hardcore tötet nichts direkt und nichts infiziert wirklich. Gnadenregel und Zombie-Obergrenze
 gelten für alle Chaos-Bausteine.

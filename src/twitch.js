@@ -234,6 +234,12 @@ export class Twitch extends EventEmitter {
     return d.data || [];
   }
 
+  // Alle Belohnungen des Kanals (auch von Hand oder von anderen Programmen angelegte) - nur zum Zählen
+  async listAllRewards() {
+    const d = await this.helix('GET', `/channel_points/custom_rewards?broadcaster_id=${this.cfg.twitch.userId}`);
+    return d.data || [];
+  }
+
   async createReward(body) {
     const d = await this.helix('POST', `/channel_points/custom_rewards?broadcaster_id=${this.cfg.twitch.userId}`, body);
     return d.data[0];

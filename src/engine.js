@@ -180,6 +180,18 @@ export class Engine extends EventEmitter {
   setRewardMap(map) { this.rewardMap = map; }
   // Spiele mit eigener Mod (Project Zomboid): Verbindung für Spielzustand und Effekte (null bei CS2)
   setGameLink(link) { this.gameLink = link || null; this.emitState(); }
+  // Effekt-Banner im Overlay: einlösbare Effekte mit Preis (nur wenn das Banner an ist - spart Daten)
+  bannerMenu() {
+    const ov = this.cfg.overlay;
+    if (!(ov.optIn || []).includes('banner') || (ov.hidden || []).includes('banner')) return null;
+    const mode = ov.bannerMode || 'both';
+    const row = (a, kind) => ({ title: a.title, cost: a.cost, kind, dir: a.direction || null });
+    const points = mode === 'bits' ? [] : (this.actions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.system).map((a) => row(a, 'points'));
+    const bits = mode === 'points' ? [] : (this.bitsActions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.hardcore).map((a) => row(a, 'bits'));
+    return [...points.sort((x, y) => x.cost - y.cost), ...bits.sort((x, y) => x.cost - y.cost)].slice(0, 120);
+  }
+  setOverlayDemo(on, minutes = 10) { this.overlayDemoUntil = on ? Date.now() + Math.min(30, Math.max(1, minutes)) * 60000 : 0; this.emitState(); return this.overlayDemoUntil; }
+
   setBitsActions(bitsActions) { this.bitsActions = bitsActions; this.emitState(); }
 
   // ---------- Zustand für Overlay und Dashboard ----------
@@ -207,7 +219,7 @@ export class Engine extends EventEmitter {
       hall: this.hall,
       hallToday: this.hallToday,
       history: this.history,
-      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
+      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
       game: { connected: g.connected, live: g.live, mode: g.mode, map: g.map, blockedMode: this.blockedMode() },
       bitsCredit: this.credits.map((c) => ({ ...c, title: this.creditTitle(c) })),
       milestones: this.milestones || [],

@@ -138,7 +138,7 @@ export const DEFAULTS = {
   // bevor erstattet wird. Ein bestehender Nutzer merkt beim Update nichts (Standard = altes Verhalten).
   engine: { maxQueue: 3, holdTimeoutSec: 180, roundMaxSec: 125, autoRefund: true, queueWaitSec: 0 },
   contract: { distinctViewers: 2 },
-  overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
+  overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], optIn: [], statsLayout: 'row', bannerMode: 'both', autoStack: true, styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
   pz: { balance: 'balanced', pzDir: '', directionMode: 'points-help', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
   season: { lengthDays: 7 }, // Zeitraum für das Season-Chaos-Score-Ranking (Alleinstellungsmerkmal ggü. Crowd Control); läuft automatisch ab, im Dashboard auch jederzeit von Hand eine neue Season starten.
   // das bisher fest "Chaos Overload" genannte Ziel bei 100% ist jetzt ein
@@ -247,6 +247,10 @@ export function loadConfig() {
   if (!Number.isInteger(cfg.server.port) || cfg.server.port < 1024 || cfg.server.port > 65535) throw new Error('server.port muss zwischen 1024 und 65535 liegen.');
   if (!/^[A-Za-z0-9.:-]{1,64}$/.test(cfg.server.host)) throw new Error('server.host ist ungültig.');
   try { cfg.overlay.hidden = normalizeHidden(cfg.overlay.hidden); } catch { cfg.overlay.hidden = []; }
+  cfg.overlay.optIn = Array.isArray(cfg.overlay.optIn) ? cfg.overlay.optIn.filter((id) => OPT_IN_PANELS.includes(id)) : [];
+  if (!['row', 'column'].includes(cfg.overlay.statsLayout)) cfg.overlay.statsLayout = 'row';
+  if (!['both', 'points', 'bits'].includes(cfg.overlay.bannerMode)) cfg.overlay.bannerMode = 'both';
+  if (typeof cfg.overlay.autoStack !== 'boolean') cfg.overlay.autoStack = true;
   if (!['auto', 'stable', 'beta'].includes(cfg.updates?.channel)) cfg.updates = { channel: 'auto' };
   cfg.bitsCredit = { autoResume: cfg.bitsCredit?.autoResume !== false, announce: cfg.bitsCredit?.announce !== false };
   try { cfg.bitsPriority = normalizeBitsPriority(cfg.bitsPriority); } catch { cfg.bitsPriority = structuredClone(DEFAULTS.bitsPriority); }
@@ -374,6 +378,9 @@ export function applyOverlayConfig(cfg, patch) {
 // (Alert, Rad, Toast) sind absichtlich nicht verschiebbar — die sind zentriert/eventgesteuert,
 // kein feststehendes Panel.
 export const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits'];
+// Fenster, die erst eingeschaltet werden müssen (bestehende Overlays ändern sich nicht von selbst)
+export const OPT_IN_PANELS = ['banner'];
+export const ALL_PANELS = [...LAYOUT_PANELS, ...OPT_IN_PANELS];
 
 // Layout-Positionen (Drag & Drop im Dashboard) übernehmen. layout: { panelId: { x, y, scale } },
 // x/y in Prozent (0-100) der 1920x1080-Overlay-Fläche, oben-links verankert. scale ist optional, 0.5-2.0, Standard 1 -
@@ -450,9 +457,38 @@ export function applyOverlayStyles(cfg, { styles, customCss } = {}) {
 export function normalizeHidden(hidden) {
   if (hidden === null || hidden === undefined) return [];
   if (!Array.isArray(hidden)) throw new Error('hidden muss eine Liste von Overlay-Fenstern sein.');
-  for (const id of hidden) if (!LAYOUT_PANELS.includes(id)) throw new Error(`Unbekanntes Overlay-Fenster: ${String(id).slice(0, 30)}`);
-  return LAYOUT_PANELS.filter((id) => hidden.includes(id));
+  for (const id of hidden) if (!ALL_PANELS.includes(id)) throw new Error(`Unbekanntes Overlay-Fenster: ${String(id).slice(0, 30)}`);
+  return ALL_PANELS.filter((id) => hidden.includes(id));
 }
+// Overlay in einem Schritt anordnen (Dashboard-Vorlagen, KI-Helfer, docs/OBS-LAYOUT.md):
+// preset = fertige Vorlage, layout = Positionen (ersetzt das ganze Layout), visible = sichtbare Fenster,
+// options = historyCount, topCount, statsLayout (row|column), bannerMode (both|points|bits), autoStack.
+// Alles wird zuerst geprüft und erst dann übernommen.
+export function applyOverlayArrange(cfg, { preset, layout, visible, options } = {}, presetData = null) {
+  const ov = cfg.overlay;
+  let nextLayout = ov.layout || {}, nextHidden = ov.hidden || [], nextOptIn = ov.optIn || [];
+  const opts = { ...(presetData?.options || {}), ...(options || {}) };
+  const lay = layout !== undefined ? layout : presetData ? presetData.layout : undefined;
+  const vis = visible !== undefined ? visible : presetData ? presetData.visible : undefined;
+  if (preset !== undefined && !presetData) throw new Error('Unbekannte Vorlage.');
+  if (lay !== undefined) nextLayout = normalizeLayout(lay);
+  if (vis !== undefined) {
+    if (!Array.isArray(vis)) throw new Error('visible muss eine Liste von Overlay-Fenstern sein.');
+    for (const id of vis) if (!ALL_PANELS.includes(id)) throw new Error(`Unbekanntes Overlay-Fenster: ${String(id).slice(0, 30)}`);
+    nextHidden = LAYOUT_PANELS.filter((id) => !vis.includes(id));
+    nextOptIn = OPT_IN_PANELS.filter((id) => vis.includes(id));
+  }
+  const next = {};
+  if (opts.historyCount !== undefined) { const n = Math.round(Number(opts.historyCount)); if (!(n >= 1 && n <= 15)) throw new Error('historyCount muss zwischen 1 und 15 liegen.'); next.historyCount = n; }
+  if (opts.topCount !== undefined) { const n = Math.round(Number(opts.topCount)); if (!(n >= 1 && n <= 15)) throw new Error('topCount muss zwischen 1 und 15 liegen.'); next.topCount = n; }
+  if (opts.statsLayout !== undefined) { if (!['row', 'column'].includes(opts.statsLayout)) throw new Error('statsLayout muss row oder column sein.'); next.statsLayout = opts.statsLayout; }
+  if (opts.bannerMode !== undefined) { if (!['both', 'points', 'bits'].includes(opts.bannerMode)) throw new Error('bannerMode muss both, points oder bits sein.'); next.bannerMode = opts.bannerMode; }
+  if (opts.autoStack !== undefined) next.autoStack = !!opts.autoStack;
+  Object.assign(ov, next, { layout: nextLayout, hidden: nextHidden, optIn: nextOptIn });
+  saveConfig(cfg);
+  return ov;
+}
+
 export function applyOverlayHidden(cfg, hidden) {
   cfg.overlay.hidden = normalizeHidden(hidden);
   saveConfig(cfg);
@@ -466,7 +502,7 @@ function normalizeLayout(layout) {
   if (typeof layout !== 'object' || Array.isArray(layout)) throw new Error('layout muss ein Objekt sein.');
   const next = {};
   for (const [id, pos] of Object.entries(layout)) {
-    if (!LAYOUT_PANELS.includes(id)) throw new Error(`Unbekanntes Overlay-Panel: ${id}`);
+    if (!ALL_PANELS.includes(id)) throw new Error(`Unbekanntes Overlay-Panel: ${String(id).slice(0, 30)}`);
     const x = Number(pos?.x), y = Number(pos?.y);
     if (!(x >= 0 && x <= 100) || !(y >= 0 && y <= 100)) throw new Error(`Position für "${id}" muss x/y zwischen 0 und 100 sein.`);
     const entry = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
@@ -1041,6 +1077,12 @@ export const tokensProtected = () => typeof readJson(TOKEN_FILE, null)?.protecte
 // p: Spiel (Standard: das aktive). Beim Spielwechsel braucht der Server auch die Zuordnung des vorigen Spiels.
 export const loadRewardMap = (p) => readJson(rewardFile(p), {});
 export const saveRewardMap = (m, p) => writePrivate(rewardFile(p), m);
+// Nach dem großen Twitch-Abgleich (alle ChaosCore-Belohnungen gelöscht): Zuordnungen aller Spiele leeren.
+export function clearAllRewardMaps() {
+  let names = [];
+  try { names = fs.readdirSync(DATA).filter((n) => /^rewards(-[a-z0-9]{1,20})?\.json$/.test(n)); } catch { return; }
+  for (const n of names) { try { writePrivate(path.join(DATA, n), {}); } catch { /* weiter */ } }
+}
 // Belohnungs-Ids, die IRGENDEINEM Spiel gehören (für den Titel-Abgleich: nie die Belohnung eines
 // anderen Spiels übernehmen).
 export function allLinkedRewardIds() {
@@ -1063,8 +1105,9 @@ function pickText(obj, field, locale) {
   return (locale === 'en' && obj[`${field}_en`]) || obj[field];
 }
 function localizeAction(a, locale) {
-  const { title_en, prompt_en, flavor_en, since, ...rest } = a; // since: nur für die Migration (Schema, mit dem die Aktion kam)
-  return { ...rest, title: pickText(a, 'title', locale), prompt: pickText(a, 'prompt', locale), flavor: pickText(a, 'flavor', locale) };
+  const { title_en, prompt_en, flavor_en, since, effect_en, ...rest } = a; // since: nur für die Migration (Schema, mit dem die Aktion kam)
+  // effect_en: Spiel-Effekt mit englischen Texten im Spiel (z. B. Rufe, Tipps), sonst der deutsche
+  return { ...rest, ...(locale === 'en' && effect_en ? { effect: effect_en } : {}), title: pickText(a, 'title', locale), prompt: pickText(a, 'prompt', locale), flavor: pickText(a, 'flavor', locale) };
 }
 function localizeDefaultActions(def, locale) {
   return { ...def, actions: def.actions.map((a) => localizeAction(a, locale)) };
@@ -1514,6 +1557,55 @@ export function copyAction(kind, id, profileId = 'cs2') {
   if (raw.actions.length > 200) throw new Error('Zu viele Aktionen (höchstens 200).');
   fs.writeFileSync(t.file, JSON.stringify(raw, null, 2));
   return copy;
+}
+
+// Effekt zwischen Kanalpunkten und Bits verschieben. from: 'points' | 'bits'.
+//  - Gibt es den Effekt auf der anderen Seite schon (gleicher Name, z. B. Zomboid: jeder Effekt hat beide),
+//    wird er dort eingeschaltet. Sonst entsteht dort eine Kopie (eigener Effekt) mit vorgeschlagenem Preis.
+//  - Auf dieser Seite: mitgelieferte Effekte werden ausgeschaltet, eigene gelöscht.
+//  - Zufallstopf gibt es bei Bits nicht (Bits ohne Zufall), Hardcore nur bei Bits.
+// Gibt { from, to, source, target, created, removed } zurück; Twitch gleicht der Server danach ab.
+export function suggestMovedCost(from, cost) {
+  const n = from === 'points' ? cost / 2 : cost * 2;
+  return Math.max(50, Math.min(1000000, Math.round(n / 50) * 50));
+}
+export function moveAction(from, id, { cost } = {}, profileId = 'cs2') {
+  if (!['points', 'bits'].includes(from)) throw new Error('Unbekannte Seite.');
+  const to = from === 'points' ? 'bits' : 'points';
+  const src = editTarget(from, profileId);
+  const dst = editTarget(to, profileId);
+  const sraw = readJson(src.file, null);
+  const draw = readJson(dst.file, null);
+  const a = sraw?.actions.find((x) => x.id === id);
+  if (!a) throw new Error(`Unbekannte Aktion: ${id}`);
+  if (to === 'bits' && a.effect?.pool) throw new Error('Ein Zufallstopf geht nur bei Kanalpunkten – Bits lösen immer genau das aus, was auf der Stufe steht.');
+  if (to === 'points' && a.hardcore) throw new Error('Hardcore-Effekte gibt es nur für Bits.');
+  if (a.effect?.dynamic) throw new Error(from === 'bits' ? 'Dieser Bits-Moment gehört fest zu Bits.' : 'Dieser Effekt gehört fest zu Kanalpunkten.');
+  let target = draw.actions.find((x) => x.title.toLowerCase() === a.title.toLowerCase());
+  let created = false;
+  const wanted = cost !== undefined && cost !== null && cost !== '' ? Math.round(Number(cost)) : null;
+  if (wanted !== null && (!Number.isInteger(wanted) || wanted < 1 || wanted > 1000000)) throw new Error(`${dst.unit} müssen eine Zahl zwischen 1 und 1.000.000 sein.`);
+  if (target) {
+    target.enabled = true;
+    if (wanted !== null) target.cost = wanted;
+  } else {
+    if (draw.actions.length >= 200) throw new Error('Zu viele Aktionen (höchstens 200).');
+    target = { ...structuredClone(a), id: dst.idPrefix + crypto.randomBytes(5).toString('hex'), custom: true, enabled: true, customEffect: true, customText: true, movedFrom: from };
+    delete target.legacy; delete target.invalid; delete target.enabledInFile; delete target.core;
+    target.cost = wanted ?? suggestMovedCost(from, a.cost);
+    if (to === 'bits') target.category = 'bits';
+    else if (!draw.categories?.[target.category]) target.category = Object.keys(draw.categories || {})[0];
+    // Bits: gleiche Stufe in derselben Richtung vermeiden (sonst entscheidet die Cheer-Nachricht)
+    if (to === 'bits') while (draw.actions.some((x) => x.enabled && x.cost === target.cost && (x.direction || null) === (target.direction || null))) target.cost++;
+    checkEdited(target, draw, loadConfig());
+    draw.actions.push(target);
+    created = true;
+  }
+  let removed = false;
+  if (a.custom) { sraw.actions.splice(sraw.actions.indexOf(a), 1); removed = true; } else a.enabled = false;
+  fs.writeFileSync(dst.file, JSON.stringify(draw, null, 2));
+  fs.writeFileSync(src.file, JSON.stringify(sraw, null, 2));
+  return { from, to, source: a.id, target: target.id, title: target.title, cost: target.cost, created, removed };
 }
 
 // Mitgelieferte Aktion auf den Auslieferungszustand zurücksetzen (Name, Texte, Stufe, Ablauf, Regeln).

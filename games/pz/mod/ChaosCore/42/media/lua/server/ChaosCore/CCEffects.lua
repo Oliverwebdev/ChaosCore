@@ -352,6 +352,8 @@ local function timed(name, sec, undo)
     end
 end
 C.timed = timed
+-- für weitere Baustein-Dateien (CCMore.lua)
+C.num = num; C.str = str; C.mercy = mercy; C.around = around; C.setStat = setStat
 
 ---------------------------------------------------------------- time: Uhrzeit
 B.time = function(a, ctx)

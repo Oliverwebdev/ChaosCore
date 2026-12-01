@@ -75,7 +75,7 @@ Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 | **Statistics** | Session stats with deaths *by chaos* and a torture leaderboard | Help vs. chaos, helpers and troublemakers, what your character went through, an obituary per character |
 
 You pick your games once; each has its own channel point rewards and Bits tiers. Switching is one click —
-ChaosCore turns the old game's rewards off on Twitch and the new game's on.
+ChaosCore removes the old game's rewards on Twitch and creates the new game's.
 
 ## Project Zomboid
 

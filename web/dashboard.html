@@ -430,6 +430,25 @@
         <div class="ss-pick" id="layoutVisible" style="margin-top:6px"></div>
         <span class="muted" id="layoutMsg"></span>
       </div>
+      <div data-tab="layout" class="card" id="arrangeCard">
+        <h3 data-i18n="dash.arHeading">Vorlagen &amp; Anordnen</h3>
+        <div class="muted" data-i18n="dash.arHint">Eine fertige Anordnung wählen, Beispieldaten einblenden, damit jedes Fenster sichtbar ist, und die Quellen direkt in OBS anlegen.</div>
+        <div class="stack" style="margin-top:10px">
+          <div class="row2" style="align-items:end">
+            <div><label class="muted" for="arPreset" data-i18n="dash.arPreset">Vorlage</label>
+              <select id="arPreset" class="ss-input"><option value="standard" data-i18n="dash.arPresetStandard">Standard: alles an den Rändern</option><option value="banner-stats" data-i18n="dash.arPresetBanner">Banner unten, Statistik rechts als Spalte</option><option value="minimal" data-i18n="dash.arPresetMinimal">Schlicht: Chaos-Meter, Effekt, Bits</option></select></div>
+            <button id="arPresetApply" data-i18n="dash.arPresetApplyBtn">Übernehmen</button>
+          </div>
+          <div class="row2">
+            <div><label class="muted" for="arStats" data-i18n="dash.arStats">Statistik</label><select id="arStats" class="ss-input"><option value="row" data-i18n="dash.arStatsRow">als Zeile</option><option value="column" data-i18n="dash.arStatsCol">als Spalte</option></select></div>
+            <div><label class="muted" for="arBanner" data-i18n="dash.arBanner">Effekt-Banner zeigt</label><select id="arBanner" class="ss-input"><option value="both" data-i18n="dash.arBannerBoth">Kanalpunkte und Bits</option><option value="points" data-i18n="dash.arBannerPoints">nur Kanalpunkte</option><option value="bits" data-i18n="dash.arBannerBits">nur Bits</option></select></div>
+          </div>
+          <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="arStack"><span></span></span> <span data-i18n="dash.arStack">Fenster nie überlappen (rutschen automatisch nach unten)</span></label>
+          <button id="arDemo" data-i18n="dash.arDemoOn">Beispieldaten zeigen (10 Min.)</button>
+          <div class="row2"><button id="arObsSingle" data-i18n="dash.arObsSingle">In OBS anlegen: eine Quelle</button><button id="arObsSplit" data-i18n="dash.arObsSplit">In OBS anlegen: je Fenster eine Quelle</button></div>
+          <span class="muted" id="arMsg" aria-live="polite"></span>
+        </div>
+      </div>
       <div data-tab="layout" class="card" id="selCard" aria-live="polite">
         <div class="lbl" style="color:var(--accent-text)" data-i18n="dash.selPicked">Ausgewählt</div>
         <div style="display:flex;gap:10px;align-items:center;margin:6px 0 4px">
@@ -719,6 +738,7 @@
           <label class="dir-mode" id="dirCustomOpt"><input type="radio" name="dirMode" value="custom"> <span><b data-i18n="dash.dirCustom">Eigene Auswahl</b><small data-i18n="dash.dirCustomd">Du hast Effekte einzeln umgeschaltet. Eine Vorgabe oben setzt alles wieder passend.</small></span></label>
         </div>
         <span class="muted" id="dirMsg" style="display:block;margin-top:6px"></span>
+        <span class="muted" id="dirSync" style="display:block;margin-top:4px"></span>
       </div>
       <div data-tab="try" class="card full sim-card" id="simCard" data-kind="points">
         <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
@@ -759,6 +779,7 @@
         <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button id="sync" data-i18n="dash.syncBtn">Belohnungen mit Twitch abgleichen</button>
           <span class="muted" id="syncMsg"></span>
+          <div class="muted" style="flex-basis:100%;font-size:12px" data-i18n="dash.syncExplain">Der Abgleich löscht alle Belohnungen, die ChaosCore auf Twitch angelegt hat (auch die anderer Spiele und alte Reste), und legt danach genau die eingeschalteten Effekte neu an. So ist immer Platz, und es bleiben keine Rückstände. Offene Einlösungen werden vorher erstattet. Von Hand angelegte Belohnungen fasst ChaosCore nicht an.</div>
         </div>
         <div class="muted" style="margin-top:8px" data-i18n="dash.dryExplain">„Trocken“ zeigt nur das Overlay. „Echt“ sendet Tasten ins Spiel (5 s Vorlauf, CS2 muss im Vordergrund sein). Jede Änderung hier (an/aus, neu, gelöscht) wird sofort automatisch mit Twitch abgeglichen.</div>
         <div class="muted" style="margin-top:6px" data-i18n="dash.builtinRewardsHint">Mitgelieferte Belohnungen lassen sich oben an/aus schalten und im Preis ändern, aber nicht löschen.</div>

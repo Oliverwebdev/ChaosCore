@@ -10,8 +10,8 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 ### New
 - **Your games:** setup asks which games you stream (one or several); the dashboard only shows those.
   Each game has its own channel point rewards and Bits tiers.
-- **One-click game switch:** backs up, refunds the queue, turns the old game's Twitch rewards off (they stay
-  linked) and the new game's on. Never adopts another game's reward. Warns near Twitch's 50-reward limit.
+- **One-click game switch:** backs up, refunds the queue, removes the old game's ChaosCore rewards on Twitch
+  and creates the new game's. Never touches rewards of other tools. Warns near Twitch's 50-reward limit.
 - **Project Zomboid (Build 42, single player):** a small local mod installed by ChaosCore (no Workshop),
   talking through files in the game's Lua folder with acknowledgements; no replay after reloading a save,
   effects wait while the game is paused. Vetted building blocks only: items with the donor's name, stats
@@ -64,6 +64,24 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 - **Zomboid look** for the dashboard, effects grouped like character traits; overlay lite mode for weaker PCs.
 - **Versions:** Settings → Versions lists all releases and installs any of them, also an older one
   (with confirmation and a backup first).
+
+- **Zomboid: 35 new effects (mod 1.4.0)** in four new blocks – zombies (freeze, flee, one-hit, snack zombies,
+  hivemind, "they smell you", zombie hydra, zombie rain, skeleton/police party, sprinters), the character
+  (second wind, brute force, repair, bandage all, chat tips, mirror damage, move or bleed, shouting, coughing,
+  no sprint, forced sneak, shoes/pants off, haircut), surroundings (unlock doors, campfire, TVs on, windows
+  break, doors open, lights out, house alarm) and vehicles (keys, flat tire, empty tank). Game texts in
+  German and English. Some ideas come from the MIT-licensed Chaos Mod for Project Zomboid by clixff.
+- **Overlay for OBS:** windows no longer overlap (a growing history pushes the next window down – before,
+  only about three history entries were visible), new **effect banner** with every redeemable effect and its
+  price, stats as a row or a column, ready-made templates, **sample data** so every window can be arranged,
+  single windows as their own source (`/overlay?only=history`), and one click to create the browser sources in
+  OBS. Also available as a local API for helpers and scripts: [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md).
+- **Move effects between Bits and channel points** with one click ("→ Bits" / "→ Channel points"),
+  with a suggested price.
+- **Twitch sync rebuilds from scratch:** removes every ChaosCore reward on Twitch (open redemptions are
+  refunded), then creates the selected ones and checks the result. Rewards of other tools are left alone and
+  counted against the 50-reward limit. All reward changes run one after another; if Twitch is offline the
+  sync is done as soon as it reconnects. Progress and a short report in the dashboard.
 
 ### Changed
 - The product name is ChaosCore everywhere. The CS2 binds file is now `chaoscore.cfg`; the old file is

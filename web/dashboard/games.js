@@ -124,10 +124,13 @@ for (const r of document.querySelectorAll('input[name="dirMode"]')) {
   r.addEventListener('change', async () => {
     if (r.value === 'custom') { $('dirMsg').textContent = tr('dash.dirCustomHint', 'Schalte die Effekte unten einzeln an oder aus.'); return; }
     if (!confirm(tr('dash.dirConfirm', 'Vorgabe übernehmen? Kanalpunkte- und Bits-Effekte werden passend an- und ausgeschaltet, bei Twitch entsprechend die Belohnungen.'))) { paintDirection(gmLast); return; }
+    for (const x of document.querySelectorAll('input[name="dirMode"]')) x.disabled = true; // kein zweiter Klick während des Abgleichs
+    $('dirMsg').textContent = tr('dash.dirWorking', 'Stelle um und gleiche mit Twitch ab …');
     try {
       const x = await api('pz/direction', { mode: r.value });
-      $('dirMsg').textContent = tr('dash.dirDone', 'Übernommen – {n} Effekte umgeschaltet.').replace('{n}', x.changed) + (x.twitch?.errors?.length ? ` ${x.twitch.errors.join(' · ')}` : '');
-    } catch (e) { $('dirMsg').textContent = e.message; }
+      $('dirMsg').textContent = tr('dash.dirDone', 'Übernommen – {n} Effekte umgeschaltet.').replace('{n}', x.changed);
+    } catch (e) { $('dirMsg').textContent = e.message; paintDirection(gmLast); }
+    for (const x of document.querySelectorAll('input[name="dirMode"]')) x.disabled = false;
     refresh();
   });
 }

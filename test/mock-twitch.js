@@ -63,13 +63,16 @@ export async function startMock({ broadcasterType = 'affiliate', pendingPolls = 
       const h = p.slice('/helix'.length);
       if (h === '/users') return send(200, { data: [{ id: '123', login: 'testcaster', display_name: 'TestCaster', broadcaster_type: broadcasterType }] });
       if (h === '/channel_points/custom_rewards') {
-        if (req.method === 'GET') return send(200, { data: st.rewards });
+        // only_manageable_rewards=true: nur, was dieses Programm angelegt hat (fremde = von Hand/anderes Programm)
+        if (req.method === 'GET') return send(200, { data: url.searchParams.get('only_manageable_rewards') === 'true' ? st.rewards.filter((r) => !r.foreign) : st.rewards });
         if (req.method === 'POST') {
           // Seit Mai 2026 öffnet Twitch Kanalpunkte-Belohnungen für jeden Kanal, unabhängig vom
           // Affiliate-/Partner-Status - der Mock bildet also absichtlich KEINE 403-Sperre dafür
           // mehr nach (anders als früher).
           if (st.rewards.some((r) => r.title.toLowerCase() === String(body.title).toLowerCase())) return send(400, { status: 400, message: 'CREATE_CUSTOM_REWARD_DUPLICATE_REWARD' });
           if (!body.title || body.title.length > 45 || !(body.cost >= 1)) return send(400, { status: 400, message: 'invalid reward' });
+          if (st.rewards.length >= 50) return send(400, { status: 400, message: 'CREATE_CUSTOM_REWARD_TOO_MANY_REWARDS' });
+          if (st.failCreate && st.failCreate-- > 0) return send(503, { status: 503, message: 'Service Unavailable' });
           const r = { id: `rw${st.nextId++}`, ...body };
           st.rewards.push(r);
           return send(200, { data: [r] });
@@ -77,6 +80,7 @@ export async function startMock({ broadcasterType = 'affiliate', pendingPolls = 
         if (req.method === 'PATCH') {
           const r = st.rewards.find((x) => x.id === url.searchParams.get('id'));
           if (!r) return send(404, { status: 404, message: 'not found' });
+          if (r.foreign) return send(403, { status: 403, message: 'The ID in broadcaster_id must match the user ID in the access token' });
           Object.assign(r, body); st.rewardPatches.push({ id: r.id, ...body });
           return send(200, { data: [r] });
         }
@@ -84,6 +88,7 @@ export async function startMock({ broadcasterType = 'affiliate', pendingPolls = 
           const id = url.searchParams.get('id');
           const i = st.rewards.findIndex((x) => x.id === id);
           if (i < 0) return send(404, { status: 404, message: 'not found' });
+          if (st.rewards[i].foreign) return send(403, { status: 403, message: 'Forbidden' });
           st.rewards.splice(i, 1);
           st.rewardDeletes = st.rewardDeletes || []; st.rewardDeletes.push(id);
           return send(204);

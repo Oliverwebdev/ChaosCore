@@ -75,7 +75,7 @@ Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 | **Statistik** | Session Stats mit Toden *durch Chaos* und Folter-Rangliste | Hilfe gegen Chaos, Helfer und Chaosstifter, was deine Figur erlebt hat, ein Nachruf pro Figur |
 
 Du wählst einmal deine Spiele; jedes hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Wechseln ist ein
-Klick — ChaosCore schaltet die Belohnungen des alten Spiels auf Twitch aus und die des neuen an.
+Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt die des neuen an.
 
 ## Project Zomboid
 
