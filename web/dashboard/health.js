@@ -14,12 +14,12 @@ async function loadHealth() {
     let text = tr(`dash.hz.${x.key}`, x.text);
     for (const [k, v] of Object.entries(x.vars || {})) text = text.replace(`{${k}}`, v);
     const row = el('div', { class: `hz-row hz-${x.level}` }, el('span', { class: 'hz-ico', 'aria-hidden': 'true' }, HZ_ICON[x.level] || '·'), el('b', {}, hzName(x.id)), el('span', { class: 'hz-text' }, text));
-    if (x.fix && x.level !== 'ok') row.append(el('button', { type: 'button', class: 'ghostBtn hz-fix', onclick: () => document.querySelector(`[data-nav="${x.fix}"]`)?.click() }, tr('dash.hzFix', 'Beheben')));
+    if (x.fix && x.level !== 'ok') row.append(el('button', { type: 'button', class: 'ghostBtn hz-fix', onclick: () => (x.fix.startsWith('#') ? reveal(x.fix.slice(1)) : document.querySelector(`[data-nav="${x.fix}"]`)?.click()) }, tr('dash.hzFix', 'Beheben')));
     return row;
   }));
 }
-document.querySelector('[data-nav="settings"]').addEventListener('click', () => {
+document.querySelector('[data-nav="system"]').addEventListener('click', () => {
   loadHealth();
   clearInterval(hzTimer);
-  hzTimer = setInterval(() => { if (document.body.dataset.section === 'settings') loadHealth(); else { clearInterval(hzTimer); hzTimer = null; } }, 5000);
+  hzTimer = setInterval(() => { if (document.body.dataset.section === 'system') loadHealth(); else { clearInterval(hzTimer); hzTimer = null; } }, 5000);
 });

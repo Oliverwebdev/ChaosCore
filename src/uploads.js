@@ -172,7 +172,7 @@ export class Uploads extends EventEmitter {
   // ---------- Anmeldung (Loopback + PKCE) ----------
   async startLogin(platform) {
     if (!UPLOAD_PLATFORMS.includes(platform)) throw new Error('Unbekannte Plattform');
-    if (!this.cfg.uploads.enabled) throw new Error('Uploads sind ausgeschaltet (Einstellungen → System → Zusatzmodule)');
+    if (!this.cfg.uploads.enabled) throw new Error('Uploads sind ausgeschaltet (ChaosCore & PC → Erweitert → Zusatzmodule)');
     const app = appFor(platform);
     if (!app) throw new Error(platform === 'youtube' ? 'Für YouTube sind noch keine App-Daten hinterlegt (Dashboard: eigene App eintragen).' : 'Für TikTok sind noch keine App-Daten hinterlegt (Dashboard: eigene App eintragen).');
     this.cancelLogin(platform);

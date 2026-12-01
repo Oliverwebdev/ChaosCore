@@ -696,3 +696,24 @@ body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
 .pzl-group h3 { margin: 16px 0 8px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
 .pzl-group .tile .n { font-size: 26px; }
 .pzl-obit { margin-top: 14px; padding: 10px 14px; border-left: 3px solid #8a2b25; background: color-mix(in srgb, #8a2b25 10%, transparent); border-radius: 8px; }
+
+/* Unterreiter: jeder Bereich zeigt eine Gruppe von Karten statt einer endlosen Liste */
+.subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.subtabs[hidden] { display: none; }
+.subtab { background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 7px 14px; color: var(--dim); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.subtab small { font-size: 11px; background: var(--line); border-radius: 99px; padding: 0 6px; color: var(--dim2); }
+.subtab:hover { color: var(--ink-strong); border-color: var(--dim); }
+.subtab.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #fff); }
+.subtab.on small { background: color-mix(in srgb, #000 25%, transparent); color: inherit; }
+.section.active > .card[data-tab]:not(.tab-on) { display: none; }
+@media (max-width: 700px) { .subtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 10px -16px 14px; padding: 0 16px 10px; } .subtab { flex: 0 0 auto; } }
+
+/* Bits-Leiter mit vielen Stufen (Zomboid): zwei Spalten auf breiten Bildschirmen, Richtung wählbar */
+.bits-ladder .bits-dir { margin-bottom: 4px; }
+@media (min-width: 1280px) {
+  .bits-ladder.many { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .bits-ladder.many > .fx-group, .bits-ladder.many > .fx-drawer, .bits-ladder.many > .bits-dir { grid-column: 1 / -1; }
+  .bits-ladder.many > .rung::before, .bits-ladder.many::before { display: none; }
+  .bits-ladder.many { padding-left: 0; }
+  .bits-ladder.many > .rung { grid-template-columns: 120px minmax(0, 1fr); padding: 10px 12px; }
+}

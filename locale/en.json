@@ -313,13 +313,15 @@
       "automation": "Automation & Queue",
       "chat": "Chat",
       "history": "History & Log",
-      "system": "System & Presets",
+      "system": "ChaosCore & PC",
       "live": "Live",
       "effects": "Effects",
       "stats": "Stats",
       "community": "Community",
       "settings": "Settings",
-      "optional": "optional"
+      "optional": "optional",
+      "obs": "OBS",
+      "update": "Update"
     },
     "control": "Controls",
     "panic": "Emergency Stop",
@@ -976,7 +978,7 @@
     "sysMOn": "show",
     "sysMOff": "hide",
     "sysLinkAdd": "Link",
-    "sysFormHint": "Numbers: countdown or cooldown in seconds. Scenes and sources come from OBS (connection in the Highlights area).",
+    "sysFormHint": "Numbers: countdown or cooldown in seconds. Scenes and sources come from OBS (connection under OBS → Connection).",
     "sysPrograms": "Your programs",
     "sysProgName": "Name, e.g. CS2 (Steam)",
     "sysProgTarget": "Path to the .exe or steam://rungameid/730",
@@ -1124,7 +1126,15 @@
       },
       "settings": {
         "t": "Settings",
-        "d": "Automation, program, safety and presets."
+        "d": "Your games, automation and safety."
+      },
+      "obs": {
+        "t": "OBS",
+        "d": "Connection, overlay source, clips and what ChaosCore may control in OBS."
+      },
+      "system": {
+        "t": "ChaosCore & PC",
+        "d": "Updates, program, system check, backups and presets."
       }
     },
     "themeDark": "Dark",
@@ -1273,7 +1283,10 @@
       "direction": "Who should help you, who should hurt you?",
       "check": "Does everything work before the stream?",
       "slots": "How many rewards still fit on Twitch?",
-      "hardcore": "May chat kill your character?"
+      "hardcore": "May chat kill your character?",
+      "obsConn": "Is OBS connected?",
+      "obsOverlay": "How does the overlay get into your stream?",
+      "lcWhere": "Where should clips and vertical videos go?"
     },
     "bitsLadder": "Bits ladder",
     "bitsRule1T": "Optional and in the background",
@@ -1885,6 +1898,62 @@
     "pzlInfo": "Counts only what happens in the game – wounds sent by chat don't count. {w} wounds in total.",
     "pzlObit": "✝ Last character",
     "pzlObitText": "survived {h}, walked {d}, killed {k} zombies, got bitten {b}×.",
-    "pzlObitBy": "{user} got them."
+    "pzlObitBy": "{user} got them.",
+    "obsOverlayHeading": "Add the overlay to OBS",
+    "obsOverlayMore": "Look and layout are set under Overlay.",
+    "tab": {
+      "effects": {
+        "list": "Effects",
+        "prep": "Preparation",
+        "try": "Try it",
+        "hardcore": "Hardcore"
+      },
+      "highlights": {
+        "list": "Highlights",
+        "rules": "Automation",
+        "ai": "AI assistant",
+        "uploads": "Uploads",
+        "info": "Stream info"
+      },
+      "stats": {
+        "survive": "Survival",
+        "figure": "Character",
+        "ranks": "Leaderboards",
+        "session": "Session",
+        "season": "Season",
+        "history": "History",
+        "opts": "Settings"
+      },
+      "community": {
+        "goal": "Goal & chat",
+        "people": "Viewers",
+        "log": "Log"
+      },
+      "overlay": {
+        "layout": "Layout",
+        "look": "Look"
+      },
+      "obs": {
+        "conn": "Connection",
+        "clips": "Clips & recording",
+        "scenes": "Scenes & programs"
+      },
+      "bits": {
+        "ladder": "Bits ladder",
+        "try": "Try it",
+        "more": "Menu & credit"
+      },
+      "settings": {
+        "games": "Games",
+        "auto": "Automation",
+        "safety": "Safety"
+      },
+      "system": {
+        "update": "Updates",
+        "pc": "Program & PC",
+        "backup": "Backups & presets",
+        "extra": "Advanced"
+      }
+    }
   }
 }

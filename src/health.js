@@ -49,8 +49,8 @@ export function healthReport(s, now = Date.now()) {
   const obs = s.obs?.status;
   if (!s.obs?.enabled) add('obs', 'off', 'obsDis', 'OBS-Verbindung aus (nur für lokale Clips nötig)');
   else if (obs === 'connected') add('obs', 'ok', 'obsOk', 'OBS verbunden');
-  else if (obs === 'auth_failed') add('obs', 'fail', 'obsAuth', 'OBS lehnt das Passwort ab', 'highlights');
-  else add('obs', 'warn', 'obsOff', 'OBS nicht erreichbar – läuft OBS mit eingeschaltetem WebSocket?', 'highlights');
+  else if (obs === 'auth_failed') add('obs', 'fail', 'obsAuth', 'OBS lehnt das Passwort ab', 'obs');
+  else add('obs', 'warn', 'obsOff', 'OBS nicht erreichbar – läuft OBS mit eingeschaltetem WebSocket?', 'obs');
 
   // KI (optional)
   if (!s.ai?.provider) add('ai', 'off', 'aiDis', 'KI nicht eingerichtet (optional)');
@@ -69,15 +69,15 @@ export function healthReport(s, now = Date.now()) {
 
   // Sicherungen
   const last = s.backups?.[0];
-  if (!last) add('backups', 'warn', 'bkNone', 'Noch keine Sicherung', 'settings');
-  else if (now - last.created > 7 * DAY) add('backups', 'warn', 'bkOld', 'Letzte Sicherung ist {days} Tage alt', 'settings', { days: Math.floor((now - last.created) / DAY) });
+  if (!last) add('backups', 'warn', 'bkNone', 'Noch keine Sicherung', 'system');
+  else if (now - last.created > 7 * DAY) add('backups', 'warn', 'bkOld', 'Letzte Sicherung ist {days} Tage alt', 'system', { days: Math.floor((now - last.created) / DAY) });
   else add('backups', 'ok', 'bkOk', '{n} Sicherung(en) vorhanden', null, { n: s.backups.length });
 
   // Speicherplatz (Clips brauchen Platz)
   if (s.freeBytes == null) add('disk', 'off', 'diskUnk', 'Freier Speicher unbekannt');
   else {
     const gb = s.freeBytes / 1024 ** 3;
-    add('disk', gb < 1 ? 'fail' : gb < 5 ? 'warn' : 'ok', gb < 5 ? 'diskLow' : 'diskOk', gb < 5 ? '{gb} GB frei – Clips brauchen Platz' : '{gb} GB frei', gb < 5 ? 'highlights' : null, { gb: gb.toFixed(gb < 10 ? 1 : 0) });
+    add('disk', gb < 1 ? 'fail' : gb < 5 ? 'warn' : 'ok', gb < 5 ? 'diskLow' : 'diskOk', gb < 5 ? '{gb} GB frei – Clips brauchen Platz' : '{gb} GB frei', gb < 5 ? 'obs' : null, { gb: gb.toFixed(gb < 10 ? 1 : 0) });
   }
 
   // Fehler im Protokoll (letzte 15 Minuten)

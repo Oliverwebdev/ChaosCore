@@ -17,8 +17,18 @@ Fenster geschlossen? Einfach das Desktop-/Startmenü-Symbol nochmal anklicken (l
 Entwickler ohne Installer: `npm run dashboard`. Normaler Browser statt App-Fenster: in `data/config.json` bei `server` `"dashboardMode": "browser"` setzen.
 Das Fenster fragt nur ab, solange es sichtbar ist (minimiert oder verdeckt = Pause).
 
-**Aufbau (ab 2.0):** links die acht Bereiche — Live, Effekte, Highlights, Statistik, Community,
-Overlay, Bits (optional) und Einstellungen. In der Mitte der gewählte Bereich, rechts das
+**Aufbau (ab 2.2):** links die zehn Bereiche — Live, Effekte, Highlights, Statistik, Community,
+Overlay, OBS, Bits (optional), Einstellungen und ChaosCore & PC. Jeder Bereich ist oben in
+**Unterreiter** geteilt (z. B. Einstellungen: Spiele · Automatik · Sicherheit), damit nie eine endlose
+Liste entsteht; ChaosCore merkt sich pro Fenster, welcher Reiter offen war. Reiter, die nur für ein
+anderes Spiel gelten, erscheinen nicht.
+- **OBS:** Verbindung (WebSocket), Overlay als Browserquelle einbinden, Clips & Aufnahme (Zielordner,
+  ffmpeg), Szenen & Programme (System-Aktionen).
+- **ChaosCore & PC:** Aktualisierung (Version, alle Versionen), Programm & PC (Neustart/Beenden,
+  Systemcheck, Hotkeys), Sicherungen & Presets, Erweitert (Zusatzmodule, eigene App-Daten).
+  Liegt ein Update bereit, trägt der Bereich ein „Update“-Schild.
+
+In der Mitte der gewählte Bereich, rechts das
 **Live-Feld**: was gerade läuft, die Warteschlange, das Chaos-Level und der Not-Aus — in jedem
 Bereich sichtbar. Das Fenster passt sich jeder Breite an: als OBS-Dock (schmal) stehen die Bereiche
 als Leiste unten, auf breiten Bildschirmen (auch Ultrawide) verteilen sich die Karten auf mehrere
@@ -74,7 +84,7 @@ Preis, Cooldown und den Ablauf — mitgelieferte Effekte genauso wie eigene.
 - Was bei deinem Tod passiert, stellst du pro Effekt ein: Effekt endet oder läuft weiter.
 
 ## Spiele (ab 2.2: CS2 und Project Zomboid)
-- **Welche Spiele?** In der Einrichtung (Schritt 1) oder unter Einstellungen → System → **Deine Spiele**.
+- **Welche Spiele?** In der Einrichtung (Schritt 1) oder unter Einstellungen → Spiele → **Deine Spiele**.
   Jedes Spiel hat eigene Kanalpunkte-Belohnungen und eigene Bits-Stufen.
 - **Wechseln mit einem Klick:** oben im Dashboard (ab zwei Spielen sichtbar). ChaosCore sichert vorher den
   Stand, erstattet wartende Effekte, schaltet die Belohnungen des alten Spiels auf Twitch **aus** (sie
@@ -179,7 +189,7 @@ Punkte und fasst Momente, die kurz hintereinander passieren, zu einem Highlight 
 - **Stream-Infos:** Titel, Kategorie und Tags direkt aus ChaosCore setzen.
 
 ## OBS-Verbindung und lokale Clips
-Highlights → OBS-Verbindung. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server
+OBS → Verbindung. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server
 aktivieren und das Passwort in ChaosCore eintragen. Das Passwort bleibt auf diesem PC (unter Windows
 verschlüsselt) und steht nie in Presets oder Exporten.
 - **Lokale Clips:** Bei starken Momenten speichert OBS seinen Wiederholungspuffer. ChaosCore benennt
@@ -207,7 +217,7 @@ verschlüsselt) und steht nie in Presets oder Exporten.
   wahlweise wird die Hochkant-Version **erst nach Stream-Ende** gerechnet (schont die CPU).
 
 ## Uploads: YouTube Shorts und TikTok (ab 2.1, Zusatzmodul)
-Ab 2.2 ein **Zusatzmodul**, standardmäßig aus: Einstellungen → System → **Zusatzmodule** → „Clips zu YouTube
+Ab 2.2 ein **Zusatzmodul**, standardmäßig aus: ChaosCore & PC → Erweitert → **Zusatzmodule** → „Clips zu YouTube
 Shorts und TikTok hochladen“. Deine Clips werden immer lokal gespeichert; das Modul lädt sie zusätzlich hoch.
 Eingeschaltet erscheint Highlights → **Uploads**. Hochgeladen wird immer die Hochkant-Version eines lokalen Clips.
 - **Verbinden:** Ein Klick öffnet die Anmeldeseite von Google bzw. TikTok im Browser. Nach dem
@@ -224,7 +234,7 @@ Eingeschaltet erscheint Highlights → **Uploads**. Hochgeladen wird immer die H
   musst du dort selbst. TikTok erlaubt höchstens **5 Entwürfe in 24 Stunden** — das Dashboard zeigt den Stand.
 - **Upload-Liste:** wartet / lädt / fertig (mit Link) / Fehler, mit „Abbrechen“ und „Nochmal“. Netzfehler
   werden zweimal von selbst wiederholt.
-- **Eigene App-Daten** (nur Entwickler, Einstellungen → System): statt der eingebauten ChaosCore-App
+- **Eigene App-Daten** (nur Entwickler, ChaosCore & PC → Erweitert): statt der eingebauten ChaosCore-App
   eine eigene Google- oder TikTok-App eintragen (siehe [`UPLOADS-EINRICHTEN.md`](UPLOADS-EINRICHTEN.md)).
   Normale Nutzer sehen das nie — sie klicken nur „Mit YouTube verbinden“ bzw. „Mit TikTok verbinden“.
 
@@ -345,13 +355,13 @@ Zu jedem Schritt „Klappt“ oder „Problem“ (mit kurzer Notiz). Die Häkche
 und Wingman laufen ab Werk ohnehin keine Effekte.
 
 ## Sicherungen (ab 2.2)
-Einstellungen → System → **Sicherungen**. ChaosCore sichert Einstellungen, Effekte, Belohnungs-Zuordnung und
+ChaosCore & PC → Sicherungen & Presets → **Sicherungen**. ChaosCore sichert Einstellungen, Effekte, Belohnungs-Zuordnung und
 Statistik automatisch: einmal am Tag beim Start und vor jedem Update, Import, Preset und Spielwechsel. Die letzten
 10 bleiben, die neueste tägliche immer. **Zugangsdaten** (Twitch, OBS, KI, Uploads) sind nie in einer Sicherung.
 „Wiederherstellen“ sichert vorher den jetzigen Stand und startet ChaosCore neu; zurückgespielt wird beim Start.
 
 ## Hotkeys (ab 2.2)
-Einstellungen → System → **Hotkeys**: ins Feld klicken und die Tasten drücken. Standard:
+ChaosCore & PC → Programm & PC → **Hotkeys**: ins Feld klicken und die Tasten drücken. Standard:
 Not-Aus **Strg+Alt+Ende**, Pausieren/Weiter **Strg+Alt+Pos1**, aktuellen Effekt beenden **Strg+Alt+Bild↓**,
 Fail zählen **Strg+Alt+F**. Entf/Rücktaste schaltet einen Hotkey aus (Not-Aus bleibt immer an). Läuft nur mit AutoHotkey.
 
@@ -409,7 +419,7 @@ Einstellungen, Statistiken und dein Twitch-Login bleiben erhalten.
   dahin steht im Dashboard „wird gerade noch signiert". Details: `SECURITY.md`.
 - Ohne Klick wird nie etwas installiert. Die portable Version und ein Start aus dem Quellcode zeigen
   nur den Download-Link.
-- **Versionen** (Einstellungen → Versionen): listet alle Versionen auf GitHub mit Datum, Beta-Kennzeichen
+- **Versionen** (ChaosCore & PC → Aktualisierung): listet alle Versionen auf GitHub mit Datum, Beta-Kennzeichen
   und Änderungen. „Neu laden“ fragt sofort nach. Jede Version lässt sich installieren, auch eine **ältere**
   (zurückwechseln) – nach einer Rückfrage; vorher legt ChaosCore eine Sicherung an. Eine ältere Version
   kennt neuere Einstellungen evtl. nicht; die Sicherung stellt den Stand von vorher wieder her.

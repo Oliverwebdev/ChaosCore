@@ -17,7 +17,7 @@ Hunger/Müdigkeit/Panik ändern, Erste Hilfe, leichter Kratzer, Lärm, Zombies, 
 ## Einrichten
 
 1. **Spiele auswählen:** Einrichtung, Schritt 1 („Welche Spiele streamst du?“) oder später im
-   Dashboard unter Einstellungen → System → **Deine Spiele**. Project Zomboid anhaken.
+   Dashboard unter Einstellungen → Spiele → **Deine Spiele**. Project Zomboid anhaken.
 2. **Mod installieren:** Einrichtung Schritt 4 oder Dashboard → Project Zomboid → **Mod installieren**.
    ChaosCore kopiert die Mod nach `Zomboid\mods\ChaosCore`. Liegt dein Zomboid-Ordner woanders,
    trag ihn im Dashboard ein.
@@ -181,7 +181,7 @@ Die Mod zählt dafür im Spiel mit (Datei `CCTrack.lua`); was eine Spielversion 
   Fehlt der Herzschlag 10 s, gibt es die Punkte zurück. Kommt die Quittung später doch, steht das im Protokoll.
 - **ChaosCore abgestürzt:** Beim nächsten Start klärt ChaosCore offene Befehle über die Quittungsdatei: Lief ein
   Effekt noch im Spiel, wird die Einlösung als erledigt markiert, sonst erstattet.
-- **Gegenstand fehlt:** Das Diagnosezentrum (Einstellungen → System) meldet fehlende Gegenstände.
+- **Gegenstand fehlt:** Der Systemcheck (ChaosCore & PC → Programm & PC) meldet fehlende Gegenstände.
   Die betroffenen Effekte geben dann die Punkte zurück.
 
 ## Ehrlicher Stand

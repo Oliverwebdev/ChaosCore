@@ -32,7 +32,8 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 
 - Letzter Lauf: `npm test` 185/185, Lua-Mod OK (Mod 1.2.0). Effekt-Katalog 3 mit Kern-Effekten, Baukasten (Kombi,
   Zufallstopf, Schutzschild, Stärke, Bedingungen), Stream-Check, Twitch-Plätze, Hardcore (aus, nur Bits, Countdown,
-  Abbruch), Zuverlässigkeit (Quittung bis 60 s, offene Befehle überstehen Neustart), Zomboid-Theme. Testbuild dev.26.
+  Abbruch), Zuverlässigkeit (Quittung bis 60 s, offene Befehle überstehen Neustart), Zomboid-Theme. Danach: Unterreiter
+  in allen Bereichen, neue Bereiche OBS und ChaosCore & PC, Figur-Statistik (Mod 1.3.0). Testbuild dev.27.
 - Nächster Schritt: Oliver testet auf Windows (CS2 unverändert? Zomboid im Test-Spielstand, Mod 1.1.0 neu installieren), dann Merge.
 - Offene Rückfrage: Not-Aus beendet jetzt laufende Wellen in der Mod (Annahme) - so gewollt?
 

@@ -316,7 +316,7 @@ function paint(s) {
         el('button', { type: 'button', onclick: () => fx.open('bits', a) }, tr('dash.fxEdit', 'Bearbeiten')),
         el('button', { type: 'button', onclick: () => fx.copy('bits', a) }, tr('dash.fxCopy', 'Kopie')), ...del.childNodes));
       // Sprosse der Bits-Leiter: links der Preis, in der Mitte was passiert, rechts Schalter und Werkzeuge
-      return el('div', { class: 'rung' + (a.enabled ? '' : ' off') + (a.direction ? ` dir-${a.direction}` : '') },
+      return el('div', { class: 'rung' + (a.enabled ? '' : ' off') + (a.direction ? ` dir-${a.direction}` : ''), 'data-grp': String(grp(a)) },
         el('label', { class: 'rung-cost' }, el('span', { class: 'gem', 'aria-hidden': 'true' }, '◆'), costInput, el('small', {}, tr('dash.thBits', 'Bits'))),
         el('div', { class: 'rung-main' }, el('b', {}, a.title, a.direction ? ' ' : '', a.direction ? dirTag(a.direction) : ''), el('small', {}, a.describe || ''), ...invalidNote(a)),
         el('div', { class: 'rung-tools' }, sw, accessSelect(a, 'bits/action/access', bitsTbody, refresh).firstChild || el('span'), ...tests.childNodes, ...tools.firstChild.childNodes));
@@ -331,12 +331,18 @@ function paint(s) {
         if (!idx.length) continue;
         const on = idx.filter(([a]) => a.enabled).map(([, i]) => rungs[i]);
         const off = idx.filter(([a]) => !a.enabled).map(([, i]) => rungs[i]);
-        out.push(el('div', { class: `fx-group ${heads[gI][0]}` }, heads[gI][1], el('small', {}, heads[gI][2] + ' · ' + tr('dash.grpCount', '{on} von {all} eingeschaltet').replace('{on}', on.length).replace('{all}', idx.length))), ...on);
-        if (off.length) out.push(fxDrawer(`bits-${gI}`, off, off.length, heads[gI][0]));
+        out.push(el('div', { class: `fx-group ${heads[gI][0]}`, 'data-grp': String(gI) }, heads[gI][1], el('small', {}, heads[gI][2] + ' · ' + tr('dash.grpCount', '{on} von {all} eingeschaltet').replace('{on}', on.length).replace('{all}', idx.length))), ...on);
+        if (off.length) { const d = fxDrawer(`bits-${gI}`, off, off.length, heads[gI][0]); d.dataset.grp = String(gI); out.push(d); }
       }
-      rungs.splice(0, rungs.length, ...out);
+      // Richtung wählen statt durch alle Stufen zu scrollen
+      const bar = el('div', { class: 'opts bits-dir', role: 'group' }, ...[['all', tr('dash.fxFAll', 'Alle')], ['0', tr('dash.grpHelp', '♥ Hilfe')], ['1', tr('dash.grpHarm', '☠ Chaos')], ['2', tr('dash.grpHardcore', '☠☠ Hardcore')]]
+        .filter(([k]) => k === 'all' || bOrdered.some((a) => String(grp(a)) === k))
+        .map(([k, label]) => el('button', { type: 'button', class: 'opt' + (bitsDir === k ? ' on' : ''), 'data-g': k, onclick: () => { bitsDir = k; applyBitsDir(); } }, label)));
+      rungs.splice(0, rungs.length, bar, ...out);
     }
+    bitsTbody.classList.toggle('many', bDir);
     bitsTbody.replaceChildren(...rungs);
+    applyBitsDir();
   }
 
   $('recent').replaceChildren(...s.recent.map((r) => el('tr', {}, el('td', {}, fmtTime(r.ts)), el('td', {}, r.user_name || ''), el('td', {}, r.action_id), el('td', { class: 'st-' + r.status }, r.status), el('td', { class: 'muted' }, r.reason || ''))));
@@ -347,6 +353,14 @@ function paint(s) {
 
 async function test(id, dry) { try { await api('test', { id, dry }); } catch (e) { banner(tr('dash.testFail', 'Test nicht möglich: {msg}').replace('{msg}', e.message), true); } }
 $('panic').onclick = () => api('panic', {}).catch((e) => banner(e.message, true));
+
+// Bits-Leiter nach Richtung filtern (nur Anzeige)
+let bitsDir = 'all';
+function applyBitsDir() {
+  const box = $('bitsActions');
+  for (const b of box.querySelectorAll('.bits-dir .opt')) b.classList.toggle('on', b.dataset.g === bitsDir);
+  for (const c of box.children) if (c.dataset.grp !== undefined) c.hidden = bitsDir !== 'all' && c.dataset.grp !== bitsDir;
+}
 
 // ---- Schublade für ausgeschaltete Effekte (Spiele mit vielen Effekten) ----
 // Merkt sich, welche Schubladen offen sind (nur in der Anzeige), damit ein Neuzeichnen sie nicht schließt.

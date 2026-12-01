@@ -4159,6 +4159,19 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
     await page.click('[data-nav="settings"]');
     await page.waitForTimeout(600);
     yes(await page.$eval('#evRows', (e) => e.children.length) === 4, 'Ereignis-Zeilen');
+    // Unterreiter statt endloser Liste: Einstellungen, OBS und ChaosCore & PC
+    const tabsOf = async (nav) => { await page.click(`[data-nav="${nav}"]`); await page.waitForTimeout(250); return page.$$eval('#subtabs .subtab', (bs) => bs.map((b) => b.dataset.tab).join()); };
+    eq(await tabsOf('settings'), 'games,auto,safety', 'Einstellungen: Spiele, Automatik, Sicherheit');
+    yes(await page.isVisible('#gamesCard') && !(await page.isVisible('#eventsCard')), 'nur der aktive Reiter ist sichtbar');
+    await page.click('#subtabs [data-tab="auto"]'); await page.waitForTimeout(150);
+    yes(await page.isVisible('#eventsCard') && !(await page.isVisible('#gamesCard')), 'Reiter wechseln');
+    eq(await tabsOf('obs'), 'conn,clips,scenes', 'OBS-Reiter');
+    yes(await page.isVisible('#obsCard') && await page.isVisible('#obsOverlayCard') && /\/overlay/.test(await page.inputValue('#overlayUrl')), 'OBS: Verbindung und Overlay-Quelle');
+    eq(await tabsOf('system'), 'update,pc,backup,extra', 'ChaosCore & PC');
+    yes(await page.isVisible('#relCard'), 'Versionen unter Aktualisierung');
+    await page.click('[data-nav="live"]'); await page.waitForTimeout(150);
+    await page.evaluate(() => window.__uccReveal('bkCard')); await page.waitForTimeout(300);
+    yes(await page.isVisible('#bkCard') && (await page.getAttribute('#subtabs .subtab.on', 'data-tab')) === 'backup', 'Sprung zu einer Karte öffnet Bereich und Reiter');
     eq(JSON.stringify(errs), '[]');
   } finally { await browser.close(); }
 });
@@ -4601,7 +4614,10 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         yes(await page.isVisible('#pzsCard') && !(await page.isVisible('#ssStartStop')), 'Statistik: Zomboid statt CS2');
         yes(/Helfer|Helpers/.test(await page.textContent('[data-section="session"]')), 'Helfer-Rangliste');
         await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
-        yes(await page.isVisible('#dirCard') && (await page.$$('.fx-card .tag.dir')).length >= 5, 'Hilfe/Chaos-Vorgabe und Abzeichen');
+        yes((await page.$$('.fx-card .tag.dir')).length >= 5, 'Abzeichen Hilfe/Chaos');
+        await page.click('#subtabs [data-tab="prep"]'); await page.waitForTimeout(150);
+        yes(await page.isVisible('#dirCard') && await page.isVisible('#pzCheckCard') && !(await page.isVisible('#fxSearch')), 'Vorbereitung: Vorgabe und Stream-Check');
+        await page.click('#subtabs [data-tab="list"]'); await page.waitForTimeout(150);
         // Ausgeschaltete Effekte liegen kompakt in einer zugeklappten Schublade, Suche klappt sie auf
         const nCards = (await page.$$('#actions .fx-card')).length, nMini = (await page.$$('#actions .fx-mini')).length;
         const nDr = (await page.$$('#actions .fx-drawer')).length, openDr = await page.$$eval('#actions .fx-drawer', (ds) => ds.filter((d) => d.open).length);
@@ -4613,7 +4629,9 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         await page.click('#actions .fx-drawer.harm > summary'); await page.waitForTimeout(150);
         yes(await page.isVisible('#actions .fx-drawer.harm .fx-mini'), 'Schublade per Klick auf');
         await page.click('[data-nav="stats"]'); await page.waitForTimeout(300);
-        yes(await page.isVisible('#pzlCard') && /Gebissen|Bitten/.test(await page.textContent('#pzlCard')) && /Letzte Figur|Last character/.test(await page.textContent('#pzlObit')), 'Figur-Statistik mit Nachruf');
+        yes(!(await page.isVisible('#pzlCard')) && await page.isVisible('#subtabs [data-tab="figure"]'), 'Unterreiter: Figur liegt in eigenem Reiter');
+        await page.click('#subtabs [data-tab="figure"]'); await page.waitForTimeout(150);
+        yes(await page.isVisible('#pzlCard') && !(await page.isVisible('#pzsCard')) && /Gebissen|Bitten/.test(await page.textContent('#pzlCard')) && /Letzte Figur|Last character/.test(await page.textContent('#pzlObit')), 'Figur-Statistik mit Nachruf');
         await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
         await page.click('[data-nav="overlay"]'); await page.waitForTimeout(300);
         yes(/Zomboid/.test(await page.textContent('#layoutCanvas')), 'Bühne mit Zomboid-Anzeigen');

@@ -205,4 +205,5 @@ $('siSave').onclick = async () => {
   catch (e) { $('siMsg').textContent = e.message; }
 };
 document.querySelector('[data-nav="highlights"]').addEventListener('click', () => { loadHighlights(true); loadStreamInfo(); loadObs(); });
+document.querySelector('[data-nav="obs"]').addEventListener('click', loadObs);
 setInterval(() => { if (document.querySelector('[data-section="highlights"].active, [data-section="highlights"].show')) loadHighlights(false); }, 15000);

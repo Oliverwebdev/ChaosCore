@@ -62,9 +62,11 @@
         <button type="button" class="navbtn" data-nav="stats" title="Statistik" data-i18n-title="dash.nav.stats"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span data-i18n="dash.nav.stats">Statistik</span></button>
         <button type="button" class="navbtn" data-nav="community" title="Community" data-i18n-title="dash.nav.community"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.9.3 5 2.7 5 5.8"/></svg></span><span data-i18n="dash.nav.community">Community</span></button>
         <button type="button" class="navbtn" data-nav="overlay" title="Overlay" data-i18n-title="dash.nav.overlay"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 14h5M15 8h2"/></svg></span><span data-i18n="dash.nav.overlay">Overlay</span></button>
+        <button type="button" class="navbtn" data-nav="obs" title="OBS" data-i18n-title="dash.nav.obs"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg></span><span data-i18n="dash.nav.obs">OBS</span></button>
         <div class="navsep" role="separator"></div>
         <button type="button" class="navbtn gold" data-nav="bits" title="Bits" data-i18n-title="dash.nav.bits"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 12l8 10 8-10z"/><path d="M4 12h16"/></svg></span><span data-i18n="dash.nav.bits">Bits</span><span class="navtag" data-i18n="dash.nav.optional">optional</span></button>
         <button type="button" class="navbtn" data-nav="settings" title="Einstellungen" data-i18n-title="dash.nav.settings"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></span><span data-i18n="dash.nav.settings">Einstellungen</span></button>
+        <button type="button" class="navbtn" data-nav="system" title="ChaosCore &amp; PC" data-i18n-title="dash.nav.system"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span data-i18n="dash.nav.system">ChaosCore &amp; PC</span><span class="navtag" id="navUpdateTag" hidden data-i18n="dash.nav.update">Update</span></button>
     </div>
     <div class="navfoot" id="versionInfo"></div>
   </nav>
@@ -72,6 +74,7 @@
     <div class="pagehead">
       <div><h1 id="areaTitle">Live</h1><p id="areaDesc"></p></div>
     </div>
+    <div class="subtabs" id="subtabs" role="tablist" hidden></div>
     <div class="notices">
   <div class="banner" id="banner" role="status"></div>
   <!-- System-Aktion wartet auf dein OK bzw. Stream-Ende läuft - überall sichtbar. -->
@@ -161,7 +164,7 @@
     </details>
       </section>
       <section class="section wide" data-section="session" data-area="stats">
-      <div class="card" style="grid-column:1/-1" data-only="pz" id="pzsCard">
+      <div data-tab="survive" class="card" style="grid-column:1/-1" data-only="pz" id="pzsCard">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.pzsHeading">Überleben mit Chat</h2>
           <div class="opts" id="pzsScope" role="group"><button type="button" class="opt on" data-scope="session" data-i18n="dash.pzsStream">Dieser Stream</button><button type="button" class="opt" data-scope="season" data-i18n="dash.pzsSeason">Season</button></div>
@@ -175,7 +178,7 @@
         <div class="tiles" id="pzsTiles" style="margin-top:12px"></div>
         <button type="button" class="ghostBtn" id="pzsReset" style="margin-top:12px" data-i18n="dash.pzsReset">Zurücksetzen</button>
       </div>
-      <div class="card" style="grid-column:1/-1" data-only="pz" id="pzlCard">
+      <div data-tab="figure" class="card" style="grid-column:1/-1" data-only="pz" id="pzlCard">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.pzlHeading">Was deine Figur erlebt</h2>
           <div class="opts" id="pzlScope" role="group"><button type="button" class="opt on" data-scope="figure" data-i18n="dash.pzlFigure">Diese Figur</button><button type="button" class="opt" data-scope="session" data-i18n="dash.pzsStream">Dieser Stream</button><button type="button" class="opt" data-scope="season" data-i18n="dash.pzsSeason">Season</button></div>
@@ -184,14 +187,14 @@
         <div id="pzlGroups"></div>
         <div class="pzl-obit" id="pzlObit" hidden></div>
       </div>
-      <div class="card" data-only="pz">
+      <div data-tab="ranks" class="card" data-only="pz">
         <h2 data-i18n="dash.pzsHelpers">Helfer</h2>
         <div class="muted" data-i18n="dash.pzsHelpersD">Wer dich am häufigsten gerettet, versorgt oder beschenkt hat.</div>
         <table style="margin-top:8px"><tbody id="pzsHelpers"></tbody></table>
         <h3 style="margin-top:14px" data-i18n="dash.pzsGifters">Großzügigste</h3>
         <table><tbody id="pzsGifters"></tbody></table>
       </div>
-      <div class="card" data-only="pz">
+      <div data-tab="ranks" class="card" data-only="pz">
         <h2 data-i18n="dash.pzsHarmers">Chaosstifter</h2>
         <div class="muted" data-i18n="dash.pzsHarmersD">Wer dir am häufigsten Zombies, Lärm und Kratzer geschickt hat.</div>
         <table style="margin-top:8px"><tbody id="pzsHarmers"></tbody></table>
@@ -201,7 +204,7 @@
         <div class="muted" data-i18n="dash.pzsFatalD">Tod bis 90 Sekunden nach einem Chaos-Effekt.</div>
         <table><tbody id="pzsFatal"></tbody></table>
       </div>
-      <div class="card" style="grid-column:1/-1" data-only="cs2">
+      <div data-tab="session" class="card" style="grid-column:1/-1" data-only="cs2">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.stHeading">Session Stats</h2>
           <div class="chips" id="ssChips"></div>
@@ -223,17 +226,17 @@
           <div class="ss-pick" id="ssPick"></div>
         </details>
       </div>
-      <div class="card" data-only="cs2">
+      <div data-tab="session" class="card" data-only="cs2">
         <h2 data-i18n="dash.stTimelineHeading">Tode in dieser Sitzung</h2>
         <div class="muted" data-i18n="dash.stTimelineExplain">Ein Tod zählt als „Chaos“, wenn er während eines Zuschauer-Effekts passiert oder kurz danach (Zeitfenster unten einstellbar). Falsch zugeordnet? Einfach umbuchen.</div>
         <div class="ss-tl" id="ssTimeline" style="margin-top:10px"></div>
       </div>
-      <div class="card" data-only="cs2">
+      <div data-tab="session" class="card" data-only="cs2">
         <h2 data-i18n="dash.stTortureHeading">Folter-Rangliste</h2>
         <div class="muted" data-i18n="dash.stTortureExplain">Wer dich in dieser Sitzung am häufigsten mit einem Effekt erledigt hat.</div>
         <table style="margin-top:8px"><tbody id="ssTorture"></tbody></table>
       </div>
-      <div class="card" data-only="cs2">
+      <div data-tab="opts" class="card" data-only="cs2">
         <h2 data-i18n="dash.stSettingsHeading">Einstellungen</h2>
         <div class="stack">
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="ssEnabled"> <span data-i18n="dash.stEnabled">Session Stats aktiv</span></label>
@@ -262,14 +265,14 @@
         <button class="primary" id="ssSave" style="margin-top:10px" data-i18n="dash.stSave">Einstellungen speichern</button>
         <span class="muted" id="ssSaveMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="grid-column:1/-1" data-only="cs2">
+      <div data-tab="history" class="card" style="grid-column:1/-1" data-only="cs2">
         <h2 data-i18n="dash.stHistoryHeading">Vergangene Sitzungen</h2>
         <div class="scroll"><table style="white-space:nowrap"><thead><tr><th data-i18n="dash.stThDate">Datum</th><th data-i18n="dash.stThDuration">Dauer</th><th>K / D</th><th data-i18n="dash.stThChaos">Chaos-Tode</th><th data-i18n="dash.stThFails">Fails</th><th data-i18n="dash.stThTop">Top-Folterer</th><th></th></tr></thead><tbody id="ssHistory"></tbody></table></div>
       </div>
       </section>
       <section class="section" data-section="highlights" data-area="highlights">
       <!-- Zeitleiste: jeder Punkt ist ein starker Moment - je größer, desto stärker. Anklicken zeigt Titel und Werkzeuge. -->
-      <div class="card full">
+      <div data-tab="list" class="card full">
         <div class="ss-head"><h2 style="margin:0" data-i18n="dash.hlList">Highlight-Liste</h2>
           <div style="display:flex;gap:8px"><a class="btnlink" id="hlTxt" data-i18n="dash.hlExportTxt">Als Text</a><a class="btnlink" id="hlCsv" data-i18n="dash.hlExportCsv">Als CSV</a></div></div>
         <div class="muted" id="hlTlInfo" style="margin-top:4px"></div>
@@ -280,7 +283,7 @@
         </details>
       </div>
       <!-- Regeln als Sätze: was bei einem starken Moment passiert. Jede Zeile hat ihren Schalter rechts. -->
-      <div class="card">
+      <div data-tab="rules" class="card">
         <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;flex:1" data-i18n="dash.hlRulesHead">Was bei einem starken Moment passiert</h2><label class="switch"><input id="hlEnabled" type="checkbox" aria-label="Highlights erkennen" data-i18n-aria="dash.hlEnabled"><span></span></label></div>
         <div class="muted" style="margin:6px 0 8px" data-i18n="dash.hlPointsExplain">Jeder Moment bekommt Punkte - je spektakulärer, desto mehr (Chaos-Tod, Kills trotz Effekt, große Bits …). Mehrere Momente kurz nacheinander werden zu einem Highlight.</div>
         <div class="hl-rule"><div><span data-i18n="dash.hlRuleMarker1">Ab</span> <input id="hlMin" class="ss-input" type="number" min="1" max="8" style="width:64px;min-height:32px;padding:4px 8px;display:inline-block"> <span data-i18n="dash.hlRuleMarker2">Punkten setzt ChaosCore einen Marker in deinem Stream - im VOD springst du direkt hin.</span></div><label class="switch"><input id="hlMarkers" type="checkbox" aria-label="Marker im Stream setzen" data-i18n-aria="dash.hlMarkers"><span></span></label></div>
@@ -312,7 +315,7 @@
         <span class="muted" id="hlMsg" style="display:block;margin-top:6px"></span>
         <span class="muted" id="lcMsg" style="display:block"></span>
       </div>
-      <div class="card" id="hlSetup">
+      <div data-tab="list" class="card" id="hlSetup">
         <h2 data-i18n="dash.hlReady">Bereit?</h2>
         <div id="hlChecks" class="hl-checks"></div>
         <div id="hlLogin" hidden style="margin-top:8px">
@@ -321,35 +324,7 @@
         </div>
         <div id="lcState" class="hl-checks"></div>
       </div>
-      <div class="card" id="obsCard">
-        <h2 data-i18n="dash.obsHeading">OBS-Verbindung</h2>
-        <div class="muted" data-i18n="dash.obsExplain">Für lokale Clips und System-Aktionen. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“, Passwort hier eintragen. Das Passwort bleibt auf diesem PC.</div>
-        <div class="row2" style="margin-top:8px">
-          <label style="display:flex;align-items:center;gap:8px"><span class="switch"><input id="obsEnabled" type="checkbox"><span></span></span><span data-i18n="dash.obsEnabled">Mit OBS verbinden</span></label>
-          <div><label class="muted" for="obsPw" data-i18n="dash.obsPw">Passwort</label><input id="obsPw" class="ss-input" type="password" autocomplete="off" maxlength="200"></div>
-        </div>
-        <details style="margin-top:8px"><summary class="muted" data-i18n="dash.moreSettings">Mehr Einstellungen</summary>
-          <div class="row2" style="margin-top:8px">
-            <div><label class="muted" for="obsHost" data-i18n="dash.obsHost">Adresse</label><input id="obsHost" class="ss-input" maxlength="64"></div>
-            <div><label class="muted" for="obsPort" data-i18n="dash.obsPort">Port</label><input id="obsPort" class="ss-input" type="number" min="1" max="65535"></div>
-          </div>
-        </details>
-        <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button type="button" id="obsSave" data-i18n="dash.obsSave">Verbinden</button><span id="obsState" class="muted"></span></div>
-      </div>
-      <div class="card" id="lcCard">
-        <h2 data-i18n="dash.lcWhere">Wo die Videos landen</h2>
-        <div class="stack">
-          <div><label class="muted" for="lcFolder" data-i18n="dash.lcFolder">Zielordner (leer = OBS-Ordner)</label><input id="lcFolder" class="ss-input" maxlength="400" placeholder="D:\Clips"></div>
-          <label style="display:flex;align-items:center;gap:8px"><input id="lcPerStream" type="checkbox"> <span data-i18n="dash.lcPerStream">Ordner pro Stream-Tag</span></label>
-          <div><label class="muted" for="lcLogo" data-i18n="dash.lcLogo">Logo für Hochkant-Versionen (PNG/JPG, leer = dein Overlay-Bild)</label><input id="lcLogo" class="ss-input" maxlength="400" placeholder="D:\Bilder\logo.png"></div>
-          <div><label class="muted" for="lcFfmpeg" data-i18n="dash.lcFfmpeg">Pfad zu ffmpeg.exe (falls nicht gefunden)</label><input id="lcFfmpeg" class="ss-input" maxlength="400"></div>
-          <div class="muted" style="font-size:12px" data-i18n="dash.lcFfmpegHint">Hochkant-Versionen brauchen das kostenlose Video-Werkzeug ffmpeg.</div>
-          <!-- ffmpeg auf Knopfdruck: geprüfte Version in den ChaosCore-Datenordner, kein Umweg über eigene Downloads -->
-          <div class="explain"><span class="ei">▶</span><div><b data-i18n="dash.ffHeading">ffmpeg</b><small id="ffState"></small>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="ffInstall" class="primary" data-i18n="dash.ffInstallShort">ffmpeg installieren</button><button type="button" id="ffRemove" class="ghostBtn" hidden data-i18n="dash.ffRemove">Wieder entfernen</button></div></div></div>
-        </div>
-      </div>
-      <div class="card full" id="aiCard">
+      <div data-tab="ai" class="card full" id="aiCard">
         <h2 data-i18n="dash.aiHeading2">KI-Assistent: Clips analysieren, Titel &amp; Hashtags</h2>
         <div class="muted" data-i18n="dash.aiExplain2">Eine KI deiner Wahl schaut sich deine Clips an und schreibt Titel, Hashtags und Beschreibung - als Vorschlag oder direkt eingetragen. Ohne KI nutzt ChaosCore seine eingebauten Vorlagen.</div>
         <div id="aiSetup" class="ai-setup">
@@ -382,7 +357,7 @@
         <div class="explain" style="margin-top:8px"><span class="ei">i</span><div><small data-i18n="dash.aiPrivacy2">An die KI geht nur der Clip (bzw. Standbilder daraus) und was für den Text nötig ist: Spiel, Moment, Zuschauername bei „Clip das!“, dein Kanalname. Kein Chat, nichts anderes von deinem PC. Der Schlüssel bleibt verschlüsselt auf diesem PC. Kosten richten sich nach deinem KI-Anbieter (Gemini hat ein kostenloses Kontingent).</small></div></div>
         <span class="muted" id="aiMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card full" id="upCard">
+      <div data-tab="uploads" class="card full" id="upCard">
         <h2 data-i18n="dash.upHeading">Uploads: YouTube Shorts &amp; TikTok</h2>
         <div class="muted" data-i18n="dash.upExplain2">Verbinde deine Konten mit einem Klick. Hochgeladen wird die Hochkant-Version deiner Clips.</div>
         <div class="up-accounts">
@@ -411,7 +386,7 @@
         <div id="upQueue" class="up-queue"></div>
         <span class="muted" id="upMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card">
+      <div data-tab="info" class="card">
         <h2 data-i18n="dash.siHeading">Stream-Infos</h2>
         <div class="muted" data-i18n="dash.siExplain">Titel, Kategorie und Tags direkt bei Twitch ändern - ohne die Twitch-Seite zu öffnen.</div>
         <label class="muted" for="siTitle" style="display:block;margin-top:8px" data-i18n="dash.siTitle">Titel</label><input id="siTitle" class="ss-input" maxlength="140">
@@ -424,7 +399,7 @@
       </div>
       </section>
       <section class="section" data-section="season" data-area="stats">
-      <div class="card" data-only="cs2">
+      <div data-tab="season" class="card" data-only="cs2">
         <h2 data-i18n="dash.seasonHeading">Season · Chaos-Score</h2>
         <div class="muted" id="seasonInfo"></div>
         <table style="margin-top:8px"><tbody id="seasonHall"></tbody></table>
@@ -441,7 +416,7 @@
       <section class="section" data-section="overlay" data-area="overlay">
       <!-- Bühne: das Overlay über einem CS2-Bild. Gestrichelt = Anzeigen von CS2 (Radar, Killfeed, …),
            die ein Overlay-Fenster nicht verdecken sollte. Fenster anklicken = Steckbrief rechts, ziehen = verschieben. -->
-      <div class="card full">
+      <div data-tab="layout" class="card full">
         <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:240px"><h2 data-i18n="dash.layoutHeading">Overlay-Layout</h2>
             <div class="muted" data-i18n="dash.stageHint">Fenster anklicken, um es einzustellen. Ziehen verschiebt es - alles ist sofort in OBS zu sehen. Die gestrichelten Flächen sind Anzeigen von CS2.</div></div>
@@ -455,7 +430,7 @@
         <div class="ss-pick" id="layoutVisible" style="margin-top:6px"></div>
         <span class="muted" id="layoutMsg"></span>
       </div>
-      <div class="card" id="selCard" aria-live="polite">
+      <div data-tab="layout" class="card" id="selCard" aria-live="polite">
         <div class="lbl" style="color:var(--accent-text)" data-i18n="dash.selPicked">Ausgewählt</div>
         <div style="display:flex;gap:10px;align-items:center;margin:6px 0 4px">
           <h3 id="selName" style="font:600 24px var(--font-display);margin:0;flex:1"></h3>
@@ -494,12 +469,8 @@
           <div class="muted" id="selStatsNote" hidden data-i18n="dash.selStatsNote">Das Aussehen von Session Stats stellst du unter Statistik ein.</div>
         </div>
       </div>
-      <div class="card">
-        <h2 data-i18n="dash.obsHeading">Overlay für OBS</h2>
-        <div class="muted" data-i18n="dash.obsAddSource">Quelle hinzufügen → Browser → URL:</div>
-        <div style="display:flex;gap:8px;margin-top:6px"><input id="overlayUrl" readonly class="ss-input mono" data-i18n-aria="dash.overlayUrlAria" aria-label="Overlay-URL"><button type="button" id="overlayCopy" data-i18n="dash.copyUrl">Kopieren</button></div>
-        <div class="muted" style="margin-top:6px" data-i18n="dash.obsSize">Breite 1920, Höhe 1080. Hintergrund ist transparent.</div>
-        <h2 style="margin-top:22px" data-i18n="dash.customizeHeading">Overlay anpassen</h2>
+      <div data-tab="look" class="card">
+        <h2 data-i18n="dash.customizeHeading">Overlay anpassen</h2>
         <div class="stack">
           <div class="row2" style="align-items:center">
             <label class="muted" for="ovAccent" data-i18n="dash.accent">Akzentfarbe</label>
@@ -552,7 +523,7 @@
       </div>
       </section>
       <section class="section" data-section="goal" data-area="community">
-      <div class="card">
+      <div data-tab="goal" class="card">
         <h2 data-i18n="dash.goalHeading">Community-Ziel</h2>
         <div class="muted" data-i18n="dash.goalExplain">Frei benennbares Ziel mit einer oder mehreren Schwellen - erreicht wird jede nacheinander, dann geht's wieder von vorn los. Jede Schwelle kann eine feste Aktion auslösen oder (ohne Auswahl) eine zufällige aus dem aktivierten Pool, wie bisher "Chaos Overload".</div>
         <div class="row2" style="margin-top:8px">
@@ -575,7 +546,7 @@
       </section>
       <section class="section" data-section="automation" data-area="settings">
       <!-- Erst-Test in echtem CS2: Schritt für Schritt vom Offline-Spiel bis zum offiziellen Casual-Server. -->
-      <div class="card full" id="vtCard" style="order:0" data-only="cs2">
+      <div data-tab="games" class="card full" id="vtCard" style="order:3" data-only="cs2">
         <h3 class="q" data-i18n="dash.vtQ">Hast du ChaosCore schon in echtem CS2 getestet?</h3>
         <h2 data-i18n="dash.vtHeading">Erst-Test in CS2</h2>
         <div class="muted" data-i18n="dash.vtExplain">ChaosCore drückt Tasten für dich. Valve erlaubt das nicht ausdrücklich - darum in dieser Reihenfolge testen: erst offline mit Bots, dann auf einem Community-Server, zuletzt in Casual. In Competitive und Premier laufen ab Werk keine Effekte. Hake jeden Schritt ab - so siehst du, was schon sicher funktioniert.</div>
@@ -586,7 +557,7 @@
           <span class="muted" id="vtMsg"></span>
         </div>
       </div>
-      <div class="card" style="order:1" id="eventsCard">
+      <div data-tab="auto" class="card" style="order:1" id="eventsCard">
         <h3 class="q" data-i18n="dash.q.evHeading">Was soll bei Raid, Follow, Abo oder Hype Train passieren?</h3>
         <h2 data-i18n="dash.evHeading">Raid, Follow, Abo, Hype Train</h2>
         <div class="muted" data-i18n="dash.evExplain">Diese Ereignisse können selbst einen Effekt auslösen - als Begrüßung oder Dankeschön. Jedes hat seinen eigenen Cooldown. Standard: aus.</div>
@@ -598,44 +569,7 @@
         </div>
         <span class="muted" id="evMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="order:6" id="sysCard">
-        <h3 class="q" data-i18n="dash.q.sysHeading">Darf ChaosCore OBS und Programme steuern?</h3>
-        <h2 data-i18n="dash.sysHeading">System-Aktionen (Experte)</h2>
-        <div class="muted" data-i18n="dash.sysExplain">Ein Effekt kann zusätzlich etwas außerhalb des Spiels tun: OBS-Szene wechseln, eine Quelle ein- oder ausblenden, den Stream nach einem Countdown beenden oder ein anderes Spiel starten. Steht nur auf diesem PC - nie in Presets oder Exporten.</div>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="switch"><input id="sysEnabled" type="checkbox"><span></span></span><span data-i18n="dash.sysEnabled">System-Aktionen freischalten</span></label>
-        <div id="sysBody" hidden>
-          <label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="sysConfirm" type="checkbox"> <span data-i18n="dash.sysConfirm">Vorher im Dashboard fragen (empfohlen)</span></label>
-          <h3 style="margin:14px 0 6px;font-size:14px" data-i18n="dash.sysLinks">Verknüpfungen</h3>
-          <div id="sysLinks" class="hl-own"></div>
-          <div class="sys-form">
-            <select id="sysAction" class="ss-input"></select>
-            <select id="sysKind" class="ss-input">
-              <option value="scene" data-i18n="dash.sysKScene">OBS-Szene zeigen</option>
-              <option value="source" data-i18n="dash.sysKSource">OBS-Quelle ein/aus</option>
-              <option value="endStream" data-i18n="dash.sysKEnd">Stream beenden (Countdown)</option>
-              <option value="game" data-i18n="dash.sysKGame">Spiel/Programm starten</option>
-            </select>
-            <select id="sysScene" class="ss-input"></select>
-            <select id="sysSource" class="ss-input"></select>
-            <select id="sysMode" class="ss-input"><option value="toggle" data-i18n="dash.sysMToggle">umschalten</option><option value="on" data-i18n="dash.sysMOn">einblenden</option><option value="off" data-i18n="dash.sysMOff">ausblenden</option></select>
-            <input id="sysSeconds" class="ss-input" type="number" min="10" max="600" value="30" title="Countdown in Sekunden">
-            <select id="sysProgram" class="ss-input"></select>
-            <input id="sysCooldown" class="ss-input" type="number" min="0" max="86400" value="600" title="Cooldown in Sekunden">
-            <button type="button" id="sysLinkAdd" data-i18n="dash.sysLinkAdd">Verknüpfen</button>
-          </div>
-          <div class="muted" style="font-size:12px;margin-top:4px" data-i18n="dash.sysFormHint">Zahlen: Countdown bzw. Cooldown in Sekunden. Szene und Quelle kommen aus OBS (Verbindung im Bereich Highlights).</div>
-          <h3 style="margin:14px 0 6px;font-size:14px" data-i18n="dash.sysPrograms">Deine Programme</h3>
-          <div id="sysPrograms" class="hl-own"></div>
-          <div class="sys-form">
-            <input id="sysProgName" class="ss-input" maxlength="40" data-i18n-ph="dash.sysProgName" placeholder="Name, z. B. CS2 (Steam)">
-            <input id="sysProgTarget" class="ss-input" maxlength="400" data-i18n-ph="dash.sysProgTarget" placeholder="Pfad zur .exe oder steam://rungameid/730">
-            <select id="sysProgProfile" class="ss-input"></select>
-            <button type="button" id="sysProgAdd" data-i18n="dash.sysProgAdd">Programm hinzufügen</button>
-          </div>
-        </div>
-        <span class="muted" id="sysMsg" style="display:block;margin-top:6px"></span>
-      </div>
-      <div class="card" style="order:2" id="modeLockCard" style="display:none" data-only="cs2">
+      <div data-tab="games" class="card" style="order:2" id="modeLockCard" style="display:none" data-only="cs2">
         <h3 class="q" data-i18n="dash.q.mlHeading">In welchen Spielmodi sollen keine Effekte laufen?</h3>
         <h2 data-i18n="dash.mlHeading">Spielmodi</h2>
         <div class="muted" data-i18n="dash.mlExplain">In gesperrten Modi laufen keine Effekte - dort würden fremde Mitspieler mitverlieren. Kanalpunkte werden erstattet, Bits gutgeschrieben und laufen später weiter.</div>
@@ -643,7 +577,7 @@
         <div id="mlModes" class="ml-modes"></div>
         <span class="muted" id="mlMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="order:4">
+      <div data-tab="auto" class="card" style="order:4">
         <h3 class="q" data-i18n="dash.q.idleHeading">Was passiert, wenn lange niemand einlöst?</h3>
         <h2 data-i18n="dash.idleHeading">Auto-Lebendig</h2>
         <div class="muted" data-i18n="dash.idleExplain">Wenn eine Zeit lang niemand etwas auslöst, löst ChaosCore optional selbst eine harmlose Aktion aus deiner eigenen, begrenzten Auswahl aus - klar als "ChaosCore" gekennzeichnet, nie als Name eines Zuschauers. Eine echte Einlösung setzt den Ruhe-Timer sofort zurück.</div>
@@ -674,7 +608,7 @@
         </div>
         <span class="muted" id="idleMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="order:3">
+      <div data-tab="auto" class="card" style="order:3">
         <h3 class="q" data-i18n="dash.q.queueHeading">Wie viele Effekte dürfen gleichzeitig warten?</h3>
         <h2 data-i18n="dash.queueHeading">Warteschlange</h2>
         <div class="muted" data-i18n="dash.queueExplain">Effekte mit echtem Tastendruck laufen immer der Reihe nach (sonst drücken sie sich gegenseitig die Tasten weg) - reine Overlay-Meldungen ohne Tastendruck laufen dagegen immer sofort parallel, unabhängig von dieser Länge. Bei voller Warteschlange entscheidest du: sofort erstatten, oder bis zu X Sekunden auf einen freien Platz warten.</div>
@@ -697,7 +631,7 @@
       </div>
       </section>
       <section class="section" data-section="chat" data-area="community">
-      <div class="card">
+      <div data-tab="goal" class="card">
         <h2 data-i18n="dash.chatHeading">Chat</h2>
         <div class="muted" data-i18n="dash.chatExplain">ChaosCore meldet sich selbst im Chat und beantwortet eigene, feste Befehle - bewusst kein Nachbau von Nightbot &amp; Co. (keine Moderation, keine Verlosungen). Falls dein Twitch-Login noch keine Chat-Rechte hat: oben auf „⚙ Einrichtung" klicken und einmal neu anmelden.</div>
         <div class="row2" style="margin-top:8px">
@@ -737,7 +671,7 @@
       </section>
 
       <section class="section" data-section="rewards" data-area="effects">
-      <div class="card full" id="pzCheckCard" data-only="pz">
+      <div data-tab="prep" class="card full" id="pzCheckCard" data-only="pz">
         <h3 class="q" data-i18n="dash.q.check">Funktioniert vor dem Stream alles?</h3>
         <h2 data-i18n="dash.chkHeading">Stream-Check</h2>
         <div class="muted" data-i18n="dash.chkExplain">Löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt bei jedem, ob er wirklich gewirkt hat. Am besten in einem Test-Spielstand – es erscheinen echte Zombies. Zählt nicht in die Statistik und ändert nichts auf Twitch; Hardcore-Effekte werden nie mitgeprüft.</div>
@@ -750,7 +684,7 @@
         <div class="chk-sum" id="chkSum"></div>
         <ol class="chk-list" id="chkList"></ol>
       </div>
-      <div class="card full" id="slotsCard" data-only="pz">
+      <div data-tab="prep" class="card full" id="slotsCard" data-only="pz">
         <h3 class="q" data-i18n="dash.q.slots">Wie viele Belohnungen passen noch auf Twitch?</h3>
         <h2 data-i18n="dash.slotsHeading">Twitch-Plätze</h2>
         <div class="muted" data-i18n="dash.slotsExplain">Twitch erlaubt 50 eigene Kanalpunkte-Belohnungen pro Kanal – auch ausgeschaltete zählen. Bits-Stufen liegen nur in ChaosCore und haben keine Grenze.</div>
@@ -760,7 +694,7 @@
         <button type="button" class="ghostBtn" id="slotsReload" style="margin-top:8px" data-i18n="dash.slotsReload">Neu laden</button>
         <span class="muted" id="slotsMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card full hc-card" id="hcCard" data-only="pz">
+      <div data-tab="hardcore" class="card full hc-card" id="hcCard" data-only="pz">
         <h3 class="q" data-i18n="dash.q.hardcore">Darf der Chat deine Figur töten?</h3>
         <h2 data-i18n="dash.hcHeading">Hardcore</h2>
         <div class="muted" data-i18n="dash.hcExplain">Echter, infizierter Biss und Todesurteil – nur für Bits, mit Mindestpreis und Countdown im Overlay. Ab Werk aus. Der Spielstand bleibt, nach einem Tod startest du mit einer neuen Figur.</div>
@@ -773,7 +707,7 @@
         <button type="button" id="hcSave" style="margin-top:8px" data-i18n="dash.hcSave">Speichern</button>
         <span class="muted" id="hcMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card full" id="dirCard" data-only="pz">
+      <div data-tab="prep" class="card full" id="dirCard" data-only="pz">
         <h3 class="q" data-i18n="dash.q.direction">Wer soll dir helfen, wer dir schaden?</h3>
         <h2 data-i18n="dash.dirHeading">Hilfe und Chaos</h2>
         <div class="muted" data-i18n="dash.dirExplain">Jeder Zomboid-Effekt hilft dir (♥) oder macht dir das Leben schwer (☠) – und es gibt ihn für Kanalpunkte und für Bits. Wähle eine Vorgabe; danach kannst du jeden Effekt einzeln an- und ausschalten.</div>
@@ -785,7 +719,7 @@
         </div>
         <span class="muted" id="dirMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card full sim-card" id="simCard" data-kind="points">
+      <div data-tab="try" class="card full sim-card" id="simCard" data-kind="points">
         <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
         <h2 data-i18n="dash.simHeading">Zuschauer simulieren</h2>
         <div class="muted" data-i18n="dash.simExplain">Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Stufe nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit Grund und Effekt-Clip. Keine Statistik, kein Twitch, kein Chat.</div>
@@ -805,7 +739,7 @@
         <div class="sim-out" aria-live="polite"></div>
         <div class="sim-confirm muted" hidden></div>
       </div>
-      <div class="card full">
+      <div data-tab="list" class="card full">
         <div class="fx-toolbar">
           <input id="fxSearch" class="ss-input" type="search" placeholder="Effekt suchen …" data-i18n-ph="dash.fxSearch" aria-label="Effekt suchen" data-i18n-aria="dash.fxSearch">
           <div class="chips" id="fxFilter" role="group" aria-label="Filter" data-i18n-aria="dash.fxFilterAria">
@@ -830,7 +764,7 @@
       </div>
       </section>
       <section class="section" data-section="bits" data-area="bits">
-      <div class="card gold full" id="bitsTiersCard">
+      <div data-tab="ladder" class="card gold full" id="bitsTiersCard">
         <h2 data-i18n="dash.bitsLadder">Bits-Leiter</h2>
         <div class="bits-rules">
           <div class="explain"><span class="ei">◆</span><div><b data-i18n="dash.bitsRule1T">Optional und im Hintergrund</b><small data-i18n="dash.bitsRule1D">Kanalpunkte bleiben das Herz von ChaosCore. Bits machen einen Moment golden - für wenig Geld, aber sichtbar wertig.</small></div></div>
@@ -842,7 +776,7 @@
         <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="primary" type="button" id="fxNewBits" data-i18n="dash.fxNewBits">+ Neue Bits-Stufe</button><button type="button" id="fxImportBits" data-i18n="dash.fxImport">Effekt importieren</button></div>
         <div class="muted" style="margin-top:6px" data-i18n="dash.builtinBitsHint">Mitgelieferte Bits-Stufen lassen sich oben an/aus schalten und in der Schwelle ändern, aber nicht löschen.</div>
       </div>
-      <div class="card full sim-card" id="simCardBits" data-kind="bits">
+      <div data-tab="try" class="card full sim-card" id="simCardBits" data-kind="bits">
         <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
         <h2 data-i18n="dash.simHeading">Zuschauer simulieren</h2>
         <div class="muted" data-i18n="dash.simExplain">Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Stufe nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit Grund und Effekt-Clip. Keine Statistik, kein Twitch, kein Chat.</div>
@@ -862,7 +796,7 @@
         <div class="sim-out" aria-live="polite"></div>
         <div class="sim-confirm muted" hidden></div>
       </div>
-      <div class="card" id="bmCard" data-only="cs2">
+      <div data-tab="more" class="card" id="bmCard" data-only="cs2">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.bmHeading2">Bits-Menü: Chaos nach Minuten</h2>
           <label style="display:flex;align-items:center;gap:8px"><span class="muted" data-i18n="dash.bmEnabled">aktiv</span><span class="switch"><input id="bmEnabled" type="checkbox"><span></span></span></label>
@@ -894,7 +828,7 @@
         <button class="primary" id="bmSave" style="margin-top:12px" data-i18n="dash.bmSave">Bits-Menü speichern</button>
         <span class="muted" id="bmMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" id="creditCard">
+      <div data-tab="more" class="card" id="creditCard">
         <h2 data-i18n="dash.creditHeading">Bits-Guthaben</h2>
         <div class="muted" data-i18n="dash.creditExplain">Bits lassen sich nicht erstatten. Läuft ein bezahlter Bits-Effekt nicht (ganz), bleibt die Restzeit hier gutgeschrieben: nach einem Absturz, Stream-Ende oder wenn keine Runde lief, geht es von selbst weiter. Nach Not-Aus, Leeren oder Entfernen entscheidest du.</div>
         <div id="creditList" style="margin-top:10px"></div>
@@ -905,7 +839,7 @@
       </div>
       </section>
       <section class="section" data-section="history" data-area="community">
-      <div class="card" id="viewersCard">
+      <div data-tab="people" class="card" id="viewersCard">
         <h2 data-i18n="dash.viewersHeading">Zuschauer</h2>
         <div class="muted" data-i18n="dash.viewersExplain">Einen Zuschauer sperren (er kann keine Effekte mehr auslösen, Kanalpunkte gehen zurück, Bits landen als Guthaben bei dir) oder auf Wunsch alle seine Daten löschen.</div>
         <input id="viewerSearch" class="ss-input" style="margin-top:10px" data-i18n-ph="dash.viewerSearchPh" placeholder="Name suchen …" maxlength="40">
@@ -914,15 +848,15 @@
         <div id="viewerBlocked" class="muted"></div>
         <span class="muted" id="viewerMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card">
+      <div data-tab="people" class="card">
         <h2 data-i18n="dash.recentHeading">Letzte Einlösungen</h2>
         <div class="scroll"><table><thead><tr><th data-i18n="dash.thTime">Zeit</th><th data-i18n="dash.thViewer">Zuschauer</th><th data-i18n="dash.thAction">Aktion</th><th data-i18n="dash.thStatus">Status</th><th data-i18n="dash.thReason">Grund</th></tr></thead><tbody id="recent"></tbody></table></div>
         <div class="muted" id="wait" style="margin-top:8px"></div>
       </div>
-      <div class="card"><h2 data-i18n="dash.logHeading">Protokoll</h2><div class="log" id="log" tabindex="0"></div></div>
+      <div data-tab="log" class="card"><h2 data-i18n="dash.logHeading">Protokoll</h2><div class="log" id="log" tabindex="0"></div></div>
       </section>
       <section class="section" data-section="system" data-area="settings">
-      <div class="card" style="order:1" id="gamesCard">
+      <div data-tab="games" class="card" style="order:1" id="gamesCard">
         <h3 class="q" data-i18n="dash.q.games">Welche Spiele streamst du?</h3>
         <h2 data-i18n="dash.gmHeading">Deine Spiele</h2>
         <div class="muted" data-i18n="dash.gmExplain">Jedes Spiel hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Beim Wechsel schaltet ChaosCore die Belohnungen des alten Spiels auf Twitch aus und die des neuen an – mit einem Klick, oben neben „Einrichtung“.</div>
@@ -930,7 +864,7 @@
         <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="gmTwitch" checked> <span><span data-i18n="dash.gmTwitchSwitch">Beim Wechsel Twitch-Belohnungen umstellen</span><br><small class="muted" data-i18n="dash.gmTwitchSwitchHint">Zum Testen ausschalten: Dann wechselt nur ChaosCore das Spiel, deine Belohnungen auf Twitch bleiben, wie sie sind. Einlösungen von Belohnungen des anderen Spiels werden dann ignoriert.</small></span></label>
         <span class="muted" id="gmMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="order:2" id="pzCard" hidden>
+      <div data-tab="games" class="card" style="order:2" id="pzCard" hidden>
         <h3 class="q" data-i18n="dash.q.pz">Project Zomboid verbinden?</h3>
         <h2>Project Zomboid</h2>
         <div class="muted" data-i18n="dash.pzExplain">ChaosCore steuert Project Zomboid über eine eigene, kleine Mod. Sie bleibt auf deinem PC (kein Workshop) und kann nur die geprüften ChaosCore-Bausteine ausführen.</div>
@@ -952,7 +886,96 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" id="pzIdeaGo" data-i18n="dash.pzIdeaGo">✨ Vorschlag</button></div>
         <div id="pzIdeaOut" class="ai-sample" hidden></div>
       </div>
-      <div class="card" style="order:10">
+      <div data-tab="safety" class="card" style="order:5" data-only="cs2">
+        <h3 class="q" data-i18n="dash.q.critHeading">Welche Tasten dürfen Effekte nie drücken?</h3>
+        <h2 data-i18n="dash.critHeading">Kritische Tasten</h2>
+        <div class="muted" data-i18n="dash.critExplain">Enter, Escape, Alt und ähnliche Tasten können außerhalb des Spiels viel auslösen. Deine eigenen Aktionen dürfen sie erst drücken, wenn du sie hier ausdrücklich freigibst. Importierte Presets dürfen sie nie mitbringen, und die Windows-Tasten sowie Kombinationen wie Alt+F4 bleiben immer gesperrt.</div>
+        <div id="critList" class="stack" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px"></div>
+        <div class="row2" style="margin-top:8px">
+          <button class="primary" id="critSave" data-i18n="dash.critSave">Freigabe speichern</button>
+        </div>
+        <span class="muted" id="critMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      </section>
+      <section class="section" data-section="obs" data-area="obs">
+      <div data-tab="conn" class="card" id="obsCard">
+        <h3 class="q" data-i18n="dash.q.obsConn">Ist OBS verbunden?</h3>
+        <h2 data-i18n="dash.obsHeading">OBS-Verbindung</h2>
+        <div class="muted" data-i18n="dash.obsExplain">Für lokale Clips und System-Aktionen. In OBS: Werkzeuge → WebSocket-Servereinstellungen → „WebSocket-Server aktivieren“, Passwort hier eintragen. Das Passwort bleibt auf diesem PC.</div>
+        <div class="row2" style="margin-top:8px">
+          <label style="display:flex;align-items:center;gap:8px"><span class="switch"><input id="obsEnabled" type="checkbox"><span></span></span><span data-i18n="dash.obsEnabled">Mit OBS verbinden</span></label>
+          <div><label class="muted" for="obsPw" data-i18n="dash.obsPw">Passwort</label><input id="obsPw" class="ss-input" type="password" autocomplete="off" maxlength="200"></div>
+        </div>
+        <details style="margin-top:8px"><summary class="muted" data-i18n="dash.moreSettings">Mehr Einstellungen</summary>
+          <div class="row2" style="margin-top:8px">
+            <div><label class="muted" for="obsHost" data-i18n="dash.obsHost">Adresse</label><input id="obsHost" class="ss-input" maxlength="64"></div>
+            <div><label class="muted" for="obsPort" data-i18n="dash.obsPort">Port</label><input id="obsPort" class="ss-input" type="number" min="1" max="65535"></div>
+          </div>
+        </details>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button type="button" id="obsSave" data-i18n="dash.obsSave">Verbinden</button><span id="obsState" class="muted"></span></div>
+      </div>
+      <div data-tab="conn" class="card" id="obsOverlayCard">
+        <h3 class="q" data-i18n="dash.q.obsOverlay">Wie kommt das Overlay in deinen Stream?</h3>
+        <h2 data-i18n="dash.obsOverlayHeading">Overlay in OBS einbinden</h2>
+        <div class="muted" data-i18n="dash.obsAddSource">Quelle hinzufügen → Browser → URL:</div>
+        <div style="display:flex;gap:8px;margin-top:6px"><input id="overlayUrl" readonly class="ss-input mono" data-i18n-aria="dash.overlayUrlAria" aria-label="Overlay-URL"><button type="button" id="overlayCopy" data-i18n="dash.copyUrl">Kopieren</button></div>
+        <div class="muted" style="margin-top:6px" data-i18n="dash.obsSize">Breite 1920, Höhe 1080. Hintergrund ist transparent.</div>
+        <div class="muted" style="margin-top:6px" data-i18n="dash.obsOverlayMore">Aussehen und Anordnung stellst du unter Overlay ein.</div>
+      </div>
+      <div data-tab="clips" class="card" id="lcCard">
+        <h3 class="q" data-i18n="dash.q.lcWhere">Wo sollen Clips und Hochkant-Videos landen?</h3>
+        <h2 data-i18n="dash.lcWhere">Wo die Videos landen</h2>
+        <div class="stack">
+          <div><label class="muted" for="lcFolder" data-i18n="dash.lcFolder">Zielordner (leer = OBS-Ordner)</label><input id="lcFolder" class="ss-input" maxlength="400" placeholder="D:\Clips"></div>
+          <label style="display:flex;align-items:center;gap:8px"><input id="lcPerStream" type="checkbox"> <span data-i18n="dash.lcPerStream">Ordner pro Stream-Tag</span></label>
+          <div><label class="muted" for="lcLogo" data-i18n="dash.lcLogo">Logo für Hochkant-Versionen (PNG/JPG, leer = dein Overlay-Bild)</label><input id="lcLogo" class="ss-input" maxlength="400" placeholder="D:\Bilder\logo.png"></div>
+          <div><label class="muted" for="lcFfmpeg" data-i18n="dash.lcFfmpeg">Pfad zu ffmpeg.exe (falls nicht gefunden)</label><input id="lcFfmpeg" class="ss-input" maxlength="400"></div>
+          <div class="muted" style="font-size:12px" data-i18n="dash.lcFfmpegHint">Hochkant-Versionen brauchen das kostenlose Video-Werkzeug ffmpeg.</div>
+          <!-- ffmpeg auf Knopfdruck: geprüfte Version in den ChaosCore-Datenordner, kein Umweg über eigene Downloads -->
+          <div class="explain"><span class="ei">▶</span><div><b data-i18n="dash.ffHeading">ffmpeg</b><small id="ffState"></small>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="ffInstall" class="primary" data-i18n="dash.ffInstallShort">ffmpeg installieren</button><button type="button" id="ffRemove" class="ghostBtn" hidden data-i18n="dash.ffRemove">Wieder entfernen</button></div></div></div>
+        </div>
+      </div>
+      <div data-tab="scenes" class="card" style="order:6" id="sysCard">
+        <h3 class="q" data-i18n="dash.q.sysHeading">Darf ChaosCore OBS und Programme steuern?</h3>
+        <h2 data-i18n="dash.sysHeading">System-Aktionen (Experte)</h2>
+        <div class="muted" data-i18n="dash.sysExplain">Ein Effekt kann zusätzlich etwas außerhalb des Spiels tun: OBS-Szene wechseln, eine Quelle ein- oder ausblenden, den Stream nach einem Countdown beenden oder ein anderes Spiel starten. Steht nur auf diesem PC - nie in Presets oder Exporten.</div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="switch"><input id="sysEnabled" type="checkbox"><span></span></span><span data-i18n="dash.sysEnabled">System-Aktionen freischalten</span></label>
+        <div id="sysBody" hidden>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="sysConfirm" type="checkbox"> <span data-i18n="dash.sysConfirm">Vorher im Dashboard fragen (empfohlen)</span></label>
+          <h3 style="margin:14px 0 6px;font-size:14px" data-i18n="dash.sysLinks">Verknüpfungen</h3>
+          <div id="sysLinks" class="hl-own"></div>
+          <div class="sys-form">
+            <select id="sysAction" class="ss-input"></select>
+            <select id="sysKind" class="ss-input">
+              <option value="scene" data-i18n="dash.sysKScene">OBS-Szene zeigen</option>
+              <option value="source" data-i18n="dash.sysKSource">OBS-Quelle ein/aus</option>
+              <option value="endStream" data-i18n="dash.sysKEnd">Stream beenden (Countdown)</option>
+              <option value="game" data-i18n="dash.sysKGame">Spiel/Programm starten</option>
+            </select>
+            <select id="sysScene" class="ss-input"></select>
+            <select id="sysSource" class="ss-input"></select>
+            <select id="sysMode" class="ss-input"><option value="toggle" data-i18n="dash.sysMToggle">umschalten</option><option value="on" data-i18n="dash.sysMOn">einblenden</option><option value="off" data-i18n="dash.sysMOff">ausblenden</option></select>
+            <input id="sysSeconds" class="ss-input" type="number" min="10" max="600" value="30" title="Countdown in Sekunden">
+            <select id="sysProgram" class="ss-input"></select>
+            <input id="sysCooldown" class="ss-input" type="number" min="0" max="86400" value="600" title="Cooldown in Sekunden">
+            <button type="button" id="sysLinkAdd" data-i18n="dash.sysLinkAdd">Verknüpfen</button>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:4px" data-i18n="dash.sysFormHint">Zahlen: Countdown bzw. Cooldown in Sekunden. Szene und Quelle kommen aus OBS (Verbindung unter OBS → Verbindung).</div>
+          <h3 style="margin:14px 0 6px;font-size:14px" data-i18n="dash.sysPrograms">Deine Programme</h3>
+          <div id="sysPrograms" class="hl-own"></div>
+          <div class="sys-form">
+            <input id="sysProgName" class="ss-input" maxlength="40" data-i18n-ph="dash.sysProgName" placeholder="Name, z. B. CS2 (Steam)">
+            <input id="sysProgTarget" class="ss-input" maxlength="400" data-i18n-ph="dash.sysProgTarget" placeholder="Pfad zur .exe oder steam://rungameid/730">
+            <select id="sysProgProfile" class="ss-input"></select>
+            <button type="button" id="sysProgAdd" data-i18n="dash.sysProgAdd">Programm hinzufügen</button>
+          </div>
+        </div>
+        <span class="muted" id="sysMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      </section>
+      <section class="section" data-section="pc" data-area="system">
+      <div data-tab="pc" class="card" style="order:10">
         <h3 class="q" data-i18n="dash.q.programHeading">Neu starten oder beenden?</h3>
         <h2 data-i18n="dash.programHeading">Programm</h2>
         <div class="muted" data-i18n="dash.programExplain">Neu starten hilft, wenn etwas hängt - Effekte stoppen dabei kurz. Beenden schließt ChaosCore ganz, auch das Overlay.</div>
@@ -961,21 +984,7 @@
           <button class="danger" id="quit" data-i18n="dash.quit" data-i18n-title="dash.quitTitle" title="Beendet das Programm komplett, auch das Overlay">Programm beenden</button>
         </div>
       </div>
-      <div class="card" style="order:7">
-        <h3 class="q" data-i18n="dash.q.checksHeading">Läuft alles, wie es soll?</h3>
-        <h2 data-i18n="dash.checksHeading">Systemcheck</h2>
-        <div id="hzSummary" class="hz-summary" hidden></div>
-        <div id="hzList" class="hz-list"></div>
-        <div id="checksList" class="muted" data-i18n="dash.checksNotYet">Noch nicht geprüft.</div>
-        <button id="checksBtn" style="margin-top:10px" data-i18n="dash.checksBtn">Jetzt prüfen</button>
-        <div class="muted" style="margin-top:10px" data-i18n="dash.diagHint">Bei Problemen: „Fehlerbericht erstellen" bündelt Protokoll, Systemstatus und die aktuellen Einstellungen (ohne Zugangsdaten) in eine Datei zum Weiterschicken.</div>
-        <textarea id="reportNote" data-i18n-ph="dash.reportNotePh" placeholder="Was ist passiert? (optional, hilft beim Einordnen)" maxlength="2000" rows="2" style="width:100%;margin-top:6px;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:inherit"></textarea>
-        <button id="diagBtn" style="margin-top:6px" data-i18n="dash.diagBtn">Fehlerbericht erstellen</button>
-        <div class="muted" style="margin-top:10px" data-only="cs2" data-i18n="dash.selftestHint">Profil-Selbsttest: prüft jede konfigurierte Aktion des aktiven Spiel-Profils gegen deine Tastenbelegung (ohne tatsächlich Tasten zu senden) — findet Tippfehler, bevor ein Zuschauer sie auslöst.</div>
-        <div id="selftestList" class="muted" data-only="cs2"></div>
-        <button id="selftestBtn" style="margin-top:6px" data-only="cs2" data-i18n="dash.selftestBtn">Profil-Selbsttest</button>
-      </div>
-      <div class="card" style="order:9">
+      <div data-tab="update" class="card" style="order:9">
         <h3 class="q" data-i18n="dash.q.versionHeading">Ist ChaosCore aktuell?</h3>
         <h2 data-i18n="dash.versionHeading">Version</h2>
         <div class="muted" id="updateInfo" data-i18n="dash.checkingVersion">Prüfe …</div>
@@ -994,7 +1003,7 @@
           </select>
         </div>
       </div>
-      <div class="card" style="order:9" id="relCard">
+      <div data-tab="update" class="card" style="order:9" id="relCard">
         <h3 class="q" data-i18n="dash.q.releases">Eine andere Version ausprobieren oder zurück?</h3>
         <h2 data-i18n="dash.relHeading">Versionen</h2>
         <div class="muted" data-i18n="dash.relExplain">Alle veröffentlichten Versionen von GitHub mit ihren Änderungen. Installiert wird nur, was geprüft ist (Prüfsumme, Signatur). Vor jedem Wechsel sichert ChaosCore deine Einstellungen.</div>
@@ -1002,7 +1011,51 @@
         <div id="relList" class="rel-list" style="margin-top:8px"></div>
         <button type="button" id="relReload" style="margin-top:8px" data-i18n="dash.relReload">Jetzt auf GitHub nachsehen</button>
       </div>
-      <div class="card" style="order:8">
+      <div data-tab="pc" class="card" style="order:7">
+        <h3 class="q" data-i18n="dash.q.checksHeading">Läuft alles, wie es soll?</h3>
+        <h2 data-i18n="dash.checksHeading">Systemcheck</h2>
+        <div id="hzSummary" class="hz-summary" hidden></div>
+        <div id="hzList" class="hz-list"></div>
+        <div id="checksList" class="muted" data-i18n="dash.checksNotYet">Noch nicht geprüft.</div>
+        <button id="checksBtn" style="margin-top:10px" data-i18n="dash.checksBtn">Jetzt prüfen</button>
+        <div class="muted" style="margin-top:10px" data-i18n="dash.diagHint">Bei Problemen: „Fehlerbericht erstellen" bündelt Protokoll, Systemstatus und die aktuellen Einstellungen (ohne Zugangsdaten) in eine Datei zum Weiterschicken.</div>
+        <textarea id="reportNote" data-i18n-ph="dash.reportNotePh" placeholder="Was ist passiert? (optional, hilft beim Einordnen)" maxlength="2000" rows="2" style="width:100%;margin-top:6px;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:inherit"></textarea>
+        <button id="diagBtn" style="margin-top:6px" data-i18n="dash.diagBtn">Fehlerbericht erstellen</button>
+        <div class="muted" style="margin-top:10px" data-only="cs2" data-i18n="dash.selftestHint">Profil-Selbsttest: prüft jede konfigurierte Aktion des aktiven Spiel-Profils gegen deine Tastenbelegung (ohne tatsächlich Tasten zu senden) — findet Tippfehler, bevor ein Zuschauer sie auslöst.</div>
+        <div id="selftestList" class="muted" data-only="cs2"></div>
+        <button id="selftestBtn" style="margin-top:6px" data-only="cs2" data-i18n="dash.selftestBtn">Profil-Selbsttest</button>
+      </div>
+      <div data-tab="pc" class="card" style="order:9" id="hkCard">
+        <h3 class="q" data-i18n="dash.q.hotkeys">Mit Tasten steuern, ohne aus dem Spiel zu gehen?</h3>
+        <h2 data-i18n="dash.hkHeading">Hotkeys</h2>
+        <div class="muted" data-i18n="dash.hkExplain">Klick in ein Feld und drück die Tastenkombination. Entf oder Rücktaste löscht (aus). Funktioniert im Spiel, solange AutoHotkey läuft.</div>
+        <div class="hk-grid" style="margin-top:8px">
+          <label for="hkPanic" data-i18n="dash.hkPanic">Not-Aus</label><input id="hkPanic" class="ss-input hk-in" readonly data-field="panicHotkey">
+          <label for="hkPause" data-i18n="dash.hkPause">Pausieren / Weiter</label><input id="hkPause" class="ss-input hk-in" readonly data-field="pauseHotkey">
+          <label for="hkSkip" data-i18n="dash.hkSkip">Aktuellen Effekt beenden</label><input id="hkSkip" class="ss-input hk-in" readonly data-field="skipHotkey">
+          <label for="hkFail" data-i18n="dash.hkFail">Fail zählen (Session Stats)</label><input id="hkFail" class="ss-input hk-in" readonly data-field="failHotkey">
+        </div>
+        <span class="muted" id="hkMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <div data-tab="pc" class="card" style="order:11" data-only="cs2">
+        <h3 class="q" data-i18n="dash.q.gsiRecHeading">Für die Fehlersuche: Spielzustand aufzeichnen?</h3>
+        <h2 data-i18n="dash.gsiRecHeading">Spielzustand aufzeichnen</h2>
+        <div class="muted" data-i18n="dash.gsiRecExplain">Zeichnet die Daten auf, die das Spiel an ChaosCore schickt (für Tests und Fehlersuche bei den Session Stats). Das Zugangs-Token wird nie gespeichert. Die Datei bleibt auf deinem PC. Endet nach 3 Stunden von selbst.</div>
+        <div class="row2" style="margin-top:8px">
+          <button id="gsiRecBtn" data-i18n="dash.gsiRecStart">Aufzeichnung starten</button>
+          <span class="muted" id="gsiRecMsg" style="align-self:center"></span>
+        </div>
+      </div>
+      <div data-tab="backup" class="card" style="order:8" id="bkCard">
+        <h3 class="q" data-i18n="dash.q.backups">Etwas verstellt? Zurück zu einem früheren Stand?</h3>
+        <h2 data-i18n="dash.bkHeading">Sicherungen</h2>
+        <div class="muted" data-i18n="dash.bkExplain">ChaosCore sichert deine Einstellungen, Effekte, Belohnungen und Statistik automatisch: einmal am Tag sowie vor Updates, Importen, Presets und Spielwechseln. Die letzten 10 bleiben erhalten, die neueste tägliche immer. Zugangsdaten werden nicht mitgesichert.</div>
+        <div id="bkPending" class="explain" hidden style="margin-top:8px"></div>
+        <div id="bkList" class="bk-list" style="margin-top:8px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="bkNow" data-i18n="dash.bkNow">Jetzt sichern</button></div>
+        <span class="muted" id="bkMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <div data-tab="backup" class="card" style="order:8">
         <h3 class="q" data-i18n="dash.q.profileHeading">Willst du deine Einstellungen sichern oder teilen?</h3>
         <h2 data-i18n="dash.profileHeading">Preset</h2>
         <div class="muted" data-i18n="dash.profileExplain">Deine Tasten, Overlay-Look (inkl. eigenem Sound/Bild) und eigenen Belohnungen als eine Datei sichern oder an einen anderen Streamer weitergeben. Vor jedem Import siehst du eine Vorschau. Contract-Ziel, Warteschlange und persönliche Spielwerte werden nur mit deinem Häkchen übernommen; Fokusprüfung, Fenstername und Not-Aus-Hotkey nie. Twitch-Login und Server-Einstellungen sind nie enthalten.</div>
@@ -1048,53 +1101,13 @@
           </div>
         </div>
       </div>
-      <div class="card" style="order:5" data-only="cs2">
-        <h3 class="q" data-i18n="dash.q.critHeading">Welche Tasten dürfen Effekte nie drücken?</h3>
-        <h2 data-i18n="dash.critHeading">Kritische Tasten</h2>
-        <div class="muted" data-i18n="dash.critExplain">Enter, Escape, Alt und ähnliche Tasten können außerhalb des Spiels viel auslösen. Deine eigenen Aktionen dürfen sie erst drücken, wenn du sie hier ausdrücklich freigibst. Importierte Presets dürfen sie nie mitbringen, und die Windows-Tasten sowie Kombinationen wie Alt+F4 bleiben immer gesperrt.</div>
-        <div id="critList" class="stack" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px"></div>
-        <div class="row2" style="margin-top:8px">
-          <button class="primary" id="critSave" data-i18n="dash.critSave">Freigabe speichern</button>
-        </div>
-        <span class="muted" id="critMsg" style="display:block;margin-top:6px"></span>
-      </div>
-      <div class="card" style="order:11" data-only="cs2">
-        <h3 class="q" data-i18n="dash.q.gsiRecHeading">Für die Fehlersuche: Spielzustand aufzeichnen?</h3>
-        <h2 data-i18n="dash.gsiRecHeading">Spielzustand aufzeichnen</h2>
-        <div class="muted" data-i18n="dash.gsiRecExplain">Zeichnet die Daten auf, die das Spiel an ChaosCore schickt (für Tests und Fehlersuche bei den Session Stats). Das Zugangs-Token wird nie gespeichert. Die Datei bleibt auf deinem PC. Endet nach 3 Stunden von selbst.</div>
-        <div class="row2" style="margin-top:8px">
-          <button id="gsiRecBtn" data-i18n="dash.gsiRecStart">Aufzeichnung starten</button>
-          <span class="muted" id="gsiRecMsg" style="align-self:center"></span>
-        </div>
-      </div>
-      <div class="card" style="order:8" id="bkCard">
-        <h3 class="q" data-i18n="dash.q.backups">Etwas verstellt? Zurück zu einem früheren Stand?</h3>
-        <h2 data-i18n="dash.bkHeading">Sicherungen</h2>
-        <div class="muted" data-i18n="dash.bkExplain">ChaosCore sichert deine Einstellungen, Effekte, Belohnungen und Statistik automatisch: einmal am Tag sowie vor Updates, Importen, Presets und Spielwechseln. Die letzten 10 bleiben erhalten, die neueste tägliche immer. Zugangsdaten werden nicht mitgesichert.</div>
-        <div id="bkPending" class="explain" hidden style="margin-top:8px"></div>
-        <div id="bkList" class="bk-list" style="margin-top:8px"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="bkNow" data-i18n="dash.bkNow">Jetzt sichern</button></div>
-        <span class="muted" id="bkMsg" style="display:block;margin-top:6px"></span>
-      </div>
-      <div class="card" style="order:9" id="hkCard">
-        <h3 class="q" data-i18n="dash.q.hotkeys">Mit Tasten steuern, ohne aus dem Spiel zu gehen?</h3>
-        <h2 data-i18n="dash.hkHeading">Hotkeys</h2>
-        <div class="muted" data-i18n="dash.hkExplain">Klick in ein Feld und drück die Tastenkombination. Entf oder Rücktaste löscht (aus). Funktioniert im Spiel, solange AutoHotkey läuft.</div>
-        <div class="hk-grid" style="margin-top:8px">
-          <label for="hkPanic" data-i18n="dash.hkPanic">Not-Aus</label><input id="hkPanic" class="ss-input hk-in" readonly data-field="panicHotkey">
-          <label for="hkPause" data-i18n="dash.hkPause">Pausieren / Weiter</label><input id="hkPause" class="ss-input hk-in" readonly data-field="pauseHotkey">
-          <label for="hkSkip" data-i18n="dash.hkSkip">Aktuellen Effekt beenden</label><input id="hkSkip" class="ss-input hk-in" readonly data-field="skipHotkey">
-          <label for="hkFail" data-i18n="dash.hkFail">Fail zählen (Session Stats)</label><input id="hkFail" class="ss-input hk-in" readonly data-field="failHotkey">
-        </div>
-        <span class="muted" id="hkMsg" style="display:block;margin-top:6px"></span>
-      </div>
-      <div class="card" style="order:12" id="modCard">
+      <div data-tab="extra" class="card" style="order:12" id="modCard">
         <h3 class="q" data-i18n="dash.q.modules">Zusatzfunktionen einschalten?</h3>
         <h2 data-i18n="dash.modHeading">Zusatzmodule</h2>
         <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" id="modUploads"> <span><b data-i18n="dash.modUploads">Clips zu YouTube Shorts und TikTok hochladen</b><br><small class="muted" data-i18n="dash.modUploadsHint">Optional. Deine Clips werden immer lokal gespeichert – dieses Modul lädt sie zusätzlich hoch. Eingeschaltet erscheint unter Highlights der Bereich „Uploads“.</small></span></label>
         <span class="muted" id="modMsg" style="display:block;margin-top:6px"></span>
       </div>
-      <div class="card" style="order:13" id="devAppsCard">
+      <div data-tab="extra" class="card" style="order:13" id="devAppsCard">
         <h3 class="q" data-i18n="dash.q.devApps">Für Entwickler: eigene YouTube-/TikTok-App nutzen?</h3>
         <h2 data-i18n="dash.devAppsHeading">Eigene App-Daten (Entwickler)</h2>
         <div class="muted" data-i18n="dash.upOwnAppText">Nur nötig, wenn du statt der eingebauten ChaosCore-App deine eigene Google- oder TikTok-App nutzen willst. Weiterleitungs-Adresse für TikTok: http://127.0.0.1:*/callback/ - Google: App-Typ „Desktop-App“.</div>

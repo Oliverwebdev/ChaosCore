@@ -60,20 +60,20 @@ function paintLive(s) {
   };
   if (s.twitch.status === 'auth_failed') item(tr('dash.reloginTitle', 'Twitch-Login abgelaufen'), tr('dash.lvReloginText', 'Ohne Anmeldung kommen keine Einlösungen an.'), tr('dash.reloginBtn', 'Jetzt neu anmelden'), () => $('reloginBtn').click());
   const credits = st.bitsCredit || [];
-  if (credits.length) item(tr('dash.lvCreditTitle', 'Bezahltes Chaos wartet'), tr('dash.lvCreditText', '{n}× Bits-Guthaben ist noch offen - einreihen oder verwerfen.').replace('{n}', credits.length), tr('dash.lvOpenBits', 'Ansehen'), () => { lvGo('bits'); $('creditList').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  if (credits.length) item(tr('dash.lvCreditTitle', 'Bezahltes Chaos wartet'), tr('dash.lvCreditText', '{n}× Bits-Guthaben ist noch offen - einreihen oder verwerfen.').replace('{n}', credits.length), tr('dash.lvOpenBits', 'Ansehen'), () => reveal('creditList'));
   const pz = s.game?.profile === 'pz';
   const lk = s.game?.link;
-  if (pz && lk && !lk.connected) item(tr('dash.lvPzTitle', 'Project Zomboid meldet sich nicht'), tr('dash.lvPzText', 'Effekte warten, bis das Spiel mit der ChaosCore-Mod läuft. Mod installiert und im Spielstand aktiviert?'), tr('dash.lvPzBtn', 'Mod prüfen'), () => { lvGo('settings'); $('gamesCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  if (pz && lk && !lk.connected) item(tr('dash.lvPzTitle', 'Project Zomboid meldet sich nicht'), tr('dash.lvPzText', 'Effekte warten, bis das Spiel mit der ChaosCore-Mod läuft. Mod installiert und im Spielstand aktiviert?'), tr('dash.lvPzBtn', 'Mod prüfen'), () => reveal('gamesCard'));
   else if (pz && lk?.connected && !lk.alive) item(tr('dash.lvPzDeadTitle', 'Keine Spielfigur'), tr('dash.lvPzDeadText', 'Im Hauptmenü oder Figur tot: Effekte warten, bis du wieder spielst.'), tr('dash.pause', 'Pausieren'), () => $('pause').click());
   if (s.game?.supportsGsi && !s.gsi.connected) item(tr('dash.lvGsiTitle', 'CS2 meldet sich nicht'), tr('dash.lvGsiText', 'Ohne Spielzustand zählen keine Kills und Tode, und Effekte warten nicht auf die Runde. Starte CS2 - oder richte die Verbindung in der Einrichtung ein.'), tr('dash.openSetup', '⚙ Einrichtung'), () => $('openSetup').click());
   if (!s.actions.some((a) => a.enabled && a.linked)) item(tr('dash.lvNoRewardTitle', 'Keine Belohnung auf Twitch'), tr('dash.lvNoRewardText', 'Zuschauer sehen noch nichts zum Einlösen.'), tr('dash.lvSync', 'Abgleichen'), () => lvGo('effects'));
-  if (st.game?.blockedMode) item(tr('dash.lvBlockedTitle', 'Effekte pausieren im Spielmodus'), tr('dash.lvBlockedText', '„{mode}“ ist gesperrt - Kanalpunkte gehen zurück.').replace('{mode}', modeName(st.game.blockedMode)), tr('dash.lvSettings', 'Einstellungen'), () => { lvGo('settings'); $('mlModes').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  if (st.game?.blockedMode) item(tr('dash.lvBlockedTitle', 'Effekte pausieren im Spielmodus'), tr('dash.lvBlockedText', '„{mode}“ ist gesperrt - Kanalpunkte gehen zurück.').replace('{mode}', modeName(st.game.blockedMode)), tr('dash.lvSettings', 'Einstellungen'), () => reveal('mlModes'));
   // Clip-Automatik: jedes fehlende Glied der Kette mit dem Knopf dafür; im laufenden Stream hervorgehoben.
   const ck = st.clips;
   if (ck) {
     const urgent = ck.live;
     const before = items.length;
-    const toHl = (id) => () => { lvGo('highlights'); $(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    const toHl = (id) => () => reveal(id);
     const has = (id) => ck.problems.includes(id);
     if (has('scopes')) item(tr('dash.lvCkScopesTitle', 'Twitch-Rechte für Clips fehlen'), tr('dash.lvCkScopesText', 'Ohne die Rechte entstehen keine Marker und Twitch-Clips.'), tr('dash.reloginBtn', 'Jetzt neu anmelden'), toHl('hlSetup'));
     if (has('obs')) item(tr('dash.lvCkObsTitle', 'OBS nicht verbunden'), urgent ? tr('dash.lvCkObsLive', 'Im Stream: lokale Clips pausieren, bis OBS wieder da ist.') : tr('dash.lvCkObsText', 'Lokale Clips brauchen die OBS-Verbindung.'), tr('dash.lvCkObsBtn', 'OBS einrichten'), toHl('obsCard'));

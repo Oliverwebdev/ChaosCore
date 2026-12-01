@@ -7,13 +7,14 @@ function paintUpdate(u) {
   updateInfo = u;
   const info = $('updateInfo'), box = $('updateBox');
   if (u.channelSetting) $('updateChannel').value = u.channelSetting;
-  box.style.display = 'none'; $('updateBadge').style.display = 'none';
+  box.style.display = 'none'; $('updateBadge').style.display = 'none'; if ($('navUpdateTag')) $('navUpdateTag').hidden = true;
   if (!u.configured) { info.textContent = tr('dash.updateNone', 'Keine automatische Update-Prüfung eingerichtet.'); return; }
   if (u.error) { info.textContent = tr('dash.updateCheckFail', 'Update-Prüfung nicht möglich: {err}').replace('{err}', u.error); return; }
   if (!u.newer) { info.textContent = tr('dash.updateCurrent', 'Du hast die aktuelle Version ({current}).').replace('{current}', u.current); return; }
   info.textContent = tr('dash.updateNewer2', 'Neue Version verfügbar: {latest} (du hast {current}).').replace('{latest}', u.latest).replace('{current}', u.current);
   $('updateBadge').textContent = '⬆ ' + tr('dash.updateBadge', 'Update {v}').replace('{v}', u.latest);
   $('updateBadge').style.display = '';
+  if ($('navUpdateTag')) $('navUpdateTag').hidden = false;
   box.style.display = '';
   $('updateNotes').textContent = u.notes || '';
   $('updateNotesBox').style.display = u.notes ? '' : 'none';
@@ -37,7 +38,7 @@ async function loadUpdate(force) {
   catch (e) { $('updateInfo').textContent = tr('dash.updateFailed', 'Update-Prüfung fehlgeschlagen: {msg}').replace('{msg}', e.message); }
 }
 loadUpdate(false);
-$('updateBadge').onclick = () => { showSection('system'); $('updateInfo').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+$('updateBadge').onclick = () => reveal('updateInfo');
 $('updateChannel').onchange = async () => {
   try { paintUpdate(await api('update/channel', { channel: $('updateChannel').value })); }
   catch (e) { $('updateMsg').textContent = e.message; }
@@ -102,7 +103,7 @@ async function loadReleases(force = false) {
   }));
 }
 $('relReload').onclick = () => loadReleases(true);
-document.querySelector('[data-nav="settings"]').addEventListener('click', () => { if (!$('relList').dataset.loaded) { $('relList').dataset.loaded = '1'; loadReleases(); } });
+document.querySelector('[data-nav="system"]').addEventListener('click', () => { if (!$('relList').dataset.loaded) { $('relList').dataset.loaded = '1'; loadReleases(); } });
 
 // die statische Feature-Übersicht steht fest, die
 // Einrichtungs-Checkliste darunter wird einmal beim Öffnen live geprüft (dieselbe Prüfung wie

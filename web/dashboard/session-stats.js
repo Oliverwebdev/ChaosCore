@@ -142,6 +142,7 @@ async function refresh() {
   // Fehler beim Zeichnen sind Programmfehler, keine Verbindungsprobleme: in der Konsole sichtbar lassen
   // (der Browser-Test schlägt dann an), statt sie als "Keine Verbindung" zu tarnen.
   try { paint(s); } catch (e) { console.error('Dashboard-Anzeige:', e); }
+  paintTabs(); // Spielwechsel/ausgeblendete Karten können Unterreiter ändern
 }
 // Spart Ressourcen: Abfragen nur, solange das Fenster sichtbar ist (nicht minimiert oder verdeckt)
 let timer = null;

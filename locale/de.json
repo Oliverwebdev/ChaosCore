@@ -313,13 +313,15 @@
       "automation": "Automatik & Warteschlange",
       "chat": "Chat",
       "history": "Verlauf & Protokoll",
-      "system": "System & Presets",
+      "system": "ChaosCore & PC",
       "live": "Live",
       "effects": "Effekte",
       "stats": "Statistik",
       "community": "Community",
       "settings": "Einstellungen",
-      "optional": "optional"
+      "optional": "optional",
+      "obs": "OBS",
+      "update": "Update"
     },
     "control": "Steuerung",
     "panic": "Not-Aus",
@@ -976,7 +978,7 @@
     "sysMOn": "einblenden",
     "sysMOff": "ausblenden",
     "sysLinkAdd": "Verknüpfen",
-    "sysFormHint": "Zahlen: Countdown bzw. Cooldown in Sekunden. Szene und Quelle kommen aus OBS (Verbindung im Bereich Highlights).",
+    "sysFormHint": "Zahlen: Countdown bzw. Cooldown in Sekunden. Szene und Quelle kommen aus OBS (Verbindung unter OBS → Verbindung).",
     "sysPrograms": "Deine Programme",
     "sysProgName": "Name, z. B. CS2 (Steam)",
     "sysProgTarget": "Pfad zur .exe oder steam://rungameid/730",
@@ -1124,7 +1126,15 @@
       },
       "settings": {
         "t": "Einstellungen",
-        "d": "Automatik, Programm, Sicherheit und Presets."
+        "d": "Deine Spiele, Automatik und Sicherheit."
+      },
+      "obs": {
+        "t": "OBS",
+        "d": "Verbindung, Overlay-Quelle, Clips und was ChaosCore in OBS steuern darf."
+      },
+      "system": {
+        "t": "ChaosCore & PC",
+        "d": "Updates, Programm, Systemcheck, Sicherungen und Presets."
       }
     },
     "themeDark": "Dunkel",
@@ -1273,7 +1283,10 @@
       "direction": "Wer soll dir helfen, wer dir schaden?",
       "check": "Funktioniert vor dem Stream alles?",
       "slots": "Wie viele Belohnungen passen noch auf Twitch?",
-      "hardcore": "Darf der Chat deine Figur töten?"
+      "hardcore": "Darf der Chat deine Figur töten?",
+      "obsConn": "Ist OBS verbunden?",
+      "obsOverlay": "Wie kommt das Overlay in deinen Stream?",
+      "lcWhere": "Wo sollen Clips und Hochkant-Videos landen?"
     },
     "bitsLadder": "Bits-Leiter",
     "bitsRule1T": "Optional und im Hintergrund",
@@ -1885,6 +1898,62 @@
     "pzlInfo": "Zählt nur, was im Spiel passiert – Wunden, die der Chat schickt, zählen nicht mit. {w} Wunden insgesamt.",
     "pzlObit": "✝ Letzte Figur",
     "pzlObitText": "überlebte {h}, lief {d}, erledigte {k} Zombies, wurde {b}× gebissen.",
-    "pzlObitBy": "Erwischt hat sie {user}."
+    "pzlObitBy": "Erwischt hat sie {user}.",
+    "obsOverlayHeading": "Overlay in OBS einbinden",
+    "obsOverlayMore": "Aussehen und Anordnung stellst du unter Overlay ein.",
+    "tab": {
+      "effects": {
+        "list": "Effekte",
+        "prep": "Vorbereitung",
+        "try": "Ausprobieren",
+        "hardcore": "Hardcore"
+      },
+      "highlights": {
+        "list": "Highlights",
+        "rules": "Automatik",
+        "ai": "KI-Assistent",
+        "uploads": "Uploads",
+        "info": "Stream-Infos"
+      },
+      "stats": {
+        "survive": "Überleben",
+        "figure": "Figur",
+        "ranks": "Ranglisten",
+        "session": "Session",
+        "season": "Season",
+        "history": "Verlauf",
+        "opts": "Einstellungen"
+      },
+      "community": {
+        "goal": "Ziel & Chat",
+        "people": "Zuschauer",
+        "log": "Protokoll"
+      },
+      "overlay": {
+        "layout": "Anordnung",
+        "look": "Aussehen"
+      },
+      "obs": {
+        "conn": "Verbindung",
+        "clips": "Clips & Aufnahme",
+        "scenes": "Szenen & Programme"
+      },
+      "bits": {
+        "ladder": "Bits-Leiter",
+        "try": "Ausprobieren",
+        "more": "Menü & Guthaben"
+      },
+      "settings": {
+        "games": "Spiele",
+        "auto": "Automatik",
+        "safety": "Sicherheit"
+      },
+      "system": {
+        "update": "Aktualisierung",
+        "pc": "Programm & PC",
+        "backup": "Sicherungen & Presets",
+        "extra": "Erweitert"
+      }
+    }
   }
 }

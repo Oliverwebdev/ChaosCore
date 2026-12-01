@@ -82,7 +82,7 @@ async function updateCheck(cfg, force = false) {
 // Fürs Dashboard ohne die Download-Adressen.
 const publicUpdate = ({ setup, sums, sig, ...rest }) => ({ ...rest, size: setup?.size || null });
 
-// Alle Versionen (Einstellungen → Versionen). 5 Minuten zwischengespeichert, "Neu laden" fragt sofort.
+// Alle Versionen (ChaosCore & PC → Aktualisierung). 5 Minuten zwischengespeichert, "Neu laden" fragt sofort.
 let lastReleases = null;
 async function releasesList(force = false) {
   if (!force && lastReleases && Date.now() - lastReleases.at < 5 * 60 * 1000) return lastReleases.result;
@@ -1002,7 +1002,7 @@ async function main() {
           case '/api/update/install': {
             // Nur nach ausdrücklichem Klick im Dashboard. Lädt, prüft (SHA-256) und installiert.
             if (['downloading', 'installing'].includes(updateJob.phase)) return json(res, 409, { error: 'Update läuft schon.' });
-            // version: eine bestimmte Version (Einstellungen → Versionen), auch eine ältere - dann nur mit
+            // version: eine bestimmte Version (ChaosCore & PC → Aktualisierung), auch eine ältere - dann nur mit
             // downgrade:true (Bestätigung im Dashboard). Ohne version: die neueste passende.
             let info;
             if (body.version) {

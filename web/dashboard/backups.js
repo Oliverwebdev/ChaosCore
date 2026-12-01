@@ -31,5 +31,5 @@ $('bkNow').onclick = async () => {
   try { await api('backups/create', {}); $('bkMsg').textContent = tr('dash.bkDone', 'Gesichert.'); loadBackups(); } catch (e) { $('bkMsg').textContent = e.message; }
   $('bkNow').disabled = false;
 };
-document.querySelector('[data-nav="settings"]').addEventListener('click', loadBackups);
+document.querySelector('[data-nav="system"]').addEventListener('click', loadBackups);
 loadBackups();

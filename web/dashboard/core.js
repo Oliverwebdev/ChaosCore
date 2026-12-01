@@ -17,9 +17,78 @@ const AREAS = {
   stats: ['Statistik', 'Kills, Tode und Chaos dieser Session und der ganzen Season.'],
   community: ['Community', 'Gemeinsames Ziel, Chat-Befehle und alles, was bisher passiert ist.'],
   overlay: ['Overlay', 'So sehen deine Zuschauer ChaosCore im Stream.'],
+  obs: ['OBS', 'Verbindung, Overlay-Quelle, Clips und was ChaosCore in OBS steuern darf.'],
   bits: ['Bits', 'Optional: kleine goldene Momente für Bits - ohne Zufall, ohne Wetten.'],
-  settings: ['Einstellungen', 'Automatik, Programm, Sicherheit und Presets.'],
+  settings: ['Einstellungen', 'Deine Spiele, Automatik und Sicherheit.'],
+  system: ['ChaosCore & PC', 'Updates, Programm, Systemcheck, Sicherungen und Presets.'],
 };
+// Unterreiter: Karten tragen data-tab; jeder Bereich zeigt immer nur eine Gruppe - keine endlose Liste.
+// Reiter ohne sichtbare Karte (z. B. nur für das andere Spiel) werden ausgeblendet.
+const TABS = {
+  effects: [['list', 'Effekte'], ['prep', 'Vorbereitung'], ['try', 'Ausprobieren'], ['hardcore', 'Hardcore']],
+  highlights: [['list', 'Highlights'], ['rules', 'Automatik'], ['ai', 'KI-Assistent'], ['uploads', 'Uploads'], ['info', 'Stream-Infos']],
+  stats: [['survive', 'Überleben'], ['figure', 'Figur'], ['ranks', 'Ranglisten'], ['session', 'Session'], ['season', 'Season'], ['history', 'Verlauf'], ['opts', 'Einstellungen']],
+  community: [['goal', 'Ziel & Chat'], ['people', 'Zuschauer'], ['log', 'Protokoll']],
+  overlay: [['layout', 'Anordnung'], ['look', 'Aussehen']],
+  obs: [['conn', 'Verbindung'], ['clips', 'Clips & Aufnahme'], ['scenes', 'Szenen & Programme']],
+  bits: [['ladder', 'Bits-Leiter'], ['try', 'Ausprobieren'], ['more', 'Menü & Guthaben']],
+  settings: [['games', 'Spiele'], ['auto', 'Automatik'], ['safety', 'Sicherheit']],
+  system: [['update', 'Aktualisierung'], ['pc', 'Programm & PC'], ['backup', 'Sicherungen & Presets'], ['extra', 'Erweitert']],
+};
+const activeTab = {};
+try { Object.assign(activeTab, JSON.parse(sessionStorage.getItem('ucc_tabs') || '{}')); } catch { /* egal */ }
+const cardShown = (c) => {
+  if (c.hidden) return false;
+  const g = document.body.dataset.game || 'cs2';
+  return !c.dataset.only || c.dataset.only === g;
+};
+function paintTabs() {
+  const area = document.body.dataset.section || 'live';
+  const bar = $('subtabs');
+  const cards = sections.filter((s) => s.dataset.area === area).flatMap((s) => Array.from(s.querySelectorAll(':scope > .card[data-tab]')));
+  const tabs = (TABS[area] || []).filter(([k]) => cards.some((c) => c.dataset.tab === k && cardShown(c)));
+  if (!bar) return;
+  if (tabs.length < 2) {
+    bar.hidden = true;
+    for (const c of cards) c.classList.add('tab-on');
+    return;
+  }
+  let cur = activeTab[area];
+  if (!tabs.some(([k]) => k === cur)) cur = tabs[0][0];
+  for (const c of cards) c.classList.toggle('tab-on', c.dataset.tab === cur);
+  const key = area + ':' + tabs.map(([k]) => k).join() + ':' + cur;
+  if (bar.dataset.key === key && !bar.hidden) return;
+  bar.dataset.key = key;
+  bar.hidden = false;
+  bar.replaceChildren(...tabs.map(([k, label]) => {
+    const n = cards.filter((c) => c.dataset.tab === k && cardShown(c)).length;
+    // (el() ist hier noch nicht definiert - dieser Teil läuft schon beim ersten Anzeigen)
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'subtab' + (k === cur ? ' on' : ''); b.dataset.tab = k;
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === cur));
+    b.textContent = tr(`dash.tab.${area}.${k}`, label);
+    if (n > 1) { const sm = document.createElement('small'); sm.textContent = String(n); b.append(sm); }
+    b.onclick = () => showTab(area, k);
+    return b;
+  }));
+}
+function showTab(area, tab) {
+  activeTab[area] = tab;
+  try { sessionStorage.setItem('ucc_tabs', JSON.stringify(activeTab)); } catch { /* egal */ }
+  paintTabs();
+}
+// Springt zu einer Karte (oder einem Element darin): passenden Bereich und Unterreiter öffnen, dann hinscrollen
+function reveal(id) {
+  const t = typeof id === 'string' ? $(id) : id;
+  if (!t) return;
+  const sec = t.closest('.section[data-area]');
+  const card = t.closest('.card[data-tab]');
+  // über den Navi-Knopf, damit der Bereich seine Daten lädt
+  if (sec) { const nb = document.querySelector(`.navbtn[data-nav="${sec.dataset.area}"]`); if (nb) nb.click(); else showSection(sec.dataset.area); }
+  if (sec && card) showTab(sec.dataset.area, card.dataset.tab);
+  setTimeout(() => t.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
+}
+window.__uccReveal = reveal; // auch für den Browser-Test
 const sectionArea = (name) => (AREAS[name] ? name : sections.find((s) => s.dataset.section === name)?.dataset.area) || 'live';
 function showSection(name) {
   const area = sectionArea(name);
@@ -28,6 +97,8 @@ function showSection(name) {
   document.body.dataset.section = area;
   $('areaTitle').textContent = tr(`dash.area.${area}.t`, AREAS[area][0]);
   $('areaDesc').textContent = tr(`dash.area.${area}.d`, AREAS[area][1]);
+  if ($('subtabs')) $('subtabs').dataset.key = '';
+  paintTabs();
   if (area === 'stats') window.__uccStatsRefresh?.();
   try { sessionStorage.setItem('ucc_section', area); } catch { /* Speicher gesperrt */ }
 }

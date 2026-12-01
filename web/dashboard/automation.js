@@ -277,7 +277,7 @@ $('sysProgAdd').onclick = async () => {
   const ok = await saveSystem({ program: { name: $('sysProgName').value.trim(), target: $('sysProgTarget').value.trim(), profile: $('sysProgProfile').value || null } });
   if (ok) { $('sysProgName').value = ''; $('sysProgTarget').value = ''; }
 };
-document.querySelector('[data-nav="settings"]').addEventListener('click', loadSystem);
+document.querySelector('[data-nav="obs"]').addEventListener('click', loadSystem);
 // ---- Bits-Guthaben ----
 let creditKey = '';
 function paintCredit(s) {
