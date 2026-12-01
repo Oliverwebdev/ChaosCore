@@ -1801,7 +1801,7 @@
     "fxGWHp": "health at least",
     "fxGWNote": "If the condition does not fit, the viewer gets the points back – with the reason in the overlay.",
     "chkHeading": "Stream check",
-    "chkExplain": "Triggers every enabled effect in the game one after another and shows for each whether it really worked. Best in a test save – real zombies appear. Does not count in stats and changes nothing on Twitch; hardcore effects are never checked.",
+    "chkExplain": "Triggers every enabled effect in the game in turn and shows whether each one really worked. Your character can't be hurt meanwhile; zombies from a step disappear after a few seconds, and at the end ChaosCore removes everything the check sent and restores stats, time of day and health. Doesn't count in the statistics and changes nothing on Twitch; Hardcore effects are never checked.",
     "chkPoints": "Channel points",
     "chkBits": "Bits",
     "chkStart": "Start stream check",
@@ -1954,6 +1954,10 @@
         "backup": "Backups & presets",
         "extra": "Advanced"
       }
-    }
+    },
+    "chkProtectOn": "🛡 Character protected – it can't die during the check.",
+    "chkProtectNo": "⚠ Without protection: the installed mod is too old. Settings → Games → Project Zomboid → “Reinstall”.",
+    "chkProtectDone": "Cleaned up: {z} zombies, {i} items, {c} vehicles removed, stats restored.",
+    "chkProtectFail": "Clean-up didn't answer – the protection ends in the mod by itself after a few minutes."
   }
 }

@@ -83,6 +83,8 @@ function addZombiesInOutfit(x, y, z, n, outfit, fem, crawler, a, b, c, d, sittin
     function zed:getX() return self.x end
     function zed:getY() return self.y end
     function zed:pathToCharacter() end
+    function zed:removeFromWorld() self.dead = true; self.removed = true end
+    function zed:removeFromSquare() end
     out[#out + 1] = zed; zombies[#zombies + 1] = zed
   end
   log.spawns[#log.spawns + 1] = { n = n, x = x, y = y }
@@ -120,7 +122,7 @@ building = { getDef = function() return "def" end }
 sq = { isSolidFloor = function() return true end, isFree = function() return true end, isOutside = function() return outside ~= false end,
   getBuilding = function() return sqBuilding end, AddWorldInventoryItem = function(_, n) log.ground[#log.ground + 1] = n end }
 function getCell() return { getGridSquare = function() return sq end, getZombieList = function() return list(zombies) end } end
-local statsv = {}
+statsv = {}
 local stats = { get = function(_, s) return statsv[s] or 0 end, set = function(_, s, v) statsv[s] = v end }
 statsByName = function(n) return statsv[CharacterStat[n]] or 0 end
 local parts = {}
@@ -140,6 +142,10 @@ for _, n in ipairs({ "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "LowerLeg_L",
   function bp:setBandaged(b) self.band = b end
   function bp:haveBullet() return self.bullet == true end
   function bp:setHaveBullet(b) self.bullet = b end
+  function bp:setCut(b) self.cut = b end
+  function bp:bleeding() return (self.bleed or 0) > 0 end
+  function bp:setFractureTime(v) self.frac = v end
+  function bp:setBurnTime(v) self.burn = v end
   function bp:getFractureTime() return self.frac or 0 end
   function bp:setSplint(b) self.splint = b end
   parts[#parts + 1] = bp
@@ -151,18 +157,24 @@ local bd = { getOverallBodyHealth = function() return health end, getBodyParts =
   setHasACold = function(_, b) bdState.cold = b end, setColdStrength = function(_, v) bdState.coldStr = v end,
   TriggerSneezeCough = function() bdState.sneeze = (bdState.sneeze or 0) + 1 end,
   setIsFakeInfected = function(_, b) bdState.fake = b end, IsInfected = function() return bdState.infected == true end,
-  setInfected = function(_, b) bdState.infected = b end }
+  setInfected = function(_, b) bdState.infected = b end, setInfectionLevel = function() end,
+  setOverallBodyHealth = function(_, v) health = v end }
 bdState = {}
 bdParts = parts
 inv = { items = {} }
+function inv:Remove(it) for i, x in ipairs(self.items) do if x == it then table.remove(self.items, i); return end end end
 function inv:AddItem(full)
   local it = { full = full, name = nil, custom = false }
+  function it:getContainer() return inv end
   function it:setName(n) self.name = n end
   function it:setCustomName(b) self.custom = b end
   self.items[#self.items + 1] = it
   return it
 end
-player = { dead = false }
+player = { dead = false, md = {} }
+function player:setGodMod(b) self.god = b end
+function player:setInvincible(b) self.inv = b end
+function player:getModData() return self.md end
 function player:isDead() return self.dead end
 px, py, inCar, asleep = 100, 100, nil, false
 function player:getX() return px end
@@ -465,6 +477,31 @@ check(d["walked"] == 5 and d["driven"] == 30, f"Strecke: {d}")
 check(d["shots"] == 1 and d["swings"] == 1 and d["hits"] == 1, f"Kampf: {d}")
 check(d["scratches"] == 1 and d["cuts"] == 1 and d["bites"] == 1, f"Wunden (ohne Chat-Kratzer): {d}")
 check(d["hpLost"] == 20 and d["xp"] == 12 and d["levels"] == 1 and d["slept"] == 2, f"Schaden, Erfahrung, Schlaf: {d}")
+
+# 17: Stream-Check-Schutz: unverwundbar, Zombies zwischendurch weg, am Ende alles zurück
+L.execute("for _, p in ipairs(bdParts) do p.bit = false; p.inf = false; p.scr = false; p.cut = false; p.bullet = false; p.frac = 0; p.bleed = 0 end; health = 64; bdState.infected = false; timeOfDay = 14; zombies = {}; inv.items = {}")
+L.execute("statsv[CharacterStat.HUNGER] = 0.2; bdParts[1].scr = true")  # Kratzer von vorher bleibt
+r = run("protect", {"on": True, "maxSec": 600})
+check(r["ok"] and L.eval("player.god") is True and L.eval("player.md.ChaosCoreProtect") is True, f"Schutz an: {r}")
+r = run("zombies", {"count": 4, "form": "behind"})
+check(r["ok"] and L.eval("#zombies") == 4, f"Zombies im Check: {r}")
+r = run("protect", {"clear": True})
+check(r["ok"] and r["info"]["cleared"] == 4 and L.eval("zombies[1].removed") is True, f"Zombies zwischendurch entfernt: {r}")
+run("give", {"items": ["Base.Axe"], "name": "{user}s Axt"})
+run("injury", {})
+run("time", {"hour": 0})
+L.execute("statsv[CharacterStat.HUNGER] = 0.9; health = 30; bdParts[2].cut = true")  # Schnitt im Check
+run("stop", {})
+check(L.eval("player.god") is True, "Not-Aus lässt den Schutz an")
+r = run("protect", {"on": False})
+check(r["ok"] and r["info"]["items"] == 1 and L.eval("#inv.items") == 0, f"Geschenke des Checks entfernt: {r}")
+check(L.eval("player.god") is False and L.eval("player.md.ChaosCoreProtect") is None, "Schutz aus")
+check(abs(L.eval("statsv[CharacterStat.HUNGER]") - 0.2) < 1e-6 and L.eval("health") == 64 and L.eval("timeOfDay") == 14, "Werte, Leben und Uhrzeit wie vorher")
+check(L.eval("bdParts[2].cut") is False and L.eval("bdParts[1].scr") is True, "Wunde aus dem Check geheilt, alte Wunde bleibt")
+# Sicherung: Schutz endet von selbst
+run("protect", {"on": True, "maxSec": 60})
+tick(61, 1); tick(0.3, 1)
+check(L.eval("player.god") is False and L.eval("ChaosCore.protect") is None, "Schutz endet nach maxSec von selbst")
 
 if fails:
     print("PZ-LUA-FAIL")

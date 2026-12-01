@@ -1801,7 +1801,7 @@
     "fxGWHp": "Leben mindestens",
     "fxGWNote": "Passt die Bedingung nicht, bekommt der Zuschauer seine Punkte zurück – mit Grund im Overlay.",
     "chkHeading": "Stream-Check",
-    "chkExplain": "Löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt bei jedem, ob er wirklich gewirkt hat. Am besten in einem Test-Spielstand – es erscheinen echte Zombies. Zählt nicht in die Statistik und ändert nichts auf Twitch; Hardcore-Effekte werden nie mitgeprüft.",
+    "chkExplain": "Löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt bei jedem, ob er wirklich gewirkt hat. Deine Figur ist dabei unverwundbar; Zombies eines Schritts verschwinden nach ein paar Sekunden, und am Ende räumt ChaosCore alles weg, was der Check geschickt hat, und setzt Werte, Uhrzeit und Leben zurück. Zählt nicht in die Statistik und ändert nichts auf Twitch; Hardcore-Effekte werden nie mitgeprüft.",
     "chkPoints": "Kanalpunkte",
     "chkBits": "Bits",
     "chkStart": "Stream-Check starten",
@@ -1954,6 +1954,10 @@
         "backup": "Sicherungen & Presets",
         "extra": "Erweitert"
       }
-    }
+    },
+    "chkProtectOn": "🛡 Figur geschützt – sie kann während des Checks nicht sterben.",
+    "chkProtectNo": "⚠ Ohne Schutz: Die installierte Mod ist zu alt. Unter Einstellungen → Spiele → Project Zomboid „Neu installieren“.",
+    "chkProtectDone": "Aufgeräumt: {z} Zombies, {i} Gegenstände, {c} Fahrzeuge entfernt, Werte zurückgesetzt.",
+    "chkProtectFail": "Aufräumen hat nicht geantwortet – der Schutz endet in der Mod nach ein paar Minuten von selbst."
   }
 }

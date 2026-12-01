@@ -4598,6 +4598,12 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const ckItems = (await st()).game.check.items;
     yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard'), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status))).slice(0, 500));
     yes(pzm.st.calls.slice(-3).some((c) => c.cmd === 'stop'), 'am Ende aufgeräumt (Not-Aus-Baustein)');
+    // Schutz: Figur unverwundbar während des Checks, Zombies zwischendurch weg, am Ende alles zurück
+    const pc = pzm.st.calls.filter((c) => c.cmd === 'protect');
+    yes(pc[0]?.args.on === true && pc[0].args.maxSec >= 300 && pc.filter((c) => c.args.clear === true).length >= 10 && pc.at(-1).args.on === false, JSON.stringify(pc.map((c) => c.args)).slice(0, 300));
+    const lastCalls = pzm.st.calls.slice(-2).map((c) => c.cmd).join();
+    eq(lastCalls, 'stop,protect', 'erst Not-Aus, dann aufräumen und Schutz aus');
+    eq((await st()).game.check.protect, 'done', 'Dashboard: aufgeräumt');
     yes(!(await st()).game.pzStats.session.helpers.some((h) => h.user === 'Stream-Check'), 'Stream-Check zählt nicht in der Statistik');
     // Dashboard und Overlay mit Zomboid im echten Browser: keine Skriptfehler, Zomboid-Karten sichtbar, CS2-Karten weg
     let chromium = null;

@@ -17,6 +17,12 @@ function pzToolsPaint(s) {
     : c.running ? tr('dash.chkRunning', 'Läuft: {d} von {n} geprüft …').replace('{d}', items.length - n('wait') - n('run')).replace('{n}', items.length)
       : tr('dash.chkDone', '{ok} wirken · {guard} von Schutzregeln verhindert · {fail} Probleme').replace('{ok}', n('ok')).replace('{guard}', n('guard')).replace('{fail}', n('fail'));
   $('chkSum').className = 'chk-sum' + (!c.running && items.length ? (n('fail') ? ' bad' : ' good') : '');
+  const pr = c.protect, cl = c.cleanup || {};
+  $('chkProtect').hidden = !pr;
+  $('chkProtect').textContent = pr === 'on' ? tr('dash.chkProtectOn', '🛡 Figur geschützt – sie kann während des Checks nicht sterben.')
+    : pr === 'unavailable' ? tr('dash.chkProtectNo', '⚠ Ohne Schutz: Die installierte Mod ist zu alt.')
+      : pr === 'done' ? tr('dash.chkProtectDone', 'Aufgeräumt: {z} Zombies, {i} Gegenstände, {c} Fahrzeuge entfernt, Werte zurückgesetzt.').replace('{z}', cl.zombies || 0).replace('{i}', cl.items || 0).replace('{c}', cl.cars || 0)
+        : tr('dash.chkProtectFail', 'Aufräumen hat nicht geantwortet – der Schutz endet in der Mod nach ein paar Minuten von selbst.');
   const sig = JSON.stringify(items.map((i) => [i.id, i.status, i.detail]));
   if ($('chkList').dataset.sig !== sig) {
     $('chkList').dataset.sig = sig;

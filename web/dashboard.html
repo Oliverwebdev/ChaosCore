@@ -674,7 +674,7 @@
       <div data-tab="prep" class="card full" id="pzCheckCard" data-only="pz">
         <h3 class="q" data-i18n="dash.q.check">Funktioniert vor dem Stream alles?</h3>
         <h2 data-i18n="dash.chkHeading">Stream-Check</h2>
-        <div class="muted" data-i18n="dash.chkExplain">Löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt bei jedem, ob er wirklich gewirkt hat. Am besten in einem Test-Spielstand – es erscheinen echte Zombies. Zählt nicht in die Statistik und ändert nichts auf Twitch; Hardcore-Effekte werden nie mitgeprüft.</div>
+        <div class="muted" data-i18n="dash.chkExplain">Löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt bei jedem, ob er wirklich gewirkt hat. Deine Figur ist dabei unverwundbar; Zombies eines Schritts verschwinden nach ein paar Sekunden, und am Ende räumt ChaosCore alles weg, was der Check geschickt hat, und setzt Werte, Uhrzeit und Leben zurück. Zählt nicht in die Statistik und ändert nichts auf Twitch; Hardcore-Effekte werden nie mitgeprüft.</div>
         <div class="sim-row" style="margin-top:10px">
           <label class="chk"><input type="checkbox" id="chkPoints" checked> <span data-i18n="dash.chkPoints">Kanalpunkte</span></label>
           <label class="chk"><input type="checkbox" id="chkBits" checked> <span data-i18n="dash.chkBits">Bits</span></label>
@@ -682,6 +682,7 @@
           <button type="button" id="chkCancel" hidden data-i18n="dash.chkCancel">Abbrechen</button>
         </div>
         <div class="chk-sum" id="chkSum"></div>
+        <div class="muted" id="chkProtect" hidden></div>
         <ol class="chk-list" id="chkList"></ol>
       </div>
       <div data-tab="prep" class="card full" id="slotsCard" data-only="pz">

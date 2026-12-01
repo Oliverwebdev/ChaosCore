@@ -117,7 +117,15 @@ Effekte → **Stream-Check**: löst alle eingeschalteten Effekte (Kanalpunkte un
 Spiel aus und zeigt bei jedem ✔ (wirkt, mit Rückmeldung der Mod), ⚠ (von einer Schutzregel verhindert –
 z. B. Zombie-Obergrenze, das ist kein Fehler) oder ✖ (Problem: Gegenstand fehlt, Mod zu alt, keine Antwort).
 Erst Hilfe, dann Chaos. Am Ende setzt ChaosCore zeitlich begrenzte Effekte (Nebel, Hitze, Wellen) zurück.
-Am besten in einem **Test-Spielstand** – es erscheinen echte Zombies. Zählt nicht in die Statistik, ändert
+
+**Schutz (ab Mod 1.3.1):** Während des Checks ist die Figur unverwundbar. Zombies eines Prüfschritts sind
+2,5 Sekunden zu sehen und verschwinden dann wieder (so wächst keine Horde, und die Zombie-Obergrenze blockiert
+nichts). Am Ende entfernt die Mod alles, was der Check geschickt hat – Zombies, Geschenke, Versorgungsabwurf,
+Fahrzeug, Feuer – und setzt Hunger, Durst, Müdigkeit, Panik usw., die Uhrzeit und das Leben auf den Stand vor
+dem Check. Neue Wunden heilen; Wunden und eine echte Infektion von vorher bleiben. Der Not-Aus beendet den
+Schutz nicht. Stürzt ChaosCore ab, endet der Schutz nach der geschätzten Check-Dauer von selbst, und ein
+Spielstand, in dem er noch aktiv war, startet ohne ihn. Mit einer älteren Mod läuft der Check ohne Schutz
+(Hinweis im Dashboard) – dann am besten in einem **Test-Spielstand**. Zählt nicht in die Statistik, ändert
 nichts auf Twitch, Hardcore wird nie mitgeprüft. Bei Lärm-Effekten steht in der Rückmeldung, welcher Sound
 lief (`"sound":"…"`) – steht dort `false`, kennt deine Spielversion keinen der Sound-Namen; im Editor
 andere Namen eintragen.

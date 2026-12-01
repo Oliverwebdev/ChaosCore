@@ -48,6 +48,9 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 - **Zomboid statistics, more detail (mod 1.3.0):** distance on foot and by car, shots, swings, hits and hit
   rate, scratches, lacerations, bites, gunshot wounds, fractures, burns, damage taken, XP, level-ups and sleep,
   per character, stream and season; an obituary for the last character. Wounds sent by chat don't count.
+- **Stream check protects the character (mod 1.3.1):** invulnerable during the check, zombies of each step
+  disappear after 2.5 s, and at the end everything the check sent is removed and stats, time of day and health
+  are restored. Ends by itself if ChaosCore crashes.
 - **Fixed (mod 1.3.1):** fog, heat wave and cold snap had no visible effect – the game only applies such a
   weather value with full blend weight, which is now set (fallback: admin value).
 - **Dashboard sub-tabs:** every area is split into tabs instead of one long list (e.g. Settings: Games ·
