@@ -21,6 +21,9 @@ Ergebnis-Begriffe: `BESTANDEN` · `TEILWEISE` · `NICHT GETESTET` · `NICHT AUSF
 | 2026-11-30 | Abschluss | `npm run test:windows` | BESTANDEN 6, 4 nur Windows | |
 | 2026-11-30 | Abschluss | `npm run build:win -- --build=dev.22` | BESTANDEN | Setup 23,8 MB, portable 34,8 MB; Mod, Routen, Kataloge enthalten |
 | 2026-11-30 | M9 | Project Zomboid im echten Spiel | NICHT AUSFÜHRBAR hier | Oliver, Test-Spielstand |
+| 2026-12-01 | Simulation | `npm test` | BESTANDEN 184/184 | Zuschauer simulieren (CS2 + Zomboid-Attrappe), Bits-Stufe nach Betrag, Cooldown, keine Statistik/Twitch; Fehler gefunden: Zomboid-Effekte hießen „nur Overlay“, Lazarett-Text versprach einen Verband – behoben |
+| 2026-12-01 | Simulation | Bildschirmfotos Desktop/Handy | BESTANDEN (Sichtprüfung) | |
+| 2026-12-01 | Build | `npm run build:win -- --build=dev.23` | BESTANDEN | Setup b514db8a…, Commit 057e1cf |
 
 ## Fehlende Tests (bekannt)
 

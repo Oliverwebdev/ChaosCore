@@ -30,7 +30,7 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 
 ## Aktueller Stand
 
-- Letzter Lauf: `npm test` 183/183, `test:windows` 6/6 (+4 nur Windows), Lua-Mod 14 Prüfungen OK.
+- Letzter Lauf: `npm test` 184/184, Lua-Mod 14 Prüfungen OK. Testbuild dev.23 (mit „Zuschauer simulieren“).
 - Nächster Schritt: Oliver testet auf Windows (CS2 unverändert? Zomboid im Test-Spielstand), dann Merge.
 
 ## Offene Punkte
