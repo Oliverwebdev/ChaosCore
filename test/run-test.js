@@ -4652,6 +4652,15 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes(!(await st()).game.pzStats.session.harmers.some((h) => h.user === 'SimFan'), 'Simulation zählt nicht in der Statistik');
     eq((await api('pz/stats/reset', { scope: 'session' })).json.stats.session.help, 0, 'Stream-Werte zurückgesetzt');
     yes((await st()).game.pzStats.season.help >= 2, 'Season bleibt');
+    {
+      const { PzStats } = await import('../src/games/pz-stats.js');
+      const ps = new PzStats({ logger: { warn() {}, info() {} } });
+      ps.session.help = 3; ps.season.help = 7; ps.figure.kills = 5;
+      ps.reset('season');
+      yes(ps.season.help === 0 && ps.session.help === 3 && ps.figure.kills === 5, 'Season-Reset lässt Stream und Figur stehen');
+      ps.season.help = 2; ps.reset('all');
+      yes(ps.season.help === 0 && ps.session.help === 0 && ps.figure.kills === 0, 'Alles zurückgesetzt');
+    }
     sr = (await api('simulate', { kind: 'bits', bits: 5000, user: 'BitsSim', dry: true, ignoreCooldown: true })).json;
     yes(sr.ok && sr.title === 'Letzte Chance' && sr.plan.cmd === 'last_chance', JSON.stringify(sr));
     const nAll = pzm.st.calls.length;
@@ -4764,6 +4773,8 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         yes(!(await page.isVisible('#pzlCard')) && await page.isVisible('#subtabs [data-tab="figure"]'), 'Unterreiter: Figur liegt in eigenem Reiter');
         await page.click('#subtabs [data-tab="figure"]'); await page.waitForTimeout(150);
         yes(await page.isVisible('#pzlCard') && !(await page.isVisible('#pzsCard')) && /Gebissen|Bitten/.test(await page.textContent('#pzlCard')) && /Letzte Figur|Last character/.test(await page.textContent('#pzlObit')), 'Figur-Statistik mit Nachruf');
+        const fr = (await api('pz/stats/reset', { scope: 'figure' })).json.stats;
+        yes(fr.lastFigure === null && Object.values(fr.figure.track).every((v) => v === 0) && fr.season.help >= 2 && fr.season.track.walked === 1250, `Figur zurückgesetzt, Season bleibt: ${JSON.stringify(fr.figure)}`);
         await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
         await page.click('[data-nav="overlay"]'); await page.waitForTimeout(300);
         yes(/Zomboid/.test(await page.textContent('#layoutCanvas')), 'Bühne mit Zomboid-Anzeigen');

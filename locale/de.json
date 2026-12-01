@@ -2028,6 +2028,10 @@
     "prConfirm": "Preise aller mitgelieferten Effekte neu setzen? Von Hand geänderte Preise mitgelieferter Effekte werden ersetzt, eigene Effekte bleiben. Danach wird Twitch neu abgeglichen.",
     "prWorking": "Rechne Preise neu …",
     "prDone": "{p} Kanalpunkte- und {b} Bits-Preise geändert.",
-    "prTwitchLater": "Twitch wird abgeglichen, sobald es verbunden ist."
+    "prTwitchLater": "Twitch wird abgeglichen, sobald es verbunden ist.",
+    "pzlReset": "Diese Ansicht zurücksetzen",
+    "pzlResetAll": "Alles zurücksetzen",
+    "pzlResetFigureQ": "Werte dieser Figur zurücksetzen (Strecke, Wunden, Kills, Nachruf)? Stream und Season bleiben.",
+    "pzlResetAllQ": "Die ganze Zomboid-Statistik zurücksetzen – Figur, dieser Stream und Season? Das lässt sich nicht rückgängig machen."
   }
 }

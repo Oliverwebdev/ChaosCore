@@ -7,7 +7,18 @@ function pzsPaint(s) {
   const all = s.game?.pzStats;
   if (!all) return;
   const b = all[pzsScope];
-  for (const x of document.querySelectorAll('#pzsScope [data-scope]')) x.classList.toggle('on', x.dataset.scope === pzsScope);
+  $('pzlReset').onclick = async () => {
+  const q = { figure: tr('dash.pzlResetFigureQ', 'Werte dieser Figur zurücksetzen (Strecke, Wunden, Kills, Nachruf)? Stream und Season bleiben.'), session: tr('dash.pzsResetQ', 'Werte dieses Streams zurücksetzen? Die Season bleibt.'), season: tr('dash.pzsResetSeasonQ', 'Ganze Season zurücksetzen? Alle Ranglisten beginnen bei null.') }[pzlScope];
+  if (!confirm(q)) return;
+  try { await api('pz/stats/reset', { scope: pzlScope }); showToast(tr('dash.pzsResetDone', 'Zurückgesetzt.')); } catch (e) { banner(e.message, true); }
+  refresh();
+};
+$('pzlResetAll').onclick = async () => {
+  if (!confirm(tr('dash.pzlResetAllQ', 'Die ganze Zomboid-Statistik zurücksetzen – Figur, dieser Stream und Season? Das lässt sich nicht rückgängig machen.'))) return;
+  try { await api('pz/stats/reset', { scope: 'all' }); showToast(tr('dash.pzsResetDone', 'Zurückgesetzt.')); } catch (e) { banner(e.message, true); }
+  refresh();
+};
+for (const x of document.querySelectorAll('#pzsScope [data-scope]')) x.classList.toggle('on', x.dataset.scope === pzsScope);
   const since = new Date(b.since).toLocaleString(document.documentElement.lang === 'en' ? 'en-GB' : 'de-DE', { dateStyle: 'short', timeStyle: 'short' });
   $('pzsInfo').textContent = tr('dash.pzsSince', 'Seit {t}').replace('{t}', since);
   const tile = (lbl, n, d, cls = '') => el('div', { class: 'tile ' + cls }, el('div', { class: 'lbl' }, lbl), el('div', { class: 'n' }, String(n)), el('div', { class: 'd' }, d));

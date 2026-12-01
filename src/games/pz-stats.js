@@ -146,11 +146,15 @@ export class PzStats extends EventEmitter {
     } catch (e) { this.logger.warn?.(`Zomboid-Statistik nicht gespeichert: ${e.message}`); }
   }
 
+  // Zurücksetzen nach Belieben: session = dieser Stream, season = ganze Season, figure = Werte der aktuellen
+  // Figur (Strecke, Wunden, Kills …) samt Nachruf, all = alles. Jeder Bereich nur für sich; die Zähler der Mod
+  // laufen weiter, gezählt wird ab jetzt.
   reset(scope = 'session') {
-    if (scope === 'season') { this.season = blank(); this.save(); }
-    if (scope === 'figure') { this.figure = blankFigure(); this.lastFigure = null; this.save(); this.emit('change'); return; }
-    this.session = blank();
-    this.lastHarm = null; this.lastChance = null;
+    const all = scope === 'all';
+    if (all || scope === 'season') this.season = blank();
+    if (all || scope === 'figure') { this.figure = blankFigure(); this.lastFigure = null; }
+    if (all || scope === 'session') { this.session = blank(); this.lastHarm = null; this.lastChance = null; }
+    if (all || scope !== 'session') this.save();
     this.emit('change');
   }
 

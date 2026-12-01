@@ -76,6 +76,8 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
   price, stats as a row or a column, ready-made templates, **sample data** so every window can be arranged,
   single windows as their own source (`/overlay?only=history`), and one click to create the browser sources in
   OBS. Also available as a local API for helpers and scripts: [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md).
+- **Zomboid stats can be reset at will:** the character view (distance, wounds, kills, obituary), this stream,
+  the season, or everything at once – each only resets itself.
 - **Prices for your channel:** a price level for built-in effects, separately for channel points and Bits –
   growing channel (points × 0.2, Bits × 0.1), small, normal, big. A 5000-Bits effect becomes 500 Bits for a
   channel that is just starting. Own effects stay; Twitch is synced afterwards.

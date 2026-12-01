@@ -182,6 +182,8 @@ Simulationen und der Stream-Check zählen nie. Die Werte kommen aus den Quittung
   erwischt hat); die nächste Figur beginnt bei null.
 
 Die Mod zählt dafür im Spiel mit (Datei `CCTrack.lua`); was eine Spielversion nicht kennt, bleibt 0.
+**Zurücksetzen nach Belieben:** „Diese Ansicht zurücksetzen“ leert genau die gewählte Ansicht (Figur samt
+Nachruf, dieser Stream oder Season), „Alles zurücksetzen“ alle drei. Gezählt wird danach einfach weiter.
 
 ## Overlay und Clips
 

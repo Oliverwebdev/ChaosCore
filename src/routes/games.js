@@ -91,9 +91,9 @@ export const post = {
   },
   '/api/pz/stats/reset': async ({ body, res, json, rt, logger }) => {
     // Zomboid-Statistik: Stream-Werte (Standard) oder die ganze Season zurücksetzen
-    const scope = ['season', 'figure'].includes(body.scope) ? body.scope : 'session';
+    const scope = ['season', 'figure', 'all'].includes(body.scope) ? body.scope : 'session';
     rt.pzStats.reset(scope);
-    logger.info(scope === 'season' ? 'Zomboid-Season zurückgesetzt.' : scope === 'figure' ? 'Zomboid-Figurenwerte zurückgesetzt.' : 'Zomboid-Stream-Statistik zurückgesetzt.');
+    logger.info({ season: 'Zomboid-Season zurückgesetzt.', figure: 'Zomboid-Figurenwerte zurückgesetzt.', all: 'Zomboid-Statistik komplett zurückgesetzt.' }[scope] || 'Zomboid-Stream-Statistik zurückgesetzt.');
     return json(res, 200, { ok: true, scope, stats: rt.pzStats.publicState() });
   },
   '/api/pz/check': async ({ body, res, json, rt }) => {
