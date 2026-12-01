@@ -49,9 +49,9 @@ export class PzStats extends EventEmitter {
 
   // Quittung eines Effekts. r: { user, action, ok, err, info, sim }
   onEffect(r) {
-    if (!r || r.sim || r.dry) return;
+    if (!r || r.sim || r.dry || r.test) return;
     const a = r.action || {};
-    const cmd = a.effect?.game?.cmd;
+    const cmd = r.step?.cmd || a.effect?.game?.cmd;
     if (!cmd) return;
     const dir = a.direction || (['zombies', 'noise', 'injury', 'last_chance'].includes(cmd) ? 'harm' : 'help');
     if (!r.ok) {

@@ -15,6 +15,9 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
 const KEEP = 20;
+const ACK_MAX_MS = 60000;   // so lange auf die Quittung warten, solange das Spiel lebt (Herzschlag frisch)
+const ACK_DEAD_MS = 10000;  // fehlt der Herzschlag so lange, gilt der Befehl als nicht ausgeführt
+const LATE_KEEP_MS = 300000; // verspätete Quittungen noch 5 min zuordnen
 const SLEEP = new Int32Array(new SharedArrayBuffer(4));
 const STALE_SEC = 4; // Herzschlag älter -> nicht verbunden
 export const MOD_ID = 'ChaosCore';
@@ -48,15 +51,41 @@ export function cleanText(v, max = 25) {
 }
 
 export class PzLink extends EventEmitter {
-  constructor({ cfg, logger = console, pollMs = 250 }) {
+  // pendingFile: offene Befehle auf der Festplatte - nach einem Absturz von ChaosCore lässt sich so klären,
+  // ob ein Effekt noch im Spiel lief (Einlösung erledigen) oder nicht (erstatten).
+  constructor({ cfg, logger = console, pollMs = 250, idleMs = 1000, pendingFile = null }) {
     super();
-    Object.assign(this, { cfg, logger, pollMs });
+    Object.assign(this, { cfg, logger, pollMs, idleMs, pendingFile });
     this.session = crypto.randomBytes(6).toString('hex');
     this.seq = 0;
     this.list = [];
     this.pending = new Map();
+    this.late = new Map();
     this.last = null;
+    this.lastBeatAt = 0;
     this.timer = null;
+    this.recovered = {}; // redemptionId -> true (lief im Spiel) | false (abgelehnt) aus der letzten Sitzung
+    this.loadPrevious();
+  }
+
+  // Offene Befehle der letzten ChaosCore-Sitzung gegen die Quittungsdatei abgleichen
+  loadPrevious() {
+    if (!this.pendingFile) return;
+    const prev = readJson(this.pendingFile);
+    if (!prev?.session || !Array.isArray(prev.list) || !prev.list.length) return;
+    const res = readJson(this.file('chaoscore_res.json'));
+    for (const p of prev.list) {
+      const r = (res?.results || []).find((x) => x.session === prev.session && x.seq === p.seq);
+      if (r && p.meta?.redemptionId) this.recovered[p.meta.redemptionId] = !!r.ok;
+      if (r) this.logger.info?.(`Project Zomboid: "${p.meta?.title || p.cmd}" für ${p.meta?.user || '?'} aus der letzten Sitzung ${r.ok ? 'lief im Spiel' : `wurde abgelehnt (${r.err})`}.`);
+    }
+    this.savePending();
+  }
+
+  savePending() {
+    if (!this.pendingFile) return;
+    const list = [...this.pending.entries()].map(([seq, p]) => ({ seq, cmd: p.cmd, meta: p.meta }));
+    try { fs.mkdirSync(path.dirname(this.pendingFile), { recursive: true }); fs.writeFileSync(this.pendingFile, JSON.stringify({ session: this.session, list })); } catch { /* egal */ }
   }
 
   get dirs() { return pzDirs(this.cfg); }
@@ -66,13 +95,21 @@ export class PzLink extends EventEmitter {
     if (this.timer) return;
     try { fs.mkdirSync(this.dirs.lua, { recursive: true }); } catch { /* Spiel nie gestartet: kommt später */ }
     this.flush(); // eigene, leere Liste: alte Kommandos einer früheren Sitzung sind damit weg
-    this.timer = setInterval(() => this.tick(), this.pollMs);
+    this.schedule();
+  }
+
+  // Sparsam: im Leerlauf 1x pro Sekunde auf den Herzschlag schauen, mit wartendem Befehl 4x
+  schedule() {
+    if (this.closed) return;
+    const ms = this.pending.size ? this.pollMs : this.idleMs;
+    this.timer = setTimeout(() => { this.timer = null; try { this.tick(); } finally { this.schedule(); } }, ms);
     this.timer.unref?.();
   }
 
   close() {
-    clearInterval(this.timer); this.timer = null;
-    for (const [, p] of this.pending) { clearTimeout(p.timer); p.resolve({ ok: false, err: 'closed' }); }
+    this.closed = true;
+    clearTimeout(this.timer); this.timer = null;
+    for (const [, p] of this.pending) p.resolve({ ok: false, err: 'closed' });
     this.pending.clear();
   }
 
@@ -83,21 +120,35 @@ export class PzLink extends EventEmitter {
 
   tick() {
     const st = readJson(this.file('chaoscore_status.json'));
+    const now = Date.now();
     if (st) {
       const fresh = !this.last || st.t !== this.last.t;
       this.last = st;
-      if (fresh) this.emit('beat', st); // Statistik (Zähler der Mod)
+      if (fresh) { this.lastBeatAt = now; this.emit('beat', st); } // Statistik (Zähler der Mod)
     }
-    if (!this.pending.size) return;
+    if (!this.pending.size && !this.late.size) return;
     const res = readJson(this.file('chaoscore_res.json'));
+    let changed = false;
     for (const r of res?.results || []) {
       if (r.session !== this.session) continue;
+      const out = { ok: !!r.ok, err: r.err || null, msg: r.msg || '', info: r.info || null };
       const p = this.pending.get(r.seq);
-      if (!p) continue;
-      clearTimeout(p.timer);
-      this.pending.delete(r.seq);
-      p.resolve({ ok: !!r.ok, err: r.err || null, msg: r.msg || '', info: r.info || null });
+      if (p) { this.pending.delete(r.seq); changed = true; p.resolve(out); continue; }
+      const l = this.late.get(r.seq);
+      if (l) { this.late.delete(r.seq); this.emit('late', { ...l, ...out }); } // kam doch noch an: nachträglich melden
     }
+    // Zeitüberschreitung: nur, wenn das Spiel nicht mehr antwortet (Herzschlag fehlt) oder nach 60 s
+    for (const [seq, p] of this.pending) {
+      const age = now - p.at;
+      const dead = now - Math.max(this.lastBeatAt, p.at) > ACK_DEAD_MS;
+      if (age > p.timeoutMs || dead) {
+        this.pending.delete(seq); changed = true;
+        this.late.set(seq, { seq, cmd: p.cmd, meta: p.meta, at: p.at });
+        p.resolve({ ok: false, err: 'timeout', msg: dead ? 'Das Spiel antwortet nicht' : 'Das Spiel hat nicht rechtzeitig bestätigt' });
+      }
+    }
+    for (const [seq, l] of this.late) if (now - l.at > LATE_KEEP_MS) this.late.delete(seq);
+    if (changed) this.savePending();
   }
 
   // Zustand für Engine, Dashboard und Diagnose
@@ -106,20 +157,22 @@ export class PzLink extends EventEmitter {
     const connected = !!(s && Date.now() / 1000 - Number(s.t || 0) < STALE_SEC);
     return {
       connected, mod: s?.mod || null, inGame: connected && !!s.inGame, alive: connected && !!s.alive, paused: connected && !!s.paused,
-      hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, hours: connected && s.alive ? s.hours ?? null : null, kills: connected && s.alive ? s.kills ?? null : null, missing: s?.missing || [], active: connected ? s.active || [] : [],
+      hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, hour: connected ? s.hour ?? null : null, outside: connected ? s.outside ?? null : null,
+      blocks: Array.isArray(s?.blocks) ? s.blocks : null, hours: connected && s.alive ? s.hours ?? null : null, kills: connected && s.alive ? s.kills ?? null : null, missing: s?.missing || [], active: connected ? s.active || [] : [],
     };
   }
 
   // Einen Baustein ausführen. Ergebnis: { ok, err, msg, info }. err: mercy | budget | item | busy | stale | timeout | no_player | ...
-  run(cmd, args = {}, user = '', { timeoutMs = 8000 } = {}) {
+  // meta: { redemptionId, user, title } - für die Klärung nach einem Absturz
+  run(cmd, args = {}, user = '', { timeoutMs = ACK_MAX_MS, meta = null } = {}) {
     const seq = ++this.seq;
     this.list.push({ seq, t: Date.now() / 1000, cmd: String(cmd), args, user: cleanText(user) });
     if (this.list.length > KEEP) this.list = this.list.slice(-KEEP);
     return new Promise((resolve) => {
-      const timer = setTimeout(() => { this.pending.delete(seq); resolve({ ok: false, err: 'timeout', msg: 'Das Spiel hat nicht geantwortet' }); }, timeoutMs);
-      timer.unref?.();
-      this.pending.set(seq, { resolve, timer });
-      if (!this.flush()) { clearTimeout(timer); this.pending.delete(seq); resolve({ ok: false, err: 'write', msg: 'Befehl konnte nicht geschrieben werden' }); }
+      this.pending.set(seq, { resolve, at: Date.now(), timeoutMs, cmd: String(cmd), meta });
+      if (!this.flush()) { this.pending.delete(seq); resolve({ ok: false, err: 'write', msg: 'Befehl konnte nicht geschrieben werden' }); return; }
+      this.savePending();
+      if (this.timer && this.pollMs < this.idleMs) { clearTimeout(this.timer); this.schedule(); } // sofort schneller schauen
     });
   }
 

@@ -36,6 +36,18 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
   "help vs chaos" bar, helper/troublemaker rankings, Zomboid HUD areas on the overlay stage, highlights
   "Last Chance survived" and "death by chaos".
 - **Zomboid effect editor:** edit or create effects as one vetted building block with checked values.
+- **Zomboid catalog 3 and mod 1.2:** 25 help and 35 chaos effects for channel points and Bits, no duplicates.
+  New blocks: time of day, weather (storm, blizzard, fog, heat, cold, lightning, clear), sickness (cold, sneeze,
+  fake bite without infection, cure), helicopter, mishaps, field surgeon, skill lesson, fire at a safe distance,
+  getaway car, supply drop, zombies from two sides / in a building / crawling / sitting, noise with real sound.
+- **Builder:** combos (blocks in a row), random pools (channel points only), guardian angel, strength slider,
+  conditions (night, outdoors, minimum health). Presets enable core effects only (Twitch's 50-reward limit).
+- **Stream check:** triggers every enabled effect in the game in turn and lists what worked.
+- **Twitch slots:** used / free / this game / other games out of 50.
+- **Hardcore (opt-in):** real bite and death sentence, Bits only, minimum price, countdown, streamer can cancel.
+- **Reliability:** waits for the mod's acknowledgement while the game is alive (up to 60 s), late acks are logged,
+  open commands are resolved after a ChaosCore crash, effects the installed mod cannot run are refused clearly.
+- **Zomboid look** for the dashboard, effects grouped like character traits; overlay lite mode for weaker PCs.
 - **Versions:** Settings → Versions lists all releases and installs any of them, also an older one
   (with confirmation and a backup first).
 

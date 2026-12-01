@@ -4429,20 +4429,20 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Hilfe und Chaos: Standard "Kanalpunkte helfen, Bits schaden" - Chaos-Effekte sind keine Belohnung
     eq(s1.game.directionMode, 'points-help', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 18 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help')) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm')), 'Punkte helfen, Bits schaden');
+    yes(dirOnly(s1.actions).length === 60 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
     yes(!rw('Besuch von hinten'), 'Chaos-Effekt nicht als Belohnung angelegt');
     eq((await api('pz/direction', { mode: 'quatsch' })).status, 400, 'unbekannte Vorgabe');
     let dr = (await api('pz/direction', { mode: 'points-harm' })).json;
     yes(dr.ok && dr.changed >= 36 && dr.twitch && !dr.twitch.errors.length, JSON.stringify(dr).slice(0, 400));
     s1 = await st();
-    yes(dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'harm')) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'help')), 'umgekehrt');
+    yes(dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'harm' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'help')), 'umgekehrt');
     const twr = (t) => mock.st.rewards.find((x) => x.title === t);
     yes(twr('Besuch von hinten') && twr('Besuch von hinten').is_enabled !== false && twr('Verband vom Chat')?.is_enabled === false, 'Twitch folgt der Vorgabe');
     dr = (await api('pz/direction', { mode: 'all' })).json;
-    yes(dr.ok && dirOnly((await st()).actions).every((a) => a.enabled) && dirOnly((await st()).bitsActions).every((a) => a.enabled), 'beides überall');
+    yes(dr.ok && dirOnly((await st()).actions).every((a) => a.enabled === a.core) && dirOnly((await st()).bitsActions).every((a) => a.enabled === !a.hardcore), 'beides überall (Kanalpunkte: Kern-Effekte)');
     // gleiche Bits-Stufe: die Cheer-Nachricht entscheidet, sonst Chaos
-    eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer300 hilfe!' })).json.title, 'Kaffee vom Chat');
-    eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true })).json.title, 'Besuch von hinten');
+    eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer300 hilfe!' })).json.title, 'Taschenlampe vom Chat');
+    eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true })).json.title, 'Stolperfalle');
     // einzeln umschalten -> "Eigene Auswahl"
     await api('action', { id: 'pz_axe', enabled: false });
     eq((await st()).game.directionMode, 'custom', 'Einzelschalter');
@@ -4467,7 +4467,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Balance "sanft": weniger Zombies
     delete pzm.st.answer.zombies;
     eq((await api('pz', { balance: 'gentle' })).json.settings.balance, 'gentle');
-    mock.cheer({ bits: 300, user: 'bitsfan', message: 'Cheer300' });
+    mock.cheer({ bits: 500, user: 'bitsfan', message: 'Cheer500' });
     await waitFor(() => pzm.st.calls.filter((c) => c.cmd === 'zombies').length >= 2, 6000, 'Bits-Stufe Unruhe');
     const c3 = pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1);
     eq(JSON.stringify([c3.user, c3.args.count, c3.args.maxActive]), '["bitsfan",2,12]', 'Bits: 4 x 0,6 = 2, Obergrenze sanft');
@@ -4497,16 +4497,16 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes((await st()).game.pzStats.season.chaosDeaths >= 1, 'Season zählt mit');
     // Simulation über die Mod: Zuschauername und Balance-Werte kommen an, Vorschau zeigt den Baustein
     const nzz = pzm.st.calls.filter((c) => c.cmd === 'zombies').length;
-    let sr = (await api('simulate', { kind: 'points', id: 'pz_group', user: 'SimFan', ignoreCooldown: true })).json;
-    yes(sr.ok && sr.queued && sr.plan?.cmd === 'zombies' && sr.plan.args.count === 8 && sr.plan.args.maxActive === 25, JSON.stringify(sr));
+    let sr = (await api('simulate', { kind: 'points', id: 'pz_horde', user: 'SimFan', ignoreCooldown: true })).json;
+    yes(sr.ok && sr.queued && sr.plan?.cmd === 'zombies' && sr.plan.args.count === 10 && sr.plan.args.form === 'two_sides' && sr.plan.args.maxActive === 25, JSON.stringify(sr));
     await waitFor(() => pzm.st.calls.filter((c) => c.cmd === 'zombies').length > nzz, 6000, 'Simulation erreicht die Mod');
     const cs = pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1);
-    eq(JSON.stringify([cs.user, cs.args.count]), '["SimFan",8]');
+    eq(JSON.stringify([cs.user, cs.args.count]), '["SimFan",10]');
     await waitFor(async () => (await st()).game.lastResult?.user === 'SimFan', 4000, 'Quittung der Mod im Dashboard');
     yes(!(await st()).game.pzStats.session.harmers.some((h) => h.user === 'SimFan'), 'Simulation zählt nicht in der Statistik');
     eq((await api('pz/stats/reset', { scope: 'session' })).json.stats.session.help, 0, 'Stream-Werte zurückgesetzt');
     yes((await st()).game.pzStats.season.help >= 2, 'Season bleibt');
-    sr = (await api('simulate', { kind: 'bits', bits: 2600, user: 'BitsSim', dry: true, ignoreCooldown: true })).json;
+    sr = (await api('simulate', { kind: 'bits', bits: 5000, user: 'BitsSim', dry: true, ignoreCooldown: true })).json;
     yes(sr.ok && sr.title === 'Letzte Chance' && sr.plan.cmd === 'last_chance', JSON.stringify(sr));
     const nAll = pzm.st.calls.length;
     await sleep(2500);
@@ -4524,6 +4524,60 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes(nr.ok && na?.game?.cmd === 'give' && na.direction === 'help', JSON.stringify(nr));
     await api('action/delete', { id: nr.id });
     yes((await api('action/restore', { id: 'pz_behind' })).json.ok && (await st()).actions.find((a) => a.id === 'pz_behind').game.args.count === 3, 'zurückgesetzt');
+    // Baukasten: Kombi (nacheinander, Stärke), Bedingung, Zufalls-Pool, Schutzengel; Bits ohne Zufall
+    const rej = (title, re) => events.some((e) => e.type === 'fx' && e.fx.type === 'rejected' && e.fx.title === title && re.test(e.fx.reason || ''));
+    const cb = (await api('action/add', { title: 'Apokalypse', cost: 222, category: 'chaos', game: { cmd: 'time', args: { hour: 0 } }, direction: 'harm' })).json;
+    yes(cb.ok, JSON.stringify(cb));
+    eq((await api('action/update', { id: cb.id, modEffect: { pool: [{ game: { cmd: 'time', args: { hour: 0 } }, weight: 1 }] } })).status, 400, 'Pool braucht mindestens 2');
+    yes((await api('action/update', { id: cb.id, modEffect: { combo: [{ game: { cmd: 'time', args: { hour: 0 } } }, { game: { cmd: 'weather', args: { kind: 'storm', hours: 2 } }, waitMs: 200 }, { game: { cmd: 'zombies', args: { count: 4 } }, waitMs: 200 }], strength: 'hard' } })).json.ok, 'Kombi gespeichert');
+    let ca = (await st()).actions.find((a) => a.id === cb.id);
+    yes(ca.plan?.cmd === 'combo' && ca.plan.steps.length === 3 && ca.plan.steps[2].args.count === 6 && /Nacheinander/.test(ca.describe), JSON.stringify(ca.plan).slice(0, 300));
+    const n0c = pzm.st.calls.length;
+    await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
+    await waitFor(() => pzm.st.calls.length >= n0c + 3, 8000, 'Kombi: drei Bausteine nacheinander');
+    eq(JSON.stringify(pzm.st.calls.slice(n0c, n0c + 3).map((c) => c.cmd)), '["time","weather","zombies"]');
+    yes((await api('action/update', { id: cb.id, modEffect: { game: { cmd: 'message', args: { text: 'x' } }, when: { night: true } } })).json.ok, 'Bedingung gespeichert');
+    await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
+    await waitFor(() => rej('Apokalypse', /nur nachts/), 8000, 'Bedingung "nur nachts" (Spiel meldet 12 Uhr)');
+    yes((await api('action/update', { id: cb.id, modEffect: { pool: [{ game: { cmd: 'message', args: { text: 'a' } }, weight: 50, label: 'Glück' }, { game: { cmd: 'message', args: { text: 'b' } }, weight: 50, label: 'Pech' }] } })).json.ok, 'Pool gespeichert');
+    const ne1 = events.length;
+    await api('simulate', { kind: 'points', id: cb.id, user: 'PoolFan', ignoreCooldown: true });
+    await waitFor(() => events.slice(ne1).some((e) => e.type === 'fx' && e.fx.type === 'pool_pick' && ['Glück', 'Pech'].includes(e.fx.pick)), 8000, 'Pool zieht einen');
+    eq((await api('bits/action/update', { id: 'pz_bits_bandage', modEffect: { pool: [{ game: { cmd: 'message', args: { text: 'a' } }, weight: 1 }, { game: { cmd: 'message', args: { text: 'b' } }, weight: 1 }] } })).status, 400, 'kein Zufall für Bits');
+    yes((await api('action/update', { id: cb.id, direction: 'help', modEffect: { shield: { minutes: 5 } } })).json.ok, 'Schutzengel gespeichert');
+    await api('simulate', { kind: 'points', id: cb.id, user: 'Engel', ignoreCooldown: true });
+    await sleep(1200);
+    await api('simulate', { kind: 'points', id: 'pz_behind', user: 'Fiesling', ignoreCooldown: true });
+    await waitFor(() => rej('Besuch von hinten', /Schutzengel von Engel/), 8000, 'Schutzengel wehrt den nächsten Chaos-Effekt ab');
+    await api('action/delete', { id: cb.id });
+    // Hardcore: aus ab Werk; an -> Countdown, Streamer bricht einmal ab, danach läuft er (mit Freigabe an die Mod)
+    await api('simulate', { kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
+    await waitFor(() => rej('Todesurteil', /ausgeschaltet/), 8000, 'Hardcore aus ab Werk');
+    yes((await api('pz', { hardcore: { enabled: true, countdownSec: 5 } })).json.settings.hardcore.enabled, 'Hardcore eingeschaltet');
+    const ne2 = events.length;
+    await api('simulate', { kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
+    await waitFor(() => events.slice(ne2).some((e) => e.type === 'fx' && e.fx.type === 'hardcore_countdown' && e.fx.user === 'Doom'), 8000, 'Countdown im Overlay');
+    eq((await api('pz/hardcore/abort', {})).status, 200, 'Abbruch');
+    await waitFor(() => rej('Todesurteil', /abgebrochen/), 8000, 'Todesurteil abgebrochen');
+    eq(pzm.st.calls.filter((c) => c.cmd === 'hardcore').length, 0, 'nichts ans Spiel geschickt');
+    const ne3 = events.length;
+    await api('simulate', { kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
+    await waitFor(() => events.slice(ne3).some((e) => e.type === 'fx' && e.fx.type === 'hardcore_countdown'), 8000, 'zweiter Countdown');
+    eq((await api('pz/hardcore/abort', {})).status, 409, 'nur einmal pro Stream abbrechen');
+    await waitFor(() => pzm.st.calls.some((c) => c.cmd === 'hardcore' && c.args.allow === true && c.args.kind === 'death'), 15000, 'Hardcore mit Freigabe an die Mod');
+    await api('pz', { hardcore: { enabled: false } });
+    // Twitch-Plätze: belegt / frei / dieses Spiel / andere Spiele
+    const sl = (await api('twitch/slots')).json;
+    yes(sl.connected && sl.limit === 50 && sl.used === mock.st.rewards.length && sl.free === 50 - sl.used && sl.thisGame >= 1 && sl.otherGames >= 1 && sl.effects.points >= 60 && sl.used <= 50, JSON.stringify(sl).slice(0, 400));
+    // Stream-Check: alle eingeschalteten Kanalpunkte-Effekte nacheinander im Spiel, mit Ergebnis je Effekt
+    const ck = (await api('pz/check', { kinds: ['points'] })).json;
+    yes(ck.ok && ck.items.length >= 15 && ck.items[0].direction === 'help', JSON.stringify(ck).slice(0, 300));
+    eq((await api('pz/check', {})).status, 409, 'läuft schon');
+    await waitFor(async () => !(await st()).game.check.running, 150000, 'Stream-Check fertig');
+    const ckItems = (await st()).game.check.items;
+    yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard'), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status))).slice(0, 500));
+    yes(pzm.st.calls.slice(-3).some((c) => c.cmd === 'stop'), 'am Ende aufgeräumt (Not-Aus-Baustein)');
+    yes(!(await st()).game.pzStats.session.helpers.some((h) => h.user === 'Stream-Check'), 'Stream-Check zählt nicht in der Statistik');
     // Dashboard und Overlay mit Zomboid im echten Browser: keine Skriptfehler, Zomboid-Karten sichtbar, CS2-Karten weg
     let chromium = null;
     try { ({ chromium } = (await import('node:module')).createRequire(import.meta.url)('playwright')); } catch { /* ohne Playwright */ }
@@ -4552,6 +4606,16 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
               await page.screenshot({ path: path.join(process.env.UCC_SHOTS, `pz-${w}-${nav}.png`), fullPage: true });
             }
           }
+          // Design "Zomboid"
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await page.evaluate(() => { try { localStorage.setItem('ucc_theme', 'zomboid'); } catch { /* egal */ } });
+          await page.reload(); await page.waitForTimeout(1500);
+          for (const nav of ['effects', 'bits', 'stats']) {
+            await page.evaluate((n) => document.querySelector(`[data-nav="${n}"]`).click(), nav);
+            await page.waitForTimeout(400);
+            await page.screenshot({ path: path.join(process.env.UCC_SHOTS, `pz-theme-${nav}.png`), fullPage: true });
+          }
+          await page.evaluate(() => { try { localStorage.removeItem('ucc_theme'); } catch { /* egal */ } });
           const ov = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
           await ov.goto(`${base}/overlay`); await ov.waitForTimeout(1500);
           await ov.screenshot({ path: path.join(process.env.UCC_SHOTS, 'pz-overlay.png') });
@@ -4564,7 +4628,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.1.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.2.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;

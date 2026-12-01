@@ -62,7 +62,7 @@ for _, n in ipairs({ "OnTick", "OnTickEvenPaused", "OnGameStart" }) do
 end
 -- Werte wie im Spiel: Bereich 0..1 (Panik 0..100), Ergebnis interessiert nur relativ
 local function stat(lo, hi) return { getMinimumValue = function() return lo end, getMaximumValue = function() return hi end } end
-CharacterStat = { HUNGER = stat(0, 1), THIRST = stat(0, 1), FATIGUE = stat(0, 1), PANIC = stat(0, 100), STRESS = stat(0, 1),
+CharacterStat = { HUNGER = stat(0, 1), THIRST = stat(0, 1), FATIGUE = stat(0, 1), PANIC = stat(0, 100), STRESS = stat(0, 1), SICKNESS = stat(0, 1), FOOD_SICKNESS = stat(0, 1), INTOXICATION = stat(0, 100),
   BOREDOM = stat(0, 100), UNHAPPINESS = stat(0, 100), PAIN = stat(0, 100), ENDURANCE = stat(0, 1), WETNESS = stat(0, 100) }
 BodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R", ForeArm_L = "ForeArm_L", ForeArm_R = "ForeArm_R", LowerLeg_L = "LowerLeg_L", LowerLeg_R = "LowerLeg_R" }
 log = { halo = {}, sounds = {}, spawns = {}, scratched = {}, items = {} }
@@ -74,7 +74,8 @@ function sendAddItemToContainer() end
 KNOWN = { ["Base.Axe"] = true, ["Base.Bandage"] = true }
 function getScriptManager() return { FindItem = function(_, t) if KNOWN[t] then return { getFullName = function() return t end } end return nil end } end
 zombies = {}
-function addZombiesInOutfit(x, y, z, n, outfit, fem)
+function addZombiesInOutfit(x, y, z, n, outfit, fem, crawler, a, b, c, d, sitting)
+  log.lastCrawler = crawler; log.lastSitting = sitting
   local out = {}
   for i = 1, n do
     local zed = { dead = false, x = x, y = y }
@@ -87,7 +88,35 @@ function addZombiesInOutfit(x, y, z, n, outfit, fem)
   log.spawns[#log.spawns + 1] = { n = n, x = x, y = y }
   return list(out)
 end
-local sq = { isSolidFloor = function() return true end, isFree = function() return true end }
+-- Bausteine ab Mod 1.2: Welt, Krankheit, Missgeschicke, Feuer, Fahrzeug, Abwurf, Hardcore
+SOUNDS = { CarAlarm = true }
+log.sounds2 = {}; log.fires = {}; log.cars = {}; log.ground = {}; log.weather = {}; log.lightning = 0; log.heli = 0; log.building = 0
+function getWorld() return { getFreeEmitter = function(_, x, y, z) return { playSound = function(_, n) if SOUNDS[n] then log.sounds2[#log.sounds2 + 1] = n; return 7 end return 0 end } end } end
+timeOfDay = 12
+function getGameTime() return { setTimeOfDay = function(_, h) timeOfDay = h end, getTimeOfDay = function() return timeOfDay end } end
+ClimateManager = { FLOAT_FOG_INTENSITY = 5, FLOAT_TEMPERATURE = 4 }
+climate = { [4] = { modded = false, value = 0 }, [5] = { modded = false, value = 0 } }
+function getClimateManager() return {
+  transmitTriggerStorm = function(_, h) log.weather[#log.weather + 1] = "storm" end,
+  transmitTriggerBlizzard = function(_, h) log.weather[#log.weather + 1] = "blizzard" end,
+  transmitTriggerTropical = function(_, h) log.weather[#log.weather + 1] = "tropical" end,
+  transmitServerStartRain = function(_, v) log.weather[#log.weather + 1] = "rain" end,
+  stopWeatherAndThunder = function() log.weather[#log.weather + 1] = "clear" end,
+  transmitServerTriggerLightning = function() log.lightning = log.lightning + 1 end,
+  getClimateFloat = function(_, id) local c = climate[id]; return { setEnableModded = function(_, b) c.modded = b end, setModdedValue = function(_, v) c.value = v end } end } end
+function testHelicopter() log.heli = log.heli + 1 end
+IsoDirections = { N = "N" }
+IsoFireManager = { StartFire = function(cell, sq, any, e, life) log.fires[#log.fires + 1] = life end }
+function addVehicleDebug(name, dir, skin, sq) if name == "Base.NoCar" then return nil end log.cars[#log.cars + 1] = name
+  return { getPartById = function() return { getContainerCapacity = function() return 50 end, setContainerContentAmount = function(_, v) log.fuel = v end } end } end
+function addZombiesInBuilding(def, n) log.building = log.building + n; local out = {}
+  for i = 1, n do local z = { dead = false }; function z:isDead() return self.dead end; out[#out + 1] = z; zombies[#zombies + 1] = z end
+  return list(out) end
+Perks = { FromString = function(n) return n end }
+xp = {}
+building = { getDef = function() return "def" end }
+sq = { isSolidFloor = function() return true end, isFree = function() return true end, isOutside = function() return outside ~= false end,
+  getBuilding = function() return sqBuilding end, AddWorldInventoryItem = function(_, n) log.ground[#log.ground + 1] = n end }
 function getCell() return { getGridSquare = function() return sq end, getZombieList = function() return list(zombies) end } end
 local statsv = {}
 local stats = { get = function(_, s) return statsv[s] or 0 end, set = function(_, s, v) statsv[s] = v end }
@@ -98,12 +127,29 @@ for _, n in ipairs({ "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "LowerLeg_L",
   function bp:setScratched(a, noInf) log.scratched[#log.scratched + 1] = { self.name, noInf } end
   function bp:getBleedingTime() return self.bleed end
   function bp:setBleedingTime(v) self.bleed = v end
+  function bp:SetBitten(b, inf) self.bit = b; self.inf = inf end
+  function bp:SetInfected(b) self.inf = b end
+  function bp:bitten() return self.bit == true end
+  function bp:scratched() return false end
+  function bp:isCut() return false end
+  function bp:isDeepWounded() return self.deep == true end
+  function bp:bandaged() return self.band == true end
+  function bp:setBandaged(b) self.band = b end
+  function bp:haveBullet() return self.bullet == true end
+  function bp:setHaveBullet(b) self.bullet = b end
+  function bp:getFractureTime() return self.frac or 0 end
+  function bp:setSplint(b) self.splint = b end
   parts[#parts + 1] = bp
 end
 health = 80
 local bd = { getOverallBodyHealth = function() return health end, getBodyParts = function() return list(parts) end,
   getBodyPart = function(_, t) for _, p in ipairs(parts) do if p.name == t then return p end end end,
-  AddGeneralHealth = function(_, v) health = math.min(100, health + v) end }
+  AddGeneralHealth = function(_, v) health = math.min(100, health + v) end,
+  setHasACold = function(_, b) bdState.cold = b end, setColdStrength = function(_, v) bdState.coldStr = v end,
+  TriggerSneezeCough = function() bdState.sneeze = (bdState.sneeze or 0) + 1 end,
+  setIsFakeInfected = function(_, b) bdState.fake = b end, IsInfected = function() return bdState.infected == true end,
+  setInfected = function(_, b) bdState.infected = b end }
+bdState = {}
 bdParts = parts
 inv = { items = {} }
 function inv:AddItem(full)
@@ -123,6 +169,17 @@ function player:getZombieKills() return 42 end
 function player:getInventory() return inv end
 function player:getStats() return stats end
 function player:getBodyDamage() return bd end
+hand = nil
+function player:getPrimaryHandItem() return hand end
+function player:dropHandItems() hand = nil; log.dropped = true end
+function player:setBumpType(t) log.bump = t end
+function player:setBumpFall(b) log.fall = b end
+function player:setAsleep(b) log.asleep = b end
+function player:SayShout(t) log.shout = t end
+function player:getXp() return { AddXP = function(_, perk, v) xp[perk] = (xp[perk] or 0) + v end } end
+function player:Kill(k) self.dead = true end
+function player:setHealth(v) end
+function player:getCurrentSquare() return { getBuilding = function() return nil end } end
 function player:getForwardDirection() return { getX = function() return 1 end, getY = function() return 0 end } end
 function getSpecificPlayer(i) return player end
 package.path = MODDIR .. "/?.lua;" .. package.path
@@ -162,7 +219,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.1.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.2.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -283,6 +340,95 @@ py_write("chaoscore_items.json", json.dumps({"items": [["Base.Axe"], ["Base.Miss
 L.execute("Events.OnGameStart.fire()")
 tick(1.1)
 check(json.loads(py_read("chaoscore_status.json"))["missing"] == ["Base.Missing1"], "fehlende Gegenstände")
+
+# 15) Mod 1.2: neue Bausteine
+L.execute("health = 80; for _, z in ipairs(zombies) do z.dead = true end; player.dead = false")
+seq = [100]
+def run(cmd, args):
+    seq[0] += 1
+    write_cmds("S3", [{"seq": seq[0], "cmd": cmd, "args": args, "user": "Fan"}])
+    tick()
+    return results().get(seq[0])
+write_cmds("S3", []); tick()
+st = json.loads(py_read("chaoscore_status.json"))
+check(st["mod"] == "1.2.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
+check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
+r = run("noise", {"radius": 30, "sound": ["Nope"]})
+check(r["ok"] and r["info"]["sound"] is False, f"Sound unbekannt -> gemeldet, Lärm trotzdem: {r}")
+r = run("noise", {"radius": 30, "away": 40})
+check(r["ok"] and r["info"]["away"] == 40, f"Ablenkung weit weg: {r}")
+r = run("time", {"hour": 0})
+check(r["ok"] and L.eval("timeOfDay") == 0, f"Mitternacht: {r}")
+for k in ["storm", "blizzard", "clear"]:
+    check(run("weather", {"kind": k, "hours": 2})["ok"], f"Wetter {k}")
+check(list(L.eval("log.weather").values())[-3:] == ["storm", "blizzard", "clear"], "Wetter-Ereignisse ausgelöst")
+r = run("weather", {"kind": "fog", "strength": 0.9, "seconds": 60})
+check(r["ok"] and L.eval("climate[5].modded") is True and abs(L.eval("climate[5].value") - 0.9) < 1e-6, f"Nebel an: {r}")
+for _ in range(25): tick(3)
+check(L.eval("climate[5].modded") is False, "Nebel endet nach Ablauf")
+r = run("weather", {"kind": "heat", "temp": 40, "seconds": 600})
+check(r["ok"] and L.eval("climate[4].modded") is True, "Hitzewelle an")
+check(run("weather", {"kind": "lightning"})["ok"] and L.eval("log.lightning") == 1, "Blitz")
+check(run("weather", {"kind": "tsunami"})["err"] == "error", "unbekanntes Wetter abgelehnt")
+r = run("sickness", {"kind": "cold", "strength": 60})
+check(r["ok"] and L.eval("bdState.cold") is True, f"Erkältung: {r}")
+check(run("sickness", {"kind": "sneeze"})["ok"] and L.eval("bdState.sneeze") == 1, "Niesen")
+r = run("sickness", {"kind": "fake_bite", "seconds": 60})
+part = r["info"]["part"] if r and r.get("ok") else None
+check(r["ok"] and r["info"]["infected"] is False and L.eval("bdState.fake") is True, f"Fake-Biss nicht infiziert: {r}")
+check(part and L.eval(f"(function() for _, p in ipairs(bdParts) do if p.name == '{part}' then return p.bit == true and p.inf == false end end end)()"), "Bisswunde ohne Infektion")
+for _ in range(25): tick(3)
+check(L.eval("bdState.fake") is False, "Fake-Biss löst sich auf")
+check(run("sickness", {"kind": "cure"})["ok"] and L.eval("bdState.cold") is False, "Hausmittel")
+L.execute("health = 20")
+check(run("sickness", {"kind": "cold"})["err"] == "mercy", "Gnadenregel bei Krankheit")
+check(run("hardcore", {"kind": "bite"})["err"] == "error", "Hardcore ohne Freigabe abgelehnt")
+L.execute("health = 80")
+check(run("helicopter", {})["ok"] and L.eval("log.heli") == 1, "Hubschrauber")
+check(run("mishap", {"kind": "drop"})["err"] == "busy", "nichts in der Hand")
+L.execute("hand = { cond = 10 }; function hand:getCondition() return self.cond end; function hand:setCondition(v) self.cond = v end")
+r = run("mishap", {"kind": "blunt"})
+check(r["ok"] and r["info"]["condition"] == 5, f"Stumpfe Klinge: {r}")
+check(run("mishap", {"kind": "drop"})["ok"] and L.eval("log.dropped") is True, "Butterfinger")
+check(run("mishap", {"kind": "trip"})["ok"] and L.eval("log.bump") == "stagger", "Stolpern")
+check(run("mishap", {"kind": "shout", "text": "HALLO"})["ok"] and L.eval("log.shout") == "HALLO", "Durchsage")
+L.execute("bdParts[2].deep = true; bdParts[3].bullet = true; bdParts[4].frac = 5")
+r = run("surgery", {})
+check(r["ok"] and r["info"]["bandaged"] >= 1 and r["info"]["bullets"] == 1 and r["info"]["splinted"] == 1, f"Feldchirurg: {r}")
+r = run("xp", {"perk": "Woodwork", "amount": 75})
+check(r["ok"] and L.eval("xp.Woodwork") == 75, f"Lehrstunde: {r}")
+check(run("xp", {"perk": "Hacking"})["err"] == "error", "unbekannte Fähigkeit")
+check(run("fire", {"dist": 12})["ok"] and len(L.eval("log.fires")) == 1, "Feuer draußen")
+L.execute("outside = false")
+check(run("fire", {})["err"] == "busy", "kein Feuer drinnen")
+L.execute("outside = nil")
+r = run("vehicle", {"cars": ["Base.CarNormal"], "fuel": 0.5})
+check(r["ok"] and L.eval("log.fuel") == 25, f"Fluchtwagen mit halbem Tank: {r}")
+check(run("vehicle", {"cars": ["Base.NoCar"]})["err"] == "item", "unbekanntes Auto")
+r = run("airdrop", {"items": [["Base.Nope", "Base.Bandage"], ["Base.Axe"]], "dist": 6})
+check(r["ok"] and list(L.eval("log.ground").values()) == ["Base.Bandage", "Base.Axe"], f"Versorgungsabwurf: {r}")
+L.execute("for _, z in ipairs(zombies) do z.dead = true end")
+r = run("zombies", {"count": 4, "maxActive": 40, "form": "two_sides", "crawler": True})
+check(r["ok"] and r["info"]["spawned"] == 4 and L.eval("log.lastCrawler") is True, f"Zwei Seiten, Kriecher: {r}")
+L.execute("sqBuilding = building")
+r = run("zombies", {"count": 3, "maxActive": 40, "form": "building"})
+check(r["ok"] and L.eval("log.building") == 3, f"Zombies im Gebäude: {r}")
+L.execute("sqBuilding = nil")
+r = run("stat", {"stat": "ENDURANCE", "delta": 1, "stat2": "PANIC", "delta2": -1})
+check(r["ok"] and r["info"]["stat2"] == "PANIC", f"zwei Werte: {r}")
+L.execute("player:getStats():set(CharacterStat.SICKNESS, 0)")
+r = run("stat", {"stat": "SICKNESS", "delta": 1})
+check(r["ok"] and r["info"]["value"] <= 0.4 + 1e-9, f"Krankheit gedeckelt: {r}")
+r = run("hardcore", {"kind": "bite", "allow": True})
+check(r["ok"] and L.eval(f"(function() for _, p in ipairs(bdParts) do if p.name == '{r['info']['part']}' then return p.inf == true end end end)()"), f"Echter Biss nur mit Freigabe: {r}")
+r = run("hardcore", {"kind": "death", "allow": True})
+check(r["ok"] and r["info"]["dead"] is True, f"Todesurteil: {r}")
+L.execute("player.dead = false")
+# Not-Aus räumt auch Nebel zurück
+run("weather", {"kind": "fog", "seconds": 900})
+check(L.eval("climate[5].modded") is True, "Nebel wieder an")
+check(run("stop", {})["ok"] and L.eval("climate[5].modded") is False, "Not-Aus setzt Nebel zurück")
 
 if fails:
     print("PZ-LUA-FAIL")

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "catalogVersion": 2,
+  "catalogVersion": 3,
   "categories": {
     "bits": {
       "cooldownSec": 15,
@@ -13,6 +13,12 @@
       "perUser": 100,
       "chaos": 4,
       "color": "#3BA55D"
+    },
+    "hardcore": {
+      "cooldownSec": 600,
+      "perUser": 1,
+      "chaos": 40,
+      "color": "#7A0000"
     }
   },
   "actions": [
@@ -24,8 +30,8 @@
       "category": "bits_help",
       "enabled": false,
       "direction": "help",
-      "prompt": "Zwei Verbände für den Streamer – mit deinem Namen drauf.",
-      "prompt_en": "Two bandages for the streamer – with your name on them.",
+      "prompt": "Zwei Verbände mit deinem Namen.",
+      "prompt_en": "Two bandages with your name.",
       "flavor": "Ein Verband mit Widmung.",
       "flavor_en": "A bandage with a dedication.",
       "requires": [],
@@ -44,20 +50,21 @@
           }
         },
         "durationMs": 3000
-      }
+      },
+      "core": true
     },
     {
       "id": "pz_bits_drink",
       "title": "Schluck Wasser",
       "title_en": "Sip of water",
-      "cost": 150,
+      "cost": 120,
       "category": "bits_help",
       "enabled": false,
       "direction": "help",
-      "prompt": "Der Durst des Streamers sinkt deutlich.",
-      "prompt_en": "The streamer's thirst drops noticeably.",
-      "flavor": "Aaah, Wasser.",
-      "flavor_en": "Ahh, water.",
+      "prompt": "Der Durst sinkt deutlich.",
+      "prompt_en": "Thirst drops a lot.",
+      "flavor": "Ein Schluck vom Chat.",
+      "flavor_en": "A sip from chat.",
       "requires": [],
       "effect": {
         "game": {
@@ -65,25 +72,26 @@
           "args": {
             "stat": "THIRST",
             "delta": -0.4,
-            "text": "Durst gelöscht",
+            "text": "Ein Schluck vom Chat",
             "good": true
           }
         },
         "durationMs": 3000
-      }
+      },
+      "core": true
     },
     {
       "id": "pz_bits_snack",
       "title": "Notration",
-      "title_en": "Emergency ration",
-      "cost": 200,
+      "title_en": "Ration",
+      "cost": 150,
       "category": "bits_help",
       "enabled": false,
       "direction": "help",
-      "prompt": "Eine Konserve für den Streamer, beschriftet mit deinem Namen.",
-      "prompt_en": "A tin for the streamer, labelled with your name.",
-      "flavor": "Essen ist Leben.",
-      "flavor_en": "Food is life.",
+      "prompt": "Eine Dose Essen mit deinem Namen.",
+      "prompt_en": "A can of food with your name.",
+      "flavor": "Notration vom Chat.",
+      "flavor_en": "Ration from chat.",
       "requires": [],
       "effect": {
         "game": {
@@ -92,29 +100,28 @@
             "items": [
               [
                 "Base.TinnedBeans",
-                "Base.CannedBeans",
-                "Base.CannedSoup",
-                "Base.Crisps",
-                "Base.Chocolate",
-                "Base.Apple"
+                "Base.TinnedSoup",
+                "Base.CannedCorn"
               ]
             ],
+            "count": 1,
             "name": "{user}s Notration"
           }
         },
         "durationMs": 3000
-      }
+      },
+      "core": true
     },
     {
       "id": "pz_bits_calm",
       "title": "Durchatmen",
       "title_en": "Deep breath",
-      "cost": 250,
+      "cost": 175,
       "category": "bits_help",
       "enabled": false,
       "direction": "help",
-      "prompt": "Die Panik des Streamers sinkt.",
-      "prompt_en": "The streamer's panic drops.",
+      "prompt": "Panik und Stress sinken.",
+      "prompt_en": "Panic and stress drop.",
       "flavor": "Ruhig bleiben.",
       "flavor_en": "Stay calm.",
       "requires": [],
@@ -124,7 +131,38 @@
           "args": {
             "stat": "PANIC",
             "delta": -0.6,
-            "text": "Ruhig bleiben",
+            "stat2": "STRESS",
+            "delta2": -0.4,
+            "text": "Durchatmen",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_smoke",
+      "title": "Zigarettenpause",
+      "title_en": "Smoke break",
+      "cost": 200,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Nikotin-Entzug weg, weniger Stress.",
+      "prompt_en": "Nicotine withdrawal gone, less stress.",
+      "flavor": "Kurze Pause.",
+      "flavor_en": "Short break.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "NICOTINE_WITHDRAWAL",
+            "delta": -1,
+            "stat2": "STRESS",
+            "delta2": -0.3,
+            "text": "Zigarettenpause",
             "good": true
           }
         },
@@ -135,14 +173,14 @@
       "id": "pz_bits_coffee",
       "title": "Kaffee vom Chat",
       "title_en": "Coffee from chat",
-      "cost": 300,
+      "cost": 225,
       "category": "bits_help",
       "enabled": false,
       "direction": "help",
-      "prompt": "Der Streamer wird ein Stück wacher.",
-      "prompt_en": "The streamer gets a bit more awake.",
-      "flavor": "Frisch gebrüht.",
-      "flavor_en": "Freshly brewed.",
+      "prompt": "Die Müdigkeit sinkt.",
+      "prompt_en": "Fatigue drops.",
+      "flavor": "Wach bleiben!",
+      "flavor_en": "Stay awake!",
       "requires": [],
       "effect": {
         "game": {
@@ -150,7 +188,152 @@
           "args": {
             "stat": "FATIGUE",
             "delta": -0.3,
-            "text": "Hellwach",
+            "text": "Kaffee vom Chat",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_dry",
+      "title": "Trockene Klamotten",
+      "title_en": "Dry clothes",
+      "cost": 250,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Nässe weg, weniger Unbehagen.",
+      "prompt_en": "Wetness gone, less discomfort.",
+      "flavor": "Endlich trocken.",
+      "flavor_en": "Finally dry.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "WETNESS",
+            "delta": -1,
+            "stat2": "DISCOMFORT",
+            "delta2": -0.5,
+            "text": "Trockene Klamotten",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_goodmood",
+      "title": "Gute-Laune-Paket",
+      "title_en": "Good mood package",
+      "cost": 275,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Traurigkeit und Langeweile sinken.",
+      "prompt_en": "Sadness and boredom drop.",
+      "flavor": "Kopf hoch!",
+      "flavor_en": "Chin up!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "UNHAPPINESS",
+            "delta": -0.5,
+            "stat2": "BOREDOM",
+            "delta2": -0.5,
+            "text": "Gute Laune vom Chat",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_torch",
+      "title": "Taschenlampe vom Chat",
+      "title_en": "Flashlight from chat",
+      "cost": 300,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Taschenlampe mit deinem Namen.",
+      "prompt_en": "A flashlight with your name.",
+      "flavor": "Licht ins Dunkel.",
+      "flavor_en": "Light in the dark.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.HandTorch",
+                "Base.Torch",
+                "Base.Flashlight"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Lampe"
+          }
+        },
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_booze",
+      "title": "Schnaps vom Chat",
+      "title_en": "Shot from chat",
+      "cost": 325,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Weniger Schmerz, aber leicht beschwipst.",
+      "prompt_en": "Less pain, but a bit tipsy.",
+      "flavor": "Prost!",
+      "flavor_en": "Cheers!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "PAIN",
+            "delta": -0.5,
+            "stat2": "INTOXICATION",
+            "delta2": 0.25,
+            "text": "Prost vom Chat",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_adrenaline",
+      "title": "Adrenalin",
+      "title_en": "Adrenaline",
+      "cost": 350,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ausdauer voll, Panik sinkt.",
+      "prompt_en": "Endurance full, panic drops.",
+      "flavor": "Jetzt oder nie.",
+      "flavor_en": "Now or never.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "ENDURANCE",
+            "delta": 1,
+            "stat2": "PANIC",
+            "delta2": -0.5,
+            "text": "Adrenalin!",
             "good": true
           }
         },
@@ -165,17 +348,42 @@
       "category": "bits_help",
       "enabled": false,
       "direction": "help",
-      "prompt": "Blutungen stoppen, etwas Gesundheit, weniger Schmerz. Heilt keine Infektion.",
-      "prompt_en": "Stops bleeding, a little health, less pain. Does not cure infection.",
-      "flavor": "Der Chat verarztet dich.",
-      "flavor_en": "Chat patches you up.",
+      "prompt": "Blutungen stoppen, etwas Gesundheit.",
+      "prompt_en": "Stops bleeding, a little health.",
+      "flavor": "Erste Hilfe vom Chat.",
+      "flavor_en": "First aid from chat.",
       "requires": [],
       "effect": {
         "game": {
           "cmd": "heal",
           "args": {
             "health": 15,
-            "text": "Erste Hilfe"
+            "text": "Erste Hilfe vom Chat"
+          }
+        },
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_cure",
+      "title": "Hausmittel",
+      "title_en": "Home remedy",
+      "cost": 450,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Erkältung weg, kein Niesen mehr.",
+      "prompt_en": "Cold gone, no more sneezing.",
+      "flavor": "Gute Besserung.",
+      "flavor_en": "Get well.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "sickness",
+          "args": {
+            "kind": "cure",
+            "text": "Hausmittel vom Chat"
           }
         },
         "durationMs": 3000
@@ -190,9 +398,9 @@
       "enabled": false,
       "direction": "help",
       "prompt": "Ein Baseballschläger mit deinem Namen.",
-      "prompt_en": "A baseball bat with your name on it.",
-      "flavor": "Gewidmet von dir.",
-      "flavor_en": "Dedicated by you.",
+      "prompt_en": "A baseball bat with your name.",
+      "flavor": "Schlagkräftige Unterstützung.",
+      "flavor_en": "Striking support.",
       "requires": [],
       "effect": {
         "game": {
@@ -201,51 +409,255 @@
             "items": [
               [
                 "Base.BaseballBat",
-                "Base.BaseballBatNails"
+                "Base.BaseballBat_Nails"
               ]
             ],
+            "count": 1,
             "name": "{user}s Schläger"
+          }
+        },
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_fuel",
+      "title": "Benzinkanister",
+      "title_en": "Fuel can",
+      "cost": 550,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein voller Kanister.",
+      "prompt_en": "A full fuel can.",
+      "flavor": "Für die Flucht.",
+      "flavor_en": "For the escape.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.PetrolCan",
+                "Base.JerryCan"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Kanister"
           }
         },
         "durationMs": 3000
       }
     },
     {
-      "id": "pz_bits_medkit",
-      "title": "Lazarett",
-      "title_en": "Field hospital",
+      "id": "pz_bits_backpack",
+      "title": "Rucksack mit Widmung",
+      "title_en": "Dedicated backpack",
+      "cost": 600,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein großer Rucksack mit deinem Namen.",
+      "prompt_en": "A big backpack with your name.",
+      "flavor": "Mehr Platz.",
+      "flavor_en": "More room.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Bag_BigHikingBag",
+                "Base.Bag_NormalHikingBag",
+                "Base.Bag_Schoolbag"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Rucksack"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_decoy",
+      "title": "Ablenkung",
+      "title_en": "Decoy",
+      "cost": 650,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Lauter Lärm weit weg – Zombies ziehen ab.",
+      "prompt_en": "Loud noise far away – zombies wander off.",
+      "flavor": "Da drüben!",
+      "flavor_en": "Over there!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "noise",
+          "args": {
+            "radius": 50,
+            "volume": 100,
+            "away": 45,
+            "sound": [
+              "breakdoor",
+              "PZ_MetalSnap"
+            ],
+            "text": "Ablenkung vom Chat"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_toolbox",
+      "title": "Werkzeugkiste",
+      "title_en": "Toolbox",
+      "cost": 700,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Hammer, Säge und Nägel.",
+      "prompt_en": "Hammer, saw and nails.",
+      "flavor": "Bau was!",
+      "flavor_en": "Build something!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Hammer"
+              ],
+              [
+                "Base.Saw"
+              ],
+              [
+                "Base.NailsBox",
+                "Base.Nails"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Werkzeug"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_sunshine",
+      "title": "Schönwetter",
+      "title_en": "Fair weather",
+      "cost": 750,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Sturm, Regen und Nebel enden.",
+      "prompt_en": "Storm, rain and fog end.",
+      "flavor": "Der Chat macht die Sonne an.",
+      "flavor_en": "Chat turns the sun on.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "weather",
+          "args": {
+            "kind": "clear",
+            "text": "Schönwetter vom Chat",
+            "good": true
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_surgeon",
+      "title": "Feldchirurg",
+      "title_en": "Field surgeon",
       "cost": 800,
       "category": "bits_help",
       "enabled": false,
       "direction": "help",
-      "prompt": "Erste Hilfe mit mehr Gesundheit: Blutungen stoppen, weniger Schmerz.",
-      "prompt_en": "First aid with extra health: stops bleeding, less pain.",
-      "flavor": "Der Chat kümmert sich.",
-      "flavor_en": "Chat takes care.",
+      "prompt": "Alle Wunden verbunden, Brüche geschient, Kugeln entfernt.",
+      "prompt_en": "All wounds bandaged, fractures splinted, bullets removed.",
+      "flavor": "Halt still.",
+      "flavor_en": "Hold still.",
       "requires": [],
       "effect": {
         "game": {
-          "cmd": "heal",
+          "cmd": "surgery",
           "args": {
-            "health": 25,
-            "text": "Lazarett"
+            "health": 10,
+            "text": "Feldchirurg vom Chat"
+          }
+        },
+        "durationMs": 5000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_lesson",
+      "title": "Lehrstunde",
+      "title_en": "Lesson",
+      "cost": 900,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Erfahrung in einer Fähigkeit (Standard: Schreinern).",
+      "prompt_en": "Experience in a skill (default: carpentry).",
+      "flavor": "Learning by doing.",
+      "flavor_en": "Learning by doing.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "xp",
+          "args": {
+            "perk": "Woodwork",
+            "amount": 100
           }
         },
         "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_daylight",
+      "title": "Tageslicht",
+      "title_en": "Daylight",
+      "cost": 1000,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Die Uhr springt auf 8 Uhr morgens.",
+      "prompt_en": "The clock jumps to 8 in the morning.",
+      "flavor": "Es wird hell.",
+      "flavor_en": "Here comes the sun.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "time",
+          "args": {
+            "hour": 8,
+            "text": "Tageslicht vom Chat",
+            "good": true
+          }
+        },
+        "durationMs": 5000
       }
     },
     {
       "id": "pz_bits_axe",
       "title": "Axt mit Widmung",
       "title_en": "Dedicated axe",
-      "cost": 1000,
+      "cost": 1200,
       "category": "bits_help",
       "enabled": false,
       "direction": "help",
-      "prompt": "Der Streamer bekommt eine Axt – mit deinem Namen.",
-      "prompt_en": "The streamer gets an axe – with your name on it.",
-      "flavor": "Eine Axt für die Ewigkeit.",
-      "flavor_en": "An axe for eternity.",
+      "prompt": "Eine Axt mit deinem Namen.",
+      "prompt_en": "An axe with your name.",
+      "flavor": "Die beste Freundin im Spiel.",
+      "flavor_en": "Best friend in the game.",
       "requires": [],
       "effect": {
         "game": {
@@ -254,28 +666,103 @@
             "items": [
               [
                 "Base.Axe",
-                "Base.WoodAxe",
-                "Base.HandAxe"
+                "Base.WoodAxe"
               ]
             ],
+            "count": 1,
             "name": "{user}s Axt"
           }
         },
         "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_airdrop",
+      "title": "Versorgungsabwurf",
+      "title_en": "Supply drop",
+      "cost": 1500,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Kiste mit Essen, Wasser und Medizin liegt ein Stück entfernt.",
+      "prompt_en": "Food, water and medicine land a short walk away.",
+      "flavor": "Hol sie dir!",
+      "flavor_en": "Go get it!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "airdrop",
+          "args": {
+            "items": [
+              [
+                "Base.TinnedBeans",
+                "Base.TinnedSoup"
+              ],
+              [
+                "Base.WaterBottleFull",
+                "Base.WaterBottle"
+              ],
+              [
+                "Base.Bandage",
+                "Base.Bandaid"
+              ],
+              [
+                "Base.Pills",
+                "Base.PillsBeta"
+              ]
+            ],
+            "dist": 7,
+            "sound": [
+              "breakdoor"
+            ],
+            "text": "Versorgungsabwurf!"
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_car",
+      "title": "Fluchtwagen",
+      "title_en": "Getaway car",
+      "cost": 2500,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein Auto mit etwas Benzin in der Nähe.",
+      "prompt_en": "A car with some fuel nearby.",
+      "flavor": "Steig ein!",
+      "flavor_en": "Get in!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "vehicle",
+          "args": {
+            "cars": [
+              "Base.CarNormal",
+              "Base.SmallCar",
+              "Base.PickUpTruck"
+            ],
+            "fuel": 0.3,
+            "text": "Fluchtwagen vom Chat"
+          }
+        },
+        "durationMs": 5000
       }
     },
     {
       "id": "pz_bits_hungry",
       "title": "Heißhunger",
-      "title_en": "Sudden hunger",
+      "title_en": "Munchies",
       "cost": 100,
       "category": "bits",
       "enabled": true,
       "direction": "harm",
-      "prompt": "Der Streamer bekommt plötzlich Hunger.",
-      "prompt_en": "The streamer suddenly gets hungry.",
-      "flavor": "Magen knurrt.",
-      "flavor_en": "Stomach growls.",
+      "prompt": "Der Hunger steigt.",
+      "prompt_en": "Hunger rises.",
+      "flavor": "Magenknurren.",
+      "flavor_en": "Stomach growl.",
       "requires": [],
       "effect": {
         "game": {
@@ -283,25 +770,26 @@
           "args": {
             "stat": "HUNGER",
             "delta": 0.25,
-            "text": "Hunger!",
+            "text": "Heißhunger!",
             "good": false
           }
         },
         "durationMs": 3000
-      }
+      },
+      "core": true
     },
     {
       "id": "pz_bits_tired",
       "title": "Bleierne Müdigkeit",
-      "title_en": "Heavy eyelids",
-      "cost": 150,
+      "title_en": "Leaden fatigue",
+      "cost": 120,
       "category": "bits",
       "enabled": true,
       "direction": "harm",
-      "prompt": "Der Streamer wird deutlich müder.",
-      "prompt_en": "The streamer gets a lot more tired.",
-      "flavor": "Nur kurz die Augen zu …",
-      "flavor_en": "Just close your eyes for a second …",
+      "prompt": "Die Müdigkeit steigt.",
+      "prompt_en": "Fatigue rises.",
+      "flavor": "Gähn.",
+      "flavor_en": "Yawn.",
       "requires": [],
       "effect": {
         "game": {
@@ -311,6 +799,55 @@
             "delta": 0.25,
             "text": "So müde …",
             "good": false
+          }
+        },
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_sneeze",
+      "title": "Niesanfall",
+      "title_en": "Sneezing fit",
+      "cost": 150,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Figur niest sofort – laut.",
+      "prompt_en": "The character sneezes right now – loudly.",
+      "flavor": "Hatschi!",
+      "flavor_en": "Achoo!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "sickness",
+          "args": {
+            "kind": "sneeze"
+          }
+        },
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_shout",
+      "title": "Durchsage",
+      "title_en": "Announcement",
+      "cost": 175,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Figur ruft laut „HIER BIN ICH!“.",
+      "prompt_en": "The character shouts “OVER HERE!”.",
+      "flavor": "Psst … nein.",
+      "flavor_en": "Shh … no.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "mishap",
+          "args": {
+            "kind": "shout",
+            "text": "HIER BIN ICH!"
           }
         },
         "durationMs": 3000
@@ -324,33 +861,138 @@
       "category": "bits",
       "enabled": true,
       "direction": "harm",
-      "prompt": "Ein lautes Geräusch lockt Zombies aus der Umgebung an.",
-      "prompt_en": "A loud noise draws zombies from nearby.",
-      "flavor": "Psst … zu spät.",
-      "flavor_en": "Psst … too late.",
+      "prompt": "Lauter Krach an der Figur lockt Zombies an.",
+      "prompt_en": "A loud crash at the character draws zombies.",
+      "flavor": "Pssst!",
+      "flavor_en": "Shhh!",
       "requires": [],
       "effect": {
         "game": {
           "cmd": "noise",
           "args": {
             "radius": 30,
-            "volume": 70,
-            "text": "Was war das?!"
+            "volume": 80,
+            "sound": [
+              "breakdoor",
+              "PZ_MetalSnap"
+            ],
+            "text": "Da war was …"
           }
         },
-        "durationMs": 8000
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_butter",
+      "title": "Butterfinger",
+      "title_en": "Butterfingers",
+      "cost": 225,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Waffe fällt aus der Hand.",
+      "prompt_en": "The weapon drops from the hand.",
+      "flavor": "Ups.",
+      "flavor_en": "Oops.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "mishap",
+          "args": {
+            "kind": "drop",
+            "text": "Ups!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_battery",
+      "title": "Leere Batterie",
+      "title_en": "Dead battery",
+      "cost": 250,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Taschenlampe ist leer.",
+      "prompt_en": "The flashlight is dead.",
+      "flavor": "Klick. Nichts.",
+      "flavor_en": "Click. Nothing.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "mishap",
+          "args": {
+            "kind": "battery",
+            "text": "Batterie leer"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_wet",
+      "title": "Nasse Socken",
+      "title_en": "Wet socks",
+      "cost": 275,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Nässe und Unbehagen steigen.",
+      "prompt_en": "Wetness and discomfort rise.",
+      "flavor": "Iiih.",
+      "flavor_en": "Ew.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "WETNESS",
+            "delta": 0.5,
+            "stat2": "DISCOMFORT",
+            "delta2": 0.3,
+            "text": "Nasse Socken",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_trip",
+      "title": "Stolperfalle",
+      "title_en": "Tripwire",
+      "cost": 300,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Figur stolpert (nicht, wenn Zombies direkt daneben sind).",
+      "prompt_en": "The character stumbles (not with zombies right next to it).",
+      "flavor": "Hoppla.",
+      "flavor_en": "Whoops.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "mishap",
+          "args": {
+            "kind": "trip",
+            "text": "Hoppla!"
+          }
+        },
+        "durationMs": 3000
       }
     },
     {
       "id": "pz_bits_scratch",
       "title": "Kratzer",
       "title_en": "Scratch",
-      "cost": 250,
+      "cost": 325,
       "category": "bits",
       "enabled": true,
       "direction": "harm",
-      "prompt": "Ein leichter Kratzer an Arm oder Bein – ohne Infektion.",
-      "prompt_en": "A light scratch on an arm or leg – no infection.",
+      "prompt": "Leichter Kratzer, nie infiziert.",
+      "prompt_en": "A light scratch, never infected.",
       "flavor": "Autsch.",
       "flavor_en": "Ouch.",
       "requires": [],
@@ -358,7 +1000,114 @@
         "game": {
           "cmd": "injury",
           "args": {
-            "text": "Autsch!"
+            "text": "Autsch"
+          }
+        },
+        "durationMs": 3000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_blunt",
+      "title": "Stumpfe Klinge",
+      "title_en": "Blunt blade",
+      "cost": 350,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Waffe in der Hand verliert die Hälfte ihres Zustands.",
+      "prompt_en": "The weapon in hand loses half its condition.",
+      "flavor": "Knacks.",
+      "flavor_en": "Crack.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "mishap",
+          "args": {
+            "kind": "blunt",
+            "keep": 0.5,
+            "text": "Knacks"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_panic",
+      "title": "Panikattacke",
+      "title_en": "Panic attack",
+      "cost": 375,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Panik und Stress auf Maximum.",
+      "prompt_en": "Panic and stress to the max.",
+      "flavor": "Atmen!",
+      "flavor_en": "Breathe!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "PANIC",
+            "delta": 1,
+            "stat2": "STRESS",
+            "delta2": 0.5,
+            "text": "Panik!",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_hangover",
+      "title": "Kater",
+      "title_en": "Hangover",
+      "cost": 400,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Betrunken und leicht übel.",
+      "prompt_en": "Drunk and a little sick.",
+      "flavor": "Oh nein.",
+      "flavor_en": "Oh no.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "INTOXICATION",
+            "delta": 0.5,
+            "stat2": "FOOD_SICKNESS",
+            "delta2": 0.2,
+            "text": "Kater",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_cold",
+      "title": "Erkältung",
+      "title_en": "Cold",
+      "cost": 450,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Erkältung mit Niesen und Husten – jedes Niesen kann Zombies anlocken.",
+      "prompt_en": "A cold with sneezing and coughing – every sneeze can draw zombies.",
+      "flavor": "Schnupfen.",
+      "flavor_en": "Sniffles.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "sickness",
+          "args": {
+            "kind": "cold",
+            "strength": 50,
+            "text": "Erkältet"
           }
         },
         "durationMs": 3000
@@ -367,15 +1116,15 @@
     {
       "id": "pz_bits_behind",
       "title": "Besuch von hinten",
-      "title_en": "Company from behind",
-      "cost": 300,
+      "title_en": "Visitors from behind",
+      "cost": 500,
       "category": "bits",
       "enabled": true,
       "direction": "harm",
-      "prompt": "Drei Zombies tauchen hinter dem Streamer auf.",
-      "prompt_en": "Three zombies show up behind the streamer.",
-      "flavor": "Dreh dich lieber um.",
-      "flavor_en": "Better turn around.",
+      "prompt": "3 Zombies hinter dir.",
+      "prompt_en": "3 zombies behind you.",
+      "flavor": "Dreh dich um.",
+      "flavor_en": "Turn around.",
       "requires": [],
       "effect": {
         "game": {
@@ -384,24 +1133,79 @@
             "count": 3,
             "minDist": 14,
             "maxDist": 20,
-            "text": "Hinter dir!"
+            "behind": true,
+            "hunt": true,
+            "text": "Hinter dir …"
           }
         },
-        "durationMs": 15000
+        "durationMs": 5000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_spoiled",
+      "title": "Verdorbenes Essen",
+      "title_en": "Spoiled food",
+      "cost": 550,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Leichte Lebensmittelvergiftung (nie gefährlich).",
+      "prompt_en": "Mild food poisoning (never dangerous).",
+      "flavor": "Das war schlecht.",
+      "flavor_en": "That was bad.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "FOOD_SICKNESS",
+            "delta": 0.3,
+            "text": "Mir ist übel",
+            "good": false
+          }
+        },
+        "durationMs": 3000
       }
+    },
+    {
+      "id": "pz_bits_midnight",
+      "title": "Mitternacht",
+      "title_en": "Midnight",
+      "cost": 600,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Uhr springt auf 0 Uhr.",
+      "prompt_en": "The clock jumps to midnight.",
+      "flavor": "Licht aus.",
+      "flavor_en": "Lights out.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "time",
+          "args": {
+            "hour": 0,
+            "text": "Mitternacht",
+            "good": false
+          }
+        },
+        "durationMs": 5000
+      },
+      "core": true
     },
     {
       "id": "pz_bits_siren",
       "title": "Sirenen-Lärm",
-      "title_en": "Siren noise",
-      "cost": 500,
+      "title_en": "Siren",
+      "cost": 650,
       "category": "bits",
       "enabled": true,
       "direction": "harm",
-      "prompt": "Lauter Lärm lockt Zombies aus großem Umkreis an.",
-      "prompt_en": "Loud noise draws zombies from far away.",
-      "flavor": "Alle haben es gehört.",
-      "flavor_en": "Everyone heard that.",
+      "prompt": "Lauter Alarm im großen Umkreis.",
+      "prompt_en": "A loud alarm in a wide radius.",
+      "flavor": "Alle kommen.",
+      "flavor_en": "Everyone comes.",
       "requires": [],
       "effect": {
         "game": {
@@ -409,7 +1213,177 @@
           "args": {
             "radius": 55,
             "volume": 100,
-            "text": "Sirene!"
+            "sound": [
+              "CarAlarm",
+              "VehicleAlarm",
+              "breakdoor"
+            ],
+            "text": "ALARM!"
+          }
+        },
+        "durationMs": 5000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_scream",
+      "title": "Schrei im Haus",
+      "title_en": "Scream in the house",
+      "cost": 700,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Krach aus dem nächsten Gebäude – dort warten Zombies.",
+      "prompt_en": "A crash from the next building – zombies are waiting.",
+      "flavor": "Gehst du rein?",
+      "flavor_en": "Going in?",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 3,
+            "form": "building",
+            "sound": [
+              "breakdoor"
+            ],
+            "text": "Was war das?"
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_fog",
+      "title": "Dichter Nebel",
+      "title_en": "Thick fog",
+      "cost": 750,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Dichter Nebel für 5 Minuten.",
+      "prompt_en": "Thick fog for 5 minutes.",
+      "flavor": "Siehst du was?",
+      "flavor_en": "See anything?",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "weather",
+          "args": {
+            "kind": "fog",
+            "strength": 0.9,
+            "seconds": 300,
+            "text": "Nebel zieht auf"
+          }
+        },
+        "durationMs": 10000
+      }
+    },
+    {
+      "id": "pz_bits_police",
+      "title": "Polizeistreife",
+      "title_en": "Police patrol",
+      "cost": 800,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "4 Zombies in Polizeiuniform.",
+      "prompt_en": "4 zombies in police uniform.",
+      "flavor": "Ausweiskontrolle.",
+      "flavor_en": "ID check.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 4,
+            "minDist": 14,
+            "maxDist": 22,
+            "behind": true,
+            "hunt": true,
+            "outfit": "Police",
+            "text": "Polizei!"
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_crawlers",
+      "title": "Kriecher",
+      "title_en": "Crawlers",
+      "cost": 850,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "3 kriechende Zombies am Boden in der Nähe.",
+      "prompt_en": "3 crawling zombies on the ground nearby.",
+      "flavor": "Schau nach unten.",
+      "flavor_en": "Look down.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 3,
+            "minDist": 6,
+            "maxDist": 12,
+            "form": "around",
+            "crawler": true,
+            "hunt": true
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_sitters",
+      "title": "Die Toten wachen auf",
+      "title_en": "The dead wake up",
+      "cost": 900,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Sitzende Zombies in der Nähe – sie stehen gleich auf.",
+      "prompt_en": "Sitting zombies nearby – they are about to get up.",
+      "flavor": "Nur schlafen …",
+      "flavor_en": "Just sleeping …",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 4,
+            "minDist": 8,
+            "maxDist": 14,
+            "form": "around",
+            "sitting": true,
+            "hunt": false
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_storm",
+      "title": "Gewitter",
+      "title_en": "Thunderstorm",
+      "cost": 1000,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Gewitter mit Donner und Regen.",
+      "prompt_en": "A thunderstorm with rain.",
+      "flavor": "Es grollt.",
+      "flavor_en": "Rumble.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "weather",
+          "args": {
+            "kind": "storm",
+            "hours": 2,
+            "text": "Gewitter"
           }
         },
         "durationMs": 10000
@@ -419,14 +1393,14 @@
       "id": "pz_bits_group",
       "title": "Kleine Horde",
       "title_en": "Small horde",
-      "cost": 800,
+      "cost": 1100,
       "category": "bits",
       "enabled": true,
       "direction": "harm",
-      "prompt": "Acht Zombies kommen aus der Richtung hinter dem Streamer.",
-      "prompt_en": "Eight zombies come from behind the streamer.",
-      "flavor": "Das wird laut.",
-      "flavor_en": "This is getting loud.",
+      "prompt": "8 Zombies hinter dir.",
+      "prompt_en": "8 zombies behind you.",
+      "flavor": "Lauf.",
+      "flavor_en": "Run.",
       "requires": [],
       "effect": {
         "game": {
@@ -435,24 +1409,156 @@
             "count": 8,
             "minDist": 16,
             "maxDist": 24,
-            "text": "Eine Horde!"
+            "behind": true,
+            "hunt": true,
+            "text": "Lauf!"
           }
         },
-        "durationMs": 20000
+        "durationMs": 8000
+      }
+    },
+    {
+      "id": "pz_bits_clowns",
+      "title": "Clown-Parade",
+      "title_en": "Clown parade",
+      "cost": 1200,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "6 Zombies im Clown-Kostüm.",
+      "prompt_en": "6 zombies in clown costumes.",
+      "flavor": "Hupen.",
+      "flavor_en": "Honk.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 6,
+            "minDist": 14,
+            "maxDist": 22,
+            "behind": true,
+            "hunt": true,
+            "outfit": "Clown",
+            "text": "Zirkus!"
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_heat",
+      "title": "Hitzewelle",
+      "title_en": "Heat wave",
+      "cost": 1300,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "40 °C für 10 Minuten – Durst und Schwitzen.",
+      "prompt_en": "40 °C for 10 minutes – thirst and sweat.",
+      "flavor": "Uff.",
+      "flavor_en": "Phew.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "weather",
+          "args": {
+            "kind": "heat",
+            "temp": 40,
+            "seconds": 600,
+            "text": "Hitzewelle"
+          }
+        },
+        "durationMs": 10000
+      }
+    },
+    {
+      "id": "pz_bits_lightning",
+      "title": "Blitzeinschlag",
+      "title_en": "Lightning strike",
+      "cost": 1400,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Ein Blitz schlägt in der Nähe ein.",
+      "prompt_en": "Lightning strikes nearby.",
+      "flavor": "KRACH.",
+      "flavor_en": "CRACK.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "weather",
+          "args": {
+            "kind": "lightning",
+            "text": "Blitz!"
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_fakebite",
+      "title": "Fake-Biss",
+      "title_en": "Fake bite",
+      "cost": 1500,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Eine Bisswunde und Infektionsangst – nach ein paar Minuten: nur ein Kratzer.",
+      "prompt_en": "A bite wound and infection fear – after a few minutes: just a scratch.",
+      "flavor": "Ist es vorbei?",
+      "flavor_en": "Is it over?",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "sickness",
+          "args": {
+            "kind": "fake_bite",
+            "seconds": 240,
+            "text": "GEBISSEN?!"
+          }
+        },
+        "durationMs": 10000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_fire",
+      "title": "Feuer!",
+      "title_en": "Fire!",
+      "cost": 1750,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Feuer 10–15 Felder entfernt, nie an dir oder in einem Gebäude.",
+      "prompt_en": "Fire 10–15 tiles away, never on you or in a building.",
+      "flavor": "Es brennt.",
+      "flavor_en": "It's burning.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "fire",
+          "args": {
+            "dist": 12,
+            "life": 300,
+            "text": "Feuer!"
+          }
+        },
+        "durationMs": 8000
       }
     },
     {
       "id": "pz_bits_horde",
       "title": "Horde",
       "title_en": "Horde",
-      "cost": 1000,
+      "cost": 2000,
       "category": "bits",
       "enabled": true,
       "direction": "harm",
-      "prompt": "Zehn Zombies, gestaffelt hinter dem Streamer.",
-      "prompt_en": "Ten zombies, staggered behind the streamer.",
-      "flavor": "Jetzt wird's ernst.",
-      "flavor_en": "Now it's serious.",
+      "prompt": "10 Zombies von zwei Seiten.",
+      "prompt_en": "10 zombies from two sides.",
+      "flavor": "Eingekesselt.",
+      "flavor_en": "Surrounded.",
       "requires": [],
       "effect": {
         "game": {
@@ -461,17 +1567,92 @@
             "count": 10,
             "minDist": 16,
             "maxDist": 26,
-            "text": "HORDE!"
+            "form": "two_sides",
+            "hunt": true,
+            "text": "Horde!"
           }
         },
-        "durationMs": 25000
+        "durationMs": 10000
+      },
+      "core": true
+    },
+    {
+      "id": "pz_bits_blizzard",
+      "title": "Blizzard",
+      "title_en": "Blizzard",
+      "cost": 2250,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Schneesturm, die Temperatur fällt.",
+      "prompt_en": "A snowstorm, temperature drops.",
+      "flavor": "Winter is here.",
+      "flavor_en": "Winter is here.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "weather",
+          "args": {
+            "kind": "blizzard",
+            "hours": 3,
+            "text": "Blizzard"
+          }
+        },
+        "durationMs": 10000
+      }
+    },
+    {
+      "id": "pz_bits_nap",
+      "title": "Sekundenschlaf",
+      "title_en": "Microsleep",
+      "cost": 2500,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Figur schläft kurz ein (nur ohne Zombies in der Nähe).",
+      "prompt_en": "The character dozes off (only without zombies nearby).",
+      "flavor": "Zzz.",
+      "flavor_en": "Zzz.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "mishap",
+          "args": {
+            "kind": "sleep",
+            "text": "Zzz …"
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_heli",
+      "title": "Hubschrauber",
+      "title_en": "Helicopter",
+      "cost": 3000,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Das Hubschrauber-Ereignis – zieht Zombies hinter sich her.",
+      "prompt_en": "The helicopter event – drags zombies along.",
+      "flavor": "Hörst du das?",
+      "flavor_en": "Hear that?",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "helicopter",
+          "args": {
+            "text": "Hubschrauber!"
+          }
+        },
+        "durationMs": 10000
       }
     },
     {
       "id": "pz_bits_lastchance",
       "title": "Letzte Chance",
       "title_en": "Last chance",
-      "cost": 2500,
+      "cost": 5000,
       "category": "bits",
       "enabled": true,
       "direction": "harm",
@@ -492,6 +1673,56 @@
         },
         "durationMs": 70000
       }
+    },
+    {
+      "id": "pz_bits_realbite",
+      "title": "Echter Biss",
+      "title_en": "Real bite",
+      "cost": 10000,
+      "category": "hardcore",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Ein echter, infizierter Biss. Die Figur hat noch Spieltage.",
+      "prompt_en": "A real, infected bite. The character has days left.",
+      "flavor": "Das war's wohl.",
+      "flavor_en": "That's probably it.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "hardcore",
+          "args": {
+            "kind": "bite",
+            "text": "GEBISSEN"
+          }
+        },
+        "durationMs": 15000
+      },
+      "hardcore": true
+    },
+    {
+      "id": "pz_bits_death",
+      "title": "Todesurteil",
+      "title_en": "Death sentence",
+      "cost": 25000,
+      "category": "hardcore",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Figur stirbt sofort. Der Spielstand bleibt, eine neue Figur beginnt.",
+      "prompt_en": "The character dies instantly. The save stays, a new character starts.",
+      "flavor": "Neustart mit dem Chat.",
+      "flavor_en": "Fresh start with chat.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "hardcore",
+          "args": {
+            "kind": "death",
+            "text": "TODESURTEIL"
+          }
+        },
+        "durationMs": 15000
+      },
+      "hardcore": true
     }
   ]
 }

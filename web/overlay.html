@@ -22,6 +22,8 @@
   body[data-game="zomboid"] #effect .bar i, body[data-game="zomboid"] #chaos .bar i { box-shadow: none; background: var(--c, var(--accent)); }
   body[data-game="zomboid"] #chaos .bar i { background: linear-gradient(90deg, #6E7F4A, #B3261E); }
   body[data-game="zomboid"] #contract .bar i { background: #6E7F4A; box-shadow: none; }
+  /* Sparmodus für schwache PCs: keine Leucht- und Bewegungseffekte */
+  body.lite *, body.lite *::before, body.lite *::after { animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; filter: none !important; backdrop-filter: none !important; }
   /* Zomboid: Hilfe (grün) gegen Chaos (rot) */
   #chaos.duel .bar { background: #8E2A22; }
   #chaos.duel .bar i, body[data-game="zomboid"] #chaos.duel .bar i { background: #4F8A3C; box-shadow: none; }
@@ -427,6 +429,7 @@
       $('chaos').classList.toggle('hot', s.chaos >= 75);
     }
     document.body.classList.toggle('is-paused', !!s.paused);
+    document.body.classList.toggle('lite', !!s.lite); // Sparmodus für schwache PCs: keine Leucht- und Bewegungseffekte
     // Testversion-Wasserzeichen (eine abgelaufene Testversion startet
     // server.js erst gar nicht - hier geht es nur um die Sichtbarkeit während der Laufzeit).
     $('testVersion').classList.toggle('show', !!s.license?.testVersion);
@@ -712,6 +715,16 @@
     clearTimeout(alertTimer); alertTimer = setTimeout(() => a.classList.remove('show'), f.sub ? 3800 : 4800);
   }
 
+  // Hardcore: großer Countdown, damit alle den Moment kommen sehen
+  let hcTimer = null;
+  function hardcoreCountdown(f) {
+    clearInterval(hcTimer);
+    let left = Math.max(1, Math.round(f.seconds || 15));
+    const show = () => center(tr('overlay.hcHead', 'Hardcore von {user}').replace('{user}', f.user || '?'), String(left), f.title || '', { ms: 1200, bad: true });
+    show(); beep([[160, .25, 'sawtooth', .08]]);
+    hcTimer = setInterval(() => { left -= 1; if (left <= 0) { clearInterval(hcTimer); return; } show(); }, 1000);
+  }
+
   function center(k, v, s = '', { ms = 4000, bad = false, land = false, gold = false } = {}) {
     const c = $('center');
     $('cenK').textContent = k; $('cenV').textContent = v; $('cenS').textContent = s;
@@ -827,6 +840,11 @@
         beep([[392, .1], [523, .1], [659, .1], [784, .25]]); break;
       case 'panic': center(tr('overlay.panicStop', 'Not-Aus'), tr('overlay.everythingStopped', 'ALLES GESTOPPT'), tr('overlay.chatControlPaused', 'ChaosCore wurde pausiert.'), { ms: 3500, bad: true }); beep([[160, .3, 'sawtooth', .08]]); break;
       case 'countdown': center(tr('overlay.testRun', 'Testlauf'), tr('overlay.startIn', 'Start in') + ' ' + f.seconds + ' s', tr('overlay.switchToGame', 'Wechsle jetzt ins Spiel.'), { ms: 4500 }); break;
+      case 'hardcore_countdown': hardcoreCountdown(f); break;
+      case 'hardcore_aborted': clearInterval(hcTimer); center(tr('overlay.hcAbortHead', 'Hardcore'), tr('overlay.hcAborted', 'ABGEBROCHEN'), tr('overlay.hcAbortedBy', 'Der Streamer hat „{title}“ gestoppt. Die Bits bleiben gutgeschrieben.').replace('{title}', f.title || ''), { ms: 4500 }); break;
+      case 'shield': toast([{ b: f.user }, ' ' + tr('overlay.shieldOn', 'schickt einen Schutzengel – der nächste Chaos-Effekt in {m} Min. prallt ab.').replace('{m}', f.minutes)]); break;
+      case 'shield_block': center(tr('overlay.shieldHead', 'Schutzengel'), tr('overlay.shieldBlock', 'ABGEWEHRT'), tr('overlay.shieldBy', '„{title}“ von {user} prallt am Schutzengel von {by} ab.').replace('{title}', f.title || '').replace('{user}', f.user || '?').replace('{by}', f.by || '?'), { ms: 4500, land: true }); beep([[659, .1], [880, .2]]); break;
+      case 'pool_pick': toast([{ b: f.user }, ' · ' + f.title + ' → ' + f.pick]); break;
       case 'pz_moment':
         if (f.kind === 'pz_last_chance') { center(tr('overlay.pzLcHead', 'Letzte Chance'), tr('overlay.pzLcWin', 'ÜBERLEBT'), f.user ? tr('overlay.pzLcBy', 'Die Horde von {user} ist erledigt.').replace('{user}', f.user) : '', { ms: 5000, land: true }); beep([[392, .1], [523, .1], [659, .25]]); }
         else if (f.kind === 'pz_chaos_death') { center(tr('overlay.pzDeathHead', 'Tod durch Chaos'), tr('overlay.pzDeathWin', 'GEFRESSEN'), tr('overlay.pzDeathBy', '{effect} von {user} war zu viel.').replace('{effect}', f.effect || '?').replace('{user}', f.user || '?'), { ms: 5000, bad: true }); beep([[160, .3, 'sawtooth', .08]]); }

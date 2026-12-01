@@ -80,19 +80,31 @@ end
 ---------------------------------------------------------------- stat: Hunger, Durst, Müdigkeit, Panik ...
 -- args: stat = "HUNGER", delta = -0.3 (Anteil des Wertebereichs, -1..1)
 local STAT_OK = { HUNGER = true, THIRST = true, FATIGUE = true, PANIC = true, STRESS = true, BOREDOM = true,
-    UNHAPPINESS = true, PAIN = true, ENDURANCE = true, WETNESS = true }
+    UNHAPPINESS = true, PAIN = true, ENDURANCE = true, WETNESS = true, INTOXICATION = true, SICKNESS = true, FOOD_SICKNESS = true,
+    ANGER = true, DISCOMFORT = true, NICOTINE_WITHDRAWAL = true }
+-- Krankheitswerte nie bis zur gefährlichen Stufe (Gnade auch ohne Gnadenregel)
+local STAT_CAP = { SICKNESS = 0.4, FOOD_SICKNESS = 0.4 }
+local function setStat(stats, name, delta)
+    local st = CharacterStat[name]
+    local lo, hi = st:getMinimumValue(), st:getMaximumValue()
+    local v = stats:get(st) + num(delta, 0, -1, 1) * (hi - lo)
+    local top = STAT_CAP[name] and (lo + (hi - lo) * STAT_CAP[name]) or hi
+    if v < lo then v = lo end
+    if v > top then v = math.max(top, math.min(stats:get(st), hi)) end
+    stats:set(st, v)
+    return v
+end
 B.stat = function(a, ctx)
     local name = str(a.stat, 20)
     if not STAT_OK[name] then error("error: Wert nicht erlaubt", 0) end
-    local st = CharacterStat[name]
+    local name2 = a.stat2 and str(a.stat2, 20) or nil
+    if name2 and not STAT_OK[name2] then error("error: Wert nicht erlaubt", 0) end
     local stats = ctx.player:getStats()
-    local lo, hi = st:getMinimumValue(), st:getMaximumValue()
-    local v = stats:get(st) + num(a.delta, 0, -1, 1) * (hi - lo)
-    if v < lo then v = lo end
-    if v > hi then v = hi end
-    stats:set(st, v)
+    local v = setStat(stats, name, a.delta)
+    local info = { stat = name, value = v }
+    if name2 then info.stat2 = name2; info.value2 = setStat(stats, name2, a.delta2) end
     if a.text then say(ctx.player, str(a.text, 80), a.good) end
-    return { stat = name, value = v }
+    return info
 end
 
 ---------------------------------------------------------------- heal: Erste Hilfe
@@ -131,14 +143,39 @@ B.injury = function(a, ctx)
     return { part = part }
 end
 
+---------------------------------------------------------------- Sounds
+-- Spielversionen benennen Sounds unterschiedlich: der erste Name, den das Spiel abspielt, gewinnt.
+-- Die Quittung meldet, welcher lief (oder keiner) - so zeigt der Stream-Check, ob man etwas hört.
+function C.playSoundAt(x, y, z, names)
+    if type(names) == "string" then names = { names } end
+    for _, n in ipairs(type(names) == "table" and names or {}) do
+        n = str(n, 40)
+        local ok, id = pcall(function() return getWorld():getFreeEmitter(x, y, z):playSound(n) end)
+        if ok and id and id ~= 0 then return n end
+    end
+    return nil
+end
+
+-- Punkt in Abstand d um (x, y), zufällige Richtung
+local function around(x, y, d)
+    local ang = C.rnd(360) * math.pi / 180
+    return math.floor(x + math.cos(ang) * d), math.floor(y + math.sin(ang) * d)
+end
+
 ---------------------------------------------------------------- noise: Lärm lockt Zombies an
+-- away > 0: der Lärm entsteht so viele Felder entfernt (Ablenkung: Zombies ziehen von dir weg)
 B.noise = function(a, ctx)
     local p = ctx.player
-    mercy(p, a)
+    local away = math.floor(num(a.away, 0, 0, 60))
+    if away == 0 then mercy(p, a) end
     local r = math.floor(num(a.radius, 25, 5, 60))
-    addSound(p, math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ()), r, math.floor(num(a.volume, 60, 10, 100)))
-    if a.text then say(p, str(a.text, 80), false) end
-    return { radius = r }
+    local x, y, z = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
+    if away > 0 then x, y = around(x, y, away) end
+    addSound(p, x, y, z, r, math.floor(num(a.volume, 60, 10, 100)))
+    local played = nil
+    if a.sound then played = C.playSoundAt(x, y, z, a.sound) end
+    if a.text then say(p, str(a.text, 80), away > 0) end
+    return { radius = r, away = away, sound = played or false }
 end
 
 ---------------------------------------------------------------- zombies: Gruppe außer Sicht
@@ -150,7 +187,8 @@ local function spawnSpot(p, minD, maxD, behind)
     local base = math.atan2(fy, fx)
     for _ = 1, 16 do
         local ang
-        if behind and (fx ~= 0 or fy ~= 0) then ang = base + math.pi + (C.rnd(121) - 60) * math.pi / 180
+        if behind == "ahead" and (fx ~= 0 or fy ~= 0) then ang = base + (C.rnd(121) - 60) * math.pi / 180
+        elseif behind and (fx ~= 0 or fy ~= 0) then ang = base + math.pi + (C.rnd(121) - 60) * math.pi / 180
         else ang = C.rnd(360) * math.pi / 180 end
         local d = minD + C.rnd(math.max(1, maxD - minD + 1))
         local x, y = math.floor(px + math.cos(ang) * d), math.floor(py + math.sin(ang) * d)
@@ -175,12 +213,18 @@ local function aliveSpawned()
 end
 C.aliveSpawned = aliveSpawned
 
-function C.spawnGroup(p, count, a)
-    local x, y, z = spawnSpot(p, math.floor(num(a.minDist, 14, 6, 40)), math.floor(num(a.maxDist, 22, 8, 50)), a.behind ~= false)
+function C.spawnGroup(p, count, a, side)
+    local dir = side or (a.behind ~= false)
+    local x, y, z = spawnSpot(p, math.floor(num(a.minDist, 14, 6, 40)), math.floor(num(a.maxDist, 22, 8, 50)), dir)
     if not x then return 0 end
     local outfit = nil
     if type(a.outfit) == "string" and a.outfit ~= "" then outfit = str(a.outfit, 40) end
-    local list = addZombiesInOutfit(x, y, z, count, outfit, 50)
+    local list
+    if a.crawler == true or a.sitting == true then
+        list = addZombiesInOutfit(x, y, z, count, outfit, 50, a.crawler == true, false, false, false, false, a.sitting == true, 1.0)
+    else
+        list = addZombiesInOutfit(x, y, z, count, outfit, 50)
+    end
     local n = 0
     if list then
         for i = 0, list:size() - 1 do
@@ -199,10 +243,44 @@ B.zombies = function(a, ctx)
     local want = math.floor(num(a.count, 3, 1, 30))
     local room = math.floor(num(a.maxActive, 20, 1, 120)) - aliveSpawned()
     if room <= 0 then error("budget: Zombie-Budget erreicht", 0) end
-    local n = C.spawnGroup(p, math.min(want, room), a)
+    local count = math.min(want, room)
+    local form = str(a.form, 12)
+    local n = 0
+    if form == "two_sides" then
+        local half = math.floor(count / 2)
+        n = C.spawnGroup(p, count - half, a, true) + (half > 0 and C.spawnGroup(p, half, a, "ahead") or 0)
+    elseif form == "around" then
+        n = C.spawnGroup(p, count, a, false)
+    elseif form == "building" then
+        n = C.spawnInBuilding(p, count, a)
+    else
+        n = C.spawnGroup(p, count, a)
+    end
     if n == 0 then error("busy: kein freier Platz für Zombies gefunden", 0) end
     if a.text then say(p, str(a.text, 80), false) end
-    return { spawned = n }
+    return { spawned = n, form = form ~= "" and form or "behind" }
+end
+
+-- Zombies im nächsten Gebäude (nicht in dem, in dem du stehst), 8-30 Felder entfernt
+function C.spawnInBuilding(p, count, a)
+    local own = nil
+    pcall(function() own = p:getCurrentSquare():getBuilding() end)
+    local px, py, pz = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
+    for _ = 1, 40 do
+        local x, y = around(px, py, 8 + C.rnd(23))
+        local sq = getCell():getGridSquare(x, y, pz)
+        local b = sq and sq:getBuilding()
+        if b and b ~= own then
+            local outfit = nil
+            if type(a.outfit) == "string" and a.outfit ~= "" then outfit = str(a.outfit, 40) end
+            local list = addZombiesInBuilding(b:getDef(), count, outfit, nil, 50)
+            local n = 0
+            if list then for i = 0, list:size() - 1 do C.spawned[#C.spawned + 1] = list:get(i); n = n + 1 end end
+            if n > 0 and a.sound then C.playSoundAt(x, y, pz, a.sound) end
+            return n
+        end
+    end
+    return 0
 end
 
 ---------------------------------------------------------------- message: Text am Spieler
@@ -252,12 +330,280 @@ B.last_chance = function(a, ctx)
     return { waves = waves, perWave = per }
 end
 
+
+C.cleanup = C.cleanup or {}  -- name -> function: setzt zeitlich begrenzte Effekte zurück (Ende oder Not-Aus)
+
+-- Zeitlich begrenzter Effekt: nach sec Sekunden (Spiel läuft) undo() ausführen
+local function timed(name, sec, undo)
+    if C.cleanup[name] then pcall(C.cleanup[name]) end
+    local untilT = C.now() + sec
+    C.cleanup[name] = undo
+    C.ticks[name] = function(now)
+        if now < untilT then return false end
+        if C.cleanup[name] then pcall(C.cleanup[name]); C.cleanup[name] = nil end
+        return true
+    end
+end
+C.timed = timed
+
+---------------------------------------------------------------- time: Uhrzeit
+B.time = function(a, ctx)
+    local h = num(a.hour, 0, 0, 23.9)
+    getGameTime():setTimeOfDay(h)
+    if a.text then say(ctx.player, str(a.text, 80), a.good) end
+    return { hour = h }
+end
+
+---------------------------------------------------------------- weather: Wetter (eingebaute Ereignisse, zeitlich begrenzte Werte)
+local WEATHER = { storm = true, blizzard = true, tropical = true, rain = true, clear = true, lightning = true, fog = true, heat = true, cold = true }
+B.weather = function(a, ctx)
+    local p = ctx.player
+    local kind = str(a.kind, 12)
+    if not WEATHER[kind] then error("error: unbekanntes Wetter", 0) end
+    local cm = getClimateManager()
+    local hours = num(a.hours, 2, 0.5, 24)
+    if kind == "storm" then cm:transmitTriggerStorm(hours)
+    elseif kind == "blizzard" then cm:transmitTriggerBlizzard(hours)
+    elseif kind == "tropical" then cm:transmitTriggerTropical(hours)
+    elseif kind == "rain" then cm:transmitServerStartRain(num(a.strength, 0.7, 0.1, 1))
+    elseif kind == "clear" then cm:stopWeatherAndThunder()
+    elseif kind == "lightning" then
+        local x, y = around(math.floor(p:getX()), math.floor(p:getY()), 6 + C.rnd(10))
+        cm:transmitServerTriggerLightning(x, y, false, true, true)
+    else
+        local id = kind == "fog" and ClimateManager.FLOAT_FOG_INTENSITY or ClimateManager.FLOAT_TEMPERATURE
+        local val
+        if kind == "fog" then val = num(a.strength, 0.8, 0.1, 1)
+        elseif kind == "heat" then val = num(a.temp, 38, 25, 45)
+        else val = num(a.temp, -15, -30, 5) end
+        local f = cm:getClimateFloat(id)
+        f:setEnableModded(true)
+        f:setModdedValue(val)
+        timed("weather_" .. kind, num(a.seconds, 300, 30, 1800), function() f:setEnableModded(false) end)
+    end
+    if a.text then say(p, str(a.text, 80), a.good) end
+    return { kind = kind }
+end
+
+---------------------------------------------------------------- sickness: Erkältung, Niesen, Fake-Biss, Heilung
+B.sickness = function(a, ctx)
+    local p = ctx.player
+    local bd = p:getBodyDamage()
+    local kind = str(a.kind, 12)
+    if kind == "cure" then
+        bd:setHasACold(false)
+        bd:setColdStrength(0)
+        pcall(function() bd:setIsFakeInfected(false) end)
+        say(p, str(a.text or "Wieder gesund", 80), true)
+        return { kind = kind }
+    end
+    mercy(p, a)
+    local info = { kind = kind }
+    if kind == "cold" then
+        bd:setHasACold(true)
+        bd:setColdStrength(num(a.strength, 50, 10, 100))
+    elseif kind == "sneeze" then
+        bd:TriggerSneezeCough()
+    elseif kind == "fake_bite" then
+        -- Bisswunde OHNE Infektion + Infektions-Angst (Moodle). Nach Ablauf: Entwarnung.
+        local part = LIMBS[C.rnd(#LIMBS) + 1]
+        local bp = bd:getBodyPart(BodyPartType[part])
+        bp:SetBitten(true, false)
+        pcall(function() bp:SetInfected(false) end)
+        if bd:IsInfected() then bd:setInfected(false) end -- Sicherung: nie echt infiziert
+        bd:setIsFakeInfected(true)
+        timed("fake_bite", num(a.seconds, 240, 30, 900), function()
+            pcall(function() bd:setIsFakeInfected(false) end)
+            local pl = C.player()
+            if pl then say(pl, "Nur ein Kratzer - Glück gehabt!", true) end
+        end)
+        info.part = part
+        info.infected = bd:IsInfected() == true
+    else
+        error("error: unbekannte Krankheit", 0)
+    end
+    if a.text then say(p, str(a.text, 80), false) end
+    return info
+end
+
+---------------------------------------------------------------- helicopter: das Hubschrauber-Ereignis
+B.helicopter = function(a, ctx)
+    mercy(ctx.player, a)
+    testHelicopter()
+    if a.text then say(ctx.player, str(a.text, 80), false) end
+    return {}
+end
+
+---------------------------------------------------------------- mishap: kleine Missgeschicke
+local MISHAP = { drop = true, trip = true, battery = true, blunt = true, sleep = true, shout = true }
+B.mishap = function(a, ctx)
+    local p = ctx.player
+    local kind = str(a.kind, 12)
+    if not MISHAP[kind] then error("error: unbekanntes Missgeschick", 0) end
+    local info = { kind = kind }
+    if kind == "drop" then
+        if not p:getPrimaryHandItem() then error("busy: nichts in der Hand", 0) end
+        p:dropHandItems()
+    elseif kind == "trip" then
+        mercy(p, a)
+        if C.zombiesNear(p, 4) > 0 then error("mercy: Zombies direkt daneben", 0) end
+        p:setBumpType("stagger")
+        p:setBumpFall(true)
+    elseif kind == "battery" then
+        local n = 0
+        local items = p:getInventory():getItems()
+        for i = 0, items:size() - 1 do
+            local it = items:get(i)
+            local ok, isLight = pcall(function() return it:isTorchCone() end)
+            if ok and isLight then pcall(function() it:setCurrentUsesFloat(0) end); n = n + 1 end
+        end
+        if n == 0 then error("busy: keine Taschenlampe dabei", 0) end
+        info.lights = n
+    elseif kind == "blunt" then
+        local w = p:getPrimaryHandItem()
+        if not w then error("busy: nichts in der Hand", 0) end
+        w:setCondition(math.max(1, math.floor(w:getCondition() * num(a.keep, 0.5, 0.1, 0.9))))
+        info.condition = w:getCondition()
+    elseif kind == "sleep" then
+        mercy(p, a)
+        if C.zombiesNear(p, 20) > 0 then error("mercy: Zombies in der Nähe", 0) end
+        p:setAsleep(true)
+    elseif kind == "shout" then
+        mercy(p, a)
+        pcall(function() p:SayShout(str(a.text or "HIER BIN ICH!", 80)) end)
+        addSound(p, math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ()), 30, 80)
+        return info
+    end
+    if a.text then say(p, str(a.text, 80), false) end
+    return info
+end
+
+---------------------------------------------------------------- surgery: Feldchirurg
+-- Verbindet alle Wunden, schient Brüche, entfernt Kugeln, stoppt Blutungen. Heilt keine Infektion.
+B.surgery = function(a, ctx)
+    local p = ctx.player
+    local bd = p:getBodyDamage()
+    local parts = bd:getBodyParts()
+    local done = { bandaged = 0, splinted = 0, bullets = 0 }
+    for i = 0, parts:size() - 1 do
+        local bp = parts:get(i)
+        pcall(function()
+            if bp:getBleedingTime() > 0 then bp:setBleedingTime(0) end
+            if bp:haveBullet() then bp:setHaveBullet(false, 0); done.bullets = done.bullets + 1 end
+            if bp:getFractureTime() > 0 then bp:setSplint(true, 0.8); done.splinted = done.splinted + 1 end
+            if (bp:scratched() or bp:isDeepWounded() or bp:bitten() or bp:isCut()) and not bp:bandaged() then
+                bp:setBandaged(true, 10); done.bandaged = done.bandaged + 1
+            end
+        end)
+    end
+    pcall(function() bd:AddGeneralHealth(num(a.health, 10, 0, 40)) end)
+    say(p, str(a.text or "Feldchirurg", 80), true)
+    return done
+end
+
+---------------------------------------------------------------- xp: Lehrstunde
+local PERKS = { Woodwork = true, Aiming = true, Reloading = true, Axe = true, Blunt = true, SmallBlunt = true, LongBlade = true, ShortBlade = true,
+    Spear = true, Maintenance = true, Cooking = true, Farming = true, Doctor = true, Electricity = true, MetalWelding = true, Mechanics = true,
+    Tailoring = true, Fishing = true, Trapping = true, PlantScavenging = true, Sprinting = true, Lightfoot = true, Nimble = true, Sneak = true, Fitness = true, Strength = true }
+B.xp = function(a, ctx)
+    local perk = str(a.perk, 20)
+    if not PERKS[perk] then error("error: unbekannte Fähigkeit", 0) end
+    local amount = num(a.amount, 50, 5, 500)
+    ctx.player:getXp():AddXP(Perks.FromString(perk), amount)
+    say(ctx.player, str(a.text or ("Lehrstunde: " .. perk), 80), true)
+    return { perk = perk, amount = amount }
+end
+
+---------------------------------------------------------------- fire: Feuer in sicherem Abstand (draußen, nie in einem Gebäude)
+B.fire = function(a, ctx)
+    local p = ctx.player
+    mercy(p, a)
+    local pz = math.floor(p:getZ())
+    for _ = 1, 30 do
+        local x, y = around(math.floor(p:getX()), math.floor(p:getY()), math.floor(num(a.dist, 12, 8, 25)))
+        local sq = getCell():getGridSquare(x, y, pz)
+        if sq and sq:isOutside() and not sq:getBuilding() and sq:isSolidFloor() then
+            IsoFireManager.StartFire(getCell(), sq, true, 100, math.floor(num(a.life, 300, 60, 1000)))
+            if a.text then say(p, str(a.text, 80), false) end
+            return { x = x, y = y }
+        end
+    end
+    error("busy: kein sicherer Ort für ein Feuer", 0)
+end
+
+---------------------------------------------------------------- vehicle: Fluchtwagen in der Nähe
+B.vehicle = function(a, ctx)
+    local p = ctx.player
+    local pz = math.floor(p:getZ())
+    local list = type(a.cars) == "table" and a.cars or { "Base.CarNormal" }
+    for _ = 1, 30 do
+        local x, y = around(math.floor(p:getX()), math.floor(p:getY()), 4 + C.rnd(5))
+        local sq = getCell():getGridSquare(x, y, pz)
+        if sq and sq:isOutside() and sq:isFree(false) and sq:isSolidFloor() then
+            local name = str(list[C.rnd(#list) + 1], 60)
+            local car = addVehicleDebug(name, IsoDirections.N, nil, sq)
+            if not car then error("item: Fahrzeug gibt es in dieser Spielversion nicht", 0) end
+            pcall(function()
+                local tank = car:getPartById("GasTank")
+                if tank then tank:setContainerContentAmount(tank:getContainerCapacity() * num(a.fuel, 0.3, 0, 1)) end
+            end)
+            if a.text then say(p, str(a.text, 80), true) end
+            return { vehicle = name }
+        end
+    end
+    error("busy: kein freier Platz für ein Fahrzeug", 0)
+end
+
+---------------------------------------------------------------- airdrop: Versorgungsabwurf - Gegenstände liegen ein Stück entfernt
+B.airdrop = function(a, ctx)
+    local p = ctx.player
+    local pz = math.floor(p:getZ())
+    local list = type(a.items) == "table" and a.items or {}
+    for _ = 1, 30 do
+        local x, y = around(math.floor(p:getX()), math.floor(p:getY()), math.floor(num(a.dist, 7, 3, 20)))
+        local sq = getCell():getGridSquare(x, y, pz)
+        if sq and sq:isFree(false) and sq:isSolidFloor() then
+            local placed = {}
+            for _, alts in ipairs(list) do
+                local full = C.findItem(alts)
+                if full then sq:AddWorldInventoryItem(full, 0.5, 0.5, 0); placed[#placed + 1] = full end
+            end
+            if #placed == 0 then error("item: keiner der Gegenstände existiert", 0) end
+            if a.sound then C.playSoundAt(x, y, pz, a.sound) end
+            say(p, str(a.text or "Versorgungsabwurf in der Nähe!", 80), true)
+            return { placed = placed, x = x, y = y }
+        end
+    end
+    error("busy: kein freier Platz für den Abwurf", 0)
+end
+
+---------------------------------------------------------------- hardcore: echter Biss oder Tod - NUR wenn ChaosCore es ausdrücklich freigibt
+-- ChaosCore schickt allow=true nur, wenn der Streamer die Hardcore-Stufe eingeschaltet hat.
+B.hardcore = function(a, ctx)
+    if a.allow ~= true then error("error: Hardcore ist nicht freigegeben", 0) end
+    local p = ctx.player
+    local kind = str(a.kind, 12)
+    if kind == "bite" then
+        local part = LIMBS[C.rnd(#LIMBS) + 1]
+        p:getBodyDamage():getBodyPart(BodyPartType[part]):SetBitten(true, true)
+        say(p, str(a.text or "GEBISSEN", 80), false)
+        return { kind = kind, part = part }
+    elseif kind == "death" then
+        say(p, str(a.text or "TODESURTEIL", 80), false)
+        pcall(function() p:Kill(p) end)
+        if not p:isDead() then pcall(function() p:setHealth(0) end) end
+        return { kind = kind, dead = p:isDead() == true }
+    end
+    error("error: unbekannte Hardcore-Art", 0)
+end
+
 ---------------------------------------------------------------- stop: Not-Aus aus ChaosCore
 -- Kein Zuschauer-Baustein (steht nicht im Katalog): beendet laufende Wellen. Erschienene Zombies bleiben.
 B.stop = function(a, ctx)
     local stopped = {}
     for name, _ in pairs(C.ticks) do stopped[#stopped + 1] = name end
     C.ticks = {}
+    for name, fn in pairs(C.cleanup) do pcall(fn); C.cleanup[name] = nil end
     if #stopped > 0 then say(ctx.player, "Not-Aus", true) end
     return { stopped = stopped }
 end

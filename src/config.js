@@ -17,6 +17,7 @@ import { LOCAL_CLIPS_DEFAULT, normalizeLocalClips } from './local-clips.js';
 import { UPLOADS_DEFAULT, normalizeUploads } from './upload-settings.js';
 import { AI_DEFAULT, normalizeAi } from './ai-settings.js';
 import { gameEffectProblem } from './games/pz-blocks.js';
+import { modEffectProblem, HARDCORE_DEFAULT, normalizeHardcore } from './games/pz-effects.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA = process.env.UCC_DATA_DIR ? path.resolve(process.env.UCC_DATA_DIR) : path.join(ROOT, 'data');
@@ -138,7 +139,7 @@ export const DEFAULTS = {
   engine: { maxQueue: 3, holdTimeoutSec: 180, roundMaxSec: 125, autoRefund: true, queueWaitSec: 0 },
   contract: { distinctViewers: 2 },
   overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
-  pz: { balance: 'balanced', pzDir: '', directionMode: 'points-help' }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
+  pz: { balance: 'balanced', pzDir: '', directionMode: 'points-help', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
   season: { lengthDays: 7 }, // Zeitraum für das Season-Chaos-Score-Ranking (Alleinstellungsmerkmal ggü. Crowd Control); läuft automatisch ab, im Dashboard auch jederzeit von Hand eine neue Season starten.
   // das bisher fest "Chaos Overload" genannte Ziel bei 100% ist jetzt ein
   // frei benennbares, aus mehreren Schwellen bestehendes "Community-Ziel" - die Standard-Einstellung
@@ -281,6 +282,8 @@ export function validatePortable(cfg) {
   if (!['gentle', 'balanced', 'hard'].includes(cfg.pz?.balance)) cfg.pz = { ...(cfg.pz || {}), balance: 'balanced' };
   if (typeof cfg.pz.pzDir !== 'string') cfg.pz.pzDir = '';
   if (!DIRECTION_MODES.includes(cfg.pz.directionMode)) cfg.pz.directionMode = 'points-help';
+  cfg.pz.hardcore = normalizeHardcore(cfg.pz.hardcore);
+  cfg.pz.overlayLite = cfg.pz.overlayLite === true;
   validateKeys(cfg.keys, cfg.game.profile);
   if (!['both', 'today', 'all'].includes(cfg.overlay.topMode)) throw new Error('overlay.topMode muss "both", "today" oder "all" sein.');
   cfg.overlay.topRotateSec = Math.min(120, Math.max(4, Number(cfg.overlay.topRotateSec) || 12));
@@ -799,6 +802,8 @@ export function applyPz(cfg, patch) {
     if (!['gentle', 'balanced', 'hard'].includes(p.balance)) throw new Error('Unbekanntes Balance-Modell');
     cfg.pz.balance = p.balance;
   }
+  if (p.hardcore !== undefined) cfg.pz.hardcore = normalizeHardcore({ ...cfg.pz.hardcore, ...p.hardcore });
+  if (p.overlayLite !== undefined) cfg.pz.overlayLite = p.overlayLite === true;
   if (p.pzDir !== undefined) {
     const d = String(p.pzDir || '').trim();
     if (d && (!path.isAbsolute(d) || d.length > 260)) throw new Error('Bitte den vollständigen Pfad zum Zomboid-Ordner angeben (z. B. C:\\Users\\Name\\Zomboid).');
@@ -1083,10 +1088,12 @@ function syncGameCatalog(raw, defFile, file, locale, kind) {
     if (a.custom) continue;
     a.direction = d.direction;
     a.category = d.category;
+    if (d.core) a.core = true; else delete a.core;
+    if (d.hardcore) a.hardcore = true; else delete a.hardcore;
     if (!a.customEffect) a.effect = structuredClone(d.effect);
   }
   const mode = loadConfig().pz?.directionMode || 'points-help';
-  if (mode !== 'custom') for (const a of raw.actions) if (!a.custom && a.direction) a.enabled = directionEnabled(mode, kind, a.direction);
+  if (mode !== 'custom') for (const a of raw.actions) { if (a.custom) continue; const on = presetState(mode, kind, a); if (on !== null) a.enabled = on; }
   raw.catalogVersion = def0.catalogVersion;
   fs.writeFileSync(file, JSON.stringify(raw, null, 2));
   return raw;
@@ -1099,6 +1106,14 @@ export function directionEnabled(mode, kind, direction) {
   if (mode === 'all') return true;
   const helpSide = mode === 'points-harm' ? 'bits' : 'points';
   return direction === 'help' ? kind === helpSide : kind !== helpSide;
+}
+// Was eine Vorgabe mit einem Effekt macht: Kanalpunkte nur die Kern-Effekte (core) und eigene - Twitch erlaubt
+// höchstens 50 Belohnungen pro Kanal, auch ausgeschaltete zählen. Bits haben keine Grenze. Hardcore nie automatisch.
+// null = Effekt bleibt, wie er ist.
+export function presetState(mode, kind, a) {
+  if (!a.direction || a.hardcore) return null;
+  const on = directionEnabled(mode, kind, a.direction);
+  return kind === 'points' ? on && (!!a.core || !!a.custom) : on;
 }
 
 // Vorgabe anwenden: schaltet die mitgelieferten und eigenen Effekte mit Richtung um (beide Listen des Spiels).
@@ -1116,8 +1131,8 @@ export function applyDirectionPreset(cfg, mode, profileId) {
     const raw = readJson(file, null);
     if (!raw) continue;
     for (const a of raw.actions) {
-      if (!a.direction) continue;
-      const on = directionEnabled(mode, kind, a.direction);
+      const on = presetState(mode, kind, a);
+      if (on === null) continue;
       if (!!a.enabled !== on) { a.enabled = on; changed++; }
     }
     fs.writeFileSync(file, JSON.stringify(raw, null, 2));
@@ -1451,7 +1466,18 @@ export function updateAction(kind, id, patch, profileId = 'cs2') {
   if (p.game) {
     // Mod-Spiele: Baustein mit Werten (geprüft), ersetzt den Ablauf
     const g = gameBuilt(p.game, p.durationMs ?? a.effect?.durationMs ?? 3000);
-    a.effect = g.effect; a.requires = g.requires; delete a.builder; a.customEffect = true;
+    a.effect = { ...g.effect, ...(a.effect?.strength ? { strength: a.effect.strength } : {}), ...(a.effect?.when ? { when: a.effect.when } : {}) };
+    a.requires = g.requires; delete a.builder; a.customEffect = true;
+  }
+  if (p.modEffect) {
+    // Baukasten: Baustein, Kombi, Zufalls-Pool oder Schutzengel - mit Stärke und Bedingung
+    const e = p.modEffect;
+    const eff = {};
+    for (const k of ['game', 'combo', 'pool', 'shield', 'strength', 'when']) if (e[k] !== undefined && e[k] !== null) eff[k] = e[k];
+    eff.durationMs = Math.round(Number(e.durationMs ?? a.effect?.durationMs ?? 3000));
+    const problem = modEffectProblem(eff, { kind });
+    if (problem) throw new Error(`So geht es nicht: ${problem}.`);
+    a.effect = eff; a.requires = []; delete a.builder; a.customEffect = true;
   }
   if (p.built) {
     a.effect = p.built.effect;

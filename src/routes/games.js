@@ -1,6 +1,6 @@
 // Routen: Spiel-Pakete (derzeit Project Zomboid). GET /api/pz; POST /api/pz, /api/pz/install, /api/pz/test.
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
-import { ROOT, applyPz, addAction, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES } from '../config.js';
+import { ROOT, applyPz, addAction, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds } from '../config.js';
 import { syncRewards, syncOne, explain } from '../rewards.js';
 import { modState, installMod, pzDirs } from '../games/adapters/pz.js';
 import { PZ_BALANCE, PZ_BLOCKS, gameEffectProblem } from '../games/pz-blocks.js';
@@ -22,8 +22,39 @@ const pzState = (cfg, rt) => ({
   dirs: pzDirs(cfg), mod: modState(cfg, ROOT), link: rt.gameLink ? rt.gameLink.status() : null, active: cfg.game.profile === 'pz',
 });
 
+// Twitch erlaubt höchstens 50 eigene Belohnungen pro Kanal - ausgeschaltete zählen mit.
+export const TWITCH_REWARD_LIMIT = 50;
+async function rewardSlots(cfg, rt) {
+  const ours = new Set(Object.keys(loadRewardMap()));
+  const linked = new Set(allLinkedRewardIds());
+  let list = null; let error = null;
+  if (rt.twitch?.status === 'connected') { try { list = await rt.twitch.listRewards(); } catch (e) { error = explain(e); } }
+  const acts = rt.actions?.list || [];
+  const bits = rt.bitsActions?.list || [];
+  const out = {
+    limit: TWITCH_REWARD_LIMIT, connected: !!list, error,
+    game: cfg.game.profile,
+    effects: { points: acts.length, pointsOn: acts.filter((a) => a.enabled).length, bits: bits.length, bitsOn: bits.filter((a) => a.enabled).length },
+  };
+  if (list) {
+    const used = list.length;
+    out.used = used;
+    out.free = Math.max(0, TWITCH_REWARD_LIMIT - used);
+    out.thisGame = list.filter((r) => ours.has(r.id)).length;
+    out.thisGameOn = list.filter((r) => ours.has(r.id) && r.is_enabled).length;
+    out.otherGames = list.filter((r) => !ours.has(r.id) && linked.has(r.id)).length;
+    out.foreign = list.filter((r) => !linked.has(r.id) && !ours.has(r.id)).length; // von ChaosCore verwaltbar, aber keinem Effekt zugeordnet
+    out.wouldNeed = acts.filter((a) => a.enabled && !Object.values(loadRewardMap()).includes(a.id)).length; // eingeschaltet, aber noch keine Belohnung
+    out.rewards = list.map((r) => ({ title: r.title, cost: r.cost, on: !!r.is_enabled, owner: ours.has(r.id) ? 'game' : linked.has(r.id) ? 'other' : 'foreign' }))
+      .sort((a, b) => ({ game: 0, other: 1, foreign: 2 }[a.owner] - { game: 0, other: 1, foreign: 2 }[b.owner]) || a.cost - b.cost);
+  }
+  return out;
+}
+
 export const get = {
   '/api/pz': async ({ res, json, cfg, rt }) => json(res, 200, pzState(cfg, rt)),
+  '/api/twitch/slots': async ({ res, json, cfg, rt }) => json(res, 200, await rewardSlots(cfg, rt)),
+  '/api/pz/check': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.status(), plan: rt.streamCheck.state.running ? null : rt.streamCheck.plan().length } : { running: false, items: [] }),
 };
 
 export const post = {
@@ -55,6 +86,19 @@ export const post = {
     rt.pzStats.reset(scope);
     logger.info(scope === 'season' ? 'Zomboid-Season zurückgesetzt.' : 'Zomboid-Stream-Statistik zurückgesetzt.');
     return json(res, 200, { ok: true, scope, stats: rt.pzStats.publicState() });
+  },
+  '/api/pz/check': async ({ body, res, json, rt }) => {
+    // Stream-Check: alle eingeschalteten Effekte nacheinander im Spiel (Simulation, keine Statistik, kein Twitch)
+    const kinds = Array.isArray(body.kinds) ? body.kinds.filter((k) => k === 'points' || k === 'bits') : ['points', 'bits'];
+    try { return json(res, 200, { ok: true, ...rt.streamCheck.start({ kinds: kinds.length ? kinds : ['points', 'bits'] }) }); }
+    catch (e) { return json(res, 409, { error: e.message }); }
+  },
+  '/api/pz/check/cancel': async ({ res, json, rt }) => json(res, 200, { ok: true, ...rt.streamCheck.cancel() }),
+  '/api/pz/hardcore/abort': async ({ res, json, rt, logger }) => {
+    const r = rt.engine.abortHardcore();
+    if (!r.ok) return json(res, 409, { error: r.error });
+    logger.warn('Hardcore-Countdown vom Streamer abgebrochen.');
+    return json(res, 200, r);
   },
   '/api/pz/install': async ({ res, json, cfg, rt, logger }) => {
     // Kopiert die mitgelieferte Mod nach Zomboid\mods\ChaosCore (nur lokal, kein Workshop)

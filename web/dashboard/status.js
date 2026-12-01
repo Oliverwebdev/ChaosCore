@@ -126,6 +126,7 @@ function paint(s) {
     if (typeof paintGames === 'function') paintGames(s.game);
     if (typeof simLoad === 'function') simLoad(s);
     if (typeof pzsPaint === 'function') pzsPaint(s);
+    if (typeof pzToolsPaint === 'function') pzToolsPaint(s);
   }
 
   const notes = [];
@@ -184,7 +185,10 @@ function paint(s) {
   const key = JSON.stringify([s.actions, s.stats]);
   if (!tbody.dataset.busy && key !== lastKey) {
     lastKey = key;
-    tbody.replaceChildren(...s.actions.map((a) => {
+    // Spiele mit Richtung (Zomboid): wie die Eigenschaften bei der Figurenerstellung - erst Hilfe, dann Chaos
+    const withDir = s.actions.some((a) => a.direction);
+    const ordered = withDir ? [...s.actions].sort((x, y) => (x.direction === 'harm') - (y.direction === 'harm') || x.cost - y.cost) : s.actions;
+    const cards = ordered.map((a) => {
       const st = stat.get(a.id) || { n: 0, done: 0, refunded: 0 };
       const sw = el('label', { class: 'switch' }, el('input', { type: 'checkbox', 'aria-label': a.title + ' ' + tr('dash.active', 'aktiv') }), el('span'));
       const cb = sw.querySelector('input'); cb.checked = a.enabled;
@@ -194,7 +198,22 @@ function paint(s) {
         catch (e) { banner(tr('dash.toggleFail', 'Konnte nicht umschalten: {msg}').replace('{msg}', e.message), true); cb.checked = !cb.checked; }
         delete tbody.dataset.busy; refresh();
       });
-      const tags = [a.direction ? dirTag(a.direction) : null, el('span', { class: 'tag ' + a.category }, tierLabel(a.category))].filter(Boolean);
+      const tags = [a.direction ? dirTag(a.direction) : null, a.direction && a.category === 'help' ? null : el('span', { class: 'tag ' + a.category }, tierLabel(a.category)), // Hilfe braucht keine zweite Marke
+        a.core ? el('span', { class: 'tag core', title: tr('dash.coreHint', 'Kern-Effekt: Die Vorgaben schalten ihn für Kanalpunkte ein (Twitch erlaubt 50 Belohnungen).') }, tr('dash.coreTag', 'Kern')) : null].filter(Boolean);
+      // Stärke-Regler direkt auf der Karte (Baukasten-Effekte)
+      if (a.mod && !a.mod.shield) {
+        const sel = el('select', { class: 'ss-input str-sel', 'aria-label': tr('dash.fxGStrength', 'Stärke') },
+          el('option', { value: 'gentle' }, tr('dash.strGentle', 'sanft')), el('option', { value: 'normal' }, tr('dash.strNormal', 'normal')), el('option', { value: 'hard' }, tr('dash.strHard', 'heftig')));
+        sel.value = a.mod.strength || 'normal';
+        sel.addEventListener('focus', () => { tbody.dataset.busy = '1'; });
+        sel.addEventListener('change', async () => {
+          const e = { ...(a.game ? { game: { cmd: a.game.cmd, args: a.game.args } } : {}), ...(a.mod.combo ? { combo: a.mod.combo } : {}), ...(a.mod.pool ? { pool: a.mod.pool } : {}),
+            ...(a.mod.when ? { when: a.mod.when } : {}), strength: sel.value, durationMs: a.mod.durationMs };
+          try { await api('action/update', { id: a.id, modEffect: e }); } catch (err) { banner(err.message, true); }
+          delete tbody.dataset.busy; refresh();
+        });
+        tags.push(sel);
+      }
       if (a.legacy) tags.push(el('span', { class: 'tag' }, tr('dash.legacyTag', 'alt')));
       if (a.custom) tags.push(el('span', { class: 'tag' }, tr('dash.customTag', 'eigener')));
       if (a.enabled && !a.linked) tags.push(el('span', { class: 'tag warn' }, tr('dash.notLinkedTag', 'nicht verbunden')));
@@ -232,7 +251,15 @@ function paint(s) {
         el('div', { class: 'fx-c-stats' }, tr('dash.fxStats', '{n}× eingelöst · {done} erledigt · {ref} erstattet').replace('{n}', st.n).replace('{done}', st.done).replace('{ref}', st.refunded)),
         el('div', { class: 'fx-c-tools' }, ...tools));
       return card;
-    }));
+    });
+    if (withDir) {
+      const head = (dir) => el('div', { class: `fx-group ${dir}` }, dir === 'help' ? tr('dash.grpHelp', '♥ Hilfe') : tr('dash.grpHarm', '☠ Chaos'),
+        el('small', {}, dir === 'help' ? tr('dash.grpHelpD', 'Der Chat hält dich am Leben') : tr('dash.grpHarmD', 'Der Chat macht dir das Leben schwer')));
+      const firstHarm = ordered.findIndex((a) => a.direction === 'harm');
+      if (firstHarm >= 0) cards.splice(firstHarm, 0, head('harm'));
+      if (ordered[0]?.direction === 'help') cards.unshift(head('help'));
+    }
+    tbody.replaceChildren(...cards);
     applyFxFilter();
   }
 
@@ -240,7 +267,10 @@ function paint(s) {
   const bitsKey = JSON.stringify(s.bitsActions || []);
   if (s.bitsActions && !bitsTbody.dataset.busy && bitsKey !== lastBitsKey) {
     lastBitsKey = bitsKey;
-    bitsTbody.replaceChildren(...[...s.bitsActions].sort((x, y) => x.cost - y.cost).map((a) => {
+    const bDir = s.bitsActions.some((a) => a.direction);
+    const grp = (a) => (a.hardcore ? 2 : a.direction === 'harm' ? 1 : a.direction === 'help' ? 0 : 0);
+    const bOrdered = [...s.bitsActions].sort((x, y) => (bDir ? grp(x) - grp(y) : 0) || x.cost - y.cost);
+    const rungs = bOrdered.map((a) => {
       const sw = el('label', { class: 'switch' }, el('input', { type: 'checkbox', 'aria-label': a.title + ' ' + tr('dash.active', 'aktiv') }), el('span'));
       const cb = sw.querySelector('input'); cb.checked = a.enabled;
       cb.addEventListener('change', async () => {
@@ -278,7 +308,17 @@ function paint(s) {
         el('label', { class: 'rung-cost' }, el('span', { class: 'gem', 'aria-hidden': 'true' }, '◆'), costInput, el('small', {}, tr('dash.thBits', 'Bits'))),
         el('div', { class: 'rung-main' }, el('b', {}, a.title, a.direction ? ' ' : '', a.direction ? dirTag(a.direction) : ''), el('small', {}, a.describe || ''), ...invalidNote(a)),
         el('div', { class: 'rung-tools' }, sw, accessSelect(a, 'bits/action/access', bitsTbody, refresh).firstChild || el('span'), ...tests.childNodes, ...tools.firstChild.childNodes));
-    }));
+    });
+    if (bDir) {
+      // Gruppen wie bei den Effekten: Hilfe, Chaos, Hardcore
+      const heads = [['help', tr('dash.grpHelp', '♥ Hilfe'), tr('dash.grpHelpD', 'Der Chat hält dich am Leben')], ['harm', tr('dash.grpHarm', '☠ Chaos'), tr('dash.grpHarmD', 'Der Chat macht dir das Leben schwer')],
+        ['harm', tr('dash.grpHardcore', '☠☠ Hardcore'), tr('dash.grpHardcoreD', 'nur mit deinem Ja unter Effekte → Hardcore')]];
+      for (let gI = 2; gI >= 0; gI--) {
+        const at = bOrdered.findIndex((a) => grp(a) === gI);
+        if (at >= 0) rungs.splice(at, 0, el('div', { class: `fx-group ${heads[gI][0]}` }, heads[gI][1], el('small', {}, heads[gI][2])));
+      }
+    }
+    bitsTbody.replaceChildren(...rungs);
   }
 
   $('recent').replaceChildren(...s.recent.map((r) => el('tr', {}, el('td', {}, fmtTime(r.ts)), el('td', {}, r.user_name || ''), el('td', {}, r.action_id), el('td', { class: 'st-' + r.status }, r.status), el('td', { class: 'muted' }, r.reason || ''))));
@@ -298,6 +338,7 @@ function applyFxFilter() {
   const q = $('fxSearch').value.trim().toLowerCase();
   let shown = 0;
   for (const c of $('actions').children) {
+    if (c.classList.contains('fx-group')) { c.hidden = !!q || fxFilter === 'custom' || (fxFilter === 'help' && c.classList.contains('harm')) || (fxFilter === 'harm' && c.classList.contains('help')); continue; }
     const ok = (!q || c.dataset.title.includes(q)) && (fxFilter === 'all' || (fxFilter === 'on' && c.dataset.on === '1') || (fxFilter === 'off' && c.dataset.on === '0') || (fxFilter === 'custom' && c.dataset.custom === '1') || (fxFilter === 'help' && c.dataset.dir === 'help') || (fxFilter === 'harm' && c.dataset.dir === 'harm'));
     c.hidden = !ok; if (ok) shown++;
   }

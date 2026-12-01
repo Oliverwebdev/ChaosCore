@@ -16,7 +16,7 @@ require "ChaosCore/CCJson"
 ChaosCore = ChaosCore or {}
 local C = ChaosCore
 local J = CCJson
-C.version = "1.1.0"
+C.version = "1.2.0"
 C.handlers = C.handlers or {}
 C.blocks = C.blocks or {}   -- Bausteine: name -> function(args, ctx) -> info (Fehler per error())
 C.ticks = C.ticks or {}     -- laufende, zeitlich gestaffelte Effekte: name -> function(now) -> true = fertig
@@ -79,6 +79,14 @@ function C.health(p)
     return ok and v or 100
 end
 
+-- Zombies in der Nähe für den Herzschlag: nur alle 3 s neu zählen (große Horden kosten sonst Leistung)
+local nearAt, nearVal = 0, 0
+function C.nearCached(p)
+    local now = C.now()
+    if now >= nearAt then nearAt = now + 3; nearVal = C.zombiesNear(p, 20) end
+    return nearVal
+end
+
 local function writeStatus()
     local p = getSpecificPlayer(0)
     local alive = p ~= nil and not p:isDead()
@@ -86,14 +94,18 @@ local function writeStatus()
         v = 1, mod = C.version, boot = C.boot, t = C.now(),
         inGame = p ~= nil, alive = alive, paused = isGamePaused() == true,
         hp = alive and math.floor(C.health(p)) or 0,
-        zombiesNear = alive and C.zombiesNear(p, 20) or 0,
+        zombiesNear = alive and C.nearCached(p) or 0,
         lastSeq = C.lastSeq, missing = C.missing, active = {},
         -- Statistik: Zähler seit Spielstart der Mod (ChaosCore rechnet die Unterschiede)
         hours = alive and math.floor(p:getHoursSurvived() * 10) / 10 or 0,
+        hour = (function() local ok, v = pcall(function() return math.floor(getGameTime():getTimeOfDay() * 10) / 10 end); return ok and v or -1 end)(),
+        outside = alive and (function() local ok, v = pcall(function() return p:getCurrentSquare():isOutside() end); return ok and v == true end)() or false,
         kills = alive and p:getZombieKills() or 0,
         ccDown = C.counts and C.counts.ccDown or 0, lcSurvived = C.counts and C.counts.lcSurvived or 0, lcFailed = C.counts and C.counts.lcFailed or 0,
     }
     for name, _ in pairs(C.ticks) do doc.active[#doc.active + 1] = name end
+    doc.blocks = {} -- welche Bausteine diese Mod-Version kann (ChaosCore schaltet fehlende sichtbar ab)
+    for name, _ in pairs(C.blocks) do doc.blocks[#doc.blocks + 1] = name end
     writeFile(STATUS_FILE, J.encode(doc))
 end
 

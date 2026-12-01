@@ -10,7 +10,7 @@
 //
 // Keine Abhängigkeit zu config.js (kein Dateizugriff, kein Zustand).
 import { compile } from './steps.js';
-import { gameEffectProblem } from './games/pz-blocks.js';
+import { modEffectProblem, isModEffect } from './games/pz-effects.js';
 
 export const ACCESS_LEVELS = ['everyone', 'subscriber', 'vip', 'moderator'];
 // Bedingungen an den Spielzustand und Sonderaktionen, die die Engine kennt (engine.js: evaluate(),
@@ -26,14 +26,15 @@ const ACTION_FIELDS = new Set([
   'requires', 'effect', 'access', 'legacy', 'custom', 'customEffect', 'templateId',
   'color', 'cooldownSec', 'onDeath', 'builder', 'customText', 'since',
   'direction', // Spiel-Pakete: 'help' (hilft dem Streamer) oder 'harm' (Chaos)
+  'core', 'hardcore', // Zomboid: Kern-Effekt (Vorgaben schalten ihn ein), Hardcore-Stufe
 ]);
-const EFFECT_FIELDS = new Set(['steps', 'variants', 'dynamic', 'overlay', 'displayMs', 'options', 'game', 'durationMs']); // game/durationMs: Spiele mit Mod (Project Zomboid)
+const EFFECT_FIELDS = new Set(['steps', 'variants', 'dynamic', 'overlay', 'displayMs', 'options', 'game', 'durationMs', 'combo', 'pool', 'shield', 'strength', 'when']); // game/durationMs: Spiele mit Mod (Project Zomboid)
 export const MAX_VARIANTS = 8;
 export const ON_DEATH = ['stop', 'continue'];
 
 // Hat die Aktion eine echte Spiel-Wirkung (Tasten oder Sonderaktion) - im Gegensatz zu einer reinen
 // Overlay-Meldung?
-export const hasGameEffect = (a) => !!(a?.effect && (a.effect.steps?.length || a.effect.variants?.length || a.effect.dynamic || a.effect.game));
+export const hasGameEffect = (a) => !!(a?.effect && (a.effect.steps?.length || a.effect.variants?.length || a.effect.dynamic || isModEffect(a.effect)));
 const CATEGORY_FIELDS = new Set(['cooldownSec', 'perUser', 'chaos', 'color']);
 const FILE_FIELDS = new Set(['schema', 'categories', 'curse', 'actions']);
 const TEXT_FIELDS = { title_en: 45, prompt: 300, prompt_en: 300, flavor: 300, flavor_en: 300, templateId: 64 };
@@ -82,9 +83,12 @@ export function actionProblem(a, ctx) {
   if (!isObj(eff)) return '"effect" muss ein Objekt sein';
   const extraEff = unknownField(eff, EFFECT_FIELDS);
   if (extraEff !== undefined) return `"effect" enthält das unbekannte Feld "${extraEff}"`;
-  const forms = [eff.steps !== undefined, eff.variants !== undefined, eff.dynamic !== undefined, eff.overlay !== undefined, eff.game !== undefined].filter(Boolean).length;
-  if (forms > 1) return '"effect" darf nur eine Form haben (steps, variants, dynamic, overlay oder game)';
-  if (eff.game !== undefined) return gameEffectProblem(eff);
+  const modForm = ['game', 'combo', 'pool', 'shield'].some((f) => eff[f] !== undefined);
+  const forms = [eff.steps !== undefined, eff.variants !== undefined, eff.dynamic !== undefined, eff.overlay !== undefined, modForm].filter(Boolean).length;
+  if (forms > 1) return '"effect" darf nur eine Form haben (steps, variants, dynamic, overlay oder ein Spiel-Baustein)';
+  // Spiele mit Mod: Baustein, Kombi, Zufalls-Pool oder Schutzengel (Bits: kein Zufall, Hardcore nur dort)
+  if (modForm) return modEffectProblem(eff, { kind: /^(bits|hardcore)/.test(String(a.category || '')) ? 'bits' : 'points' });
+  if (eff.strength !== undefined || eff.when !== undefined) return '"strength" und "when" gibt es nur für Spiel-Bausteine';
   if (eff.durationMs !== undefined) return '"effect.durationMs" gibt es nur zusammen mit "effect.game"';
   if (eff.dynamic !== undefined && !KNOWN_DYNAMIC.includes(eff.dynamic)) return `nutzt die unbekannte Sonderaktion "${eff.dynamic}" (bekannt: ${KNOWN_DYNAMIC.join(', ')})`;
   if (eff.overlay !== undefined) {

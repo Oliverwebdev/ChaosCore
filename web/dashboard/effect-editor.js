@@ -97,50 +97,106 @@ const fx = (() => {
       } catch (e) { $('fxSentence').textContent = e.message; }
     }, 250);
   }
-  // ---- Mod-Spiele (Project Zomboid): ein Baustein mit Werten ----
+  // ---- Mod-Spiele (Project Zomboid): Baukasten ----
+  // Form: ein Baustein, Kombi (nacheinander), Zufall (einer wird gezogen, nur Kanalpunkte) oder Schutzengel.
+  // Dazu Stärke (ein Regler für alle Werte) und Bedingungen (nachts, draußen, Leben).
   const G_LABELS = {
     items: ['dash.fxGItems', 'Gegenstände (z. B. Base.Axe; mehrere mit Komma, Alternativen mit |)'], count: ['dash.fxGCount', 'Anzahl'],
     name: ['dash.fxGName', 'Name am Gegenstand ({user} = Zuschauer)'], text: ['dash.fxGText', 'Text an der Spielfigur'], stat: ['dash.fxGStat', 'Wert'],
-    delta: ['dash.fxGDelta', 'Änderung (-1 bis 1 = Anteil des Bereichs)'], good: ['dash.fxGGood', 'als gute Nachricht (grün)'], health: ['dash.fxGHealth', 'Gesundheit +'],
-    radius: ['dash.fxGRadius', 'Umkreis (Felder)'], volume: ['dash.fxGVolume', 'Lautstärke'], minDist: ['dash.fxGMin', 'Abstand min. (Felder)'], maxDist: ['dash.fxGMax', 'Abstand max. (Felder)'],
+    delta: ['dash.fxGDelta', 'Änderung (-1 bis 1 = Anteil des Bereichs)'], stat2: ['dash.fxGStat2', 'zweiter Wert (optional)'], delta2: ['dash.fxGDelta2', 'Änderung zweiter Wert'],
+    good: ['dash.fxGGood', 'als gute Nachricht (grün)'], health: ['dash.fxGHealth', 'Gesundheit +'],
+    radius: ['dash.fxGRadius', 'Umkreis (Felder)'], volume: ['dash.fxGVolume', 'Lautstärke'], away: ['dash.fxGAway', 'Lärm entfernt von dir (Felder, 0 = bei dir)'], sound: ['dash.fxGSound', 'Sound im Spiel (Namen, erster bekannter läuft)'],
+    minDist: ['dash.fxGMin', 'Abstand min. (Felder)'], maxDist: ['dash.fxGMax', 'Abstand max. (Felder)'], form: ['dash.fxGFormZ', 'Wo'],
     outfit: ['dash.fxGOutfit', 'Kleidung (Outfit, leer = gemischt)'], behind: ['dash.fxGBehind', 'hinter dir erscheinen'], hunt: ['dash.fxGHunt', 'kommen direkt auf dich zu'],
+    crawler: ['dash.fxGCrawler', 'Kriecher'], sitting: ['dash.fxGSitting', 'sitzend'],
     waves: ['dash.fxGWaves', 'Wellen'], perWave: ['dash.fxGPerWave', 'Zombies je Welle'], waveSec: ['dash.fxGWaveSec', 'Sekunden zwischen Wellen'],
+    hour: ['dash.fxGHour', 'Uhrzeit (0–23,9)'], kind: ['dash.fxGKind', 'Art'], hours: ['dash.fxGHours', 'Dauer (Spielstunden)'], strength: ['dash.fxGStrength', 'Stärke'],
+    temp: ['dash.fxGTemp', 'Temperatur (°C)'], seconds: ['dash.fxGSeconds', 'Dauer (Sekunden)'], keep: ['dash.fxGKeep', 'Zustand bleibt (Anteil)'],
+    perk: ['dash.fxGPerk', 'Fähigkeit'], amount: ['dash.fxGAmount', 'Erfahrung'], dist: ['dash.fxGDist', 'Entfernung (Felder)'], life: ['dash.fxGLife', 'Brenndauer'],
+    cars: ['dash.fxGCars', 'Fahrzeuge (z. B. Base.CarNormal)'], fuel: ['dash.fxGFuel', 'Tank (0–1)'],
   };
+  const OPTIONAL_ENUM = new Set(['stat2', 'form']);
   const itemsText = (v) => (Array.isArray(v) ? v.map((alts) => (Array.isArray(alts) ? alts.join('|') : alts)).join(', ') : '');
   const itemsParse = (t) => String(t || '').split(',').map((x) => x.split('|').map((y) => y.trim()).filter(Boolean)).filter((x) => x.length);
-  function paintGame() {
-    const g = st.game;
-    const blocks = S.game.blocks;
-    const spec = blocks[g.cmd] || { args: {} };
-    $('fxGArgs').replaceChildren(...Object.entries(spec.args).map(([k, rule]) => {
+  const namesParse = (t) => String(t || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4);
+  // Wertefelder eines Bausteins in einen Container zeichnen
+  function argFields(game, onChange) {
+    const spec = S.game.blocks[game.cmd] || { args: {} };
+    return Object.entries(spec.args).map(([k, rule]) => {
       const lbl = el('label', { class: 'muted' }, tr(...(G_LABELS[k] || ['', k])));
       let inp;
       if (Array.isArray(rule) && typeof rule[0] === 'number') {
-        inp = el('input', { class: 'ss-input', type: 'number', min: String(rule[0]), max: String(rule[1]), step: rule[1] <= 1 ? '0.05' : '1', value: g.args[k] ?? '' });
-        inp.onchange = () => { if (inp.value === '') delete g.args[k]; else g.args[k] = Math.min(rule[1], Math.max(rule[0], Number(inp.value))); gChanged(); };
+        inp = el('input', { class: 'ss-input', type: 'number', min: String(rule[0]), max: String(rule[1]), step: rule[1] <= 1 ? '0.05' : '1', value: game.args[k] ?? '' });
+        inp.onchange = () => { if (inp.value === '') delete game.args[k]; else game.args[k] = Math.min(rule[1], Math.max(rule[0], Number(inp.value))); onChange(); };
       } else if (Array.isArray(rule)) {
-        inp = el('select', { class: 'ss-input' }, ...rule.map((v) => el('option', { value: v }, v)));
-        inp.value = g.args[k] ?? rule[0]; g.args[k] = inp.value;
-        inp.onchange = () => { g.args[k] = inp.value; gChanged(); };
+        const opt = OPTIONAL_ENUM.has(k);
+        inp = el('select', { class: 'ss-input' }, ...(opt ? [el('option', { value: '' }, '–')] : []), ...rule.map((v) => el('option', { value: v }, v)));
+        inp.value = game.args[k] ?? (opt ? '' : rule[0]);
+        if (!opt) game.args[k] = inp.value;
+        inp.onchange = () => { if (inp.value) game.args[k] = inp.value; else delete game.args[k]; onChange(); };
       } else if (rule === 'bool') {
-        inp = el('input', { type: 'checkbox' }); inp.checked = g.args[k] ?? (k === 'behind' || k === 'hunt');
-        inp.onchange = () => { g.args[k] = inp.checked; gChanged(); };
+        inp = el('input', { type: 'checkbox' }); inp.checked = game.args[k] ?? (k === 'behind' || k === 'hunt');
+        inp.onchange = () => { game.args[k] = inp.checked; onChange(); };
         return el('div', { style: 'display:flex;align-items:flex-end' }, el('label', { style: 'display:flex;gap:6px;align-items:center' }, inp, lbl.textContent));
       } else if (rule === 'items') {
-        inp = el('input', { class: 'ss-input', maxlength: '300', value: itemsText(g.args[k]), placeholder: 'Base.Axe, Base.Bandage' });
-        inp.onchange = () => { g.args[k] = itemsParse(inp.value); gChanged(); };
+        inp = el('input', { class: 'ss-input', maxlength: '300', value: itemsText(game.args[k]), placeholder: 'Base.Axe, Base.Bandage' });
+        inp.onchange = () => { game.args[k] = itemsParse(inp.value); onChange(); };
+      } else if (rule === 'names') {
+        inp = el('input', { class: 'ss-input', maxlength: '170', value: (game.args[k] || []).join(', '), placeholder: 'breakdoor, CarAlarm' });
+        inp.onchange = () => { const v = namesParse(inp.value); if (v.length) game.args[k] = v; else delete game.args[k]; onChange(); };
       } else {
-        inp = el('input', { class: 'ss-input', maxlength: String(rule.slice(4)), value: g.args[k] ?? '' });
-        inp.onchange = () => { if (inp.value.trim()) g.args[k] = inp.value.trim(); else delete g.args[k]; gChanged(); };
+        inp = el('input', { class: 'ss-input', maxlength: String(rule.slice(4)), value: game.args[k] ?? '' });
+        inp.onchange = () => { if (inp.value.trim()) game.args[k] = inp.value.trim(); else delete game.args[k]; onChange(); };
       }
       return el('div', {}, lbl, inp);
-    }));
+    });
+  }
+  const blockSelect = (cmd, onPick) => {
+    const sel = el('select', { class: 'ss-input' }, ...Object.entries(S.game.blocks).filter(([, b]) => !b.hardcore || st.kind === 'bits').map(([id, b]) => el('option', { value: id }, b.label)));
+    sel.value = cmd; sel.onchange = () => onPick(sel.value); return sel;
+  };
+  function paintGame() {
+    const m = st.mod;
+    $('fxGForm').value = m.form;
+    $('fxGStrength').value = m.strength || 'normal';
+    $('fxGPoolOpt').disabled = st.kind === 'bits'; // Bits wählen nie zufällig
+    $('fxGSingle').hidden = m.form !== 'single';
+    $('fxGStepsBox').hidden = m.form !== 'combo' && m.form !== 'pool';
+    $('fxGShield').hidden = m.form !== 'shield';
+    if (m.form === 'single') {
+      const g = m.steps[0].game;
+      $('fxGCmd').replaceChildren(...Array.from(blockSelect(g.cmd, () => {}).children));
+      $('fxGCmd').value = g.cmd;
+      $('fxGArgs').replaceChildren(...argFields(g, gChanged));
+    } else if (m.form !== 'shield') {
+      $('fxGSteps').replaceChildren(...m.steps.map((stp, i) => {
+        const rm = el('button', { type: 'button', title: tr('dash.fxRemove', 'Baustein entfernen') }, '✕');
+        rm.onclick = () => { if (m.steps.length > 2) { m.steps.splice(i, 1); st.dirty = true; paintGame(); } };
+        const extra = m.form === 'combo'
+          ? (() => { const w = el('input', { class: 'ss-input', type: 'number', min: '0', max: '120', step: '1', value: String(Math.round((stp.waitMs || 0) / 1000)) }); w.onchange = () => { stp.waitMs = Math.min(120, Math.max(0, Number(w.value) || 0)) * 1000; gChanged(); }; return el('div', {}, el('label', { class: 'muted' }, tr('dash.fxGWait', 'Warten davor (Sek.)')), w); })()
+          : (() => { const w = el('input', { class: 'ss-input', type: 'number', min: '1', max: '100', step: '1', value: String(stp.weight || 10) }); stp.weight = stp.weight || 10; w.onchange = () => { stp.weight = Math.min(100, Math.max(1, Number(w.value) || 10)); gChanged(); }; return el('div', {}, el('label', { class: 'muted' }, tr('dash.fxGWeight', 'Gewicht')), w); })();
+        const label = el('input', { class: 'ss-input', maxlength: '40', value: stp.label || '', placeholder: tr('dash.fxGLabel', 'Name (optional)') });
+        label.onchange = () => { if (label.value.trim()) stp.label = label.value.trim(); else delete stp.label; gChanged(); };
+        const sel = blockSelect(stp.game.cmd, (cmd) => { stp.game = { cmd, args: {} }; st.dirty = true; paintGame(); });
+        return el('div', { class: 'fx-block' },
+          el('div', { class: 'fx-block-top' }, el('span', { class: 'muted' }, `${i + 1}.`), sel, rm),
+          el('div', { class: 'fx-row' }, el('div', {}, el('label', { class: 'muted' }, tr('dash.fxGLabelL', 'Name')), label), extra, ...argFields(stp.game, gChanged)));
+      }));
+      $('fxGAddStep').disabled = m.steps.length >= (m.form === 'combo' ? 5 : 8);
+    } else {
+      $('fxGShieldMin').value = String(m.shieldMin || 5);
+    }
+    const w = m.when || {};
+    $('fxGWNight').checked = !!w.night; $('fxGWDay').checked = !!w.day; $('fxGWOut').checked = !!w.outside; $('fxGWIn').checked = !!w.inside;
+    $('fxGWHp').value = w.minHp ?? '';
     gChanged(false);
   }
   function gChanged(mark = true) {
     if (mark) st.dirty = true;
+    const m = st.mod;
+    if (m.form !== 'single') { $('fxGSentence').textContent = m.form === 'shield' ? tr('dash.fxGsShield', 'Der nächste Chaos-Effekt in {m} Min. prallt ab.').replace('{m}', m.shieldMin || 5) : m.steps.map((x, i) => `${i + 1}. ${x.label || S.game.blocks[x.game.cmd]?.label || x.game.cmd}`).join(m.form === 'combo' ? ' → ' : ' | '); return; }
     // Klartext wie auf der Effekt-Karte (lokal, ohne Balance-Werte)
-    const g = st.game, a = g.args;
+    const g = m.steps[0].game, a = g.args;
     const sentence = {
       give: () => tr('dash.fxGsGive', 'Schenkt {n}× {items}.').replace('{n}', a.count || 1).replace('{items}', itemsText(a.items).replace(/Base\./g, '') || '…'),
       stat: () => tr('dash.fxGsStat', '{stat} ändert sich um {p} % des Bereichs.').replace('{stat}', a.stat || '…').replace('{p}', Math.round((a.delta || 0) * 100)),
@@ -150,35 +206,61 @@ const fx = (() => {
       zombies: () => tr('dash.fxGsZombies', '{n} Zombies erscheinen {where}, {a}–{b} Felder entfernt.').replace('{n}', a.count || 3).replace('{where}', a.behind === false ? tr('dash.fxGsAround', 'um dich herum') : tr('dash.fxGsBehind', 'hinter dir')).replace('{a}', a.minDist || 14).replace('{b}', a.maxDist || 22),
       message: () => tr('dash.fxGsMessage', 'Zeigt „{t}“ an deiner Spielfigur.').replace('{t}', a.text || '…'),
       last_chance: () => tr('dash.fxGsLc', 'Panik, dann {w} Wellen à {p} Zombies alle {s} s.').replace('{w}', a.waves || 3).replace('{p}', a.perWave || 4).replace('{s}', a.waveSec || 20),
+      time: () => tr('dash.fxGsTime', 'Die Uhr springt auf {h} Uhr.').replace('{h}', a.hour ?? 0),
     }[g.cmd];
-    $('fxGSentence').textContent = sentence ? sentence() : '';
+    $('fxGSentence').textContent = sentence ? sentence() : (S.game.blocks[g.cmd]?.label || '');
   }
   function openGame(a) {
     const blocks = S.game.blocks;
-    st.game = structuredClone(a?.game || { cmd: 'message', args: { text: '' }, durationMs: 3000 });
-    $('fxGCmd').replaceChildren(...Object.entries(blocks).map(([id, b]) => el('option', { value: id }, b.label)));
-    $('fxGCmd').value = st.game.cmd;
-    $('fxGDur').value = String(Math.round((st.game.durationMs ?? 3000) / 1000));
-    $('fxGDir').value = a?.direction || (blocks[st.game.cmd]?.pressure ? 'harm' : 'help');
+    const md = a?.mod || {};
+    const m = { strength: md.strength || 'normal', when: md.when ? { ...md.when } : {}, durationMs: md.durationMs ?? a?.game?.durationMs ?? 3000 };
+    if (md.combo) Object.assign(m, { form: 'combo', steps: structuredClone(md.combo) });
+    else if (md.pool) Object.assign(m, { form: 'pool', steps: structuredClone(md.pool) });
+    else if (md.shield) Object.assign(m, { form: 'shield', steps: [], shieldMin: md.shield.minutes });
+    else Object.assign(m, { form: 'single', steps: [{ game: structuredClone(a?.game ? { cmd: a.game.cmd, args: a.game.args } : { cmd: 'message', args: { text: '' } }) }] });
+    st.mod = m;
+    $('fxGDur').value = String(Math.round(m.durationMs / 1000));
+    const first = m.steps[0]?.game?.cmd;
+    $('fxGDir').value = a?.direction || (first && blocks[first]?.pressure ? 'harm' : 'help');
     paintGame();
   }
   $('fxGCmd').onchange = () => {
     const cmd = $('fxGCmd').value;
-    st.game = { cmd, args: {}, durationMs: st.game.durationMs };
-    $('fxGDir').value = S.game.blocks[cmd]?.pressure ? 'harm' : 'help';
+    st.mod.steps = [{ game: { cmd, args: {} } }];
+    $('fxGDir').value = S.game.blocks[cmd]?.pressure || S.game.blocks[cmd]?.hardcore ? 'harm' : 'help';
     st.dirty = true; paintGame();
   };
-  $('fxGDur').onchange = () => { st.game.durationMs = Math.min(600, Math.max(0, Number($('fxGDur').value) || 0)) * 1000; st.dirty = true; };
+  $('fxGForm').onchange = () => {
+    const f = $('fxGForm').value;
+    const m = st.mod;
+    const base = m.steps[0]?.game ? m.steps : [{ game: { cmd: 'message', args: { text: '' } } }];
+    if (f === 'single') m.steps = [base[0]];
+    else if (f === 'combo' || f === 'pool') { m.steps = base.length >= 2 ? base : [base[0], { game: { cmd: 'message', args: { text: '' } } }]; }
+    if (f === 'shield') $('fxGDir').value = 'help';
+    m.form = f; st.dirty = true; paintGame();
+  };
+  $('fxGAddStep').onclick = () => { st.mod.steps.push({ game: { cmd: 'message', args: { text: '' } } }); st.dirty = true; paintGame(); };
+  $('fxGStrength').onchange = () => { st.mod.strength = $('fxGStrength').value; st.dirty = true; };
+  $('fxGShieldMin').onchange = () => { st.mod.shieldMin = Math.min(30, Math.max(1, Number($('fxGShieldMin').value) || 5)); gChanged(); };
+  for (const [id, key] of [['fxGWNight', 'night'], ['fxGWDay', 'day'], ['fxGWOut', 'outside'], ['fxGWIn', 'inside']]) $(id).onchange = () => { if ($(id).checked) st.mod.when[key] = true; else delete st.mod.when[key]; st.dirty = true; };
+  $('fxGWHp').onchange = () => { const v = $('fxGWHp').value; if (v === '') delete st.mod.when.minHp; else st.mod.when.minHp = Math.min(100, Math.max(0, Number(v) || 0)); st.dirty = true; };
+  $('fxGDur').onchange = () => { st.mod.durationMs = Math.min(600, Math.max(0, Number($('fxGDur').value) || 0)) * 1000; st.dirty = true; };
   $('fxGDir').onchange = () => { st.dirty = true; };
+  const cleanArgs = (args) => { const o = {}; for (const [k, v] of Object.entries(args || {})) if (v !== '' && v !== undefined && !(Array.isArray(v) && !v.length)) o[k] = v; return o; };
+  // Was an den Server geht: modEffect (Baukasten) + Richtung
   const gamePayload = () => {
-    const args = {};
-    for (const [k, v] of Object.entries(st.game.args)) if (v !== '' && v !== undefined && !(Array.isArray(v) && !v.length)) args[k] = v;
-    return { game: { cmd: st.game.cmd, args }, durationMs: st.game.durationMs ?? 3000, direction: $('fxGDir').value };
+    const m = st.mod;
+    const e = { strength: m.strength, durationMs: m.durationMs ?? 3000 };
+    if (Object.keys(m.when || {}).length) e.when = m.when;
+    if (m.form === 'single') e.game = { cmd: m.steps[0].game.cmd, args: cleanArgs(m.steps[0].game.args) };
+    else if (m.form === 'shield') e.shield = { minutes: m.shieldMin || 5 };
+    else e[m.form] = m.steps.map((x) => ({ game: { cmd: x.game.cmd, args: cleanArgs(x.game.args) }, ...(x.label ? { label: x.label } : {}), ...(m.form === 'combo' && x.waitMs ? { waitMs: x.waitMs } : {}), ...(m.form === 'pool' ? { weight: x.weight || 10 } : {}) }));
+    return { modEffect: e, direction: $('fxGDir').value };
   };
 
   function open(kind, a) {
     if (!S) return;
-    st = { kind, a: a || null, dirty: !a, special: !!a?.special, blocks: [], game: null };
+    st = { kind, a: a || null, dirty: !a, special: !!a?.special, blocks: [], mod: null };
     const bits = kind === 'bits';
     $('fxHead').textContent = a ? tr('dash.fxEditTitle', 'Effekt bearbeiten') + ` – ${a.title}` : (bits ? tr('dash.fxNewBits', '+ Neue Bits-Stufe').replace('+ ', '') : tr('dash.fxNew', '+ Neuer Effekt').replace('+ ', ''));
     $('fxCostLabel').textContent = bits ? tr('dash.thBits', 'Bits') : tr('dash.thPoints', 'Punkte');
@@ -191,7 +273,7 @@ const fx = (() => {
     $('fxPhase').value = a?.phase || 'live'; $('fxDeath').value = a?.onDeath || 'stop';
     $('fxColorOn').checked = !!a?.color; $('fxColor').value = a?.color || '#B026FF';
     $('fxCooldown').value = a?.cooldownSec ?? ''; $('fxAccess').value = a?.access || 'everyone';
-    const modGame = !!S.game?.blocks && !st.special && (!a || a.game);
+    const modGame = !!S.game?.blocks && !st.special && (!a || a.game || a.mod);
     $('fxSpecial').hidden = !st.special; $('fxFlowBox').hidden = st.special || modGame; $('fxGameBox').hidden = !modGame;
     // CS2-Regeln (Runde, Tod) gibt es bei Mod-Spielen nicht
     for (const id of ['fxPhase', 'fxDeath']) $(id).parentElement.hidden = modGame;
@@ -220,16 +302,17 @@ const fx = (() => {
     if (!title || !cost) { msg(tr('dash.fillTitleCost', 'Name und Preis ausfüllen.'), true); return; }
     const extra = { prompt: $('fxPrompt').value.trim(), flavor: $('fxFlavor').value.trim(), phase: $('fxPhase').value, onDeath: $('fxDeath').value,
       color: $('fxColorOn').checked ? $('fxColor').value : '', cooldownSec: $('fxCooldown').value === '' ? null : Number($('fxCooldown').value), access: $('fxAccess').value };
-    const builder = !st.special && !st.game && st.dirty && st.blocks.length ? specOf() : undefined;
-    const game = st.game ? gamePayload() : null;
+    const builder = !st.special && !st.mod && st.dirty && st.blocks.length ? specOf() : undefined;
+    const game = st.mod ? gamePayload() : null;
     if (game) { delete extra.phase; delete extra.onDeath; } // CS2-Regeln, bei Mod-Spielen ohne Bedeutung
     $('fxSave').disabled = true; msg(tr('dash.fxSaving', 'Speichere …'));
     try {
       let id = st.a?.id, warning = null;
       if (!id) {
-        const r = await api(`${base}/add`, { title, cost, category: bits ? undefined : $('fxCat').value, prompt: extra.prompt, builder, ...(game || {}) });
+        // Mod-Spiele: zuerst als harmlose Nachricht anlegen (aus), dann den Baukasten-Effekt setzen
+        const r = await api(`${base}/add`, { title, cost, category: bits ? undefined : $('fxCat').value, prompt: extra.prompt, builder, ...(game ? { game: { cmd: 'message', args: { text: title.slice(0, 80) } }, direction: game.direction } : {}) });
         id = r.id; warning = r.warning;
-        await api(`${base}/update`, { id, ...extra });
+        await api(`${base}/update`, { id, ...extra, ...(game || {}) });
       } else {
         const r = await api(`${base}/update`, { id, title, cost, ...(bits ? {} : { category: $('fxCat').value }), ...extra, ...(builder ? { builder } : {}), ...(game && st.dirty ? game : {}) });
         warning = r.warning;
@@ -269,7 +352,7 @@ const fx = (() => {
   $('fxOrder').onchange = () => changed();
   $('fxRepeat').onchange = () => changed();
   $('fxTest').onclick = async () => {
-    if (st.game && (st.dirty || !st.a)) { msg(tr('dash.fxGSaveFirst', 'Erst speichern, dann testen (Simulation unter Effekte → Zuschauer simulieren).'), true); return; }
+    if (st.mod && (st.dirty || !st.a)) { msg(tr('dash.fxGSaveFirst', 'Erst speichern, dann testen (Simulation unter Effekte → Zuschauer simulieren).'), true); return; }
     if (st.special || (!st.dirty && st.a)) { if (st.a) { await test(st.a.id, true); msg(tr('dash.fxTested', 'Läuft trocken - schau ins Overlay.')); } return; }
     try { await api('builder/test', { builder: specOf(), self: selfRef(), title: $('fxName').value.trim() || 'Test', dry: true }); msg(tr('dash.fxTested', 'Läuft trocken - schau ins Overlay.')); }
     catch (e) { msg(e.message, true); }

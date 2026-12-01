@@ -11,7 +11,7 @@ export function startPzMock(luaDir, { pollMs = 30 } = {}) {
   const write = (n, v) => { fs.writeFileSync(`${f(n)}.m`, JSON.stringify(v)); fs.renameSync(`${f(n)}.m`, f(n)); };
   const timer = setInterval(() => {
     if (!st.running) return;
-    write('chaoscore_status.json', { v: 1, mod: '1.1.0', boot: st.boot, t: Date.now() / 1000, inGame: true, alive: st.alive, paused: st.paused, hp: st.hp, zombiesNear: 0, lastSeq: st.lastSeq, missing: st.missing, active: [], hours: st.alive ? st.hours : 0, kills: st.alive ? st.kills : 0, ccDown: st.ccDown, lcSurvived: st.lcSurvived, lcFailed: st.lcFailed });
+    write('chaoscore_status.json', { v: 1, mod: '1.2.0', boot: st.boot, t: Date.now() / 1000, inGame: true, alive: st.alive, paused: st.paused, hp: st.hp, zombiesNear: 0, lastSeq: st.lastSeq, missing: st.missing, active: [], hours: st.alive ? st.hours : 0, hour: st.hour ?? 12, outside: true, kills: st.alive ? st.kills : 0, ccDown: st.ccDown, lcSurvived: st.lcSurvived, lcFailed: st.lcFailed });
     if (st.paused) return;
     const doc = read('chaoscore_cmd.json');
     if (!doc?.list) return;

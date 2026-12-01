@@ -3,16 +3,43 @@
 // Nur was hier steht, kann ausgelöst werden - auch die KI baut nur daraus.
 
 // Grenzen je Baustein (die Mod begrenzt noch einmal selbst)
+const STATS = ['HUNGER', 'THIRST', 'FATIGUE', 'PANIC', 'STRESS', 'BOREDOM', 'UNHAPPINESS', 'PAIN', 'ENDURANCE', 'WETNESS',
+  'INTOXICATION', 'SICKNESS', 'FOOD_SICKNESS', 'ANGER', 'DISCOMFORT', 'NICOTINE_WITHDRAWAL'];
+export const PZ_PERKS = ['Woodwork', 'Aiming', 'Reloading', 'Axe', 'Blunt', 'SmallBlunt', 'LongBlade', 'ShortBlade', 'Spear', 'Maintenance', 'Cooking',
+  'Farming', 'Doctor', 'Electricity', 'MetalWelding', 'Mechanics', 'Tailoring', 'Fishing', 'Trapping', 'PlantScavenging', 'Sprinting', 'Lightfoot', 'Nimble', 'Sneak', 'Fitness', 'Strength'];
+// since: ab welcher Mod-Version es den Baustein gibt (ältere Mod -> Effekt wird sichtbar abgeschaltet)
 export const PZ_BLOCKS = {
   give: { label: 'Gegenstand schenken', args: { items: 'items', count: [1, 10], name: 'text60', text: 'text80' } },
-  stat: { label: 'Wert ändern (Hunger, Müdigkeit, Panik …)', args: { stat: ['HUNGER', 'THIRST', 'FATIGUE', 'PANIC', 'STRESS', 'BOREDOM', 'UNHAPPINESS', 'PAIN', 'ENDURANCE', 'WETNESS'], delta: [-1, 1], text: 'text80', good: 'bool' } },
+  stat: { label: 'Wert ändern (Hunger, Müdigkeit, Panik …)', args: { stat: STATS, delta: [-1, 1], stat2: STATS, delta2: [-1, 1], text: 'text80', good: 'bool' } },
   heal: { label: 'Erste Hilfe', args: { health: [0, 40], text: 'text80' } },
   injury: { label: 'Leichter Kratzer', args: { text: 'text80' }, pressure: true },
-  noise: { label: 'Lärm (lockt Zombies an)', args: { radius: [5, 60], volume: [10, 100], text: 'text80' }, pressure: true },
-  zombies: { label: 'Zombies hinter dir', args: { count: [1, 30], minDist: [6, 40], maxDist: [8, 50], outfit: 'text40', behind: 'bool', hunt: 'bool', text: 'text80' }, pressure: true },
+  noise: { label: 'Lärm (lockt Zombies an)', args: { radius: [5, 60], volume: [10, 100], away: [0, 60], sound: 'names', text: 'text80' }, pressure: true },
+  zombies: { label: 'Zombies', args: { count: [1, 30], minDist: [6, 40], maxDist: [8, 50], form: ['behind', 'around', 'two_sides', 'building'], outfit: 'text40', behind: 'bool', hunt: 'bool', crawler: 'bool', sitting: 'bool', sound: 'names', text: 'text80' }, pressure: true },
   message: { label: 'Nachricht im Spiel', args: { text: 'text80', good: 'bool' } },
   last_chance: { label: 'Letzte Chance (Wellen statt Sofort-Tod)', args: { waves: [1, 6], perWave: [1, 12], waveSec: [8, 60], text: 'text80' }, pressure: true },
+  time: { label: 'Uhrzeit', args: { hour: [0, 23.9], text: 'text80', good: 'bool' }, since: '1.2.0' },
+  weather: { label: 'Wetter', args: { kind: ['storm', 'blizzard', 'tropical', 'rain', 'clear', 'lightning', 'fog', 'heat', 'cold'], hours: [0.5, 24], strength: [0.1, 1], temp: [-30, 45], seconds: [30, 1800], text: 'text80', good: 'bool' }, since: '1.2.0' },
+  sickness: { label: 'Krankheit (Erkältung, Niesen, Fake-Biss, Heilung)', args: { kind: ['cold', 'sneeze', 'fake_bite', 'cure'], strength: [10, 100], seconds: [30, 900], text: 'text80' }, pressure: true, since: '1.2.0' },
+  helicopter: { label: 'Hubschrauber', args: { text: 'text80' }, pressure: true, since: '1.2.0' },
+  mishap: { label: 'Missgeschick', args: { kind: ['drop', 'trip', 'battery', 'blunt', 'sleep', 'shout'], keep: [0.1, 0.9], text: 'text80' }, pressure: true, since: '1.2.0' },
+  surgery: { label: 'Feldchirurg', args: { health: [0, 40], text: 'text80' }, since: '1.2.0' },
+  xp: { label: 'Lehrstunde (Erfahrung)', args: { perk: PZ_PERKS, amount: [5, 500], text: 'text80' }, since: '1.2.0' },
+  fire: { label: 'Feuer in sicherem Abstand', args: { dist: [8, 25], life: [60, 1000], text: 'text80' }, pressure: true, since: '1.2.0' },
+  vehicle: { label: 'Fahrzeug in der Nähe', args: { cars: 'items', fuel: [0, 1], text: 'text80' }, since: '1.2.0' },
+  airdrop: { label: 'Versorgungsabwurf', args: { items: 'items', dist: [3, 20], sound: 'names', text: 'text80' }, since: '1.2.0' },
+  hardcore: { label: 'Hardcore: echter Biss oder Tod', args: { kind: ['bite', 'death'], text: 'text80' }, hardcore: true, since: '1.2.0' },
 };
+
+// Kann die installierte Mod diesen Baustein? (Mod meldet ihre Bausteine im Herzschlag; ältere Mods nur ihre Version)
+export function modSupports(cmd, mod = {}) {
+  if (Array.isArray(mod.blocks)) return mod.blocks.includes(cmd);
+  const since = PZ_BLOCKS[cmd]?.since;
+  if (!since || !mod.version) return true;
+  const v = (x) => String(x).split('.').map(Number);
+  const [a, b] = [v(mod.version), v(since)];
+  for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); }
+  return true;
+}
 
 // Balance: Obergrenzen, die ChaosCore jedem Druck-Baustein mitgibt.
 //   maxActive: höchstens so viele von ChaosCore erzeugte Zombies gleichzeitig am Leben
@@ -47,6 +74,8 @@ export function gameEffectProblem(eff) {
       if (typeof v !== 'boolean') return `"${k}" muss wahr oder falsch sein`;
     } else if (rule.startsWith('text')) {
       if (typeof v !== 'string' || v.length > Number(rule.slice(4))) return `"${k}" muss ein Text mit höchstens ${rule.slice(4)} Zeichen sein`;
+    } else if (rule === 'names') {
+      if (!Array.isArray(v) || !v.length || v.length > 4 || v.some((t) => typeof t !== 'string' || !/^[A-Za-z0-9_]{1,40}$/.test(t))) return `"${k}": 1 bis 4 Sound-Namen aus Buchstaben, Ziffern und _`;
     } else if (rule === 'items') {
       if (!Array.isArray(v) || !v.length || v.length > 5) return '"items" braucht 1 bis 5 Einträge';
       for (const alts of v) {
@@ -57,6 +86,10 @@ export function gameEffectProblem(eff) {
   }
   if (g.cmd === 'give' && !args.items) return 'Baustein "give" braucht "items"';
   if (g.cmd === 'stat' && (!args.stat || args.delta === undefined)) return 'Baustein "stat" braucht "stat" und "delta"';
+  if (g.cmd === 'stat' && (args.stat2 !== undefined) !== (args.delta2 !== undefined)) return 'zweiter Wert braucht "stat2" und "delta2"';
+  for (const need of [['weather', 'kind'], ['sickness', 'kind'], ['mishap', 'kind'], ['xp', 'perk'], ['hardcore', 'kind'], ['time', 'hour'], ['airdrop', 'items']]) {
+    if (g.cmd === need[0] && args[need[1]] === undefined) return `Baustein "${need[0]}" braucht "${need[1]}"`;
+  }
   if (eff.durationMs !== undefined && (!Number.isInteger(eff.durationMs) || eff.durationMs < 0 || eff.durationMs > 600000)) return '"effect.durationMs" muss zwischen 0 und 600000 liegen';
   return null;
 }
@@ -75,8 +108,11 @@ export function withBalance(cmd, args, balanceId = 'balanced') {
 export function itemsOfActions(...lists) {
   const out = [];
   for (const l of lists) for (const a of l || []) {
-    const g = a.effect?.game;
-    if (g?.cmd === 'give') for (const alts of g.args?.items || []) out.push(Array.isArray(alts) ? alts : [alts]);
+    const e = a.effect || {};
+    const games = e.game ? [e.game] : [...(e.combo || []), ...(e.pool || [])].map((s) => s.game);
+    for (const g of games) {
+      if (g?.cmd === 'give' || g?.cmd === 'airdrop') for (const alts of g.args?.items || []) out.push(Array.isArray(alts) ? alts : [alts]);
+    }
   }
   return out;
 }
@@ -94,8 +130,25 @@ export const PZ_REASONS = {
 };
 
 // Klartext für Dashboard und Vorschau: was der Effekt im Spiel tut (ohne Balance-Werte).
-const STAT_DE = { HUNGER: 'Hunger', THIRST: 'Durst', FATIGUE: 'Müdigkeit', PANIC: 'Panik', STRESS: 'Stress', BOREDOM: 'Langeweile', UNHAPPINESS: 'Traurigkeit', PAIN: 'Schmerz', ENDURANCE: 'Ausdauer', WETNESS: 'Nässe' };
-const STAT_EN = { HUNGER: 'hunger', THIRST: 'thirst', FATIGUE: 'fatigue', PANIC: 'panic', STRESS: 'stress', BOREDOM: 'boredom', UNHAPPINESS: 'unhappiness', PAIN: 'pain', ENDURANCE: 'endurance', WETNESS: 'wetness' };
+const STAT_DE = { HUNGER: 'Hunger', THIRST: 'Durst', FATIGUE: 'Müdigkeit', PANIC: 'Panik', STRESS: 'Stress', BOREDOM: 'Langeweile', UNHAPPINESS: 'Traurigkeit', PAIN: 'Schmerz', ENDURANCE: 'Ausdauer', WETNESS: 'Nässe',
+  INTOXICATION: 'Rausch', SICKNESS: 'Krankheit', FOOD_SICKNESS: 'Übelkeit', ANGER: 'Wut', DISCOMFORT: 'Unbehagen', NICOTINE_WITHDRAWAL: 'Nikotin-Entzug' };
+const STAT_EN = { HUNGER: 'hunger', THIRST: 'thirst', FATIGUE: 'fatigue', PANIC: 'panic', STRESS: 'stress', BOREDOM: 'boredom', UNHAPPINESS: 'unhappiness', PAIN: 'pain', ENDURANCE: 'endurance', WETNESS: 'wetness',
+  INTOXICATION: 'intoxication', SICKNESS: 'sickness', FOOD_SICKNESS: 'nausea', ANGER: 'anger', DISCOMFORT: 'discomfort', NICOTINE_WITHDRAWAL: 'nicotine withdrawal' };
+const hh = (h) => { const x = Number(h) || 0; return `${String(Math.floor(x)).padStart(2, '0')}:${String(Math.round((x % 1) * 60)).padStart(2, '0')}`; };
+const WEATHER_DE = { storm: (a) => `Gewitter für ${a.hours || 2} Spielstunden.`, blizzard: (a) => `Blizzard für ${a.hours || 2} Spielstunden, es wird eiskalt.`, tropical: (a) => `Tropensturm für ${a.hours || 2} Spielstunden.`,
+  rain: () => 'Es beginnt zu regnen.', clear: () => 'Sturm, Regen und Nebel enden.', lightning: () => 'Ein Blitz schlägt in der Nähe ein.',
+  fog: (a) => `Dichter Nebel für ${Math.round((a.seconds || 300) / 60)} Minuten.`, heat: (a) => `${a.temp ?? 38} °C für ${Math.round((a.seconds || 300) / 60)} Minuten.`, cold: (a) => `${a.temp ?? -15} °C für ${Math.round((a.seconds || 300) / 60)} Minuten.` };
+const WEATHER_EN = { storm: (a) => `A thunderstorm for ${a.hours || 2} game hours.`, blizzard: (a) => `A blizzard for ${a.hours || 2} game hours, freezing cold.`, tropical: (a) => `A tropical storm for ${a.hours || 2} game hours.`,
+  rain: () => 'It starts to rain.', clear: () => 'Storm, rain and fog end.', lightning: () => 'Lightning strikes nearby.',
+  fog: (a) => `Thick fog for ${Math.round((a.seconds || 300) / 60)} minutes.`, heat: (a) => `${a.temp ?? 38} °C for ${Math.round((a.seconds || 300) / 60)} minutes.`, cold: (a) => `${a.temp ?? -15} °C for ${Math.round((a.seconds || 300) / 60)} minutes.` };
+const SICK_DE = { cold: () => 'Erkältung mit Niesen und Husten (Gnadenregel).', sneeze: () => 'Die Figur niest sofort – laut.', cure: () => 'Erkältung und Infektionsangst verschwinden.',
+  fake_bite: (a) => `Bisswunde OHNE Infektion und Infektionsangst; nach ${Math.round((a.seconds || 240) / 60)} Minuten Entwarnung.` };
+const SICK_EN = { cold: () => 'A cold with sneezing and coughing (mercy rule).', sneeze: () => 'The character sneezes right now – loudly.', cure: () => 'Cold and infection fear go away.',
+  fake_bite: (a) => `A bite wound WITHOUT infection plus infection fear; all clear after ${Math.round((a.seconds || 240) / 60)} minutes.` };
+const MISHAP_DE = { drop: () => 'Die Waffe fällt aus der Hand.', trip: () => 'Die Figur stolpert (nicht mit Zombies direkt daneben).', battery: () => 'Taschenlampen sind leer.',
+  blunt: (a) => `Die Waffe in der Hand verliert ${Math.round((1 - (a.keep ?? 0.5)) * 100)} % ihres Zustands.`, sleep: () => 'Die Figur schläft kurz ein (nur ohne Zombies in 20 Feldern).', shout: (a) => `Die Figur ruft „${a.text || 'HIER BIN ICH!'}“ – laut.` };
+const MISHAP_EN = { drop: () => 'The weapon drops from the hand.', trip: () => 'The character stumbles (not with zombies right next to it).', battery: () => 'Flashlights are dead.',
+  blunt: (a) => `The weapon in hand loses ${Math.round((1 - (a.keep ?? 0.5)) * 100)} % of its condition.`, sleep: () => 'The character dozes off (only without zombies within 20 tiles).', shout: (a) => `The character shouts “${a.text || 'OVER HERE!'}” – loudly.` };
 const itemName = (alts) => String((Array.isArray(alts) ? alts[0] : alts) || '').replace(/^Base\./, '');
 export function describeGameEffect(eff, locale = 'de') {
   const en = locale === 'en';
@@ -104,13 +157,36 @@ export function describeGameEffect(eff, locale = 'de') {
   const named = a.name ? (en ? ` named "${a.name.replace('{user}', '<viewer>')}"` : ` mit Namen „${a.name.replace('{user}', '<Zuschauer>')}“`) : '';
   switch (g.cmd) {
     case 'give': return en ? `Gives ${a.count || 1}× ${(a.items || []).map(itemName).join(', ')}${named}.` : `Schenkt ${a.count || 1}× ${(a.items || []).map(itemName).join(', ')}${named}.`;
-    case 'stat': { const pct = Math.round(Math.abs(a.delta || 0) * 100); const up = (a.delta || 0) > 0; return en ? `${up ? 'Raises' : 'Lowers'} ${STAT_EN[a.stat] || a.stat} by ${pct} % of its range.` : `${STAT_DE[a.stat] || a.stat} ${up ? 'steigt' : 'sinkt'} um ${pct} % des Bereichs.`; }
+    case 'stat': {
+      const one = (st, d) => { const pct = Math.round(Math.abs(d || 0) * 100); const up = (d || 0) > 0; return en ? `${up ? 'raises' : 'lowers'} ${STAT_EN[st] || st} by ${pct} %` : `${STAT_DE[st] || st} ${up ? 'steigt' : 'sinkt'} um ${pct} %`; };
+      const t = one(a.stat, a.delta) + (a.stat2 ? (en ? ', ' : ', ') + one(a.stat2, a.delta2) : '');
+      return (en ? t.charAt(0).toUpperCase() + t.slice(1) : t) + (en ? ' of the range.' : ' des Bereichs.');
+    }
     case 'heal': return en ? 'Stops bleeding, a little health, less pain. Does not cure infection.' : 'Stoppt Blutungen, etwas Gesundheit, weniger Schmerz. Heilt keine Infektion.';
     case 'injury': return en ? 'A light scratch on an arm or leg, never infected. Not when health is low (mercy rule).' : 'Leichter Kratzer an Arm oder Bein, nie infiziert. Nicht bei wenig Leben (Gnadenregel).';
-    case 'noise': return en ? `A loud noise (radius ${a.radius || 25}) draws zombies.` : `Lauter Lärm (Umkreis ${a.radius || 25} Felder) lockt Zombies an.`;
-    case 'zombies': return en ? `${a.count || 3} zombies appear behind you, ${a.minDist || 14}–${a.maxDist || 22} tiles away (scaled by balance, capped, mercy rule).` : `${a.count || 3} Zombies erscheinen hinter dir, ${a.minDist || 14}–${a.maxDist || 22} Felder entfernt (nach Balance skaliert, mit Obergrenze und Gnadenregel).`;
+    case 'noise': return a.away
+      ? (en ? `A loud noise ${a.away} tiles away draws zombies away from you.` : `Lauter Lärm ${a.away} Felder entfernt lockt Zombies von dir weg.`)
+      : (en ? `A loud noise (radius ${a.radius || 25}) draws zombies${a.sound ? ', with sound' : ''}.` : `Lauter Lärm (Umkreis ${a.radius || 25} Felder) lockt Zombies an${a.sound ? ', mit Geräusch' : ''}.`);
+    case 'zombies': {
+      const kind = a.crawler ? (en ? 'crawling ' : 'kriechende ') : a.sitting ? (en ? 'sitting ' : 'sitzende ') : '';
+      const where = { around: en ? 'around you' : 'um dich herum', two_sides: en ? 'from two sides' : 'von zwei Seiten', building: en ? 'in the next building' : 'im nächsten Gebäude' }[a.form]
+        || (a.behind === false ? (en ? 'around you' : 'um dich herum') : (en ? 'behind you' : 'hinter dir'));
+      const dist = a.form === 'building' ? '' : `, ${a.minDist || 14}–${a.maxDist || 22} ${en ? 'tiles away' : 'Felder entfernt'}`;
+      return en ? `${a.count || 3} ${kind}zombies appear ${where}${dist} (scaled by balance, capped, mercy rule).` : `${a.count || 3} ${kind}Zombies erscheinen ${where}${dist} (nach Balance skaliert, mit Obergrenze und Gnadenregel).`;
+    }
     case 'message': return en ? 'Shows a message on your character.' : 'Zeigt eine Nachricht an deiner Spielfigur.';
     case 'last_chance': return en ? `Instead of instant death: panic, then ${a.waves || 3} waves of ${a.perWave || 4} zombies every ${a.waveSec || 20} s from changing directions.` : `Statt Sofort-Tod: Panik, dann ${a.waves || 3} Wellen à ${a.perWave || 4} Zombies alle ${a.waveSec || 20} s aus wechselnden Richtungen.`;
+    case 'time': return en ? `The clock jumps to ${hh(a.hour)}.` : `Die Uhr springt auf ${hh(a.hour)} Uhr.`;
+    case 'weather': return (en ? WEATHER_EN : WEATHER_DE)[a.kind]?.(a) || (en ? 'Changes the weather.' : 'Ändert das Wetter.');
+    case 'sickness': return (en ? SICK_EN : SICK_DE)[a.kind]?.(a) || '';
+    case 'helicopter': return en ? 'The helicopter event flies over you and drags zombies along.' : 'Das Hubschrauber-Ereignis fliegt über dich und zieht Zombies hinter sich her.';
+    case 'mishap': return (en ? MISHAP_EN : MISHAP_DE)[a.kind]?.(a) || '';
+    case 'surgery': return en ? 'Bandages every wound, splints fractures, removes bullets, stops bleeding. Does not cure infection.' : 'Verbindet alle Wunden, schient Brüche, entfernt Kugeln, stoppt Blutungen. Heilt keine Infektion.';
+    case 'xp': return en ? `${a.amount || 50} experience in ${a.perk}.` : `${a.amount || 50} Erfahrung in ${a.perk}.`;
+    case 'fire': return en ? `A fire ${a.dist || 12} tiles away, outdoors, never on you or in a building.` : `Feuer ${a.dist || 12} Felder entfernt, draußen, nie an dir oder in einem Gebäude.`;
+    case 'vehicle': return en ? `A car (${(a.cars || []).map(itemName).join(' / ')}) with ${Math.round((a.fuel ?? 0.3) * 100)} % fuel appears nearby.` : `Ein Auto (${(a.cars || []).map(itemName).join(' / ')}) mit ${Math.round((a.fuel ?? 0.3) * 100)} % Tank steht in der Nähe.`;
+    case 'airdrop': return en ? `${(a.items || []).length} items land ${a.dist || 7} tiles away.` : `${(a.items || []).length} Gegenstände landen ${a.dist || 7} Felder entfernt.`;
+    case 'hardcore': return a.kind === 'death' ? (en ? 'HARDCORE: the character dies instantly (only if you allowed hardcore).' : 'HARDCORE: Die Figur stirbt sofort (nur, wenn du Hardcore erlaubt hast).') : (en ? 'HARDCORE: a real, infected bite (only if you allowed hardcore).' : 'HARDCORE: ein echter, infizierter Biss (nur, wenn du Hardcore erlaubt hast).');
     default: return en ? 'Game effect via the ChaosCore mod.' : 'Spiel-Effekt über die ChaosCore-Mod.';
   }
 }

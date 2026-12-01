@@ -48,6 +48,7 @@
       <button type="button" class="themeBtn t-dark" data-theme-btn="dark" aria-pressed="false" data-i18n="dash.themeDark">Dunkel</button>
       <button type="button" class="themeBtn t-unknown" data-theme-btn="unknown" aria-pressed="false" data-i18n="dash.themeUnknown">Unknown</button>
       <button type="button" class="themeBtn t-light" data-theme-btn="light" aria-pressed="false" data-i18n="dash.themeLight">Hell</button>
+      <button type="button" class="themeBtn t-zomboid" data-theme-btn="zomboid" aria-pressed="false" data-i18n="dash.themeZomboid" title="Project Zomboid">Zomboid</button>
     </div>
     <button type="button" id="miniToggle" class="ghostBtn" data-i18n="dash.miniToggle" data-i18n-title="dash.miniToggleTitle" title="Wechselt in eine kleine Ansicht mit Warteliste und den wichtigsten Knöpfen">Mini-Ansicht</button>
     <select id="gameProfile" aria-label="Spiel-Profil" data-i18n-aria="dash.gameProfileAria" hidden></select>
@@ -96,6 +97,11 @@
     <button type="button" id="confidentialFix" data-i18n="dash.confFix">Client-ID ändern</button>
   </div>
   <!-- Läuft ChaosCore schon in einem anderen Fenster, schließt sich das ältere. -->
+  <!-- Hardcore-Countdown läuft: Streamer kann (begrenzt) abbrechen -->
+  <div class="banner bad show" id="hcLive" role="alert" hidden>
+    <b id="hcLiveText"></b>
+    <div style="margin-top:8px"><button type="button" class="danger" id="hcAbort" data-i18n="dash.hcAbort">Abbrechen</button> <span class="muted" id="hcLiveLeft"></span></div>
+  </div>
   <div class="banner show" id="dupeBox" hidden data-i18n="dash.dupeNote">ChaosCore ist in einem anderen Fenster geöffnet. Dieses Fenster kann geschlossen werden.</div>
   <!-- keine stillschweigende Freigabe. Nutzt
        die eigene Tastenbelegung eine kritische Taste, zu der noch keine Antwort vorliegt, wird hier
@@ -499,6 +505,10 @@
             <label class="switch"><input id="ovTop" type="checkbox"><span></span></label>
           </div>
           <div class="row2" style="align-items:center">
+            <label class="muted" for="ovLite" data-i18n="dash.ovLite">Sparmodus für schwächere PCs (keine Leucht- und Bewegungseffekte)</label>
+            <label class="switch"><input id="ovLite" type="checkbox"><span></span></label>
+          </div>
+          <div class="row2" style="align-items:center">
             <label class="muted" for="ovReduceFlash" data-i18n="dash.reduceFlash">Reduzierte Blitz-Effekte (Fotosensibilität)</label>
             <label class="switch"><input id="ovReduceFlash" type="checkbox"><span></span></label>
           </div>
@@ -718,6 +728,42 @@
       </section>
 
       <section class="section" data-section="rewards" data-area="effects">
+      <div class="card full" id="pzCheckCard" data-only="pz">
+        <h3 class="q" data-i18n="dash.q.check">Funktioniert vor dem Stream alles?</h3>
+        <h2 data-i18n="dash.chkHeading">Stream-Check</h2>
+        <div class="muted" data-i18n="dash.chkExplain">Löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt bei jedem, ob er wirklich gewirkt hat. Am besten in einem Test-Spielstand – es erscheinen echte Zombies. Zählt nicht in die Statistik und ändert nichts auf Twitch; Hardcore-Effekte werden nie mitgeprüft.</div>
+        <div class="sim-row" style="margin-top:10px">
+          <label class="chk"><input type="checkbox" id="chkPoints" checked> <span data-i18n="dash.chkPoints">Kanalpunkte</span></label>
+          <label class="chk"><input type="checkbox" id="chkBits" checked> <span data-i18n="dash.chkBits">Bits</span></label>
+          <button type="button" class="primary" id="chkStart" data-i18n="dash.chkStart">Stream-Check starten</button>
+          <button type="button" id="chkCancel" hidden data-i18n="dash.chkCancel">Abbrechen</button>
+        </div>
+        <div class="chk-sum" id="chkSum"></div>
+        <ol class="chk-list" id="chkList"></ol>
+      </div>
+      <div class="card full" id="slotsCard" data-only="pz">
+        <h3 class="q" data-i18n="dash.q.slots">Wie viele Belohnungen passen noch auf Twitch?</h3>
+        <h2 data-i18n="dash.slotsHeading">Twitch-Plätze</h2>
+        <div class="muted" data-i18n="dash.slotsExplain">Twitch erlaubt 50 eigene Kanalpunkte-Belohnungen pro Kanal – auch ausgeschaltete zählen. Bits-Stufen liegen nur in ChaosCore und haben keine Grenze.</div>
+        <div class="slots-bar" id="slotsBar" aria-hidden="true"></div>
+        <div class="slots-legend" id="slotsLegend"></div>
+        <details style="margin-top:8px"><summary class="muted" data-i18n="dash.slotsList">Alle Belohnungen auf Twitch</summary><table style="margin-top:6px"><tbody id="slotsList"></tbody></table></details>
+        <button type="button" class="ghostBtn" id="slotsReload" style="margin-top:8px" data-i18n="dash.slotsReload">Neu laden</button>
+        <span class="muted" id="slotsMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <div class="card full hc-card" id="hcCard" data-only="pz">
+        <h3 class="q" data-i18n="dash.q.hardcore">Darf der Chat deine Figur töten?</h3>
+        <h2 data-i18n="dash.hcHeading">Hardcore</h2>
+        <div class="muted" data-i18n="dash.hcExplain">Echter, infizierter Biss und Todesurteil – nur für Bits, mit Mindestpreis und Countdown im Overlay. Ab Werk aus. Der Spielstand bleibt, nach einem Tod startest du mit einer neuen Figur.</div>
+        <label class="hl-rule" style="margin-top:8px"><div data-i18n="dash.hcEnable">Hardcore erlauben</div><span class="switch"><input type="checkbox" id="hcEnabled"><span></span></span></label>
+        <div class="row2" style="margin-top:8px">
+          <div><label class="muted" for="hcMin" data-i18n="dash.hcMin">Mindestens Bits</label><input id="hcMin" class="ss-input" type="number" min="1000" max="1000000" step="500"></div>
+          <div><label class="muted" for="hcCountdown" data-i18n="dash.hcCountdown">Countdown (Sekunden)</label><input id="hcCountdown" class="ss-input" type="number" min="5" max="120"></div>
+          <div><label class="muted" for="hcAborts" data-i18n="dash.hcAborts">Abbrechen pro Stream</label><input id="hcAborts" class="ss-input" type="number" min="0" max="5"></div>
+        </div>
+        <button type="button" id="hcSave" style="margin-top:8px" data-i18n="dash.hcSave">Speichern</button>
+        <span class="muted" id="hcMsg" style="display:block;margin-top:6px"></span>
+      </div>
       <div class="card full" id="dirCard" data-only="pz">
         <h3 class="q" data-i18n="dash.q.direction">Wer soll dir helfen, wer dir schaden?</h3>
         <h2 data-i18n="dash.dirHeading">Hilfe und Chaos</h2>
@@ -1121,10 +1167,33 @@
       <div class="fx-row">
         <div><label class="muted" for="fxGDir" data-i18n="dash.fxGDir">Richtung</label>
           <select id="fxGDir" class="ss-input"><option value="help" data-i18n="dash.fxGDirHelp">♥ hilft dir</option><option value="harm" data-i18n="dash.fxGDirHarm">☠ macht Chaos</option></select></div>
-        <div><label class="muted" for="fxGCmd" data-i18n="dash.fxGCmd">Baustein</label><select id="fxGCmd" class="ss-input"></select></div>
+        <div><label class="muted" for="fxGForm" data-i18n="dash.fxGForm">Form</label>
+          <select id="fxGForm" class="ss-input"><option value="single" data-i18n="dash.fxGFormSingle">ein Baustein</option><option value="combo" data-i18n="dash.fxGFormCombo">Kombi (nacheinander)</option><option value="pool" id="fxGPoolOpt" data-i18n="dash.fxGFormPool">Zufall (einer davon)</option><option value="shield" data-i18n="dash.fxGFormShield">Schutzengel</option></select></div>
+        <div><label class="muted" for="fxGStrength" data-i18n="dash.fxGStrength">Stärke</label>
+          <select id="fxGStrength" class="ss-input"><option value="gentle" data-i18n="dash.strGentle">sanft</option><option value="normal" data-i18n="dash.strNormal">normal</option><option value="hard" data-i18n="dash.strHard">heftig</option></select></div>
         <div><label class="muted" for="fxGDur" data-i18n="dash.fxGDur">Anzeige im Overlay (Sek.)</label><input id="fxGDur" class="ss-input" type="number" min="0" max="600" step="1"></div>
       </div>
-      <div id="fxGArgs" class="fx-row" style="margin-top:8px"></div>
+      <div id="fxGSingle">
+        <div class="fx-row" style="margin-top:8px"><div><label class="muted" for="fxGCmd" data-i18n="dash.fxGCmd">Baustein</label><select id="fxGCmd" class="ss-input"></select></div></div>
+        <div id="fxGArgs" class="fx-row" style="margin-top:8px"></div>
+      </div>
+      <div id="fxGStepsBox" hidden>
+        <div id="fxGSteps" class="fx-blocks" style="margin-top:8px"></div>
+        <button type="button" id="fxGAddStep" style="margin-top:6px" data-i18n="dash.fxGAddStep">+ Baustein</button>
+      </div>
+      <div id="fxGShield" hidden class="fx-row" style="margin-top:8px">
+        <div><label class="muted" for="fxGShieldMin" data-i18n="dash.fxGShieldMin">Schutz für (Minuten)</label><input id="fxGShieldMin" class="ss-input" type="number" min="1" max="30" step="1"></div>
+      </div>
+      <details class="fx-more" style="margin-top:8px"><summary data-i18n="dash.fxGWhen">Nur wenn … (Bedingungen)</summary>
+        <div class="fx-row" style="margin-top:8px">
+          <label class="chk"><input type="checkbox" id="fxGWNight"> <span data-i18n="dash.fxGWNight">nachts</span></label>
+          <label class="chk"><input type="checkbox" id="fxGWDay"> <span data-i18n="dash.fxGWDay">tagsüber</span></label>
+          <label class="chk"><input type="checkbox" id="fxGWOut"> <span data-i18n="dash.fxGWOut">draußen</span></label>
+          <label class="chk"><input type="checkbox" id="fxGWIn"> <span data-i18n="dash.fxGWIn">drinnen</span></label>
+          <div><label class="muted" for="fxGWHp" data-i18n="dash.fxGWHp">Leben mindestens</label><input id="fxGWHp" class="ss-input" type="number" min="0" max="100" step="5"></div>
+        </div>
+        <div class="muted" style="font-size:12px" data-i18n="dash.fxGWNote">Passt die Bedingung nicht, bekommt der Zuschauer seine Punkte zurück – mit Grund im Overlay.</div>
+      </details>
       <div id="fxGSentence" class="fx-sentence" aria-live="polite"></div>
       <div class="muted" style="font-size:12px;margin-top:6px" data-i18n="dash.fxGNote">ChaosCore prüft jeden Wert. Zombies, Lärm, Kratzer und Letzte Chance bekommen zusätzlich die Balance-Grenzen (Zombie-Obergrenze, Gnadenregel).</div>
     </div>
@@ -1177,6 +1246,7 @@
   //@include dashboard/games.js
   //@include dashboard/simulate.js
   //@include dashboard/pz-stats.js
+  //@include dashboard/pz-tools.js
 })();
 </script>
 </body>

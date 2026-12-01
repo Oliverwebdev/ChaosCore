@@ -15,6 +15,7 @@
 //
 // Ältere Formen bleiben gültig: ein einzelner Baustein { mode, key, ... } und { steps: [...] }.
 import { describeGameEffect } from './games/pz-blocks.js';
+import { describeModEffect, isModEffect } from './games/pz-effects.js';
 import { estimate, expand } from './steps.js';
 
 // Physische Tasten, die der Streamer selbst im Spiel belegt hat (keine internen Befehls-Tasten).
@@ -257,7 +258,7 @@ export function describeSteps(steps, locale = 'de') {
 export function describeAction(a, locale = 'de') {
   const en = locale === 'en';
   const eff = a?.effect || {};
-  if (eff.game) return describeGameEffect(eff, locale); // Spiele mit Mod (Project Zomboid)
+  if (isModEffect(eff)) return describeModEffect(eff, locale); // Spiele mit Mod (Project Zomboid): Baustein, Kombi, Pool, Schutzengel
   if (eff.dynamic === 'curse') return en ? 'Spins a wheel and runs a random challenge.' : 'Dreht ein Glücksrad und startet eine zufällige Herausforderung.';
   if (eff.dynamic === 'utility') return en ? 'Throws the next grenade in your inventory.' : 'Wirft die nächste Granate aus deinem Inventar.';
   if (eff.dynamic === 'flash') return en ? 'Throws your own flashbang.' : 'Wirft deine eigene Blendgranate.';

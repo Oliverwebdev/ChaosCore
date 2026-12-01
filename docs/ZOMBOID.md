@@ -47,45 +47,83 @@ Kanalpunkte gehen zurück, Bits bleiben als Guthaben. Das Overlay zeigt den Grun
 
 ## Wer hilft, wer schadet?
 
-Jeder Zomboid-Effekt hat eine Richtung: **♥ Hilfe** (Verband, Wasser, Essen, Kaffee, Erste Hilfe, Waffen
-mit Widmung) oder **☠ Chaos** (Hunger, Müdigkeit, Lärm, Kratzer, Zombies, Horde, Letzte Chance). Jeden
-Effekt gibt es für Kanalpunkte **und** für Bits. Dashboard → Effekte → **Hilfe und Chaos**:
+Jeder Zomboid-Effekt hat eine Richtung: **♥ Hilfe** oder **☠ Chaos**. Jeden Effekt gibt es für Kanalpunkte
+**und** für Bits: 25 Hilfe- und 35 Chaos-Effekte, dazu zwei Hardcore-Stufen nur für Bits. Dashboard →
+Effekte → **Hilfe und Chaos**:
 
 | Vorgabe | Kanalpunkte | Bits |
 | --- | --- | --- |
-| Kanalpunkte helfen, Bits schaden (Standard) | ♥ an, ☠ aus | ♥ aus, ☠ an |
-| Kanalpunkte schaden, Bits helfen | ♥ aus, ☠ an | ♥ an, ☠ aus |
-| Beides überall | alles an | alles an |
+| Kanalpunkte helfen, Bits schaden (Standard) | ♥ Kern-Effekte an, ☠ aus | ♥ aus, ☠ alle an |
+| Kanalpunkte schaden, Bits helfen | ♥ aus, ☠ Kern-Effekte an | ♥ alle an, ☠ aus |
+| Beides überall | Kern-Effekte beider Richtungen an | alle an |
 
-Danach kannst du jeden Effekt einzeln an- oder ausschalten; die Vorgabe zeigt dann „Eigene Auswahl“.
-Auf Twitch werden nur eingeschaltete Effekte zu Belohnungen (Twitch erlaubt 50 pro Kanal).
+**Kern-Effekte** (Abzeichen „Kern“) sind die 10 Hilfe- und 10 Chaos-Effekte, die eine Vorgabe für
+Kanalpunkte einschaltet. Grund: Twitch erlaubt höchstens 50 Belohnungen pro Kanal, und ausgeschaltete
+Belohnungen anderer Spiele zählen mit. Weitere Effekte schaltest du einzeln dazu; die Karte
+**Twitch-Plätze** zeigt, wie viele Plätze belegt und frei sind. Bits-Stufen liegen nur in ChaosCore und
+haben keine Grenze. Hardcore schaltet keine Vorgabe ein.
 
 **Gleiche Bits-Summe, zwei Effekte?** Bei „Beides überall“ liegen Hilfe und Chaos teils auf demselben
-Betrag (z. B. 300 Bits: Kaffee oder Besuch von hinten). Dann entscheidet die Cheer-Nachricht:
+Betrag (z. B. 300 Bits: Taschenlampe oder Stolperfalle). Dann entscheidet die Cheer-Nachricht:
 „hilfe“/„help“ → Hilfe, „chaos“/„zombies“ → Chaos. Ohne Stichwort gilt die Bits-Richtung der Vorgabe.
+Innerhalb einer Richtung hat jede Stufe einen eigenen Betrag – es läuft immer die höchste erreichte, ohne Zufall.
 
 ## Was die Effekte tun
 
-- **Gegenstände** bekommen den Namen des Zuschauers („Zuschauer123s Axt“). Gibt es einen Gegenstand in
-  deiner Spielversion nicht, probiert ChaosCore Alternativen; fehlt alles, gibt es die Punkte zurück.
-- **Zombies** erscheinen bevorzugt **hinter dir** und mit Abstand (gut für die Ego-Perspektive mit Viewpoint).
-- **Kratzer** sind immer ohne Infektion. Nichts tötet direkt, nichts infiziert.
-- **Letzte Chance** (höchste Bits-Stufe) statt Sofort-Tod: Panik, dann drei Wellen aus wechselnden
-  Richtungen. Wer gut spielt, überlebt.
-- **Bits ohne Zufall:** es läuft immer die höchste erreichte Stufe. Chaos: 100 Heißhunger · 150 Müdigkeit ·
-  200 Lärm · 250 Kratzer · 300 Besuch von hinten · 500 Sirenen-Lärm · 800 Kleine Horde · 1000 Horde ·
-  2500 Letzte Chance. Hilfe: 100 Verband · 150 Wasser · 200 Notration · 250 Durchatmen · 300 Kaffee ·
-  400 Erste Hilfe · 500 Schläger · 800 Lazarett · 1000 Axt.
+Die Effekte sind in der Effekte-Ansicht nach Richtung gruppiert, jede Karte sagt in einem Satz, was im Spiel
+passiert. Bausteine der Mod (ab Mod 1.2):
 
-**Effekte bearbeiten:** Effekte → „Bearbeiten“. Bei Zomboid wählst du statt Tasten einen **Baustein**
-(Gegenstand, Wert ändern, Erste Hilfe, Kratzer, Lärm, Zombies, Nachricht, Letzte Chance) und seine Werte –
-z. B. wie viele Zombies, wie weit weg, welcher Gegenstand mit welchem Namen. Jeder Wert hat Grenzen, die
-ChaosCore prüft; die Balance gilt zusätzlich. „+ Neuer Effekt“ baut einen eigenen Effekt auf dieselbe Art.
-Ausprobieren: Effekte → **Zuschauer simulieren**.
+| Baustein | Was er kann |
+| --- | --- |
+| Gegenstand | schenken mit Zuschauernamen („Zuschauer123s Axt“), Alternativen je Spielversion |
+| Wert ändern | bis zu zwei Werte: Hunger, Durst, Müdigkeit, Panik, Stress, Schmerz, Ausdauer, Nässe, Rausch, Übelkeit, Nikotin-Entzug … (Krankheitswerte nie über 40 %) |
+| Erste Hilfe / Feldchirurg | Blutung stoppen; Feldchirurg verbindet alle Wunden, schient Brüche, entfernt Kugeln |
+| Krankheit | Erkältung (Niesen, Husten), Niesanfall, Fake-Biss (Bisswunde **ohne** Infektion, nach Minuten Entwarnung), Heilung |
+| Lärm | lockt Zombies an, mit echtem Spiel-Sound; „Ablenkung“ macht den Lärm weit weg |
+| Zombies | hinter dir, um dich herum, von zwei Seiten, im nächsten Gebäude; Kriecher, sitzend, Outfits (Polizei, Clown …) |
+| Uhrzeit / Wetter | Mitternacht, Tageslicht; Gewitter, Blizzard, Regen, Nebel, Hitzewelle, Kälte, Blitz, Schönwetter (zeitlich begrenzt) |
+| Missgeschick | Waffe fällt, Stolpern, Batterie leer, stumpfe Klinge, Sekundenschlaf, lauter Ruf |
+| Welt | Hubschrauber-Ereignis, Feuer in sicherem Abstand, Fluchtwagen, Versorgungsabwurf, Lehrstunde (Erfahrung) |
+| Letzte Chance | statt Sofort-Tod: Panik, dann Wellen aus wechselnden Richtungen – überlebbar |
+| Hardcore | echter Biss oder Tod – nur mit deinem Ja (siehe unten) |
+
+Außerhalb von Hardcore tötet nichts direkt und nichts infiziert wirklich. Gnadenregel und Zombie-Obergrenze
+gelten für alle Chaos-Bausteine.
+
+**Effekte bearbeiten (Baukasten):** Effekte → „Bearbeiten“. Bei Zomboid wählst du statt Tasten:
+
+- **Form:** ein Baustein, eine **Kombi** (bis 5 Bausteine nacheinander, mit Wartezeit – z. B. Mitternacht →
+  Gewitter → Horde), **Zufall** (2–8 Bausteine mit Gewicht, nur Kanalpunkte – Bits wählen nie zufällig) oder
+  **Schutzengel** (der nächste Chaos-Effekt in X Minuten prallt ab).
+- **Stärke:** sanft / normal / heftig – ein Regler für alle Werte (auch direkt auf der Karte).
+- **Bedingungen:** nur nachts, tagsüber, draußen, drinnen oder ab einem Mindest-Leben. Passt es nicht, gibt
+  es die Punkte zurück, mit Grund im Overlay.
+- Alle Werte der Bausteine mit Grenzen, die ChaosCore prüft.
+
+Ausprobieren: Effekte → **Zuschauer simulieren** (bei Bits auch mit Cheer-Nachricht).
 
 Neue Effekte aus einer Idee: Einstellungen → Project Zomboid → **Neuer Effekt aus deiner Idee** (braucht
 einen verbundenen KI-Assistenten). Die KI wählt nur einen der Bausteine und Werte innerhalb der Grenzen;
 du siehst den Vorschlag, bevor er gespeichert wird.
+
+## Stream-Check vor dem Stream
+
+Effekte → **Stream-Check**: löst alle eingeschalteten Effekte (Kanalpunkte und/oder Bits) nacheinander im
+Spiel aus und zeigt bei jedem ✔ (wirkt, mit Rückmeldung der Mod), ⚠ (von einer Schutzregel verhindert –
+z. B. Zombie-Obergrenze, das ist kein Fehler) oder ✖ (Problem: Gegenstand fehlt, Mod zu alt, keine Antwort).
+Erst Hilfe, dann Chaos. Am Ende setzt ChaosCore zeitlich begrenzte Effekte (Nebel, Hitze, Wellen) zurück.
+Am besten in einem **Test-Spielstand** – es erscheinen echte Zombies. Zählt nicht in die Statistik, ändert
+nichts auf Twitch, Hardcore wird nie mitgeprüft. Bei Lärm-Effekten steht in der Rückmeldung, welcher Sound
+lief (`"sound":"…"`) – steht dort `false`, kennt deine Spielversion keinen der Sound-Namen; im Editor
+andere Namen eintragen.
+
+## Hardcore
+
+Effekte → **Hardcore**: ab Werk aus. Eingeschaltet (mit Bestätigung) gibt es zwei Bits-Stufen: **Echter
+Biss** (10.000 Bits, infiziert – die Figur hat noch Spieltage) und **Todesurteil** (25.000 Bits, sofort).
+Schutz: nur Bits, Mindestpreis (Standard 5.000), Countdown im Overlay (Standard 15 s), Abbrechen per Knopf
+im Dashboard (Standard 1× pro Stream – die Bits bleiben dann Guthaben). Der Spielstand bleibt; nach einem Tod
+startest du mit einer neuen Figur. Die Mod führt Hardcore nur aus, wenn ChaosCore es ausdrücklich freigibt.
 
 ## Statistik
 
@@ -97,8 +135,8 @@ Statistik → **Überleben mit Chat**, umschaltbar zwischen diesem Stream und de
   wie oft die **Gnadenregel** dich geschont hat.
 - Ranglisten: **Helfer**, **Großzügigste**, **Chaosstifter**, **Zombie-Lieferanten**, **Hat dich erwischt**.
 
-Simulationen zählen nie. Die Werte kommen aus den Quittungen der Mod und ihrem Herzschlag (Mod 1.1.0 –
-nach dem Update „Neu installieren“). „Zurücksetzen“ leert den Stream, in der Season-Ansicht die Season.
+Simulationen und der Stream-Check zählen nie. Die Werte kommen aus den Quittungen der Mod und ihrem Herzschlag
+(ab Mod 1.1.0 – nach einem Update „Neu installieren“). „Zurücksetzen“ leert den Stream, in der Season-Ansicht die Season.
 
 ## Overlay und Clips
 
@@ -120,10 +158,17 @@ nach dem Update „Neu installieren“). „Zurücksetzen“ leert den Stream, i
 - **„Die ChaosCore-Mod meldet sich nicht“:** Ist die Mod im Hauptmenü **und** beim Spielstand aktiviert?
   Läuft ein Spielstand (nicht nur das Hauptmenü)?
 - **Nach einem ChaosCore-Update:** „Neu installieren“ im Dashboard, wenn dort eine neue Mod-Version steht.
+  Kann die installierte Mod einen Baustein noch nicht, lehnt ChaosCore den Effekt mit genau diesem Hinweis ab.
+- **Spiel hängt kurz:** ChaosCore wartet auf die Quittung, solange der Herzschlag der Mod kommt (bis 60 s).
+  Fehlt der Herzschlag 10 s, gibt es die Punkte zurück. Kommt die Quittung später doch, steht das im Protokoll.
+- **ChaosCore abgestürzt:** Beim nächsten Start klärt ChaosCore offene Befehle über die Quittungsdatei: Lief ein
+  Effekt noch im Spiel, wird die Einlösung als erledigt markiert, sonst erstattet.
 - **Gegenstand fehlt:** Das Diagnosezentrum (Einstellungen → System) meldet fehlende Gegenstände.
   Die betroffenen Effekte geben dann die Punkte zurück.
 
 ## Ehrlicher Stand
 
 Die Mod ist gegen die Spielfunktionen von Build 42.21 geschrieben und automatisch gegen nachgebaute
-Spielfunktionen getestet. Ein Test im echten Spiel steht noch aus – bitte zuerst im Test-Spielstand ausprobieren.
+Spielfunktionen getestet. Die Bausteine ab Mod 1.2 (Wetter, Uhrzeit, Krankheit, Missgeschicke, Feuer, Fahrzeug,
+Abwurf, Hardcore) und die Sound-Namen sind im echten Spiel noch nicht geprüft – dafür ist der Stream-Check da.
+Bitte zuerst im Test-Spielstand ausprobieren.

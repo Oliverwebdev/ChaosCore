@@ -57,6 +57,20 @@ Status-Begriffe (eindeutig):
 | D7 | Highlights: Letzte Chance überlebt, Tod durch Chaos | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
 | D8 | Not-Aus beendet laufende Wellen in der Mod | Annahme (Frage offen) | UMGESETZT + GETESTET (Lua) |
 
+## Fahrplan Effekte (Oliver 01.12., Effekt-Katalog 2.0)
+
+| ID | Anforderung | Quelle | Status |
+| --- | --- | --- | --- |
+| F1 | Mod 1.2: neue Bausteine (Uhrzeit, Wetter, Krankheit, Fake-Biss, Hubschrauber, Missgeschicke, Feldchirurg, Lehrstunde, Feuer, Fahrzeug, Abwurf, Zombie-Formen, Lärm mit Sound) | Katalog 2.0 | UMGESETZT + GETESTET (Lua gegen Attrappe) |
+| F2 | Katalog 3 ohne Doppelte, Kern-Effekte wegen 50er-Grenze | Katalog 2.0 | UMGESETZT + GETESTET (automatisch) |
+| F3 | Zuverlässigkeit: Quittung bis 60 s bei Herzschlag, späte Quittungen, Klärung nach Absturz, Versionsabgleich | Katalog 2.0 | UMGESETZT + GETESTET (automatisch, Absturzfall nur Einheit) |
+| F4 | Stream-Check | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| F5 | Twitch-Plätze | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| F6 | Baukasten: Kombi, Zufall (nur Kanalpunkte), Schutzengel, Stärke, Bedingungen | Katalog 2.0 | UMGESETZT + GETESTET (automatisch) |
+| F7 | Hardcore (aus ab Werk, nur Bits, Mindestpreis, Countdown, Abbruch) | Oliver 01.12. | UMGESETZT + GETESTET (automatisch) |
+| F8 | Zomboid-Design, Effekte gruppiert wie Eigenschaften, Overlay-Sparmodus | Oliver 01.12. | UMGESETZT (Sichtprüfung offen) |
+| F9 | Sound-Namen im echten Spiel prüfen | Katalog 2.0 | OFFEN (Stream-Check zeigt es) |
+
 ## Hinweis
 
 „GETESTET (automatisch)“ heißt: npm test bzw. Lua-Test gegen nachgebaute Spielfunktionen. Nichts davon ist

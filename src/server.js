@@ -40,6 +40,8 @@ import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
 import { PzLink } from './games/adapters/pz.js';
 import { PzStats } from './games/pz-stats.js';
+import { StreamCheck } from './games/stream-check.js';
+import { isModEffect } from './games/pz-effects.js';
 import { itemsOfActions, PZ_BLOCKS } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
 import { checkForUpdate, listReleases, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
@@ -265,9 +267,11 @@ async function main() {
     prompt: a.prompt || '', flavor: a.flavor || '', color: a.color || null, cooldownSec: a.cooldownSec ?? null, onDeath: a.onDeath || 'stop',
     phase: (a.requires || ['live']).includes('live') ? 'live' : 'any', builder: a.builder || null, customEffect: !!a.customEffect,
     describe: describeAction(a, cfg.server.locale), special: !!(a.effect?.dynamic || a.effect?.overlay),
-    plan: a.effect?.game && rt.engine ? rt.engine.planFor(a) : null, // Mod-Spiele: was im Spiel passiert (mit Balance)
+    plan: isModEffect(a.effect) && rt.engine ? rt.engine.planFor(a) : null, // Mod-Spiele: was im Spiel passiert (mit Balance)
     direction: a.direction || null, // Spiel-Pakete: 'help' | 'harm'
     game: a.effect?.game ? { cmd: a.effect.game.cmd, args: a.effect.game.args || {}, durationMs: a.effect.durationMs ?? 3000 } : null, // Baustein-Editor
+    mod: isModEffect(a.effect) ? { combo: a.effect.combo || null, pool: a.effect.pool || null, shield: a.effect.shield || null, strength: a.effect.strength || 'normal', when: a.effect.when || null, durationMs: a.effect.durationMs ?? 3000 } : null,
+    core: !!a.core, hardcore: !!a.hardcore,
   });
   // Bauplan aus dem Editor prüfen und in Schritte übersetzen (wirft mit verständlichem Text).
   // self: die gerade bearbeitete Aktion. Enthält sie sich selbst als Baustein ("Vorhandener Effekt"),
@@ -322,6 +326,9 @@ async function main() {
         link: rt.gameLink ? rt.gameLink.status() : null,
         directionMode: cfg.pz.directionMode, // Zomboid: wer hilft, wer schadet (Vorgabe)
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
+        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite,
+        check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)
+        hardcoreLive: rt.engine?.hardcoreCountdown ? { abortsLeft: Math.max(0, (cfg.pz.hardcore.abortPerStream ?? 1) - (rt.engine.hardcoreAborts || 0)) } : null,
         lastResult: rt.engine?.lastGameResult || null, // letzte Quittung der Spiel-Mod (was wirklich passiert ist)
         pzStats: cfg.game.games.includes('pz') || cfg.game.profile === 'pz' ? rt.pzStats?.publicState() || null : null,
         games: cfg.game.games,
@@ -415,16 +422,21 @@ async function main() {
     localClips.wantShort = (row) => cfg.uploads.enabled && cfg.uploads.when !== 'manual' && (row.score ?? 0) >= cfg.uploads.minScore && UPLOAD_PLATFORMS.some((pf) => cfg.uploads[pf].auto && uploads.account(pf).connected);
     localClips.on('short', (row) => uploads.onShort(row));
     highlights.extraReadiness = () => uploads.readiness();
-    const setLiveAll = (live) => { highlights.setLive(live); uploads.setLive(live); ai.setLive(live); if (!live) localClips.flushPendingShorts(); };
+    const setLiveAll = (live) => { if (live) engine.resetStreamLimits(); highlights.setLive(live); uploads.setLive(live); ai.setLive(live); if (!live) localClips.flushPendingShorts(); };
     // Zomboid-Statistik (Season in data/pz-stats.json); starke Momente gehen in die Highlights
     rt.pzStats = new PzStats({ file: path.join(DATA, 'pz-stats.json'), logger });
+    rt.streamCheck = new StreamCheck({ engine, logger });
+    rt.streamCheck.on('change', () => engine.emitState());
     engine.on('game_result', (r) => rt.pzStats.onEffect(r));
     rt.pzStats.on('change', () => engine.emitState());
     rt.pzStats.on('moment', (m) => { engine.emit('moment', m); engine.fx('pz_moment', { kind: m.type, user: m.user, effect: m.effect, hours: m.hours }); }); // Highlights + Overlay
     // Spiele mit eigener Mod (Project Zomboid): Verbindung läuft nur, solange das Spiel aktiv ist.
     rt.applyGameLink = () => {
       const want = getProfile(cfg.game.profile).kind === 'mod';
-      if (want && !rt.gameLink) { rt.gameLink = new PzLink({ cfg, logger }); rt.gameLink.on('beat', (b) => rt.pzStats.onBeat(b)); rt.gameLink.start(); }
+      if (want && !rt.gameLink) { rt.gameLink = new PzLink({ cfg, logger, pendingFile: path.join(DATA, 'pz-pending.json') });
+        rt.gameLink.on('beat', (b) => rt.pzStats.onBeat(b));
+        rt.gameLink.on('late', (l) => logger.warn(`Project Zomboid: verspätete Quittung für "${l.meta?.title || l.cmd}" (${l.meta?.user || '?'}) - ${l.ok ? 'der Effekt lief doch noch im Spiel, wurde aber schon erstattet' : `abgelehnt (${l.err})`}.`));
+        rt.gameLink.start(); }
       if (!want && rt.gameLink) { rt.gameLink.close(); rt.gameLink = null; }
       if (rt.gameLink) rt.gameLink.writeItems(itemsOfActions(rt.actions?.list, rt.bitsActions?.list));
       engine.setGameLink(rt.gameLink);
@@ -433,7 +445,7 @@ async function main() {
     const switchProfile = (id) => switchGame({ cfg, rt, to: String(id), logger, backup: rt.safetyBackup })
       .catch((e) => logger.warn(`Spielwechsel fehlgeschlagen: ${e.message}`));
     const system = new SystemActions({ cfg, obs, fx: (type, data) => engine.fx(type, data), switchProfile });
-    engine.extraState = () => ({ obs: obs.publicState(), system: system.publicState(), clips: highlights.readiness(), pz: cfg.game.profile === 'pz' && rt.pzStats ? rt.pzStats.publicState() : null });
+    engine.extraState = () => ({ obs: obs.publicState(), system: system.publicState(), clips: highlights.readiness(), pz: cfg.game.profile === 'pz' && rt.pzStats ? rt.pzStats.publicState() : null, lite: cfg.pz.overlayLite });
     uploads.on('change', () => { push({ type: 'uploads' }); engine.emitState(); });
     // OBS bricht mitten im Stream weg: lokale Clips pausieren - einmal deutlich ins Log (das Cockpit zeigt es ebenfalls).
     let obsWasUp = false;

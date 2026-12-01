@@ -54,3 +54,12 @@ Bereits getroffene Entscheidungen – nicht erneut diskutieren, ohne dass Oliver
 - „Tod durch Chaos“ = Tod bis 90 s nach einem Chaos-Effekt. Simulationen zählen nie in die Statistik.
 - Not-Aus schickt der Mod „stop“: laufende Wellen enden, erschienene Zombies bleiben (Annahme, Rückfrage an Oliver offen).
 - Mod 1.1.0 (Herzschlag mit Zählern): nach dem Update im Dashboard „Neu installieren“.
+
+## Ergänzt am 01.12. (Effekt-Katalog 2.0, Fahrplan)
+
+- Hardcore (echter Biss, Todesurteil) als Zusatzstufe: aus ab Werk, nur Bits, Mindestpreis 5.000, Countdown 15 s,
+  Abbruch 1× pro Stream. „Letzte Chance“ bleibt Standard. Die Mod führt Hardcore nur mit Freigabe (allow) aus.
+- Vorgaben schalten für Kanalpunkte nur Kern-Effekte ein (10 Hilfe + 10 Chaos): Twitch-Grenze 50 inkl. CS2-Belohnungen.
+- Zufalls-Pools nur für Kanalpunkte (Bits wählen nie zufällig; Bits-Regeln von Twitch sind dazu unklar).
+- Sound-Namen der Spielversion sind nicht verifiziert: Mod probiert Alternativen und meldet, welcher lief.
+- Quittung: warten, solange der Herzschlag kommt (max. 60 s); erstatten, wenn er 10 s fehlt.

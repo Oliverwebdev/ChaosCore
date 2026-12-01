@@ -613,3 +613,62 @@ body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
 .tile.help .lbl { color: #6fe39a; }
 .meter.duel { background: #B3261E; }
 .meter.duel i { background: #3BA55D !important; box-shadow: none !important; }
+
+/* ---------- Design "Zomboid": eine Hommage an die Oberfläche von Project Zomboid ----------
+   Dunkle, fast schwarze Fenster mit dünnem grauem Rand und eckigen Kanten, helle Schrift, Titel in
+   Großbuchstaben, Grün für Gutes und Rot für Schlechtes wie bei den Eigenschaften der Figurenerstellung.
+   Schreibmaschinenschrift für Überschriften wie im Journal. Alles mit Windows-Schriften (offline). */
+:root[data-theme="zomboid"] {
+  --bg: #0a0a09; --bg-glow: radial-gradient(1400px 700px at 50% -30%, #1f1d17 0%, transparent 65%);
+  --surface: #121210; --panel: #141412; --panel2: #1b1b18; --line: #3a3934; --line2: #4d4b44;
+  --ink: #e6e2d6; --ink-strong: #ffffff; --dim: #a8a395; --dim2: #9b9686;
+  --accent: #c9b26b; --accent-ink: #141412; --accent-soft: #24211a; --accent-line: #6e6342; --accent-text: #e2cf8f;
+  --accent2: #6e7f4a; --onaccent: #141412;
+  --ok: #69b85a; --ok-soft: #16220f; --bad: #d1493f; --bad-soft: #2a110f; --bad-text: #f08a80;
+  --warn: #d9a441; --warn-soft: #221b0d; --warn-line: #6a5323; --warn-text: #ecc77e;
+  --gold: #d9a441; --gold-soft: #221b0d; --gold-line: #6a5323; --gold-text: #ecc77e;
+  --cyan: #8fb3a7; --chaos: #d1493f;
+  --input-bg: #0d0d0c;
+  --shadow: 0 8px 20px -12px rgba(0,0,0,.95);
+  --glow: none;
+  --r-s: 2px; --r-m: 3px; --r-l: 3px;
+  --font-display: "Courier New", "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="zomboid"] .card { border: 1px solid var(--line2); background: linear-gradient(180deg, #1a1916 0, #141412 40px); box-shadow: inset 0 1px 0 rgba(255,255,255,.04), var(--shadow); }
+:root[data-theme="zomboid"] h2 { color: var(--accent-text); letter-spacing: .16em; font-family: var(--font-display); }
+:root[data-theme="zomboid"] .pagehead h1 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; }
+:root[data-theme="zomboid"] .brand span { font-family: var(--font-display); }
+:root[data-theme="zomboid"] button.primary, :root[data-theme="zomboid"] .primary { background: #3d3a2c; border-color: var(--accent-line); color: var(--ink-strong); }
+:root[data-theme="zomboid"] .navbtn.active { background: #24211a; box-shadow: inset 3px 0 0 var(--accent); }
+.themeBtn.t-zomboid { background: #141412; color: #c9b26b; border-color: #4d4b44; }
+
+/* Effekte wie Eigenschaften bei der Figurenerstellung: grün = hilft (kostet Punkte), rot = schadet */
+:root[data-theme="zomboid"] .fx-card { border-radius: 2px; border: 1px solid var(--line); border-left: 4px solid var(--line2); background: #121210; }
+:root[data-theme="zomboid"] .fx-card.dir-help { border-left-color: #69b85a; border-top: 1px solid var(--line); }
+:root[data-theme="zomboid"] .fx-card.dir-harm { border-left-color: #d1493f; border-top: 1px solid var(--line); }
+:root[data-theme="zomboid"] .fx-card.dir-help .fx-c-title { color: #9be08b; }
+:root[data-theme="zomboid"] .fx-card.dir-harm .fx-c-title { color: #f08a80; }
+:root[data-theme="zomboid"] .fx-card.off { opacity: .55; }
+.fx-group { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; margin: 14px 0 2px; font: 700 13px/1.2 var(--font-display); letter-spacing: .14em; text-transform: uppercase; }
+.fx-group.help { color: #69b85a; } .fx-group.harm { color: #d1493f; } .fx-group small { font: 400 12px var(--font); letter-spacing: 0; text-transform: none; color: var(--dim); }
+.tag.core { border-color: var(--accent-line); color: var(--accent-text); }
+.str-sel { min-height: 28px; padding: 2px 6px; width: auto; font-size: 12px; }
+
+/* Stream-Check */
+.chk-sum { margin-top: 10px; font-weight: 600; }
+.chk-sum.good { color: var(--ok); } .chk-sum.bad { color: var(--bad-text); }
+.chk-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; max-height: 420px; overflow: auto; }
+.chk-list li { display: grid; grid-template-columns: 22px 1fr; column-gap: 6px; align-items: baseline; padding: 4px 6px; border-radius: var(--r-s); background: var(--panel2); }
+.chk-list li small { display: block; color: var(--dim); font-size: 12px; overflow-wrap: anywhere; }
+.chk-ico { font-weight: 700; text-align: center; }
+.chk-ok .chk-ico { color: var(--ok); } .chk-guard .chk-ico { color: var(--warn); } .chk-fail .chk-ico { color: var(--bad); } .chk-run .chk-ico { color: var(--accent); }
+.chk-fail { box-shadow: inset 3px 0 0 var(--bad); }
+
+/* Twitch-Plätze: 50 Felder als Balken */
+.slots-bar { display: flex; height: 18px; margin-top: 10px; border-radius: var(--r-s); overflow: hidden; background: var(--line); gap: 1px; }
+.slots-bar i { display: block; min-width: 2px; }
+.slots-bar .on, .dot.on { background: #3BA55D; } .slots-bar .off, .dot.off { background: #2b5c3a; } .slots-bar .other, .dot.other { background: #7a6a3a; }
+.slots-bar .foreign, .dot.foreign { background: #8a3b36; } .slots-bar .free, .dot.free { background: #2a2d36; }
+.slots-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.hc-card { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }

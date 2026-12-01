@@ -7,7 +7,8 @@ import * as logger from './log.js';
 import { getLicenseState } from './license.js';
 import { CHAT_STATS_TRIGGER } from './config.js';
 import { hasGameEffect } from './validate.js';
-import { withBalance, PZ_REASONS, PZ_BLOCKS } from './games/pz-blocks.js';
+import { withBalance, PZ_REASONS, PZ_BLOCKS, modSupports } from './games/pz-blocks.js';
+import { applyStrength, pickPool, whenProblem, isModEffect } from './games/pz-effects.js';
 import { getProfile } from './games/index.js';
 import { planCheer, menuAction, menuChatText, rouletteText, templateTitle, BITS_MENU_TEMPLATES, CHUNK_MS } from './bits-menu.js';
 
@@ -97,7 +98,7 @@ export function pickBitsTier(list, bits, message = '', mode = 'points-help') {
 
 function isOverlayOnly(action) {
   const eff = action.effect || {};
-  return !(eff.steps?.length || eff.variants?.length) && !eff.dynamic && !eff.game; // game: läuft über die Spiel-Mod, also durch die Warteschlange
+  return !(eff.steps?.length || eff.variants?.length) && !eff.dynamic && !isModEffect(eff); // Spiel-Mod: läuft durch die Warteschlange
 }
 
 // Goldene Bits-Momente (2.0): laufen neben der Warteschlange und drücken keine Tasten.
@@ -756,10 +757,16 @@ export class Engine extends EventEmitter {
   // wie echt: Bits-Leiter nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit
   // Grund, Effekt-Clip. Nicht dabei: Statistik/Saison, Bits-Guthaben, Twitch-Einlösungsstatus, Chat-Meldungen,
   // Zugriffsregeln (Sub/VIP). dry: ohne Spiel - der Effekt wird nur angezeigt, nichts im Spiel ausgelöst.
-  async simulate({ kind = 'points', actionId = '', bits = 0, user = '', dry = false, ignoreCooldown = false, message = '' } = {}) {
+  // check: Stream-Check - nach der Quittung nicht die volle Effektdauer abwarten
+  async simulate({ kind = 'points', actionId = '', bits = 0, user = '', dry = false, ignoreCooldown = false, message = '', check = false } = {}) {
     const name = clean(user, 40) || 'Testzuschauer';
     let action, cat;
-    if (kind === 'bits') {
+    if (kind === 'bits' && actionId) {
+      action = this.bitsActions?.byId.get(String(actionId));
+      if (!action) throw new Error('Unbekannte Bits-Stufe');
+      bits = action.cost;
+      cat = withOverrides(action, this.bitsActions.categories[action.category]);
+    } else if (kind === 'bits') {
       bits = Math.floor(Number(bits));
       if (!(bits > 0) || bits > 1000000) throw new Error('Bitte einen Bits-Betrag angeben');
       const list = (this.bitsActions?.list || []).filter((a) => a.enabled);
@@ -774,7 +781,7 @@ export class Engine extends EventEmitter {
       bits = 0;
     }
     if (action.effect?.dynamic === 'clip') throw new Error('"Clip das!" lässt sich nicht simulieren (braucht einen echten Twitch-Clip)');
-    const item = { userId: null, user: name, action, cat, queuedAt: Date.now(), test: null, sim: true, simDry: !!dry, bits };
+    const item = { userId: null, user: name, action, cat, queuedAt: Date.now(), test: null, sim: true, simDry: !!dry, bits, check: !!check };
     const out = { title: action.title, bits, plan: this.planFor(action) };
     logger.info(`Simulation${dry ? ' (ohne Spiel)' : ''}: ${name} ${bits ? `cheert ${bits} Bits ->` : 'löst'} "${action.title}"${bits ? '' : ' aus'}.`);
     const no = async (reason) => { await this.reject(item, reason); this.emitState(); return { ...out, queued: false, reason }; };
@@ -802,11 +809,28 @@ export class Engine extends EventEmitter {
 
   // Was ein Effekt im Spiel tun würde (für Vorschau und Simulation). Bei Mod-Spielen der Baustein mit
   // den Werten, die nach dem Balance-Modell wirklich an die Mod gehen.
+  // Vorschau: was an die Mod ginge (mit Stärke und Balance). Kombi: alle Schritte, Pool: alle Möglichkeiten.
   planFor(action) {
-    const g = action.effect?.game;
-    if (!g) return null;
-    return { cmd: g.cmd, label: PZ_BLOCKS[g.cmd]?.label || g.cmd, args: withBalance(g.cmd, g.args || {}, this.cfg.pz?.balance), durationMs: action.effect.durationMs ?? 3000 };
+    const eff = action.effect || {};
+    const one = (g) => ({ cmd: g.cmd, label: PZ_BLOCKS[g.cmd]?.label || g.cmd, args: withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance) });
+    if (eff.game) return { ...one(eff.game), durationMs: eff.durationMs ?? 3000 };
+    if (eff.combo) return { cmd: 'combo', label: eff.combo.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' → '), args: {}, steps: eff.combo.map((c) => one(c.game)), durationMs: eff.durationMs ?? 3000 };
+    if (eff.pool) return { cmd: 'pool', label: eff.pool.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' | '), args: {}, steps: eff.pool.map((c) => one(c.game)), durationMs: eff.durationMs ?? 3000 };
+    if (eff.shield) return { cmd: 'shield', label: 'Schutzengel', args: { minutes: eff.shield.minutes }, durationMs: eff.durationMs ?? 3000 };
+    return null;
   }
+
+  // Hardcore: Streamer bricht ein laufendes Todesurteil / einen echten Biss ab (begrenzt pro Stream)
+  abortHardcore() {
+    const hc = this.hardcoreCountdown;
+    if (!hc) return { ok: false, error: 'Gerade läuft kein Hardcore-Countdown.' };
+    const max = this.cfg.pz?.hardcore?.abortPerStream ?? 1;
+    if ((this.hardcoreAborts || 0) >= max) return { ok: false, error: max ? `Abbruch schon ${max}× in diesem Stream genutzt.` : 'Abbrechen ist ausgeschaltet.' };
+    this.hardcoreAborts = (this.hardcoreAborts || 0) + 1;
+    hc.aborted = true;
+    return { ok: true, left: max - this.hardcoreAborts };
+  }
+  resetStreamLimits() { this.hardcoreAborts = 0; }
 
   async reject(item, reason, status = 'refunded', { manual = false, silent = false } = {}) {
     logger.warn(`${item.user}: "${item.action.title}" nicht ausgeführt (${reason}).`);
@@ -833,7 +857,9 @@ export class Engine extends EventEmitter {
       let list = [];
       try { list = await this.twitch.listRedemptions(rid); } catch (e) { unreadable.push({ rid, msg: e.message }); continue; }
       for (const r of list) {
-        try { await this.twitch.setRedemption(r.id, rid, 'CANCELED'); n++; } catch { /* egal */ }
+        // Spiele mit Mod: lief der Effekt laut Quittung noch im Spiel, gilt die Einlösung als erledigt
+        const ran = this.gameLink?.recovered?.[r.id] === true;
+        try { await this.twitch.setRedemption(r.id, rid, ran ? 'FULFILLED' : 'CANCELED'); if (ran) logger.info(`Einlösung von ${r.user_name || r.user_login || '?'} lief vor dem Neustart noch im Spiel - als erledigt markiert.`); else n++; } catch { /* egal */ }
       }
     }
     if (unreadable.length) {
@@ -1243,7 +1269,7 @@ export class Engine extends EventEmitter {
 
   async runBody(item, action) {
     const eff = action.effect || {};
-    if (eff.game) return this.runGame(item, eff);
+    if (isModEffect(eff)) return this.runGame(item, eff);
     if (eff.overlay) {
       const choice = pick(eff.options);
       this.current.endsAt = Date.now() + real(eff.displayMs);
@@ -1266,20 +1292,71 @@ export class Engine extends EventEmitter {
     const cur = this.current;
     let stop = false;
     cur.handle = { stop: () => { stop = true; }, hardStop: () => { stop = true; } };
-    if (isDry(item)) {
-      const pl = this.planFor({ effect: eff });
-      logger.info(`Trocken - an ${getProfile(this.cfg.game.profile).name} ginge: ${pl.label} ${JSON.stringify(pl.args)}`);
-    } else {
-      const r = await this.gameLink.run(eff.game.cmd, withBalance(eff.game.cmd, eff.game.args || {}, this.cfg.pz?.balance), item.user);
+    const gameName = getProfile(this.cfg.game.profile).name;
+    const harm = item.action.direction === 'harm';
+    // Schutzengel: läuft nur in ChaosCore - der nächste Chaos-Effekt im Zeitfenster prallt ab
+    if (eff.shield) {
+      this.shield = { user: item.user, until: Date.now() + eff.shield.minutes * 60000 };
+      this.fx('shield', { user: item.user, minutes: eff.shield.minutes });
+      logger.info(`Schutzengel von ${item.user} für ${eff.shield.minutes} Min.`);
+    } else if (harm && !item.test && this.shield && Date.now() < this.shield.until) {
+      const by = this.shield.user;
+      this.shield = null;
+      this.fx('shield_block', { user: item.user, by, title: item.action.title });
+      return { ok: false, reason: `abgewehrt – Schutzengel von ${by}` };
+    }
+    const st = this.gameLink?.status?.() || {};
+    if (!eff.shield && !isDry(item)) {
+      const why = whenProblem(eff.when, st, this.cfg.server.locale);
+      if (why) return { ok: false, reason: `Bedingung: ${why}` };
+    }
+    // Schritte: ein Baustein, eine Kombi (nacheinander) oder ein gezogener aus dem Pool
+    let steps = [];
+    if (eff.game) steps = [{ game: eff.game }];
+    else if (eff.combo) steps = eff.combo;
+    else if (eff.pool) { const p = pickPool(eff.pool); steps = [p]; item.poolPick = p.label || PZ_BLOCKS[p.game.cmd]?.label; this.fx('pool_pick', { user: item.user, title: item.action.title, pick: item.poolPick }); }
+    for (const [i, stp] of steps.entries()) {
+      if (stop || cur.aborted) break;
+      const g = stp.game;
+      if (i > 0 && stp.waitMs) { const until = Date.now() + real(stp.waitMs); while (Date.now() < until && !stop && !cur.aborted) await sleep(100); if (stop || cur.aborted) break; }
+      let args = withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance);
+      if (PZ_BLOCKS[g.cmd]?.hardcore) {
+        const hc = this.cfg.pz?.hardcore || {};
+        if (!hc.enabled) return { ok: false, reason: 'Hardcore ist ausgeschaltet' };
+        if (!isBitsItem(item) && !item.test) return { ok: false, reason: 'Hardcore gibt es nur für Bits' };
+        if (!item.test && (item.bits || 0) < hc.minBits) return { ok: false, reason: `Hardcore erst ab ${hc.minBits} Bits` };
+        // Countdown im Overlay - der Streamer kann (begrenzt) abbrechen
+        const secs = isDry(item) ? 2 : (hc.countdownSec || 15);
+        const c = { aborted: false };
+        this.hardcoreCountdown = c;
+        this.fx('hardcore_countdown', { user: item.user, title: item.action.title, seconds: secs });
+        cur.endsAt = Date.now() + real(secs * 1000); this.emitState();
+        const until = Date.now() + real(secs * 1000);
+        while (Date.now() < until && !c.aborted && !cur.aborted) await sleep(100);
+        this.hardcoreCountdown = null;
+        if (c.aborted || cur.aborted) { this.fx('hardcore_aborted', { user: item.user, title: item.action.title }); return { ok: false, reason: 'vom Streamer abgebrochen' }; }
+        args = { ...args, allow: true };
+      }
+      if (isDry(item)) { logger.info(`Trocken - an ${gameName} ginge: ${PZ_BLOCKS[g.cmd]?.label || g.cmd} ${JSON.stringify(args)}`); continue; }
+      if (!modSupports(g.cmd, { blocks: st.blocks, version: st.mod })) {
+        const why = 'Die installierte Mod kann diesen Baustein noch nicht – im Dashboard „Neu installieren“';
+        if (i === 0) return { ok: false, reason: why };
+        logger.warn(`${item.action.title}, Schritt ${i + 1}: ${why}`); continue;
+      }
+      const r = await this.gameLink.run(g.cmd, args, item.user, { meta: { redemptionId: item.redemptionId, user: item.user, title: item.action.title } });
       // für die Statistik (Simulationen zählen dort nicht)
-      this.emit('game_result', { user: item.user, action: item.action, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
-      if (!r.ok) return { ok: false, reason: PZ_REASONS[r.err] || r.msg || 'Effekt fehlgeschlagen' };
+      this.emit('game_result', { user: item.user, action: item.action, step: g, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, test: !!item.test, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
+      if (!r.ok) {
+        const reason = PZ_REASONS[r.err] || r.msg || 'Effekt fehlgeschlagen';
+        if (i === 0) return { ok: false, reason };
+        logger.warn(`${item.action.title}, Schritt ${i + 1} abgelehnt: ${reason}`); continue;
+      }
       // Quittung der Mod mit dem, was wirklich passiert ist (z. B. gespawnte Zombies, Gegenstände, neuer Wert) -
       // im Protokoll nachprüfbar gegen die Vorschau ("an das Spiel geht").
-      logger.info(`${getProfile(this.cfg.game.profile).name} bestätigt "${item.action.title}" für ${item.user}: ${JSON.stringify(r.info || {})}`);
+      logger.info(`${gameName} bestätigt "${item.action.title}"${steps.length > 1 ? ` (Schritt ${i + 1})` : ''} für ${item.user}: ${JSON.stringify(r.info || {})}`);
       this.lastGameResult = { title: item.action.title, user: item.user, info: r.info || {}, at: Date.now() };
     }
-    const ms = Math.min(eff.durationMs ?? 3000, isDry(item) ? 1500 : 600000);
+    const ms = Math.min(eff.durationMs ?? 3000, isDry(item) ? 1500 : item.check ? 800 : 600000);
     cur.endsAt = Date.now() + real(ms);
     this.emitState();
     const until = Date.now() + real(ms);

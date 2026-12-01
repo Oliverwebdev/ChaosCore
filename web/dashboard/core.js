@@ -40,7 +40,7 @@ showSection(startSection);
 // ---- Design-Umschalter - drei feste Varianten, rein optisch (CSS-Variablen), gemerkt in
 // localStorage (geräte-/browserbezogen, kein Server-Zustand nötig). Vorbelegung passiert schon
 // ganz früh im <head> (siehe dortiges kleines Skript), hier nur noch Knöpfe verdrahten/markieren. ----
-const THEMES = ['light', 'dark', 'unknown'];
+const THEMES = ['light', 'dark', 'unknown', 'zomboid'];
 function applyTheme(name) {
   const t = THEMES.includes(name) ? name : 'dark';
   document.documentElement.setAttribute('data-theme', t);
@@ -167,7 +167,7 @@ const ACCESS_LABELS = { everyone: 'dash.accessEveryone', subscriber: 'dash.acces
 const ACCESS_FALLBACK = { everyone: 'Jeder', subscriber: 'Abonnenten', vip: 'VIPs', moderator: 'Moderatoren' };
 // Stufen und Zeiten in der eingestellten Sprache (nicht 'small'/'medium' oder US-Uhrzeit)
 const TIER_LABELS = { small: ['setup.s5.tierSmall', 'klein'], medium: ['setup.s5.tierMedium', 'mittel'], strong: ['setup.s5.tierStrong', 'stark'],
-  help: ['dash.tierHelp', 'Versorgung'], light: ['dash.tierLight', 'leichtes Chaos'], chaos: ['dash.tierChaos', 'schweres Chaos'], bits: ['dash.tierBits', 'Bits'], bits_help: ['dash.tierBitsHelp', 'Bits-Hilfe'] };
+  help: ['dash.tierHelp', 'Versorgung'], light: ['dash.tierLight', 'leichtes Chaos'], chaos: ['dash.tierChaos', 'schweres Chaos'], bits: ['dash.tierBits', 'Bits'], bits_help: ['dash.tierBitsHelp', 'Bits-Hilfe'], hardcore: ['dash.tierHardcore', 'Hardcore'] };
 const tierLabel = (c) => (TIER_LABELS[c] ? tr(...TIER_LABELS[c]) : c);
 const uiLocale = () => (document.documentElement.lang === 'en' ? 'en-GB' : 'de-DE');
 // Rückmeldung aus dem Praxistest: die Tasten-Auswahl im Effekt-Baukasten zeigte bisher nur die internen
