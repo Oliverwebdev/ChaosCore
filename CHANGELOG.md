@@ -45,6 +45,11 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 - **Stream check:** triggers every enabled effect in the game in turn and lists what worked.
 - **Twitch slots:** used / free / this game / other games out of 50.
 - **Hardcore (opt-in):** real bite and death sentence, Bits only, minimum price, countdown, streamer can cancel.
+- **Zomboid statistics, more detail (mod 1.3.0):** distance on foot and by car, shots, swings, hits and hit
+  rate, scratches, lacerations, bites, gunshot wounds, fractures, burns, damage taken, XP, level-ups and sleep,
+  per character, stream and season; an obituary for the last character. Wounds sent by chat don't count.
+- **Tidier effect list:** only switched-on effects show as cards; switched-off ones sit in a collapsed drawer
+  per direction (compact rows, search and filters open it). Same for the Bits ladder.
 - **Reliability:** waits for the mod's acknowledgement while the game is alive (up to 60 s), late acks are logged,
   open commands are resolved after a ChaosCore crash, effects the installed mod cannot run are refused clearly.
 - **Zomboid look** for the dashboard, effects grouped like character traits; overlay lite mode for weaker PCs.

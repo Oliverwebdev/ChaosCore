@@ -4486,11 +4486,18 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes(ps.help >= 2 && ps.gifts >= 1 && ps.harm >= 1 && ps.helpers.some((h) => h.user === 'Zuschauer123') && ps.harmers.some((h) => h.user === 'bitsfan'), JSON.stringify(ps).slice(0, 500));
     pzm.st.kills += 3;
     await waitFor(async () => (await st()).game.pzStats.session.kills >= 3, 4000, 'Kills aus dem Herzschlag');
+    // Mehr Statistik (Mod 1.3.0): Strecke, Schüsse, Bisse - Unterschiede je Figur, Stream und Season
+    pzm.st.track = { walked: 100, shots: 0, bites: 0 };
+    await sleep(1500);
+    pzm.st.track = { walked: 1350, shots: 4, bites: 1 };
+    await waitFor(async () => { const x = (await st()).game.pzStats; return x.tracking && x.session.track.walked === 1250 && x.figure.track.shots === 4 && x.season.track.bites === 1; }, 4000, 'Strecke, Schüsse, Bisse aus dem Herzschlag');
     const ne = events.length;
     pzm.st.alive = false;
     await waitFor(async () => (await st()).game.pzStats.session.chaosDeaths === 1, 4000, 'Tod durch Chaos');
     ps = (await st()).game.pzStats.session;
     eq(JSON.stringify([ps.deaths, ps.fatal[0]?.user]), '[1,"bitsfan"]', 'wer dich erwischt hat');
+    const pzAll = (await st()).game.pzStats;
+    yes(pzAll.lastFigure?.track.walked === 1250 && pzAll.lastFigure.by === 'bitsfan' && pzAll.lastFigure.kills >= 3 && pzAll.figure.track.walked === 0, 'Nachruf der Figur, neue Figur beginnt bei null');
     yes(events.slice(ne).some((e) => e.type === 'fx' && e.fx.type === 'pz_moment' && e.fx.user === 'bitsfan'), 'Overlay-Meldung');
     pzm.st.alive = true;
     await waitFor(async () => (await st()).game.link?.alive, 4000, 'Figur lebt wieder');
@@ -4594,7 +4601,20 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         yes(await page.isVisible('#pzsCard') && !(await page.isVisible('#ssStartStop')), 'Statistik: Zomboid statt CS2');
         yes(/Helfer|Helpers/.test(await page.textContent('[data-section="session"]')), 'Helfer-Rangliste');
         await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
-        yes(await page.isVisible('#dirCard') && (await page.$$('.fx-card .tag.dir')).length >= 18, 'Hilfe/Chaos-Vorgabe und Abzeichen');
+        yes(await page.isVisible('#dirCard') && (await page.$$('.fx-card .tag.dir')).length >= 5, 'Hilfe/Chaos-Vorgabe und Abzeichen');
+        // Ausgeschaltete Effekte liegen kompakt in einer zugeklappten Schublade, Suche klappt sie auf
+        const nCards = (await page.$$('#actions .fx-card')).length, nMini = (await page.$$('#actions .fx-mini')).length;
+        const nDr = (await page.$$('#actions .fx-drawer')).length, openDr = await page.$$eval('#actions .fx-drawer', (ds) => ds.filter((d) => d.open).length);
+        yes(nCards + nMini >= 60 && nMini >= 30 && nDr === 2 && !openDr, `Schublade zu: ${nCards} Karten, ${nMini} kompakt, ${nDr} Schubladen, ${openDr} offen`);
+        await page.fill('#fxSearch', 'nebel'); await page.waitForTimeout(150);
+        yes(await page.isVisible('#actions .fx-mini[data-title*="nebel"]'), 'Suche öffnet die Schublade');
+        await page.fill('#fxSearch', ''); await page.waitForTimeout(150);
+        yes(!(await page.$$eval('#actions .fx-drawer', (ds) => ds.some((d) => d.open))), 'ohne Suche wieder zu');
+        await page.click('#actions .fx-drawer.harm > summary'); await page.waitForTimeout(150);
+        yes(await page.isVisible('#actions .fx-drawer.harm .fx-mini'), 'Schublade per Klick auf');
+        await page.click('[data-nav="stats"]'); await page.waitForTimeout(300);
+        yes(await page.isVisible('#pzlCard') && /Gebissen|Bitten/.test(await page.textContent('#pzlCard')) && /Letzte Figur|Last character/.test(await page.textContent('#pzlObit')), 'Figur-Statistik mit Nachruf');
+        await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
         await page.click('[data-nav="overlay"]'); await page.waitForTimeout(300);
         yes(/Zomboid/.test(await page.textContent('#layoutCanvas')), 'Bühne mit Zomboid-Anzeigen');
         if (process.env.UCC_SHOTS) {
@@ -4628,7 +4648,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.2.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.3.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;

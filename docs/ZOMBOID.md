@@ -63,6 +63,11 @@ Belohnungen anderer Spiele zählen mit. Weitere Effekte schaltest du einzeln daz
 **Twitch-Plätze** zeigt, wie viele Plätze belegt und frei sind. Bits-Stufen liegen nur in ChaosCore und
 haben keine Grenze. Hardcore schaltet keine Vorgabe ein.
 
+**Übersicht:** Unter Effekte und Bits stehen nur die eingeschalteten Effekte als Karten. Die ausgeschalteten
+liegen je Richtung in einer zugeklappten **Schublade** („34 weitere Chaos-Effekte – ausgeschaltet“) als
+kurze Zeilen mit Schalter, Preis und Bearbeiten. Suche und die Filter „Aus“ / „Eigene“ klappen sie
+automatisch auf.
+
 **Gleiche Bits-Summe, zwei Effekte?** Bei „Beides überall“ liegen Hilfe und Chaos teils auf demselben
 Betrag (z. B. 300 Bits: Taschenlampe oder Stolperfalle). Dann entscheidet die Cheer-Nachricht:
 „hilfe“/„help“ → Hilfe, „chaos“/„zombies“ → Chaos. Ohne Stichwort gilt die Bits-Richtung der Vorgabe.
@@ -137,6 +142,19 @@ Statistik → **Überleben mit Chat**, umschaltbar zwischen diesem Stream und de
 
 Simulationen und der Stream-Check zählen nie. Die Werte kommen aus den Quittungen der Mod und ihrem Herzschlag
 (ab Mod 1.1.0 – nach einem Update „Neu installieren“). „Zurücksetzen“ leert den Stream, in der Season-Ansicht die Season.
+
+**Was deine Figur erlebt** (ab Mod 1.3.0), umschaltbar zwischen dieser Figur, diesem Stream und der Season:
+
+- **Unterwegs:** Strecke zu Fuß und im Fahrzeug (1 Feld ≈ 1 m; Sprünge beim Laden zählen nicht), Schlaf in
+  Spielstunden, Überlebenszeit.
+- **Kampf:** Kills, Schüsse, Nahkampf-Schläge, Treffer und Trefferquote.
+- **Wunden:** gekratzt, Schnittwunden, gebissen, angeschossen, Knochenbrüche, Verbrennungen, eingesteckter
+  Schaden. Wunden, die ChaosCore selbst schickt (Kratzer-Effekt, Scheinbiss, Hardcore), zählen nicht mit.
+- **Fortschritt:** Erfahrungspunkte und Stufenaufstiege.
+- **Letzte Figur:** Stirbt die Figur, steht dort ihr Nachruf (Überlebenszeit, Strecke, Kills, Bisse, wer sie
+  erwischt hat); die nächste Figur beginnt bei null.
+
+Die Mod zählt dafür im Spiel mit (Datei `CCTrack.lua`); was eine Spielversion nicht kennt, bleibt 0.
 
 ## Overlay und Clips
 

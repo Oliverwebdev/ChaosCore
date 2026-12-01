@@ -672,3 +672,27 @@ body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
 .slots-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .hc-card { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+
+/* Schublade für ausgeschaltete Effekte (Zomboid: viele Effekte, nur die eingeschalteten als Karten) */
+.fx-drawer { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel) 60%, transparent); }
+.fx-drawer > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; padding: 10px 14px; font-weight: 600; }
+.fx-drawer > summary::-webkit-details-marker { display: none; }
+.fx-drawer > summary::before { content: '▸'; color: var(--dim); transition: transform .15s; display: inline-block; }
+.fx-drawer[open] > summary::before { transform: rotate(90deg); }
+.fx-drawer > summary small { color: var(--dim); font-weight: 400; }
+.fx-drawer.help > summary .fx-drawer-n { color: #69b85a; } .fx-drawer.harm > summary .fx-drawer-n { color: #d1493f; }
+.fx-drawer-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px 10px; padding: 0 12px 12px; }
+#bitsActions .fx-drawer-list { grid-template-columns: 1fr; }
+.fx-mini { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; border-left: 3px solid var(--line); background: var(--panel); min-width: 0; }
+.fx-mini.dir-help { border-left-color: #3b7a35; } .fx-mini.dir-harm { border-left-color: #8a2b25; }
+.fx-mini-main { min-width: 0; } .fx-mini-main b { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.fx-mini-main small { display: block; color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-mini-cost { color: var(--dim2); font-size: 12px; white-space: nowrap; }
+.fx-mini button { padding: 4px 10px; font-size: 12px; }
+.fx-none { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 560px) { .fx-mini { grid-template-columns: auto 1fr auto; } .fx-mini-cost { display: none; } .fx-drawer-list { grid-template-columns: 1fr; } }
+
+/* "Was deine Figur erlebt" */
+.pzl-group h3 { margin: 16px 0 8px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.pzl-group .tile .n { font-size: 26px; }
+.pzl-obit { margin-top: 14px; padding: 10px 14px; border-left: 3px solid #8a2b25; background: color-mix(in srgb, #8a2b25 10%, transparent); border-radius: 8px; }

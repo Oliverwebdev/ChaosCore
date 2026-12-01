@@ -188,8 +188,11 @@ function paint(s) {
     // Spiele mit Richtung (Zomboid): wie die Eigenschaften bei der Figurenerstellung - erst Hilfe, dann Chaos
     const withDir = s.actions.some((a) => a.direction);
     const ordered = withDir ? [...s.actions].sort((x, y) => (x.direction === 'harm') - (y.direction === 'harm') || x.cost - y.cost) : s.actions;
+    // Spiele mit vielen Effekten (Zomboid): eingeschaltete als Karten, ausgeschaltete kompakt in einer Schublade
+    const drawer = withDir;
     const cards = ordered.map((a) => {
       const st = stat.get(a.id) || { n: 0, done: 0, refunded: 0 };
+      if (drawer && !a.enabled) return miniFx(a, tbody);
       const sw = el('label', { class: 'switch' }, el('input', { type: 'checkbox', 'aria-label': a.title + ' ' + tr('dash.active', 'aktiv') }), el('span'));
       const cb = sw.querySelector('input'); cb.checked = a.enabled;
       cb.addEventListener('change', async () => {
@@ -253,11 +256,20 @@ function paint(s) {
       return card;
     });
     if (withDir) {
-      const head = (dir) => el('div', { class: `fx-group ${dir}` }, dir === 'help' ? tr('dash.grpHelp', '♥ Hilfe') : tr('dash.grpHarm', '☠ Chaos'),
-        el('small', {}, dir === 'help' ? tr('dash.grpHelpD', 'Der Chat hält dich am Leben') : tr('dash.grpHarmD', 'Der Chat macht dir das Leben schwer')));
-      const firstHarm = ordered.findIndex((a) => a.direction === 'harm');
-      if (firstHarm >= 0) cards.splice(firstHarm, 0, head('harm'));
-      if (ordered[0]?.direction === 'help') cards.unshift(head('help'));
+      const head = (dir, on, all) => el('div', { class: `fx-group ${dir}` }, dir === 'help' ? tr('dash.grpHelp', '♥ Hilfe') : tr('dash.grpHarm', '☠ Chaos'),
+        el('small', {}, (dir === 'help' ? tr('dash.grpHelpD', 'Der Chat hält dich am Leben') : tr('dash.grpHarmD', 'Der Chat macht dir das Leben schwer'))
+          + ' · ' + tr('dash.grpCount', '{on} von {all} eingeschaltet').replace('{on}', on).replace('{all}', all)));
+      const out = [];
+      for (const dir of ['help', 'harm']) {
+        const idx = ordered.map((a, i) => [a, i]).filter(([a]) => (dir === 'help' ? a.direction !== 'harm' : a.direction === 'harm'));
+        if (!idx.length) continue;
+        const on = idx.filter(([a]) => a.enabled).map(([, i]) => cards[i]);
+        const off = idx.filter(([a]) => !a.enabled).map(([, i]) => cards[i]);
+        out.push(head(dir, on.length, idx.length), ...on);
+        if (!on.length) out.push(el('p', { class: 'fx-none muted', 'data-dir': dir }, tr('dash.grpNone', 'Keiner eingeschaltet – unten aufklappen und einschalten.')));
+        if (off.length) out.push(fxDrawer(dir, off, off.length));
+      }
+      cards.splice(0, cards.length, ...out);
     }
     tbody.replaceChildren(...cards);
     applyFxFilter();
@@ -313,10 +325,16 @@ function paint(s) {
       // Gruppen wie bei den Effekten: Hilfe, Chaos, Hardcore
       const heads = [['help', tr('dash.grpHelp', '♥ Hilfe'), tr('dash.grpHelpD', 'Der Chat hält dich am Leben')], ['harm', tr('dash.grpHarm', '☠ Chaos'), tr('dash.grpHarmD', 'Der Chat macht dir das Leben schwer')],
         ['harm', tr('dash.grpHardcore', '☠☠ Hardcore'), tr('dash.grpHardcoreD', 'nur mit deinem Ja unter Effekte → Hardcore')]];
-      for (let gI = 2; gI >= 0; gI--) {
-        const at = bOrdered.findIndex((a) => grp(a) === gI);
-        if (at >= 0) rungs.splice(at, 0, el('div', { class: `fx-group ${heads[gI][0]}` }, heads[gI][1], el('small', {}, heads[gI][2])));
+      const out = [];
+      for (let gI = 0; gI <= 2; gI++) {
+        const idx = bOrdered.map((a, i) => [a, i]).filter(([a]) => grp(a) === gI);
+        if (!idx.length) continue;
+        const on = idx.filter(([a]) => a.enabled).map(([, i]) => rungs[i]);
+        const off = idx.filter(([a]) => !a.enabled).map(([, i]) => rungs[i]);
+        out.push(el('div', { class: `fx-group ${heads[gI][0]}` }, heads[gI][1], el('small', {}, heads[gI][2] + ' · ' + tr('dash.grpCount', '{on} von {all} eingeschaltet').replace('{on}', on.length).replace('{all}', idx.length))), ...on);
+        if (off.length) out.push(fxDrawer(`bits-${gI}`, off, off.length, heads[gI][0]));
       }
+      rungs.splice(0, rungs.length, ...out);
     }
     bitsTbody.replaceChildren(...rungs);
   }
@@ -330,6 +348,37 @@ function paint(s) {
 async function test(id, dry) { try { await api('test', { id, dry }); } catch (e) { banner(tr('dash.testFail', 'Test nicht möglich: {msg}').replace('{msg}', e.message), true); } }
 $('panic').onclick = () => api('panic', {}).catch((e) => banner(e.message, true));
 
+// ---- Schublade für ausgeschaltete Effekte (Spiele mit vielen Effekten) ----
+// Merkt sich, welche Schubladen offen sind (nur in der Anzeige), damit ein Neuzeichnen sie nicht schließt.
+const drawerOpen = new Set();
+function fxDrawer(key, items, n, dirCls) {
+  const dir = dirCls || key;
+  const label = key.startsWith('bits-') ? tr('dash.drawerBits', '{n} weitere Stufen – ausgeschaltet') : dir === 'help' ? tr('dash.drawerHelp', '{n} weitere Hilfe-Effekte – ausgeschaltet') : tr('dash.drawerHarm', '{n} weitere Chaos-Effekte – ausgeschaltet');
+  const d = el('details', { class: `fx-drawer ${dir}`, 'data-key': key },
+    el('summary', {}, el('span', { class: 'fx-drawer-n' }, label.replace('{n}', n)), el('small', {}, tr('dash.drawerHint', 'aufklappen zum Einschalten'))),
+    el('div', { class: 'fx-drawer-list' }, ...items));
+  if (drawerOpen.has(key)) d.open = true;
+  d.addEventListener('toggle', () => { if (d.dataset.forced) return; if (d.open) drawerOpen.add(key); else drawerOpen.delete(key); });
+  return d;
+}
+
+// Kompakte Zeile für einen ausgeschalteten Effekt: Schalter, Name, Preis, Satz, Bearbeiten
+function miniFx(a, tbody) {
+  const sw = el('label', { class: 'switch' }, el('input', { type: 'checkbox', 'aria-label': a.title + ' ' + tr('dash.active', 'aktiv') }), el('span'));
+  const cb = sw.querySelector('input'); cb.checked = false;
+  cb.addEventListener('change', async () => {
+    tbody.dataset.busy = '1';
+    try { const r = await api('action', { id: a.id, enabled: cb.checked }); if (r.warning) banner(r.warning, true); }
+    catch (e) { banner(tr('dash.toggleFail', 'Konnte nicht umschalten: {msg}').replace('{msg}', e.message), true); cb.checked = !cb.checked; }
+    delete tbody.dataset.busy; refresh();
+  });
+  return el('div', { class: 'fx-mini' + (a.direction ? ` dir-${a.direction}` : ''), 'data-title': a.title.toLowerCase(), 'data-on': '0', 'data-custom': a.custom ? '1' : '0', 'data-dir': a.direction || '', title: a.describe || '' },
+    sw,
+    el('div', { class: 'fx-mini-main' }, el('b', {}, a.title, a.core ? el('span', { class: 'tag core' }, tr('dash.coreTag', 'Kern')) : ''), el('small', {}, a.describe || '')),
+    el('span', { class: 'fx-mini-cost mono' }, `${a.cost} ${tr('dash.ptsShort', 'P.')}`),
+    el('button', { type: 'button', onclick: () => fx.open('points', a) }, tr('dash.fxEdit', 'Bearbeiten')));
+}
+
 // ---- Effekt-Galerie: Suche und Filter (rein in der Anzeige, nichts wird gespeichert) ----
 let fxFilter = 'all';
 // Richtung eines Effekts (Spiel-Pakete): hilft dem Streamer oder macht Chaos
@@ -337,9 +386,24 @@ const dirTag = (d) => el('span', { class: `tag dir ${d}` }, d === 'help' ? tr('d
 function applyFxFilter() {
   const q = $('fxSearch').value.trim().toLowerCase();
   let shown = 0;
+  const match = (c) => (!q || c.dataset.title.includes(q)) && (fxFilter === 'all' || (fxFilter === 'on' && c.dataset.on === '1') || (fxFilter === 'off' && c.dataset.on === '0') || (fxFilter === 'custom' && c.dataset.custom === '1') || (fxFilter === 'help' && c.dataset.dir === 'help') || (fxFilter === 'harm' && c.dataset.dir === 'harm'));
+  const dirHidden = (cl) => (fxFilter === 'help' && cl.contains('harm')) || (fxFilter === 'harm' && cl.contains('help'));
   for (const c of $('actions').children) {
-    if (c.classList.contains('fx-group')) { c.hidden = !!q || fxFilter === 'custom' || (fxFilter === 'help' && c.classList.contains('harm')) || (fxFilter === 'harm' && c.classList.contains('help')); continue; }
-    const ok = (!q || c.dataset.title.includes(q)) && (fxFilter === 'all' || (fxFilter === 'on' && c.dataset.on === '1') || (fxFilter === 'off' && c.dataset.on === '0') || (fxFilter === 'custom' && c.dataset.custom === '1') || (fxFilter === 'help' && c.dataset.dir === 'help') || (fxFilter === 'harm' && c.dataset.dir === 'harm'));
+    if (c.classList.contains('fx-group')) { c.hidden = !!q || fxFilter === 'custom' || dirHidden(c.classList); continue; }
+    if (c.classList.contains('fx-none')) { c.hidden = !!q || fxFilter !== 'all' && fxFilter !== c.dataset.dir; continue; }
+    if (c.classList.contains('fx-drawer')) {
+      // Schublade: aufklappen, wenn gesucht oder nach "Aus"/"Eigene" gefiltert wird; leer = ausblenden
+      let n = 0;
+      for (const m of c.querySelectorAll('.fx-mini')) { const ok = match(m); m.hidden = !ok; if (ok) n++; }
+      c.hidden = !n;
+      const force = !!q || fxFilter === 'off' || fxFilter === 'custom';
+      c.dataset.forced = '1';
+      c.open = force ? true : drawerOpen.has(c.dataset.key);
+      setTimeout(() => { delete c.dataset.forced; }, 0);
+      shown += n;
+      continue;
+    }
+    const ok = match(c);
     c.hidden = !ok; if (ok) shown++;
   }
   $('actions').dataset.empty = shown ? '' : tr('dash.fxNoMatch', 'Kein Effekt passt zur Suche.');

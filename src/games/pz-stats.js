@@ -10,10 +10,15 @@ import { EventEmitter } from 'node:events';
 
 const CHAOS_DEATH_MS = 90000; // Tod bis 90 s nach einem Chaos-Effekt = "Tod durch Chaos"
 const TOP = 10;
+// Mehr Statistik aus der Mod (ab 1.3.0, Herzschlag "track"): Zähler seit Mod-Start, wir rechnen Unterschiede.
+// Strecken in Metern, slept in Spielstunden. Wunden ohne die, die ChaosCore selbst zufügt.
+export const TRACK = ['walked', 'driven', 'shots', 'swings', 'hits', 'scratches', 'cuts', 'bites', 'bullets', 'fractures', 'burns', 'hpLost', 'xp', 'levels', 'slept'];
+const blankTrack = () => Object.fromEntries(TRACK.map((k) => [k, 0]));
+const blankFigure = () => ({ since: Date.now(), kills: 0, hours: 0, track: blankTrack() });
 
 const blank = () => ({
   since: Date.now(), help: 0, harm: 0, gifts: 0, zombiesSent: 0, zombiesDown: 0, kills: 0,
-  mercy: 0, lcSurvived: 0, lcFailed: 0, deaths: 0, chaosDeaths: 0, bestHours: 0, users: {},
+  mercy: 0, lcSurvived: 0, lcFailed: 0, deaths: 0, chaosDeaths: 0, bestHours: 0, users: {}, track: blankTrack(),
 });
 
 function addUser(bucket, user, field, n = 1) {
@@ -40,8 +45,18 @@ export class PzStats extends EventEmitter {
     this.lastHarm = null;      // { user, title, at } - für "Tod durch Chaos"
     this.lastChance = null;    // { user, at } - wer die Letzte Chance geschickt hat
     this.saveTimer = null;
+    this.figure = blankFigure(); // die aktuelle Spielfigur (beginnt nach jedem Tod neu)
+    this.lastFigure = null;      // Nachruf der letzten Figur
     if (file) {
-      try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (j && typeof j === 'object' && j.users) this.season = { ...blank(), ...j }; } catch { /* neu */ }
+      try {
+        const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (j && typeof j === 'object' && j.users) {
+          const { figure, lastFigure, ...season } = j;
+          this.season = { ...blank(), ...season, track: { ...blankTrack(), ...(season.track || {}) } };
+          if (figure && typeof figure === 'object') this.figure = { ...blankFigure(), ...figure, track: { ...blankTrack(), ...(figure.track || {}) } };
+          if (lastFigure && typeof lastFigure === 'object') this.lastFigure = lastFigure;
+        }
+      } catch { /* neu */ }
     }
   }
 
@@ -79,13 +94,23 @@ export class PzStats extends EventEmitter {
     if (!st || typeof st !== 'object') return;
     const p = this.prev;
     this.prev = st;
-    if (st.alive) this.hours = Number(st.hours) || 0;
+    if (st.alive) { this.hours = Number(st.hours) || 0; this.figure.hours = this.hours; }
     this.both((b) => { if (this.hours > b.bestHours) b.bestHours = this.hours; });
     if (!p || p.boot !== st.boot) return; // erster Herzschlag oder Mod neu gestartet: Zähler beginnen neu
     const d = (k) => Math.max(0, (Number(st[k]) || 0) - (Number(p[k]) || 0));
     let dirty = false;
     // Kills: nur solange dieselbe Figur lebt (nach dem Tod beginnt der Zähler der neuen Figur bei 0)
-    if (p.alive && st.alive && d('kills')) { const n = d('kills'); this.both((b) => { b.kills += n; }); dirty = true; }
+    if (p.alive && st.alive && d('kills')) { const n = d('kills'); this.both((b) => { b.kills += n; }); this.figure.kills += n; dirty = true; }
+    // Mehr Statistik (Mod 1.3.0): Strecke, Schüsse, Treffer, Wunden, Erfahrung, Schlaf
+    if (st.track && p.track && typeof st.track === 'object' && typeof p.track === 'object') {
+      for (const k of TRACK) {
+        const n = Math.max(0, (Number(st.track[k]) || 0) - (Number(p.track[k]) || 0));
+        if (!n) continue;
+        const add = (t) => { t[k] = Math.round(((t[k] || 0) + n) * 10) / 10; };
+        this.both((b) => add(b.track)); add(this.figure.track);
+        dirty = true;
+      }
+    }
     if (d('ccDown')) { const n = d('ccDown'); this.both((b) => { b.zombiesDown += n; }); dirty = true; }
     if (d('lcSurvived')) {
       this.both((b) => { b.lcSurvived += d('lcSurvived'); });
@@ -97,6 +122,9 @@ export class PzStats extends EventEmitter {
       const chaos = this.lastHarm && Date.now() - this.lastHarm.at < CHAOS_DEATH_MS ? this.lastHarm : null;
       this.both((b) => { b.deaths++; if (chaos) { b.chaosDeaths++; addUser(b, chaos.user, 'fatal'); } });
       if (chaos) this.emit('moment', { type: 'pz_chaos_death', user: chaos.user, effect: chaos.title, hours: Number(p.hours) || this.hours });
+      // Nachruf der Figur, dann beginnt die nächste bei null
+      this.lastFigure = { ...this.figure, hours: Number(p.hours) || this.figure.hours, diedAt: Date.now(), by: chaos ? chaos.user : '' };
+      this.figure = blankFigure();
       dirty = true;
     }
     if (dirty) this.changed();
@@ -113,13 +141,14 @@ export class PzStats extends EventEmitter {
     if (!this.file) return;
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      fs.writeFileSync(`${this.file}.tmp`, JSON.stringify(this.season));
+      fs.writeFileSync(`${this.file}.tmp`, JSON.stringify({ ...this.season, figure: this.figure, lastFigure: this.lastFigure }));
       fs.renameSync(`${this.file}.tmp`, this.file);
     } catch (e) { this.logger.warn?.(`Zomboid-Statistik nicht gespeichert: ${e.message}`); }
   }
 
   reset(scope = 'session') {
     if (scope === 'season') { this.season = blank(); this.save(); }
+    if (scope === 'figure') { this.figure = blankFigure(); this.lastFigure = null; this.save(); this.emit('change'); return; }
     this.session = blank();
     this.lastHarm = null; this.lastChance = null;
     this.emit('change');
@@ -131,7 +160,7 @@ export class PzStats extends EventEmitter {
   }
 
   publicState() {
-    return { hours: this.hours, session: this.view(this.session), season: this.view(this.season) };
+    return { hours: this.hours, session: this.view(this.session), season: this.view(this.season), figure: this.figure, lastFigure: this.lastFigure, tracking: !!this.prev?.track };
   }
 
   close() { if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; this.save(); } }

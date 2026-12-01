@@ -138,6 +138,7 @@ B.injury = function(a, ctx)
     mercy(p, a)
     local part = LIMBS[C.rnd(#LIMBS) + 1]
     local bp = p:getBodyDamage():getBodyPart(BodyPartType[part])
+    if C.ownWound then C.ownWound() end -- eigene Wunde: zählt nicht in der Statistik
     bp:setScratched(true, true) -- zweiter Wert: ohne Infektion
     if a.text then say(p, str(a.text, 80), false) end
     return { part = part }
@@ -408,6 +409,7 @@ B.sickness = function(a, ctx)
         -- Bisswunde OHNE Infektion + Infektions-Angst (Moodle). Nach Ablauf: Entwarnung.
         local part = LIMBS[C.rnd(#LIMBS) + 1]
         local bp = bd:getBodyPart(BodyPartType[part])
+        if C.ownWound then C.ownWound() end -- eigene Wunde: zählt nicht in der Statistik
         bp:SetBitten(true, false)
         pcall(function() bp:SetInfected(false) end)
         if bd:IsInfected() then bd:setInfected(false) end -- Sicherung: nie echt infiziert
@@ -585,6 +587,7 @@ B.hardcore = function(a, ctx)
     local kind = str(a.kind, 12)
     if kind == "bite" then
         local part = LIMBS[C.rnd(#LIMBS) + 1]
+        if C.ownWound then C.ownWound() end -- eigene Wunde: zählt nicht in der Statistik
         p:getBodyDamage():getBodyPart(BodyPartType[part]):SetBitten(true, true)
         say(p, str(a.text or "GEBISSEN", 80), false)
         return { kind = kind, part = part }

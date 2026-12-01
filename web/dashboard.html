@@ -175,6 +175,15 @@
         <div class="tiles" id="pzsTiles" style="margin-top:12px"></div>
         <button type="button" class="ghostBtn" id="pzsReset" style="margin-top:12px" data-i18n="dash.pzsReset">Zurücksetzen</button>
       </div>
+      <div class="card" style="grid-column:1/-1" data-only="pz" id="pzlCard">
+        <div class="ss-head">
+          <h2 style="margin:0" data-i18n="dash.pzlHeading">Was deine Figur erlebt</h2>
+          <div class="opts" id="pzlScope" role="group"><button type="button" class="opt on" data-scope="figure" data-i18n="dash.pzlFigure">Diese Figur</button><button type="button" class="opt" data-scope="session" data-i18n="dash.pzsStream">Dieser Stream</button><button type="button" class="opt" data-scope="season" data-i18n="dash.pzsSeason">Season</button></div>
+        </div>
+        <div class="muted" id="pzlInfo" style="margin-top:6px"></div>
+        <div id="pzlGroups"></div>
+        <div class="pzl-obit" id="pzlObit" hidden></div>
+      </div>
       <div class="card" data-only="pz">
         <h2 data-i18n="dash.pzsHelpers">Helfer</h2>
         <div class="muted" data-i18n="dash.pzsHelpersD">Wer dich am häufigsten gerettet, versorgt oder beschenkt hat.</div>

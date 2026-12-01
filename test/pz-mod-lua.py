@@ -56,9 +56,9 @@ function getFileWriter(name, create, append)
   return { write = function(_, s) buf[#buf + 1] = s end, close = function() py_write(name, table.concat(buf)) end }
 end
 Events = {}
-for _, n in ipairs({ "OnTick", "OnTickEvenPaused", "OnGameStart" }) do
+for _, n in ipairs({ "OnTick", "OnTickEvenPaused", "OnGameStart", "OnWeaponSwing", "OnWeaponHitCharacter", "AddXP", "LevelPerk" }) do
   local h = {}
-  Events[n] = { Add = function(f) h[#h + 1] = f end, Remove = function(f) end, fire = function() for _, f in ipairs(h) do f() end end }
+  Events[n] = { Add = function(f) h[#h + 1] = f end, Remove = function(f) end, fire = function(...) for _, f in ipairs(h) do f(...) end end }
 end
 -- Werte wie im Spiel: Bereich 0..1 (Panik 0..100), Ergebnis interessiert nur relativ
 local function stat(lo, hi) return { getMinimumValue = function() return lo end, getMaximumValue = function() return hi end } end
@@ -93,7 +93,8 @@ SOUNDS = { CarAlarm = true }
 log.sounds2 = {}; log.fires = {}; log.cars = {}; log.ground = {}; log.weather = {}; log.lightning = 0; log.heli = 0; log.building = 0
 function getWorld() return { getFreeEmitter = function(_, x, y, z) return { playSound = function(_, n) if SOUNDS[n] then log.sounds2[#log.sounds2 + 1] = n; return 7 end return 0 end } end } end
 timeOfDay = 12
-function getGameTime() return { setTimeOfDay = function(_, h) timeOfDay = h end, getTimeOfDay = function() return timeOfDay end } end
+worldHours = 100
+function getGameTime() return { setTimeOfDay = function(_, h) timeOfDay = h end, getTimeOfDay = function() return timeOfDay end, getWorldAgeHours = function() return worldHours end } end
 ClimateManager = { FLOAT_FOG_INTENSITY = 5, FLOAT_TEMPERATURE = 4 }
 climate = { [4] = { modded = false, value = 0 }, [5] = { modded = false, value = 0 } }
 function getClimateManager() return {
@@ -130,8 +131,9 @@ for _, n in ipairs({ "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "LowerLeg_L",
   function bp:SetBitten(b, inf) self.bit = b; self.inf = inf end
   function bp:SetInfected(b) self.inf = b end
   function bp:bitten() return self.bit == true end
-  function bp:scratched() return false end
-  function bp:isCut() return false end
+  function bp:scratched() return self.scr == true end
+  function bp:isCut() return self.cut == true end
+  function bp:getBurnTime() return self.burn or 0 end
   function bp:isDeepWounded() return self.deep == true end
   function bp:bandaged() return self.band == true end
   function bp:setBandaged(b) self.band = b end
@@ -161,8 +163,11 @@ function inv:AddItem(full)
 end
 player = { dead = false }
 function player:isDead() return self.dead end
-function player:getX() return 100 end
-function player:getY() return 100 end
+px, py, inCar, asleep = 100, 100, nil, false
+function player:getX() return px end
+function player:getY() return py end
+function player:getVehicle() return inCar end
+function player:isAsleep() return asleep end
 function player:getZ() return 0 end
 function player:getHoursSurvived() return 12.34 end
 function player:getZombieKills() return 42 end
@@ -188,7 +193,7 @@ g.MODDIR = MOD.replace("\\", "/")
 L.execute("MODDIR = '" + g.MODDIR + "'")
 L.execute(STUB)
 L.execute('package.path = MODDIR .. "/shared/?.lua;" .. MODDIR .. "/server/?.lua;" .. package.path')
-L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"')
+L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"')
 
 fails = []
 def check(cond, msg):
@@ -219,7 +224,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.2.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.3.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -351,7 +356,7 @@ def run(cmd, args):
     return results().get(seq[0])
 write_cmds("S3", []); tick()
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.2.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+check(st["mod"] == "1.3.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
 r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
 check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
 r = run("noise", {"radius": 30, "sound": ["Nope"]})
@@ -429,6 +434,36 @@ L.execute("player.dead = false")
 run("weather", {"kind": "fog", "seconds": 900})
 check(L.eval("climate[5].modded") is True, "Nebel wieder an")
 check(run("stop", {})["ok"] and L.eval("climate[5].modded") is False, "Not-Aus setzt Nebel zurück")
+
+# 16: Mehr Statistik (CCTrack): Strecke, Schüsse, Treffer, Wunden, Schaden, Erfahrung, Schlaf
+L.execute("for _, p in ipairs(bdParts) do p.bit = false; p.inf = false; p.scr = false; p.cut = false; p.bullet = false; p.frac = 0 end; health = 90")
+tick(1.1, 4)
+t0 = json.loads(py_read("chaoscore_status.json"))["track"]
+L.execute("px, py = 103, 104")      # 5 Felder zu Fuß
+tick(1.1, 1)
+L.execute("inCar = {}; px = 133")   # 30 Felder im Auto
+tick(1.1, 1)
+L.execute("inCar = nil; px = 900")  # Teleport/Laden: zählt nicht
+tick(1.1, 1)
+L.execute("Events.OnWeaponSwing.fire(player, { isRanged = function() return true end })")
+L.execute("Events.OnWeaponSwing.fire(player, { isRanged = function() return false end })")
+L.execute("Events.OnWeaponSwing.fire({}, { isRanged = function() return true end })")  # fremde Figur
+L.execute("Events.OnWeaponHitCharacter.fire(player, {}, nil, 1)")
+L.execute("Events.AddXP.fire(player, 'Axe', 12.5)")
+L.execute("Events.LevelPerk.fire(player, 'Axe', 2, true)")
+L.execute("bdParts[1].scr = true; bdParts[2].cut = true; bdParts[3].bit = true; health = 70")
+tick(1.1, 4)
+L.execute("asleep = true; worldHours = 102")
+tick(1.1, 1)
+L.execute("asleep = false")
+run("injury", {})                    # Kratzer vom Chat zählt nicht
+tick(1.1, 4)
+t1 = json.loads(py_read("chaoscore_status.json"))["track"]
+d = {k: round(t1[k] - t0.get(k, 0), 1) for k in t1}
+check(d["walked"] == 5 and d["driven"] == 30, f"Strecke: {d}")
+check(d["shots"] == 1 and d["swings"] == 1 and d["hits"] == 1, f"Kampf: {d}")
+check(d["scratches"] == 1 and d["cuts"] == 1 and d["bites"] == 1, f"Wunden (ohne Chat-Kratzer): {d}")
+check(d["hpLost"] == 20 and d["xp"] == 12 and d["levels"] == 1 and d["slept"] == 2, f"Schaden, Erfahrung, Schlaf: {d}")
 
 if fails:
     print("PZ-LUA-FAIL")
