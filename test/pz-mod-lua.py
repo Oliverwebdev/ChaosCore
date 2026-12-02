@@ -134,7 +134,9 @@ function getWorld() return { getFreeEmitter = function(_, x, y, z) return { play
 timeOfDay = 12
 worldHours = 100
 ModData = { _t = {}, getOrCreate = function(k) ModData._t[k] = ModData._t[k] or {}; return ModData._t[k] end }
-function getGameTime() return { setTimeOfDay = function(_, h) timeOfDay = h end, getTimeOfDay = function() return timeOfDay end, getWorldAgeHours = function() return worldHours end } end
+function getGameTime() return { setTimeOfDay = function(_, h) timeOfDay = h end, getTimeOfDay = function() return timeOfDay end, getWorldAgeHours = function() return worldHours end,
+  getYear = function() return 1993 end, getMonth = function() return 6 end, getDay = function() return 8 end, getHour = function() return math.floor(timeOfDay) end,
+  getMinutes = function() return math.floor((timeOfDay % 1) * 60) end, getMinutesPerDay = function() return 60 end } end
 ClimateManager = { FLOAT_FOG_INTENSITY = 5, FLOAT_TEMPERATURE = 4 }
 climate = { [4] = { modded = false, value = 0, interp = 0 }, [5] = { modded = false, value = 0, interp = 0 } }
 function getClimateManager() return {
@@ -144,6 +146,7 @@ function getClimateManager() return {
   transmitServerStartRain = function(_, v) log.weather[#log.weather + 1] = "rain" end,
   stopWeatherAndThunder = function() log.weather[#log.weather + 1] = "clear" end,
   transmitServerTriggerLightning = function() log.lightning = log.lightning + 1 end,
+  getTemperature = function() return 21.37 end, getRainIntensity = function() return 0.5 end, getFogIntensity = function() return 0 end, getSnowIntensity = function() return 0 end,
   getClimateFloat = function(_, id) local c = climate[id]; return { setEnableModded = function(_, b) c.modded = b end, setModdedValue = function(_, v) c.value = v end,
     setModdedInterpolate = function(_, v) c.interp = v end } end } end
 function testHelicopter() log.heli = log.heli + 1 end
@@ -194,7 +197,7 @@ for _, n in ipairs({ "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "LowerLeg_L",
   parts[#parts + 1] = bp
 end
 health = 80
-local bd = { getOverallBodyHealth = function() return health end, getBodyParts = function() return list(parts) end,
+local bd = { getTemperature = function() return 37.04 end, getOverallBodyHealth = function() return health end, getBodyParts = function() return list(parts) end,
   getBodyPart = function(_, t) for _, p in ipairs(parts) do if p.name == t then return p end end end,
   AddGeneralHealth = function(_, v) health = math.min(100, health + v) end,
   setHasACold = function(_, b) bdState.cold = b end, setColdStrength = function(_, v) bdState.coldStr = v end,
@@ -743,6 +746,19 @@ check(L.eval("player.god") is True, "läuft noch")
 tick(6, 1)
 check(L.eval("player.god") is False and L.eval("player.md.ChaosCoreProtect") is None, "nach 20 s wieder verwundbar")
 L.execute("health = 64; worldHours = 100; zombies = {}")
+
+# ---- 20: Was gerade ist (Spieluhr, Zustand, Wetter, Luftlinie)
+L.execute("px, py, inCar = 100, 100, nil; timeOfDay = 14.5; worldHours = 250.25; player.md.ccStart = nil; statsv[CharacterStat.HUNGER] = 0.4; statsv[CharacterStat.PANIC] = 50")
+st = fresh()
+n = st.get("now", {})
+check(n.get("clock") == {"y": 1993, "mo": 7, "d": 9, "h": 14, "mi": 30} and n.get("world") == 250.25 and n.get("dayLen") == 60, f"Spieluhr: {n}")
+check(n["stats"]["hunger"] == 0.4 and n["stats"]["panic"] == 0.5 and n["stats"]["bodyTemp"] == 37.0, f"Zustand normiert: {n.get('stats')}")
+check(n["weather"]["temp"] == 21.4 and n["weather"]["rain"] == 0.5, f"Wetter: {n.get('weather')}")
+check(n.get("fromStart") == 0, "Startpunkt gemerkt")
+L.execute("px, py = 130, 140")
+st = fresh()
+check(st["now"]["fromStart"] == 50, f"Luftlinie zum Startpunkt: {st['now'].get('fromStart')}")
+L.execute("px, py = 100, 100; timeOfDay = 12; worldHours = 100")
 
 if fails:
     print("PZ-LUA-FAIL")

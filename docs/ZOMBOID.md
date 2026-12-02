@@ -201,6 +201,11 @@ Simulationen und der Stream-Check zählen nie. Die Werte kommen aus den Quittung
   erwischt hat); die nächste Figur beginnt bei null.
 
 Die Mod zählt dafür im Spiel mit (Datei `CCTrack.lua`); was eine Spielversion nicht kennt, bleibt 0.
+Ab Mod 1.5.0 meldet sie außerdem, **was gerade ist**: Spieluhr (Datum, Uhrzeit), Hunger, Durst, Müdigkeit,
+Ausdauer, Panik, Stress, Körpertemperatur, Außentemperatur und Wetter sowie die Luftlinie zum Startpunkt der
+Figur. ChaosCore misst daraus das Tempo der Spielzeit (auch beim Vorspulen) und rechnet Strecke gesamt,
+Trefferquote, Kills pro Spielstunde und die überlebte Zeit in echter Zeit aus – Grundlage für die
+Statistik-Karten im Overlay.
 **Zurücksetzen nach Belieben:** „Diese Ansicht zurücksetzen“ leert genau die gewählte Ansicht (Figur samt
 Nachruf, dieser Stream oder Season), „Alles zurücksetzen“ alle drei. Gezählt wird danach einfach weiter.
 

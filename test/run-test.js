@@ -4667,6 +4667,13 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await sleep(1500);
     pzm.st.track = { walked: 1350, shots: 4, bites: 1 };
     await waitFor(async () => { const x = (await st()).game.pzStats; return x.tracking && x.session.track.walked === 1250 && x.figure.track.shots === 4 && x.season.track.bites === 1; }, 4000, 'Strecke, Schüsse, Bisse aus dem Herzschlag');
+    // Was gerade ist (Mod 1.5.0): Spieluhr mit gemessenem Tempo, Zustand, Wetter, Luftlinie, abgeleitete Werte
+    pzm.st.now = { t0: Date.now(), world: 300, clock: { y: 1993, mo: 7, d: 12, h: 14, mi: 30 }, dayLen: 60, stats: { hunger: 0.4, thirst: 2, bodyTemp: 37 }, weather: { temp: 21.4, rain: 0.5, fog: 0, snow: 0 }, fromStart: 420 };
+    await waitFor(async () => { const n = (await st()).game.pzStats.now; return n && n.rate > 0.3 && n.rate < 0.5; }, 9000, 'Tempo der Spielzeit gemessen (0,4 Spielstunden pro Sekunde)');
+    const nw = (await st()).game.pzStats;
+    yes(nw.now.clock.d === 12 && nw.now.stats.hunger === 0.4 && nw.now.stats.thirst === 1 && nw.now.weather.temp === 21.4 && nw.now.fromStart === 420 && nw.now.survivedRealMin >= 0, `Werte geprüft und begrenzt: ${JSON.stringify(nw.now)}`);
+    yes(nw.derived.session.distance === 1.3 && nw.derived.figure.accuracy === 0, `abgeleitete Werte: ${JSON.stringify(nw.derived)}`);
+    pzm.st.now = null;
     const ne = events.length;
     pzm.st.alive = false;
     await waitFor(async () => (await st()).game.pzStats.session.chaosDeaths === 1, 4000, 'Tod durch Chaos');

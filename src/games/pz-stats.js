@@ -92,6 +92,7 @@ export class PzStats extends EventEmitter {
   // Herzschlag der Mod (jede Sekunde)
   onBeat(st) {
     if (!st || typeof st !== 'object') return;
+    if (st.now && typeof st.now === 'object') this.onNow(st.now, st);
     const p = this.prev;
     this.prev = st;
     if (st.alive) { this.hours = Number(st.hours) || 0; this.figure.hours = this.hours; }
@@ -130,6 +131,50 @@ export class PzStats extends EventEmitter {
     if (dirty) this.changed();
   }
 
+  // Was gerade ist (Mod 1.5.0): Spieluhr, Zustand, Wetter. Das Tempo der Spielzeit (Spielstunden pro echter
+  // Sekunde) messen wir selbst aus zwei Herzschlägen - so stimmt es auch beim Vorspulen (Schlafen) und in Pausen,
+  // und das Overlay kann Uhr und Timer sekündlich weiterlaufen lassen, ohne zu ruckeln.
+  onNow(n, st) {
+    const t = Date.now();
+    const world = Number(n.world);
+    const num = (v, lo, hi) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : null);
+    if (Number.isFinite(world)) {
+      const p = this.nowPrev;
+      if (st.paused) this.rate = 0;
+      else if (p && world >= p.world && t - p.t >= 500) {
+        const r = (world - p.world) / ((t - p.t) / 1000);
+        this.rate = this.rate ? this.rate * 0.6 + r * 0.4 : r;
+      }
+      this.nowPrev = { world, t };
+    }
+    const c = n.clock && typeof n.clock === 'object' ? n.clock : null;
+    const stats = {};
+    for (const k of ['hunger', 'thirst', 'fatigue', 'endurance', 'panic', 'stress']) { const v = num(n.stats?.[k], 0, 1); if (v !== null) stats[k] = v; }
+    const bodyTemp = num(n.stats?.bodyTemp, 20, 45);
+    if (bodyTemp !== null) stats.bodyTemp = bodyTemp;
+    const w = n.weather && typeof n.weather === 'object' ? { temp: num(n.weather.temp, -60, 60), rain: num(n.weather.rain, 0, 1), fog: num(n.weather.fog, 0, 1), snow: num(n.weather.snow, 0, 1) } : null;
+    const dayLen = num(n.dayLen, 1, 2000);
+    this.now = {
+      at: t, world: Number.isFinite(world) ? world : null, rate: this.rate ?? (dayLen ? 24 / (dayLen * 60) : null),
+      clock: c ? { y: num(c.y, 1900, 3000), mo: num(c.mo, 1, 12), d: num(c.d, 1, 31), h: num(c.h, 0, 23), mi: num(c.mi, 0, 59) } : null,
+      dayLen, stats, weather: w, fromStart: num(n.fromStart, 0, 1e7),
+      zombiesNear: num(st.zombiesNear, 0, 10000), hp: num(st.hp, 0, 100), outside: st.outside === true, paused: st.paused === true,
+    };
+    // Werte wie Hunger ändern sich langsam: höchstens alle 3 Sekunden neu an Dashboard und Overlay
+    if (t - (this.nowEmitAt || 0) >= 3000) { this.nowEmitAt = t; this.emit('change'); }
+  }
+
+  // Abgeleitete Werte je Bereich (Stream, Season, Figur): Strecke gesamt, Trefferquote, Kills pro Spielstunde
+  derived(b, hours) {
+    const tr = b.track || {};
+    const attacks = (tr.shots || 0) + (tr.swings || 0);
+    return {
+      distance: Math.round(((tr.walked || 0) + (tr.driven || 0)) / 100) / 10, // km
+      accuracy: attacks ? Math.round(((tr.hits || 0) / attacks) * 100) : null, // %
+      killsPerHour: hours > 0 ? Math.round(((b.kills || 0) / hours) * 10) / 10 : null,
+    };
+  }
+
   changed() {
     this.emit('change');
     if (!this.file || this.saveTimer) return;
@@ -164,7 +209,12 @@ export class PzStats extends EventEmitter {
   }
 
   publicState() {
-    return { hours: this.hours, session: this.view(this.session), season: this.view(this.season), figure: this.figure, lastFigure: this.lastFigure, tracking: !!this.prev?.track };
+    const dayLen = this.now?.dayLen || null;
+    return {
+      hours: this.hours, session: this.view(this.session), season: this.view(this.season), figure: this.figure, lastFigure: this.lastFigure, tracking: !!this.prev?.track,
+      now: this.now ? { ...this.now, survivedRealMin: dayLen ? Math.round((this.hours / 24) * dayLen) : null } : null,
+      derived: { figure: this.derived(this.figure, this.hours), session: this.derived(this.session, null), season: this.derived(this.season, null) },
+    };
   }
 
   close() { if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; this.save(); } }

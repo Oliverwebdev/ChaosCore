@@ -112,6 +112,43 @@ function C.trackDoc()
     }
 end
 
+-- Was gerade ist (ab Mod 1.5.0): Spieluhr, Zustand der Figur, Wetter, Luftlinie zum Startpunkt.
+-- Für die Statistik-Karten im Overlay. Jede Abfrage einzeln geschützt: fehlt etwas, bleibt es leer.
+local STAT_NAMES = { hunger = "HUNGER", thirst = "THIRST", fatigue = "FATIGUE", endurance = "ENDURANCE", panic = "PANIC", stress = "STRESS" }
+local function round(v, n) local f = 10 ^ (n or 0); return math.floor(v * f + 0.5) / f end
+function C.nowDoc()
+    local out = {}
+    local gt = getGameTime()
+    pcall(function() out.world = round(gt:getWorldAgeHours(), 4) end)
+    pcall(function() out.clock = { y = gt:getYear(), mo = gt:getMonth() + 1, d = gt:getDay() + 1, h = gt:getHour(), mi = gt:getMinutes() } end)
+    pcall(function() out.dayLen = gt:getMinutesPerDay() end) -- echte Minuten pro Spieltag
+    local p = C.player()
+    if p then
+        local stats = {}
+        for key, name in pairs(STAT_NAMES) do
+            pcall(function()
+                local st = CharacterStat[name]
+                local lo, hi = st:getMinimumValue(), st:getMaximumValue()
+                stats[key] = round((p:getStats():get(st) - lo) / math.max(0.0001, hi - lo), 3)
+            end)
+        end
+        pcall(function() stats.bodyTemp = round(p:getBodyDamage():getTemperature(), 1) end)
+        out.stats = stats
+        -- Startpunkt der Figur merken (neue Figur = neue ModData) und Luftlinie dorthin
+        pcall(function()
+            local md = p:getModData()
+            if not md.ccStart then md.ccStart = { x = p:getX(), y = p:getY() } end
+            local dx, dy = p:getX() - md.ccStart.x, p:getY() - md.ccStart.y
+            out.fromStart = math.floor(math.sqrt(dx * dx + dy * dy))
+        end)
+    end
+    pcall(function()
+        local cm = getClimateManager()
+        out.weather = { temp = round(cm:getTemperature(), 1), rain = round(cm:getRainIntensity(), 2), fog = round(cm:getFogIntensity(), 2), snow = round(cm:getSnowIntensity(), 2) }
+    end)
+    return out
+end
+
 C.trackHandlers = C.trackHandlers or {}
 for ev, fn in pairs(C.trackHandlers) do if Events[ev] then Events[ev].Remove(fn) end end
 C.trackHandlers = { OnTick = onTick, OnWeaponSwing = onSwing, OnWeaponHitCharacter = onHit, AddXP = onXp, LevelPerk = onLevel }
