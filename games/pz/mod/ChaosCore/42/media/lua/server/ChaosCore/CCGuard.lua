@@ -29,7 +29,7 @@ local function store()
     return md
 end
 local function hoursNow() return getGameTime():getWorldAgeHours() end
-local function event(kind, g, extra)
+local function event(kind, g, extra) -- g darf nil sein (Ereignis für alle)
     G.seq = G.seq + 1
     local e = { seq = G.seq, kind = kind, name = g and g.name or "", id = g and g.id or 0 }
     if extra then for k, v in pairs(extra) do e[k] = v end end
@@ -131,6 +131,51 @@ local function strike(zed, g, target, now, m)
     end
 end
 
+-- Eigenleben ohne Chat-Befehle: Lage der Figur erkennen und die Grundhaltung selbst anpassen
+--   fährt Auto -> steigen mit ein (verschwinden, tauchen beim Aussteigen wieder auf)
+--   schläft / steht länger still -> Nachtwache im Kreis, Blick nach außen
+--   rennt -> eng dranbleiben, nur Bedrohungen direkt an dir angreifen
+--   wenig Leben -> Ring um dich
+--   eigene HP unter 25 % -> zieht sich hinter dich zurück, verteidigt nur noch dich
+--   Übermacht und du bist angeschlagen -> einer lockt die Horde mit Lärm weg (höchstens alle 2 Minuten)
+local tmem = setmetatable({}, { __mode = "k" }) -- letzte Entfernung je feindlichem Zombie (kommt er näher?)
+local ctxMem = { x = nil, y = nil, still = 0, inCar = false, lureAt = 0 }
+
+local function sense(p)
+    local c = { x = p:getX(), y = p:getY(), z = math.floor(p:getZ()) }
+    c.hp = C.health(p)
+    pcall(function() c.inCar = p:getVehicle() ~= nil end)
+    pcall(function() c.asleep = p:isAsleep() == true end)
+    pcall(function() c.running = p:isSprinting() == true or p:isRunning() == true end)
+    c.fx, c.fy = 0, -1
+    pcall(function() local f = p:getForwardDirection(); c.fx, c.fy = f:getX(), f:getY() end)
+    local moved = ctxMem.x and d2(ctxMem.x, ctxMem.y, c.x, c.y) > 0.09
+    ctxMem.still = moved and 0 or (ctxMem.still + THINK)
+    ctxMem.x, ctxMem.y = c.x, c.y
+    c.still = ctxMem.still
+    return c
+end
+
+-- Wie gefährlich ist ein Zombie für dich? Kleiner = zuerst. Nah, kommt näher, steht hinter dir (Rückendeckung).
+local function danger(t, c)
+    local dist = math.sqrt(t.dp)
+    local score = dist
+    local last = tmem[t.z]
+    if last and last - dist > 0.15 then score = score - 3 end
+    tmem[t.z] = dist
+    local dx, dy = t.x - c.x, t.y - c.y
+    if dist > 0 and (dx * c.fx + dy * c.fy) / dist < -0.3 then score = score - 2; t.behind = true end
+    return score
+end
+
+local function park(list)
+    for _, g in ipairs(list) do
+        local zed = zedOf(g)
+        if zed then pcall(function() zed:removeFromWorld() end); pcall(function() zed:removeFromSquare() end) end
+        G.zeds[g.id] = nil; G.mem[g.id] = nil; g.task = "car"
+    end
+end
+
 -- Ein Durchlauf des gemeinsamen Gehirns
 local function think(now)
     local p = C.player()
@@ -141,8 +186,9 @@ local function think(now)
     local list = md.list
     if #list == 0 then return end
     local h = hoursNow()
-    local px, py, pz = p:getX(), p:getY(), math.floor(p:getZ())
-    local hpLow = C.health(p) < 25
+    local c = sense(p)
+    local px, py, pz = c.x, c.y, c.z
+    local hpLow = c.hp < 25
 
     -- 1. Ablauf und Leben
     for i = #list, 1, -1 do
@@ -151,6 +197,18 @@ local function think(now)
         elseif g.hp <= 0 then collapse(g, "fallen") end
     end
     if #list == 0 then return end
+
+    -- Im Auto: Leibwächter steigen mit ein
+    if c.inCar then
+        if not ctxMem.inCar then park(list); event("car", nil) end
+        ctxMem.inCar = true
+        return
+    end
+    ctxMem.inCar = false
+
+    -- Lage: Nachtwache, Rennen
+    local night = c.asleep or c.still >= 20
+    local engageR = c.running and 4 or nil
 
     -- 2. Wahrnehmen: einmal für alle
     local reach = 4
@@ -162,10 +220,14 @@ local function think(now)
         local z = zl:get(i)
         if z and not z:isDead() and not isGuardZed(z) then
             local dp = d2(z:getX(), z:getY(), px, py)
-            if dp <= reach * reach then threats[#threats + 1] = { z = z, dp = dp, x = z:getX(), y = z:getY(), by = 0 } end
+            if dp <= reach * reach then
+                local t = { z = z, dp = dp, x = z:getX(), y = z:getY(), by = 0 }
+                t.score = danger(t, c)
+                threats[#threats + 1] = t
+            end
         end
     end
-    table.sort(threats, function(a, b) return a.dp < b.dp end)
+    table.sort(threats, function(a, b) return a.score < b.score end)
 
     -- 3. Jeden Leibwächter sicherstellen (fehlend oder zu weit weg: neu neben dir)
     local active = {}
@@ -179,21 +241,28 @@ local function think(now)
             G.zeds[g.id] = nil; zed = nil
         end
         if not zed then zed = spawnFor(g, p) end
-        if zed then active[#active + 1] = { g = g, zed = zed, m = G.mem[g.id], o = o, idx = idx } end
+        if zed then
+            local own = not o.untilH and o.kind == (g.stance or "guard") -- kein Chat-Befehl: Eigenleben
+            local a = { g = g, zed = zed, m = G.mem[g.id], o = o, idx = idx, own = own }
+            a.weak = g.hp < g.maxHp * 0.25
+            active[#active + 1] = a
+        end
     end
 
-    -- 4. Aufgaben verteilen: wer kämpft gegen wen (höchstens einer je Bedrohung, Hilfe bei Übermacht)
+    -- 4. Aufgaben verteilen: wer kämpft gegen wen (höchstens einer je Bedrohung)
     for _, a in ipairs(active) do
         local o, zed = a.o, a.zed
         local cx, cy, r = px, py, (o.r or a.g.radius or 8)
         if o.kind == "hold" or o.kind == "wait" then cx, cy = o.x or zed:getX(), o.y or zed:getY(); r = o.kind == "wait" and 2 or (o.r or 6) end
         if o.kind == "hunt" then r = o.r or 15 end
+        if a.own and engageR then r = engageR end
+        if a.own and night then r = math.max(r, 10) end
+        if a.weak then cx, cy, r = px, py, 2 end      -- angeschlagen: nur noch direkt an dir
         if hpLow then cx, cy, r = px, py, 5 end
         local best, bestD = nil, nil
         for _, t in ipairs(threats) do
-            local inArea = d2(t.x, t.y, cx, cy) <= r * r
-            if inArea and t.by == 0 then
-                local dd = d2(t.x, t.y, zed:getX(), zed:getY())
+            if t.by == 0 and d2(t.x, t.y, cx, cy) <= r * r then
+                local dd = d2(t.x, t.y, zed:getX(), zed:getY()) + t.score * 4
                 if not bestD or dd < bestD then best, bestD = t, dd end
             end
         end
@@ -201,7 +270,7 @@ local function think(now)
     end
     -- gegenseitige Hilfe: wer frei ist, hilft dem, der gegen 2+ steht oder unter 30 % HP ist
     for _, a in ipairs(active) do
-        if not a.target and a.o.kind ~= "wait" then
+        if not a.target and not a.weak and a.o.kind ~= "wait" then
             for _, b in ipairs(active) do
                 if b ~= a and b.target then
                     local near = 0
@@ -216,6 +285,18 @@ local function think(now)
             end
         end
     end
+    -- Ablenkung: Übermacht und du bist angeschlagen -> der stärkste freie lockt die Horde weg
+    local lure = nil
+    if #threats >= math.max(6, #active * 3) and c.hp < 50 and now >= ctxMem.lureAt then
+        for _, a in ipairs(active) do
+            if a.own and not a.weak and (not lure or a.g.hp > lure.g.hp) then lure = a end
+        end
+        if lure then ctxMem.lureAt = now + 120; lure.target = nil; lure.m.lureUntil = now + 15; event("lure", lure.g) end
+    end
+
+    -- Wohin schauen die Freien? Zur nächsten Bedrohung, die noch keiner hat, sonst hinter dich
+    local watch = nil
+    for _, t in ipairs(threats) do if t.by == 0 then watch = t; break end end
 
     -- 5. Handeln
     local followers = 0
@@ -233,32 +314,65 @@ local function think(now)
                 if not down then hits = hits + 1 end
             end
         end
-        if hits > 0 then g.hp = math.max(0, g.hp - hits * (g.dmg or 3)) end
-        -- feststecken? dann neu losschicken bzw. umsetzen
+        if hits > 0 then g.hp = math.max(0, g.hp - hits * (g.dmg or 3)); m.hurtAt = now
+        elseif g.regen ~= false and now - (m.hurtAt or 0) > 20 and g.hp < g.maxHp and now >= (m.regenAt or 0) then
+            m.regenAt = now + 10; g.hp = g.hp + 1 -- ruhige Phase: langsam erholen
+        end
         local moved = d2(m.lastX, m.lastY, zed:getX(), zed:getY()) > 0.04
         m.still = moved and 0 or (m.still + THINK)
         m.lastX, m.lastY = zed:getX(), zed:getY()
-        if a.target then
+        local task
+        if m.lureUntil and now < m.lureUntil then
+            -- weg von dir, Richtung Horde-Rand, und dabei laut
+            local ax, ay = zed:getX() - px, zed:getY() - py
+            local len = math.max(0.1, math.sqrt(ax * ax + ay * ay))
+            moveTo(zed, m, px + ax / len * 12, py + ay / len * 12, pz)
+            if now >= (m.moanAt or 0) then m.moanAt = now + 3; pcall(function() addSound(zed, math.floor(zed:getX()), math.floor(zed:getY()), pz, 25, 80) end) end
+            task = "lure"
+        elseif a.target then
             local t = a.target
             if d2(t.x, t.y, zed:getX(), zed:getY()) <= 1.69 then stay(zed, m); strike(zed, g, t.z, now, m)
             else moveTo(zed, m, t.x, t.y, pz) end
+            task = t.behind and "cover" or "fight"
         elseif o.kind == "wait" or o.kind == "hold" then
             if not o.x then o.x, o.y = zed:getX(), zed:getY() end
             if d2(o.x, o.y, zed:getX(), zed:getY()) > 2.25 then moveTo(zed, m, o.x, o.y, pz) else stay(zed, m) end
+            task = o.kind
         elseif o.kind == "patrol" then
             local r = o.r or 8
             local gx, gy = px + math.cos(m.ang) * r, py + math.sin(m.ang) * r
             if d2(gx, gy, zed:getX(), zed:getY()) <= 4 or m.still > 4 then m.ang = m.ang + math.pi / 4; gx, gy = px + math.cos(m.ang) * r, py + math.sin(m.ang) * r end
             moveTo(zed, m, gx, gy, pz)
-        else -- guard, follow, hunt ohne Ziel: Formation
+            task = "patrol"
+        else -- Formation: Wache, Folgen, Nachtwache, Rückzug
             slotN = slotN + 1
-            local sx, sy = slot(p, slotN, math.max(1, followers), o.kind == "follow" and 2.5 or 2)
-            if d2(sx, sy, zed:getX(), zed:getY()) > 2.25 then moveTo(zed, m, sx, sy, pz) else stay(zed, m) end
+            local sx, sy
+            if a.own and night and not a.weak then
+                local ang = (2 * math.pi / math.max(1, followers)) * (slotN - 1)
+                sx, sy = px + math.cos(ang) * 4, py + math.sin(ang) * 4
+                task = "night"
+            elseif a.own and watch and not a.weak and not hpLow then
+                -- zwischen dich und die nächste Bedrohung stellen
+                local dx, dy = watch.x - px, watch.y - py
+                local len = math.max(0.1, math.sqrt(dx * dx + dy * dy))
+                local side = (slotN - (followers + 1) / 2) * 1.2
+                sx, sy = px + dx / len * 2.5 - dy / len * side, py + dy / len * 2.5 + dx / len * side
+                task = "screen"
+            else
+                sx, sy = slot(p, slotN, math.max(1, followers), (o.kind == "follow" or c.running) and 2.5 or 2)
+                task = a.weak and "retreat" or o.kind
+            end
+            if d2(sx, sy, zed:getX(), zed:getY()) > 2.25 then moveTo(zed, m, sx, sy, pz)
+            else
+                stay(zed, m)
+                -- ruhig dastehen sieht tot aus: ab und zu umsehen
+                if now >= (m.lookAt or 0) then m.lookAt = now + 6 + C.rnd(6); pcall(function() zed:setDir(IsoDirections.fromIndex(C.rnd(8) - 1)) end) end
+            end
         end
         if m.still > 12 and m.goalX then -- 12 s festgesteckt: neben das Ziel setzen
             pcall(function() zed:setX(m.goalX); zed:setY(m.goalY) end); m.still = 0
         end
-        g.task = a.target and "fight" or o.kind
+        g.task = task or o.kind
     end
 end
 
@@ -293,7 +407,7 @@ B.guard = function(a, ctx)
         female = (a.female == true) or (a.female == nil and C.rnd(2) == 1),
         power = (a.power == "soft" or a.power == "strong") and a.power or "normal",
         radius = math.floor(num(a.radius, 8, 3, 20)), dmg = num(a.damage, 3, 1, 20),
-        stance = stance, order = { kind = stance }, kills = 0,
+        stance = stance, order = { kind = stance }, kills = 0, regen = a.regen ~= false,
     }
     md.nextId = md.nextId + 1
     md.list[#md.list + 1] = g

@@ -30,11 +30,11 @@ export const PZ_BLOCKS = {
   hardcore: { label: 'Hardcore: echter Biss oder Tod', args: { kind: ['bite', 'death'], text: 'text80' }, hardcore: true, since: '1.2.0' },
   // ab Mod 1.4.0 (Ideen teils nach der Chaos Mod von clixff, MIT): Zombies, Figur, Umgebung, Fahrzeug
   zombie_mod: { label: 'Zombies beeinflussen', args: { kind: ['freeze', 'flee', 'one_hp', 'drop_food', 'outfit', 'smell', 'hivemind', 'hydra', 'rain'], seconds: [5, 600], radius: [5, 60], max: [1, 30], count: [1, 15], look: ['Police', 'skeleton', 'naked', 'Clown', 'Fireman', 'Doctor'], text: 'text80' }, pressure: true, since: '1.4.0' },
-  player_mod: { label: 'Die Figur', args: { kind: ['endurance', 'knockback', 'repair', 'bandage_all', 'haircut', 'tips', 'mirror', 'move_or_bleed', 'shout_loop', 'cough', 'no_sprint', 'sneak', 'drop_shoes', 'drop_pants'], seconds: [5, 600], damage: [0.5, 4], every: [2, 20], lines: 'lines', text: 'text80' }, pressure: true, since: '1.4.0' },
+  player_mod: { label: 'Die Figur', args: { kind: ['invincible', 'endurance', 'knockback', 'repair', 'bandage_all', 'haircut', 'tips', 'mirror', 'move_or_bleed', 'shout_loop', 'cough', 'no_sprint', 'sneak', 'drop_shoes', 'drop_pants'], seconds: [5, 1800], damage: [0.5, 4], every: [2, 20], lines: 'lines', text: 'text80' }, pressure: true, since: '1.4.0' },
   world_mod: { label: 'Umgebung', args: { kind: ['unlock_doors', 'campfire', 'tvs', 'windows_break', 'open_doors', 'lights_off', 'alarm'], radius: [3, 25], max: [1, 30], sound: 'names', text: 'text80' }, pressure: true, since: '1.4.0' },
   vehicle_mod: { label: 'Fahrzeug', args: { kind: ['keys', 'flat_tire', 'empty_tank'], text: 'text80' }, since: '1.4.0' },
   // ab Mod 1.5.0: Leibwächter (ein nackter Zombie, der für einen Zuschauer an deiner Seite kämpft) und Befehle an sie
-  guard: { label: 'Leibwächter', args: { hp: [20, 500], hours: [6, 168], max: [1, 6], perUser: [1, 3], stance: ['guard', 'follow', 'patrol'], power: ['soft', 'normal', 'strong'], radius: [3, 20], damage: [1, 20], text: 'text80' }, since: '1.5.0' },
+  guard: { label: 'Leibwächter', args: { hp: [20, 500], hours: [6, 168], max: [1, 6], perUser: [1, 3], stance: ['guard', 'follow', 'patrol'], power: ['soft', 'normal', 'strong'], radius: [3, 20], damage: [1, 20], regen: 'bool', text: 'text80' }, since: '1.5.0' },
   guard_cmd: { label: 'Leibwächter-Befehl', args: { order: ['follow', 'guard', 'wait', 'patrol', 'hold', 'hunt', 'back', 'status', 'dismiss', 'heal', 'extend'], target: 'text25', hours: [0.25, 168], radius: [3, 25], amount: [1, 500] }, since: '1.5.0' },
 };
 
@@ -179,13 +179,13 @@ const ZM_EN = { freeze: (a) => `For ${secEn(a, 30)} every zombie within ${a.radi
   hivemind: (a) => `For ${secEn(a, 30)}: if one zombie sees you, all within ${a.radius || 30} tiles know (mercy rule).`,
   hydra: (a) => `For ${secEn(a, 30)} every killed zombie comes back as a clone, at most ${a.max || 12} (mercy rule).`,
   rain: (a) => `${a.count || 8} zombies show up around you over ${secEn(a, 30)} (mercy rule).` };
-const PM_DE = { endurance: (a) => `${sec(a, 30)} lang unendliche Ausdauer.`, knockback: (a) => `${sec(a, 30)} lang werfen deine Treffer Zombies um.`, repair: () => 'Alle Waffen im Inventar werden repariert.',
+const PM_DE = { invincible: (a) => `${sec(a, 300)} lang unverwundbar: kein Schaden, kein Biss, keine Infektion. Läuft auch beim Not-Aus ab.`, endurance: (a) => `${sec(a, 30)} lang unendliche Ausdauer.`, knockback: (a) => `${sec(a, 30)} lang werfen deine Treffer Zombies um.`, repair: () => 'Alle Waffen im Inventar werden repariert.',
   bandage_all: () => 'Jede Wunde wird verbunden.', haircut: () => 'Die Figur bekommt eine neue Frisur.', tips: (a) => `${sec(a, 30)} lang gibt die Figur Tipps vom Chat von sich.`,
   mirror: (a) => `${sec(a, 30)} lang trifft jeder deiner Treffer auch dich (Gnadenregel).`, move_or_bleed: (a) => `${sec(a, 20)} lang kostet Stillstehen Leben (Gnadenregel).`,
   shout_loop: (a) => `${sec(a, 30)} lang ruft die Figur immer wieder laut (lockt Zombies).`, cough: (a) => `${sec(a, 30)} lang Hustenanfälle (lockt Zombies).`,
   no_sprint: (a) => `${sec(a, 30)} lang kein Rennen und kein Springen.`, sneak: (a) => `${sec(a, 30)} lang Zwangs-Schleichen.`,
   drop_shoes: () => 'Die Schuhe liegen auf dem Boden, daneben Glasscherben.', drop_pants: () => 'Die Hose liegt auf dem Boden.' };
-const PM_EN = { endurance: (a) => `Infinite endurance for ${secEn(a, 30)}.`, knockback: (a) => `For ${secEn(a, 30)} your hits knock zombies down.`, repair: () => 'Every weapon in the inventory is repaired.',
+const PM_EN = { invincible: (a) => `Invincible for ${secEn(a, 300)}: no damage, no bites, no infection. Also ends with the panic button.`, endurance: (a) => `Infinite endurance for ${secEn(a, 30)}.`, knockback: (a) => `For ${secEn(a, 30)} your hits knock zombies down.`, repair: () => 'Every weapon in the inventory is repaired.',
   bandage_all: () => 'Every wound gets bandaged.', haircut: () => 'The character gets a new haircut.', tips: (a) => `For ${secEn(a, 30)} the character shares tips from chat.`,
   mirror: (a) => `For ${secEn(a, 30)} each of your hits hurts you too (mercy rule).`, move_or_bleed: (a) => `For ${secEn(a, 20)} standing still costs health (mercy rule).`,
   shout_loop: (a) => `For ${secEn(a, 30)} the character keeps shouting (draws zombies).`, cough: (a) => `Coughing fits for ${secEn(a, 30)} (draws zombies).`,

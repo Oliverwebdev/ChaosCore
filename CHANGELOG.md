@@ -80,6 +80,12 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
   on your side (HP, lifetime in game hours, up to 6 at once). One shared brain in the mod for all of them: a
   bodyguard per threat, free ones help a struggling one, all form a ring when your health is low. Saved with the
   game; respawns next to you after loading. Test card under Effects → Try it out; channel point effect off by default.
+- **Bodyguards act on their own** when no chat command is given: threats coming at you or behind you first,
+  stepping between you and the next threat, staying close while you run, riding along in cars, night watch
+  while you sleep or stand still, falling back and slowly recovering when hurt, and luring a horde away with
+  noise when you are outnumbered and hurt.
+- **Zomboid: "Invincible"** (help, off by default): no damage, bites or infection for 5 minutes (10 s to 30 min
+  in the editor).
 - **Overlay → Windows tab:** set up each window on its own with a live preview. Effect banner with six designs
   (pages, ticker, spotlight, neon signs, arcade, subtle), six transitions (fade, slide, flip, pop, typewriter,
   glitch), six one-click templates, order, price limit, help/chaos filter, own headline, "tip" for the cheapest

@@ -2151,6 +2151,12 @@
     "gdWorking": "Sende ans Spiel …",
     "gdSpawned": "{name} ist da.",
     "gdDismissQ": "Alle Leibwächter entlassen? Sie fallen sofort um.",
-    "gdOrdered": "Befehl gegeben."
+    "gdOrdered": "Befehl gegeben.",
+    "gdTCover": "deckt deinen Rücken",
+    "gdTScreen": "stellt sich dazwischen",
+    "gdTNight": "Nachtwache",
+    "gdTRetreat": "zieht sich zurück",
+    "gdTLure": "lenkt die Horde ab",
+    "gdTCar": "fährt mit"
   }
 }

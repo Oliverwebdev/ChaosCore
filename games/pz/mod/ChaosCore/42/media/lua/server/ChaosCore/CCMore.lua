@@ -218,6 +218,16 @@ end
 B.player_mod = function(a, ctx)
     local p = ctx.player
     local kind = str(a.kind, 20)
+    if kind == "invincible" then -- Hilfe: unverwundbar für X Sekunden (bis 30 Min.), Countdown im Overlay
+        local s = num(a.seconds, 300, 10, 1800)
+        every("pm_invincible", s, 0.5, function(pl) C.setGod(pl, true) end, function()
+            local pl = C.player()
+            if pl and not C.protect then C.setGod(pl, false) end -- läuft der Stream-Check-Schutz, bleibt er an
+        end)
+        C.setGod(p, true)
+        say(p, a, true)
+        return { kind = kind, seconds = s }
+    end
     local sec = num(a.seconds, 30, 5, 600)
     if kind == "endurance" then -- Hilfe: unendliche Ausdauer
         every("pm_endurance", sec, 0.25, function(pl) pl:getStats():set(CharacterStat.ENDURANCE, 1.0) end)

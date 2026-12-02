@@ -655,6 +655,7 @@ local function setGod(p, on)
     pcall(function() p:setInvincible(on) end)
     pcall(function() p:getModData().ChaosCoreProtect = on or nil end)
 end
+C.setGod = setGod
 local function clearZeds(pr)
     local n = 0
     for _, z in ipairs(pr.zeds) do

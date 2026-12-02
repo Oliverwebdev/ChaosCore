@@ -95,7 +95,7 @@ $('hcSave').onclick = async () => {
 $('hcAbort').onclick = async () => { try { await api('pz/hardcore/abort', {}); showToast(tr('dash.hcAborted', 'Abgebrochen – die Bits bleiben als Guthaben.')); } catch (e) { banner(e.message, true); } refresh(); };
 
 // ---------- Leibwächter (Test): rufen, Befehle geben, Zustand aus dem Herzschlag der Mod ----------
-const GD_TASK = { guard: ['dash.gdTGuard', 'Wache'], follow: ['dash.gdTFollow', 'folgt'], wait: ['dash.gdTWait', 'wartet'], patrol: ['dash.gdTPatrol', 'Patrouille'], hold: ['dash.gdTHold', 'hält Stellung'], hunt: ['dash.gdTHunt', 'jagt'], fight: ['dash.gdTFight', 'kämpft'] };
+const GD_TASK = { guard: ['dash.gdTGuard', 'Wache'], follow: ['dash.gdTFollow', 'folgt'], wait: ['dash.gdTWait', 'wartet'], patrol: ['dash.gdTPatrol', 'Patrouille'], hold: ['dash.gdTHold', 'hält Stellung'], hunt: ['dash.gdTHunt', 'jagt'], fight: ['dash.gdTFight', 'kämpft'], cover: ['dash.gdTCover', 'deckt deinen Rücken'], screen: ['dash.gdTScreen', 'stellt sich dazwischen'], night: ['dash.gdTNight', 'Nachtwache'], retreat: ['dash.gdTRetreat', 'zieht sich zurück'], lure: ['dash.gdTLure', 'lenkt die Horde ab'], car: ['dash.gdTCar', 'fährt mit'] };
 const gdHours = (h) => (h >= 24 ? `${Math.floor(h / 24)} T ${Math.round(h % 24)} h` : `${h} h`);
 let gdSig = '';
 function guardsPaint(s) {

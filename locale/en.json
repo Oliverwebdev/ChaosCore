@@ -2151,6 +2151,12 @@
     "gdWorking": "Sending to the game …",
     "gdSpawned": "{name} is here.",
     "gdDismissQ": "Dismiss all bodyguards? They drop at once.",
-    "gdOrdered": "Order given."
+    "gdOrdered": "Order given.",
+    "gdTCover": "covering your back",
+    "gdTScreen": "stepping in between",
+    "gdTNight": "night watch",
+    "gdTRetreat": "falling back",
+    "gdTLure": "luring the horde away",
+    "gdTCar": "riding along"
   }
 }

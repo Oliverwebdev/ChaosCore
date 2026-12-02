@@ -4604,7 +4604,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Hilfe und Chaos: Standard "Kanalpunkte helfen, Bits schaden" - Chaos-Effekte sind keine Belohnung
     eq(s1.game.directionMode, 'points-help', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 96 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
+    yes(dirOnly(s1.actions).length === 97 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
     yes(!rw('Besuch von hinten'), 'Chaos-Effekt nicht als Belohnung angelegt');
     eq((await api('pz/direction', { mode: 'quatsch' })).status, 400, 'unbekannte Vorgabe');
     let dr = (await api('pz/direction', { mode: 'points-harm' })).json;

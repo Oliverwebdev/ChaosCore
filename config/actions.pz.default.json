@@ -2967,6 +2967,42 @@
       }
     },
     {
+      "id": "pz_invincible",
+      "title": "Unverwundbar",
+      "title_en": "Invincible",
+      "cost": 2000,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "5 Minuten lang kann die Figur keinen Schaden nehmen – kein Biss, keine Infektion.",
+      "prompt_en": "For 5 minutes the character can't take damage – no bites, no infection.",
+      "flavor": "Nichts kann dich aufhalten.",
+      "flavor_en": "Nothing can stop you.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "invincible",
+            "seconds": 300,
+            "text": "Unverwundbar!"
+          }
+        },
+        "durationMs": 300000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "invincible",
+            "seconds": 300,
+            "text": "Invincible!"
+          }
+        },
+        "durationMs": 300000
+      }
+    },
+    {
       "id": "pz_guard",
       "title": "Leibwächter",
       "title_en": "Bodyguard",

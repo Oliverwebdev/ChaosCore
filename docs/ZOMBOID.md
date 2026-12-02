@@ -108,9 +108,18 @@ kämpft auf deiner Seite – Standard 100 HP, 3 Spieltage, höchstens 3 gleichze
 Leibwächter teilen sich ein Gehirn in der Mod (zweimal pro Sekunde): einer je Bedrohung, freie helfen dem, der
 gegen zwei oder mehr steht, und bei wenig Leben bilden alle einen Ring um dich. Sie stehen im Spielstand: nach
 dem Laden oder wenn einer zu weit weg ist, taucht er neben dir wieder auf. Der Not-Aus entlässt sie nicht.
+Ohne Chat-Befehle haben sie ein **Eigenleben**: Zombies, die auf dich zukommen oder hinter dir sind, zuerst
+(Rückendeckung); freie Leibwächter stellen sich zwischen dich und die nächste Bedrohung; rennst du, bleiben sie
+dicht dran statt zu jagen; fährst du Auto, steigen sie mit ein und tauchen beim Aussteigen wieder auf; schläfst
+du oder stehst 20 Sekunden still, halten sie Nachtwache im Kreis; unter 25 % HP zieht sich einer hinter dich
+zurück und erholt sich in ruhigen Phasen langsam; bei Übermacht und wenig Leben lockt einer die Horde mit Lärm
+weg (höchstens alle 2 Minuten).
 Ausprobieren: Effekte → Ausprobieren → **Leibwächter (Test)** – rufen, Wache, Folgen, Warten, Patrouille, Jagd,
 Zurück, Entlassen. Der Kanalpunkte-Effekt „Leibwächter“ ist ab Werk aus. Chat-Befehle und ein eigenes
 Overlay-Fenster folgen.
+
+**Unverwundbar** (Hilfe, ab Werk aus): die Figur nimmt 5 Minuten lang keinen Schaden – kein Biss, keine
+Infektion; im Editor 10 Sekunden bis 30 Minuten. Endet auch beim Not-Aus.
 
 Alle neuen Chaos-Effekte laufen über Gnadenregel und Zombie-Obergrenze; ihre Spieltexte gibt es auf Deutsch
 und Englisch. Mit einer älteren Mod blendet ChaosCore sie aus, bis die Mod aktualisiert ist. Einige Ideen
