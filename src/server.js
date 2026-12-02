@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, gameBuilt, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, moveAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames, applyOverlayArrange, applyPriceLevel, priceLevels } from './config.js';
+import { applyWindowOpts } from './overlay-windows.js';
 import { describeOverlay, presetLayout, PANEL_SIZE, visibleWindows, DEFAULT_LAYOUT, PZ_DEFAULT_LAYOUT } from './overlay-describe.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs, saveObsPassword } from './obs.js';
@@ -1217,6 +1218,13 @@ async function main() {
             } catch (e) { return json(res, 400, { error: e.message }); }
             engine.emitState();
             return json(res, 200, { ok: true, overlay: describeOverlay(cfg, { base: `http://localhost:${cfg.server.port}`, locale: cfg.server.locale }) });
+          }
+          case '/api/overlay/window': {
+            // Einstellungen eines Fensters (Verlauf, Zomboid-Statistik, Effekt-Banner) - Dashboard-Reiter „Fenster“
+            let r;
+            try { r = applyWindowOpts(cfg.overlay, String(body.id || ''), body.set || {}); } catch (e) { return json(res, 400, { error: e.message }); }
+            saveConfig(cfg); engine.emitState();
+            return json(res, 200, { ok: true, id: body.id, settings: r });
           }
           case '/api/overlay/demo': {
             const until = engine.setOverlayDemo(!!body.on, Number(body.minutes) || 10);

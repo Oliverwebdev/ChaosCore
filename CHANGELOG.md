@@ -76,6 +76,12 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
   price, stats as a row or a column, ready-made templates, **sample data** so every window can be arranged,
   single windows as their own source (`/overlay?only=history`), and one click to create the browser sources in
   OBS. Also available as a local API for helpers and scripts: [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md).
+- **Overlay → Windows tab:** set up each window on its own with a live preview. Effect banner with six designs
+  (pages, ticker, spotlight, neon signs, arcade, subtle), six transitions (fade, slide, flip, pop, typewriter,
+  glitch), six one-click templates, order, price limit, help/chaos filter, own headline, "tip" for the cheapest
+  effect and a schedule ("slide in every 4 minutes for 40 seconds"). History up to 30 entries with compact,
+  fading and time options. Zomboid stats window: pick up to 8 values from this stream, the season or the current
+  character (km, kills, bites …). Also via the local API (`/api/overlay/window`).
 - **Zomboid stats can be reset at will:** the character view (distance, wounds, kills, obituary), this stream,
   the season, or everything at once – each only resets itself.
 - **Prices for your channel:** a price level for built-in effects, separately for channel points and Bits –

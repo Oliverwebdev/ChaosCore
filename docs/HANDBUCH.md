@@ -55,6 +55,17 @@ bringt alles zurück. Die Ansicht wird gemerkt.
   `topMode` (`"both"`, `"today"` oder `"all"`) und `topRotateSec` (Wechselzeit, 4 bis 120 Sekunden).
 - **Effekt-Banner** (Overlay → Anordnung, einschalten): einlösbare Effekte mit Preis, Kanalpunkte und/oder
   Bits, seitenweise im Wechsel.
+- **Overlay → Fenster:** jedes Fenster einzeln einstellen, mit Live-Vorschau (Beispieldaten, OBS bleibt
+  unberührt).
+  - **Effekt-Banner:** sechs Designs (Seiten, Laufband, Spotlight, Neon-Schilder, Arcade, Dezent), sechs
+    Übergänge (Überblenden, Hereinschieben, Umklappen, Aufploppen, Schreibmaschine, Glitch – bei reduzierten
+    Blitz-Effekten wird Glitch zu Überblenden), Wechselzeit, Tempo, Reihenfolge, Höchstpreis, bei Zomboid nur
+    Hilfe oder nur Chaos, eigene Überschrift, günstigster Effekt als „Tipp“, und „regelmäßig hereinfahren“
+    (z. B. alle 4 Minuten für 40 Sekunden). Sechs Vorlagen mit einem Klick.
+  - **Verlauf:** bis zu 30 Einträge, Zeit und Effektname ein/aus, kompakt (eine Zeile), ältere blasser,
+    neuester hervorgehoben.
+  - **Statistik (Zomboid):** bis zu 8 frei gewählte Werte aus diesem Stream, der Season oder der aktuellen
+    Figur (z. B. km zu Fuß, Kills, Bisse, Schüsse, geschlafen), „Hat dich erwischt“ ein/aus.
 - **Vorlagen & Anordnen:** fertige Anordnungen (Standard, Banner unten mit Statistik-Spalte rechts, Schlicht),
   Statistik als Zeile oder Spalte, **Beispieldaten** (10 Minuten jedes Fenster mit Beispielinhalt, zum
   Anordnen in OBS) und Quellen direkt in OBS anlegen (eine Quelle oder je Fenster eine). Fenster überlappen

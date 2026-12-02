@@ -2967,9 +2967,46 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       await one.waitForTimeout(1200);
       const o = await one.evaluate(() => ({ q: getComputedStyle(document.getElementById('queue')).display, qTop: document.getElementById('queue').getBoundingClientRect().top, chaos: getComputedStyle(document.getElementById('chaos')).display, hist: getComputedStyle(document.getElementById('history')).display }));
       yes(o.q !== 'none' && o.qTop < 20 && o.chaos === 'none' && o.hist === 'none', `?only=queue: ${JSON.stringify(o)}`);
+      // Fenster einzeln einstellen: Banner-Vorlage, Laufband, Verlauf kompakt mit 20 Einträgen
+      eq((await api('overlay/window', { id: 'banner', set: { preset: 'spotlight', anim: 'flip' } })).status, 200);
+      await page.waitForTimeout(700);
+      let bn = await page.evaluate(() => ({ d: document.getElementById('banner').dataset.design, a: document.getElementById('banner').dataset.anim, n: document.querySelectorAll('#bnList .bn-i').length, dots: document.getElementById('bnDots').textContent }));
+      yes(bn.d === 'spotlight' && bn.a === 'flip' && bn.n === 1 && /^1\//.test(bn.dots), `Spotlight: ${JSON.stringify(bn)}`);
+      eq((await api('overlay/window', { id: 'banner', set: { design: 'ticker', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
+      await page.waitForTimeout(700);
+      bn = await page.evaluate(() => ({ track: !!document.querySelector('#bnList .bn-track'), items: document.querySelectorAll('#bnList .bn-i').length, k: document.getElementById('bnK').textContent, deal: document.querySelectorAll('#bnList .bn-deal').length }));
+      yes(bn.track && bn.items >= 6 && bn.k === 'JETZT EINLÖSEN' && bn.deal >= 1, `Laufband: ${JSON.stringify(bn)}`);
+      if (process.env.UCC_SHOTS) {
+        fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true });
+        const bp = await browser.newPage({ viewport: { width: 1200, height: 160 }, deviceScaleFactor: 2 });
+        await bp.goto(`${base}/overlay?only=banner&demo=1`);
+        for (const [d, extra] of [['pages', {}], ['ticker', {}], ['spotlight', {}], ['neon', {}], ['arcade', {}], ['minimal', {}]]) {
+          await api('overlay/window', { id: 'banner', set: { design: d, anim: 'fade', headline: '', ...extra } });
+          await bp.waitForTimeout(900);
+          await bp.screenshot({ path: path.join(process.env.UCC_SHOTS, `banner-${d}.png`) });
+        }
+        await bp.close();
+        await api('overlay/window', { id: 'banner', set: { design: 'ticker', headline: 'JETZT EINLÖSEN' } });
+      }
+      eq((await api('overlay/window', { id: 'history', set: { count: 20, compact: true, time: false } })).status, 200);
+      await page.waitForTimeout(600);
+      const hi = await page.evaluate(() => ({ n: document.querySelectorAll('#historyList li').length, c: document.getElementById('history').className }));
+      yes(hi.n > 0 && hi.n <= 20 && /compact/.test(hi.c) && /no-time/.test(hi.c) && (hi.n <= 12 || /dense/.test(hi.c)), `Verlauf kompakt: ${JSON.stringify(hi)}`);
       eq(JSON.stringify(errs), '[]', 'keine Skriptfehler im Overlay');
     } finally { await browser.close(); }
   } else console.log('    (Browser-Teil übersprungen: kein Playwright)');
+  // Prüfung der Fenster-Einstellungen
+  eq((await api('overlay/window', { id: 'banner', set: { design: 'disco' } })).status, 400, 'unbekanntes Design');
+  eq((await api('overlay/window', { id: 'banner', set: { headline: '<b>x</b>' } })).status, 400, 'Überschrift ohne HTML');
+  eq((await api('overlay/window', { id: 'history', set: { count: 31 } })).status, 400, 'höchstens 30 Einträge');
+  eq((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['gifts'] } })).status, 400, 'Figur kennt keine Geschenke');
+  eq((await api('overlay/window', { id: 'pzStats', set: { show: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] } })).status, 400, 'höchstens 8');
+  yes((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['walked', 'kills', 'bites'], fatal: false } })).json.settings.scope === 'figure', 'Figur-Werte');
+  const ws = (await api('overlay/describe')).json.windowSettings;
+  yes(ws.banner.design === 'ticker' && ws.history.count === 20 && ws.pzStats.show.includes('walked') && ws.banner.choices.design.includes('neon'), JSON.stringify(ws).slice(0, 200));
+  eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 99 } } })).status, 400, 'arrange prüft alle Fenster vorher');
+  eq((await api('overlay/describe')).json.windowSettings.banner.design, 'ticker', 'nach Ablehnung unverändert');
+  eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 5, compact: false, time: true } } })).status, 200);
   // OBS nicht verbunden: klare Absage statt Absturz
   const obsR = await api('obs/overlay-sources', { mode: 'split' });
   yes(obsR.status === 400 && /OBS/.test(obsR.json.error), JSON.stringify(obsR.json));

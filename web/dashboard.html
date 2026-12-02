@@ -489,6 +489,59 @@
           <div class="muted" id="selStatsNote" hidden data-i18n="dash.selStatsNote">Das Aussehen von Session Stats stellst du unter Statistik ein.</div>
         </div>
       </div>
+      <div data-tab="windows" class="card full" id="owBannerCard">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <h2 style="margin:0;flex:1" data-i18n="dash.owBannerHeading">Effekt-Banner</h2>
+          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owBannerOn"><span></span></span> <span data-i18n="dash.owBannerOn">Im Stream zeigen</span></label>
+        </div>
+        <div class="muted" data-i18n="dash.owBannerExplain">Zeigt, was man gerade einlösen kann. Damit es nicht nebenbei untergeht: verschiedene Designs, Übergänge und auf Wunsch nur alle paar Minuten groß hereinfahrend.</div>
+        <div class="ow-presets" id="owPresets" style="margin-top:10px"></div>
+        <div class="ow-preview"><iframe id="owBannerPrev" title="Vorschau Effekt-Banner" data-src="/overlay?only=banner&amp;demo=1" loading="lazy"></iframe></div>
+        <div class="ow-grid">
+          <div><label class="muted" for="owDesign" data-i18n="dash.owDesign">Design</label><select id="owDesign" class="ss-input">
+            <option value="pages" data-i18n="dash.owDPages">Seiten (mehrere nebeneinander)</option><option value="ticker" data-i18n="dash.owDTicker">Laufband (endlos)</option><option value="spotlight" data-i18n="dash.owDSpot">Spotlight (einer groß)</option><option value="neon" data-i18n="dash.owDNeon">Neon-Schilder</option><option value="arcade" data-i18n="dash.owDArcade">Arcade</option><option value="minimal" data-i18n="dash.owDMin">Dezent (nur Text)</option></select></div>
+          <div><label class="muted" for="owAnim" data-i18n="dash.owAnim">Übergang</label><select id="owAnim" class="ss-input">
+            <option value="fade" data-i18n="dash.owAFade">Überblenden</option><option value="slide" data-i18n="dash.owASlide">Hereinschieben</option><option value="flip" data-i18n="dash.owAFlip">Umklappen</option><option value="pop" data-i18n="dash.owAPop">Aufploppen</option><option value="typewriter" data-i18n="dash.owAType">Schreibmaschine</option><option value="glitch" data-i18n="dash.owAGlitch">Glitch</option></select></div>
+          <div><label class="muted" for="owHold"><span data-i18n="dash.owHold">Wechsel alle (Sek.)</span> <b id="owHoldV"></b></label><input id="owHold" type="range" min="3" max="30"></div>
+          <div><label class="muted" for="owSpeed"><span data-i18n="dash.owSpeed">Tempo Laufband</span> <b id="owSpeedV"></b></label><input id="owSpeed" type="range" min="1" max="5"></div>
+          <div><label class="muted" for="owMode" data-i18n="dash.arBanner">Effekt-Banner zeigt</label><select id="owMode" class="ss-input"><option value="both" data-i18n="dash.arBannerBoth">Kanalpunkte und Bits</option><option value="points" data-i18n="dash.arBannerPoints">nur Kanalpunkte</option><option value="bits" data-i18n="dash.arBannerBits">nur Bits</option></select></div>
+          <div><label class="muted" for="owSort" data-i18n="dash.owSort">Reihenfolge</label><select id="owSort" class="ss-input"><option value="price" data-i18n="dash.owSPrice">Günstigste zuerst</option><option value="priceDesc" data-i18n="dash.owSPriceDesc">Teuerste zuerst</option><option value="random" data-i18n="dash.owSRandom">Zufällig</option><option value="title" data-i18n="dash.owSTitle">Nach Name</option></select></div>
+          <div data-only="pz"><label class="muted" for="owDir" data-i18n="dash.owDir">Welche Effekte</label><select id="owDir" class="ss-input"><option value="all" data-i18n="dash.owDirAll">Hilfe und Chaos</option><option value="help" data-i18n="dash.owDirHelp">nur Hilfe</option><option value="harm" data-i18n="dash.owDirHarm">nur Chaos</option></select></div>
+          <div><label class="muted" for="owMax" data-i18n="dash.owMax">Nur bis Preis (0 = alle)</label><input id="owMax" type="number" min="0" max="1000000" class="ss-input"></div>
+          <div><label class="muted" for="owHeadline" data-i18n="dash.owHeadline">Eigene Überschrift (leer = automatisch)</label><input id="owHeadline" maxlength="30" class="ss-input" placeholder="JETZT EINLÖSEN"></div>
+          <div><label class="muted" for="owShow" data-i18n="dash.owShow">Wann</label><select id="owShow" class="ss-input"><option value="always" data-i18n="dash.owShowAlways">Immer sichtbar</option><option value="periodic" data-i18n="dash.owShowPeriodic">Regelmäßig hereinfahren</option></select></div>
+          <div class="ow-per"><label class="muted" for="owEvery" data-i18n="dash.owEvery">Alle (Min.)</label><input id="owEvery" type="number" min="1" max="30" class="ss-input"></div>
+          <div class="ow-per"><label class="muted" for="owShowSec" data-i18n="dash.owShowSec">Für (Sek.)</label><input id="owShowSec" type="number" min="10" max="300" class="ss-input"></div>
+        </div>
+        <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHighlight"><span></span></span> <span data-i18n="dash.owHighlight">Günstigsten Effekt als „Tipp“ hervorheben</span></label>
+        <span class="muted" id="owBannerMsg" aria-live="polite"></span>
+      </div>
+      <div data-tab="windows" class="card" id="owHistCard">
+        <h2 data-i18n="dash.owHistHeading">Verlauf</h2>
+        <div><label class="muted" for="owHCount"><span data-i18n="dash.historyCount">Verlauf: Einträge</span> <b id="owHCountV"></b></label><input id="owHCount" type="range" min="1" max="30"></div>
+        <div class="stack" style="margin-top:8px">
+          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHTime"><span></span></span> <span data-i18n="dash.owHTime">Zeit anzeigen („vor 3 Min“)</span></label>
+          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHEffect"><span></span></span> <span data-i18n="dash.owHEffect">Effektname anzeigen</span></label>
+          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHCompact"><span></span></span> <span data-i18n="dash.owHCompact">Kompakt: eine Zeile pro Eintrag</span></label>
+          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHFade"><span></span></span> <span data-i18n="dash.owHFade">Ältere Einträge blasser</span></label>
+          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHNewest"><span></span></span> <span data-i18n="dash.owHNewest">Neuesten Eintrag hervorheben</span></label>
+        </div>
+        <div class="ow-preview tall"><iframe id="owHistPrev" title="Vorschau Verlauf" data-src="/overlay?only=history&amp;demo=1" loading="lazy"></iframe></div>
+        <span class="muted" id="owHistMsg" aria-live="polite"></span>
+      </div>
+      <div data-tab="windows" class="card" id="owStatsCard" data-only="pz">
+        <h2 data-i18n="dash.owStatsHeading">Statistik im Overlay</h2>
+        <div class="muted" data-i18n="dash.owStatsExplain">Bis zu 8 Werte auswählen. „Diese Figur“ zeigt die laufende Figur (z. B. km, Kills, Bisse).</div>
+        <div style="margin-top:8px"><label class="muted" for="owSScope" data-i18n="dash.owSScope">Werte aus</label><select id="owSScope" class="ss-input"><option value="session" data-i18n="dash.owSSession">diesem Stream</option><option value="season" data-i18n="dash.owSSeason">der Season</option><option value="figure" data-i18n="dash.owSFigure">dieser Figur</option></select></div>
+        <div class="ow-keys" id="owSKeys"></div>
+        <label class="ow-sw"><span class="switch"><input type="checkbox" id="owSFatal"><span></span></span> <span data-i18n="dash.owSFatal">„Hat dich erwischt“ anzeigen</span></label>
+        <div class="ow-preview"><iframe id="owStatsPrev" title="Vorschau Statistik" data-src="/overlay?only=stats&amp;demo=1" loading="lazy"></iframe></div>
+        <span class="muted" id="owStatsMsg" aria-live="polite"></span>
+      </div>
+      <div data-tab="windows" class="card" data-only="cs2">
+        <h2 data-i18n="dash.owStatsHeading">Statistik im Overlay</h2>
+        <div class="muted" data-i18n="dash.owStatsCs2">Bei CS2 wählst du die Werte unter Statistik → Einstellungen (Session Stats).</div>
+      </div>
       <div data-tab="look" class="card">
         <h2 data-i18n="dash.customizeHeading">Overlay anpassen</h2>
         <div class="stack">
@@ -517,7 +570,7 @@
                nur eine still mitigierende Einstellung vorfinden. -->
           <div class="muted" style="font-size:12px" data-i18n="dash.reduceFlashWarning">Hinweis: Einige Effekte blitzen/flackern schnell und können bei Fotosensibilität (z. B. Epilepsie) ein Risiko darstellen. Diese Option mildert das deutlich ab, ersetzt aber keine eigene Vorsicht.</div>
           <div class="row2">
-            <div><label class="muted" for="ovHistoryCount" data-i18n="dash.historyCount">Verlauf: Einträge</label><input id="ovHistoryCount" type="number" min="1" max="15" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
+            <div><label class="muted" for="ovHistoryCount" data-i18n="dash.historyCount">Verlauf: Einträge</label><input id="ovHistoryCount" type="number" min="1" max="30" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
             <div><label class="muted" for="ovTopCount" data-i18n="dash.topCount">Top: Einträge</label><input id="ovTopCount" type="number" min="1" max="15" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
           </div>
           <div class="row2">
@@ -1286,6 +1339,7 @@
   //@include dashboard/core.js
   //@include dashboard/live.js
   //@include dashboard/overlay-layout.js
+  //@include dashboard/overlay-windows.js
   //@include dashboard/effect-editor.js
   //@include dashboard/status.js
   //@include dashboard/bits.js

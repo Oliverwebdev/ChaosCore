@@ -4,6 +4,7 @@
 // verdeckt werden sollten, und die fertigen Vorlagen. POST /api/overlay/arrange setzt Layout, sichtbare
 // Fenster und Optionen in einem Schritt. Anleitung: docs/OBS-LAYOUT.md.
 import { LAYOUT_PANELS, OPT_IN_PANELS } from './config.js';
+import { PZ_STAT_KEYS, BANNER_DESIGNS, BANNER_ANIMS, BANNER_SORTS, BANNER_DIRS, BANNER_PRESETS, HISTORY_MAX } from './overlay-windows.js';
 
 export const CANVAS = { width: 1920, height: 1080 };
 
@@ -85,11 +86,17 @@ export function describeOverlay(cfg, { base = '', locale = 'de' } = {}) {
     overlayUrl: `${base}/overlay`, demoUrl: `${base}/overlay?demo=1`,
     windows,
     options: { historyCount: ov.historyCount, topCount: ov.topCount, topMode: ov.topMode, statsLayout: ov.statsLayout || 'row', bannerMode: ov.bannerMode || 'both', autoStack: ov.autoStack !== false, reduceFlash: !!ov.reduceFlash },
+    windowSettings: {
+      history: { count: ov.historyCount, ...ov.historyOpts, choices: { count: `1-${HISTORY_MAX}`, time: 'bool (Zeit „vor 3 Min“)', effect: 'bool (Effektname)', compact: 'bool (eine Zeile je Eintrag)', fade: 'bool (ältere Einträge blasser)', newest: 'bool (neuester Eintrag hervorgehoben)' } },
+      pzStats: { ...ov.pzStats, choices: { scope: 'session|season|figure', show: Object.entries(PZ_STAT_KEYS).map(([k, sc]) => `${k} (${sc.join('/')})`), fatal: 'bool (Hat dich erwischt)', limit: '1-8 Werte' } },
+      banner: { ...ov.banner, choices: { preset: Object.keys(BANNER_PRESETS), design: BANNER_DESIGNS, anim: BANNER_ANIMS, speed: '1-5', sort: BANNER_SORTS, dir: BANNER_DIRS, maxCost: '0 = alle', show: 'always|periodic', showSec: '10-300', everyMin: '1-30', hold: '3-30 Sek. je Seite', headline: 'Text, max. 30', highlight: 'bool (günstigstes als Angebot)' } },
+    },
     hudZones: HUD_ZONES[game].map(([id, x, y, w, h]) => ({ id, x, y, w, h })),
     presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: pick(p, locale), visible: p.visible })),
     api: {
       describe: 'GET /api/overlay/describe',
       arrange: 'POST /api/overlay/arrange {preset?, layout?: {id: {x, y, scale?}}, visible?: [ids], options?: {historyCount, statsLayout: row|column, bannerMode: both|points|bits, autoStack}}',
+      window: 'POST /api/overlay/window {id: history|pzStats|banner, set: {...}} – settings of one window, see windowSettings.choices (also as arrange {windows: {history: {...}, banner: {...}}})',
       demo: 'POST /api/overlay/demo {on: true|false, minutes?: 1-30} – sample data in every window while arranging',
       obsSources: 'POST /api/obs/overlay-sources {mode: "single"|"split", scene?} – creates/updates browser sources in OBS (needs OBS connected)',
     },

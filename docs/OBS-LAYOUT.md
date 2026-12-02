@@ -66,9 +66,18 @@ danach und gibt ihn nicht weiter.
    `x`/`y` sind Prozent der Fläche 1920 × 1080, oben links verankert, `scale` 0.5–2. `layout` ersetzt das
    ganze Layout (fehlende Fenster gehen auf ihren Standardplatz). Ungültige Werte werden mit Grund
    abgelehnt, dann ändert sich nichts. Die Antwort enthält die neue Beschreibung.
-3. **Beispieldaten:** `POST /api/overlay/demo` mit `{ "on": true, "minutes": 10 }` (1–30), aus mit
+3. **Einzelne Fenster:** `POST /api/overlay/window` mit `{ "id": "banner" | "history" | "pzStats", "set": {…} }`
+   oder gesammelt in `arrange` als `"windows": { "banner": {…}, "history": {…} }`. Die erlaubten Werte stehen
+   in `describe` unter `windowSettings.<id>.choices`. Beispiele:
+   ```json
+   { "id": "banner", "set": { "preset": "neon" } }
+   { "id": "banner", "set": { "design": "ticker", "speed": 4, "headline": "JETZT EINLÖSEN", "show": "periodic", "everyMin": 4, "showSec": 40 } }
+   { "id": "history", "set": { "count": 12, "compact": true, "time": false } }
+   { "id": "pzStats", "set": { "scope": "figure", "show": ["walked", "kills", "bites"] } }
+   ```
+4. **Beispieldaten:** `POST /api/overlay/demo` mit `{ "on": true, "minutes": 10 }` (1–30), aus mit
    `{ "on": false }`.
-4. **OBS-Quellen anlegen:** `POST /api/obs/overlay-sources` mit `{ "mode": "single" }` (eine Quelle
+5. **OBS-Quellen anlegen:** `POST /api/obs/overlay-sources` mit `{ "mode": "single" }` (eine Quelle
    „ChaosCore Overlay“ in 1920 × 1080) oder `{ "mode": "split" }` (je sichtbarem Fenster eine Quelle
    „ChaosCore <id>“ an der passenden Stelle). Ohne `scene` landet alles in der aktuellen Szene. Quellen mit
    demselben Namen werden aktualisiert, andere nie angefasst. Braucht die OBS-Verbindung

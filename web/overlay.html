@@ -150,6 +150,7 @@
   /* Beispieldaten (Anordnen in OBS): kleine Markierung, damit niemand sie für echt hält */
   #demoTag { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); font-size: 12px; letter-spacing: .12em; color: #ffd166; text-transform: uppercase; display: none; text-shadow: 0 0 6px rgba(0,0,0,.7); }
   body.demo #demoTag { display: block; }
+  body.only-some #demoTag { display: none !important; } /* Einzelfenster (Dashboard-Vorschau): Hinweis würde das Fenster überdecken */
 
 
   /* ---- Goldene Bits-Momente (2.0) ---- */
@@ -239,23 +240,77 @@
   #stats.vert .s-item { flex-direction: row-reverse; justify-content: space-between; align-items: baseline; gap: 14px; }
   #stats.vert .s-item b { font-size: 22px; }
   #stats.vert .s-item span { font-size: 11px; }
-  /* ---- Effekt-Banner: was man einlösen kann, seitenweise im Wechsel ---- */
-  #banner { position: absolute; left: 21.9%; top: 94.6%; width: 1080px; height: 48px; display: none; padding: 0 14px; align-items: center; gap: 14px; overflow: hidden; }
-  #banner.show { display: flex; }
-  #banner .bn-k { flex: none; font-size: 12px; color: var(--accent); }
-  #banner .bn-k.bits { color: #F4B400; }
-  #banner .bn-list { flex: 1; display: flex; gap: 22px; white-space: nowrap; overflow: hidden; transition: opacity .35s; }
-  #banner .bn-list.fade { opacity: 0; }
-  #banner .bn-i { font-size: 16px; font-weight: 700; }
-  #banner .bn-i em { font-style: normal; font-weight: 800; margin-right: 6px; color: var(--accent); }
-  #banner .bn-i.bits em { color: #F4B400; }
-  #banner .bn-i.help { color: #9BD08A; }
-  #banner .bn-i.harm { color: #F0A49A; }
   body.off-banner #banner { display: none !important; }
   /* Einzelnes Fenster als eigene OBS-Quelle: ?only=history (mehrere mit Komma) */
   body.only-some > .panel:not(.only-on), body.only-some > #stats:not(.only-on) { display: none !important; }
   body.only-some #alert.only-on, body.only-some #center.only-on { display: block; }
   #conn { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 11px; color: #ff6b6b; display: none; }
+  /* ---- Effekt-Banner: was man einlösen kann, seitenweise im Wechsel ---- */
+  #banner { position: absolute; left: 21.9%; top: 94.6%; width: 1080px; min-height: 48px; display: none; padding: 0 14px; align-items: center; gap: 14px; overflow: hidden; transition: transform .6s cubic-bezier(.2,.9,.3,1.2), opacity .5s; }
+  #banner.show { display: flex; }
+  #banner.bn-away { transform: translateY(140%); opacity: 0; }
+  #banner .bn-k { flex: none; font-size: 12px; color: var(--accent); letter-spacing: .1em; text-transform: uppercase; }
+  #banner .bn-k.bits { color: #F4B400; }
+  #banner .bn-list { flex: 1; display: flex; gap: 22px; white-space: nowrap; overflow: hidden; align-items: center; min-width: 0; }
+  #banner .bn-i { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+  #banner .bn-i em { font-style: normal; font-weight: 800; color: var(--accent); }
+  #banner .bn-i.bits em { color: #F4B400; }
+  #banner .bn-i.help { color: #9BD08A; }
+  #banner .bn-i.harm { color: #F0A49A; }
+  #banner .bn-deal { font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 2px 6px; border-radius: 4px; background: #F4B400; color: #111; text-transform: uppercase; }
+  /* Laufband: eine endlose Spur */
+  #banner[data-design="ticker"] .bn-list { display: block; }
+  #banner .bn-track { display: inline-flex; gap: 34px; padding-right: 34px; animation: bnTick var(--tick, 40s) linear infinite; }
+  @keyframes bnTick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  /* Spotlight: ein Effekt groß */
+  #banner[data-design="spotlight"] { min-height: 64px; }
+  #banner[data-design="spotlight"] .bn-list, #banner[data-design="arcade"] .bn-list { justify-content: center; }
+  #banner[data-design="spotlight"] .bn-i { font-size: 26px; gap: 14px; }
+  #banner[data-design="spotlight"] .bn-i em { font-size: 26px; padding: 2px 12px; border: 2px solid currentColor; border-radius: 999px; }
+  #banner .bn-dots { flex: none; font-size: 10px; letter-spacing: 3px; color: var(--dim); }
+  /* Neon: leuchtende Preisschilder */
+  #banner[data-design="neon"] { background: rgba(5,0,15,.82) !important; border: 1px solid var(--accent); box-shadow: 0 0 18px var(--accent), inset 0 0 14px rgba(176,38,255,.35); }
+  #banner[data-design="neon"] .bn-i { font-size: 18px; color: #fff; text-shadow: 0 0 6px var(--accent), 0 0 14px var(--accent); }
+  #banner[data-design="neon"] .bn-i em { padding: 1px 10px; border: 1px solid currentColor; border-radius: 6px; box-shadow: 0 0 10px currentColor; text-shadow: 0 0 8px currentColor; }
+  #banner[data-design="neon"] .bn-k { text-shadow: 0 0 8px currentColor; }
+  /* Arcade: Spielhalle, Großbuchstaben, blinkendes INSERT COIN */
+  #banner[data-design="arcade"] { background: #0b0b18 !important; border: 3px solid #F4B400; border-radius: 0 !important; clip-path: none !important; font-family: Consolas, 'Courier New', monospace; }
+  #banner[data-design="arcade"] .bn-i { font-size: 20px; text-transform: uppercase; letter-spacing: .06em; color: #7CF7FF; }
+  #banner[data-design="arcade"] .bn-i em { color: #F4B400; }
+  #banner[data-design="arcade"] .bn-k { color: #FF5577; animation: bnBlink 1s steps(2) infinite; }
+  @keyframes bnBlink { 50% { opacity: 0; } }
+  body.reduce-flash #banner[data-design="arcade"] .bn-k { animation: none; }
+  /* Dezent: nur Text */
+  #banner[data-design="minimal"] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  #banner[data-design="minimal"] .bn-i { font-size: 15px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+  #banner[data-design="minimal"] .bn-i + .bn-i::before { content: "·"; margin-right: 16px; color: var(--dim); }
+  /* Übergänge beim Seitenwechsel */
+  .bn-list.a-out { transition: opacity .35s, transform .35s, filter .35s; }
+  [data-anim="fade"] .bn-list.a-out { opacity: 0; }
+  [data-anim="slide"] .bn-list.a-out { opacity: 0; transform: translateX(-60px); }
+  [data-anim="slide"] .bn-list.a-in { animation: bnSlide .45s cubic-bezier(.2,.9,.3,1.1); }
+  @keyframes bnSlide { from { opacity: 0; transform: translateX(80px); } to { opacity: 1; transform: none; } }
+  [data-anim="flip"] .bn-list { perspective: 600px; }
+  [data-anim="flip"] .bn-list.a-out { opacity: 0; transform: rotateX(90deg); }
+  [data-anim="flip"] .bn-list.a-in { animation: bnFlip .5s ease-out; }
+  @keyframes bnFlip { from { transform: rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  [data-anim="pop"] .bn-list.a-out { opacity: 0; transform: scale(.7); }
+  [data-anim="pop"] .bn-list.a-in { animation: bnPop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes bnPop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+  [data-anim="typewriter"] .bn-list.a-out, [data-anim="glitch"] .bn-list.a-out { opacity: 0; }
+  [data-anim="glitch"] .bn-list.a-in { animation: bnGlitch .45s steps(6); }
+  @keyframes bnGlitch { 0% { transform: translate(-6px, 2px) skewX(12deg); filter: hue-rotate(90deg); clip-path: inset(0 0 60% 0); } 33% { transform: translate(5px,-2px) skewX(-8deg); clip-path: inset(40% 0 0 0); } 66% { transform: translate(-3px,0); filter: hue-rotate(-60deg); clip-path: inset(10% 0 30% 0); } 100% { transform: none; filter: none; clip-path: none; } }
+  body.reduce-flash [data-anim="glitch"] .bn-list.a-in { animation: none; }
+  .bn-caret::after { content: "▌"; animation: bnBlink .8s steps(2) infinite; margin-left: 2px; }
+  /* Verlauf: kompakt, verblassend, neuester hervorgehoben, viele Einträge dichter */
+  #history.compact li { grid-template-columns: auto 1fr auto; padding: 2px 0 2px 8px; margin-top: 3px; }
+  #history.compact li small { grid-column: auto; font-size: 13px; }
+  #history.compact li b { font-size: 14px; }
+  #history.dense li { padding-top: 2px; padding-bottom: 2px; margin-top: 2px; }
+  #history.dense li b { font-size: 13px; }
+  #history.dense li small { font-size: 12px; }
+  #history.hl-new li:first-child { background: linear-gradient(90deg, color-mix(in srgb, var(--c, var(--accent)) 28%, transparent), transparent); }
+  #history.no-time li em, #history.no-effect li small { display: none; }
   #conn.show { display: block; }
   /* Testversion-Wasserzeichen - dezent, aber jederzeit lesbar, nicht übersehbar */
   #testVersion { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); font-size: 11px; color: #ffd166; letter-spacing: .08em; text-transform: uppercase; display: none; text-shadow: 0 0 6px rgba(0,0,0,.6); }
@@ -319,7 +374,7 @@
     <div class="b-top mono" id="bTop"></div>
   </div>
 
-  <div id="banner" class="panel" aria-live="off"><span class="bn-k mono" id="bnK"></span><div class="bn-list" id="bnList"></div></div>
+  <div id="banner" class="panel" aria-live="off"><span class="bn-k mono" id="bnK"></span><div class="bn-list" id="bnList"></div><span class="bn-dots mono" id="bnDots"></span></div>
 
   <div id="alert" class="panel">
     <div class="who mono" id="alWho"></div>
@@ -488,7 +543,7 @@
     applyStyles(ov.styles || {});
     if ($('customCss').textContent !== (ov.customCss || '')) $('customCss').textContent = ov.customCss || '';
     renderHall(s);
-    renderHistory(s.history || [], ov.historyCount || 5);
+    renderHistory(s.history || [], ov.historyCount || 5, ov.historyOpts || {});
     $('hall').style.display = '';
     const c = s.contract;
     $('contract').classList.toggle('done', c.done);
@@ -503,7 +558,7 @@
     renderSeason(s.season);
     renderStats(s.stats);
     $('stats').classList.toggle('vert', ov.statsLayout === 'column');
-    renderBanner(ov.menu, ov.bannerMode);
+    renderBanner(ov.menu, ov.banner);
     scheduleStack(ov.autoStack !== false);
   }
 
@@ -522,45 +577,104 @@
     if (!d.season?.chaosHall?.length) d.season = { chaosHall: names.slice(0, 5).map((n, i) => ({ name: n, chaos: 1240 - i * 180 })), endsAt: now + 9 * 86400000 };
     d.bitsStage = d.bitsStage?.current ? d.bitsStage : { ...(d.bitsStage || {}), current: { title: fx[3], user: 'Kai', unit: 'minute', endsAt: now + 50000, totalMs: 60000 }, top: { name: 'Kai', bits: 500 } };
     if (!d.stats?.active && !d.pz) d.stats = { enabled: true, active: true, show: ['kills', 'deaths', 'kd', 'deathsChaos'], totals: { kills: 18, deaths: 11, kd: 1.64, deathsChaos: 3, deathsNatural: 8 }, torture: [{ name: 'Lena', n: 2 }], overlay: {} };
-    if (!d.overlay.menu?.length) d.overlay = { ...d.overlay, menu: fx.map((t, i) => ({ title: t, cost: 300 + i * 200, kind: i % 2 ? 'bits' : 'points', dir: pz ? (i % 2 ? 'harm' : 'help') : null })) };
+    const more = pz ? ['Schwarmgeist', 'Proviant-Zombies', 'Hose runter', 'Erstarrt!', 'Alarmanlage', 'Schlüsselbund', 'Zombie-Regen'] : ['Shift-Polizei', 'Nur Pistole', 'Kein Zoom', 'Bunny Hop', 'Drehwurm', 'Taschenlampe', 'Stumm'];
+    if (!d.overlay.menu?.length) d.overlay = { ...d.overlay, menu: [...fx, ...more].map((t, i) => ({ title: t, cost: i % 2 ? [100, 250, 500, 1000, 2500, 5000][i % 6] : 50 + i * 120, kind: i % 2 ? 'bits' : 'points', dir: pz ? (i % 3 ? 'harm' : 'help') : null })) };
     return d;
   }
 
-  // ---------- Effekt-Banner ----------
-  let bnTimer = null, bnSig = '', bnPage = 0;
-  function renderBanner(menu, mode) {
-    const box = $('banner');
-    const list = menu || [];
-    box.classList.toggle('show', list.length > 0);
-    const sig = JSON.stringify(list);
-    if (sig === bnSig) return;
-    bnSig = sig; bnPage = 0; clearInterval(bnTimer);
-    if (!list.length) return;
-    const draw = () => {
-      const ul = $('bnList');
-      const w = ul.clientWidth || 900;
-      const items = [];
-      let used = 0;
-      const all = list.length;
+  // ---------- Effekt-Banner: Designs, Animationen, Auswahl, Zeitplan ----------
+  let bnTimer = null, bnSig = '', bnPage = 0, bnItems = [], bnOpt = {}, bnShuffle = null, bnTyping = null;
+  const BN_TICK = [30, 45, 65, 90, 130]; // Pixel pro Sekunde je Tempo-Stufe
+  function bnPick(menu, o) {
+    let list = (menu || []).filter((m) => (o.dir === 'all' || !m.dir || m.dir === o.dir) && (!o.maxCost || m.cost <= o.maxCost));
+    if (o.sort === 'priceDesc') list = [...list].sort((a, b) => b.cost - a.cost);
+    else if (o.sort === 'title') list = [...list].sort((a, b) => a.title.localeCompare(b.title));
+    else if (o.sort === 'random') {
+      const key = list.map((m) => m.title).join('|');
+      if (!bnShuffle || bnShuffle.key !== key) { const r = [...list]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } bnShuffle = { key, list: r }; }
+      list = bnShuffle.list;
+    }
+    // Angebot: der günstigste Effekt je Art
+    if (o.highlight) for (const kind of ['points', 'bits']) { const c = list.filter((m) => m.kind === kind); if (c.length > 2) { const min = Math.min(...c.map((m) => m.cost)); list = list.map((m) => (m.kind === kind && m.cost === min ? { ...m, deal: true } : m)); } }
+    return list;
+  }
+  function bnItem(it, big) {
+    const d = document.createElement('span'); d.className = 'bn-i ' + (it.kind === 'bits' ? 'bits ' : '') + (it.dir || '');
+    const e = document.createElement('em'); e.textContent = (it.kind === 'bits' ? '◆ ' : '') + it.cost;
+    const t = document.createElement('span'); t.className = 'bn-t'; t.textContent = it.title;
+    if (big) d.append(t, e); else d.append(e, t);
+    if (it.deal) { const b = document.createElement('span'); b.className = 'bn-deal'; b.textContent = tr('overlay.bnDeal', 'Tipp'); d.appendChild(b); }
+    return d;
+  }
+  function bnLabel(kind) {
+    const o = bnOpt;
+    $('bnK').textContent = o.headline || (o.design === 'arcade' ? 'INSERT COIN' : kind === 'bits' ? tr('overlay.bannerBits', '◆ Bits') : tr('overlay.bannerPoints', 'Kanalpunkte'));
+    $('bnK').classList.toggle('bits', !o.headline && kind === 'bits');
+  }
+  function bnPerPage(o) { return o.design === 'spotlight' || o.design === 'arcade' ? 1 : o.design === 'neon' ? 3 : 0; }
+  function bnDraw(first) {
+    const ul = $('bnList'), o = bnOpt, all = bnItems.length;
+    if (!all) return;
+    const per = bnPerPage(o);
+    const items = [];
+    if (per) { for (let i = 0; i < Math.min(per, all); i++) items.push(bnItems[(bnPage + i) % all]); }
+    else {
+      const w = ul.clientWidth || 900; let used = 0;
       for (let i = 0; i < all; i++) {
-        const it = list[(bnPage + i) % all];
-        const est = (it.title.length + String(it.cost).length + 4) * 9 + 22;
+        const it = bnItems[(bnPage + i) % all];
+        const est = (it.title.length + String(it.cost).length + 4) * 9 + 30 + (it.deal ? 50 : 0);
         if (items.length && used + est > w) break;
         used += est; items.push(it);
-        if (items.length >= all) break;
       }
-      const kind = items[0]?.kind;
-      $('bnK').textContent = kind === 'bits' ? tr('overlay.bannerBits', '◆ Bits') : tr('overlay.bannerPoints', 'Kanalpunkte');
-      $('bnK').classList.toggle('bits', kind === 'bits');
-      ul.replaceChildren(...items.map((it) => {
-        const d = document.createElement('span'); d.className = 'bn-i ' + (it.kind === 'bits' ? 'bits ' : '') + (it.dir || '');
-        const e = document.createElement('em'); e.textContent = String(it.cost);
-        d.append(e, it.title); return d;
-      }));
-      bnPage = (bnPage + items.length) % all;
+    }
+    bnLabel(items[0]?.kind);
+    ul.replaceChildren(...items.map((it) => bnItem(it, o.design === 'spotlight')));
+    if (o.design === 'spotlight' || o.design === 'arcade') $('bnDots').textContent = `${(bnPage % all) + 1}/${all}`;
+    bnPage = (bnPage + items.length) % all;
+    clearInterval(bnTyping);
+    if (!first && o.anim === 'typewriter' && !document.body.classList.contains('lite')) {
+      const ts = [...ul.querySelectorAll('.bn-t')]; const full = ts.map((t) => t.textContent); ts.forEach((t) => { t.textContent = ''; t.classList.add('bn-caret'); });
+      let n = 0; const max = Math.max(...full.map((f) => f.length));
+      bnTyping = setInterval(() => { n++; ts.forEach((t, i) => { t.textContent = full[i].slice(0, n); }); if (n >= max) { clearInterval(bnTyping); ts.forEach((t) => t.classList.remove('bn-caret')); } }, 45);
+    }
+    ul.classList.remove('a-out');
+    if (!first) { ul.classList.remove('a-in'); void ul.offsetWidth; ul.classList.add('a-in'); }
+  }
+  function bnTicker() {
+    const ul = $('bnList'); const tr0 = document.createElement('div'); tr0.className = 'bn-track';
+    for (let k = 0; k < 2; k++) for (const it of bnItems) tr0.appendChild(bnItem(it));
+    ul.replaceChildren(tr0); bnLabel(bnItems[0]?.kind); $('bnDots').textContent = '';
+    requestAnimationFrame(() => { const half = tr0.scrollWidth / 2; tr0.style.setProperty('--tick', Math.max(8, half / BN_TICK[(bnOpt.speed || 3) - 1]) + 's'); });
+  }
+  function renderBanner(menu, opts) {
+    const box = $('banner');
+    const o = { design: 'pages', anim: 'fade', speed: 3, sort: 'price', dir: 'all', maxCost: 0, show: 'always', showSec: 40, everyMin: 4, headline: '', highlight: true, hold: 8, ...(opts || {}) };
+    const list = bnPick(menu, o);
+    box.classList.toggle('show', list.length > 0);
+    box.dataset.design = o.design;
+    box.dataset.anim = document.body.classList.contains('lite') ? 'none' : o.anim === 'glitch' && state?.overlay?.reduceFlash ? 'fade' : o.anim;
+    bnSchedule(o);
+    const sig = JSON.stringify([list, o.design, o.anim, o.speed, o.hold, o.headline]);
+    if (sig === bnSig) return;
+    bnSig = sig; bnOpt = o; bnItems = list; bnPage = 0; clearInterval(bnTimer); clearInterval(bnTyping);
+    if (!list.length) return;
+    if (o.design === 'ticker') return bnTicker();
+    $('bnDots').textContent = '';
+    bnDraw(true);
+    if (list.length > 1) bnTimer = setInterval(() => { $('bnList').classList.add('a-out'); setTimeout(() => bnDraw(false), 360); }, Math.max(3, o.hold || 8) * 1000);
+  }
+  // Zeitplan: „immer“ oder „alle X Minuten für Y Sekunden“ (fährt von unten herein). Beim Anordnen immer sichtbar.
+  let bnSchedTimer = null, bnSchedKey = '';
+  function bnSchedule(o) {
+    const key = [o.show, o.showSec, o.everyMin].join('|');
+    if (key === bnSchedKey) return;
+    bnSchedKey = key; clearInterval(bnSchedTimer);
+    const tick = () => {
+      const always = o.show !== 'periodic' || ONLY || document.body.classList.contains('demo');
+      const cycle = Math.max(o.showSec + 5, o.everyMin * 60) * 1000;
+      $('banner').classList.toggle('bn-away', !always && (Date.now() % cycle) >= o.showSec * 1000);
     };
-    draw();
-    if (list.length > 3) bnTimer = setInterval(() => { $('bnList').classList.add('fade'); setTimeout(() => { draw(); $('bnList').classList.remove('fade'); }, 380); }, 8000);
+    tick(); bnSchedTimer = setInterval(tick, 1000);
   }
 
   // ---------- Keine Überlappung: Fenster in derselben Spalte rutschen nach unten ----------
@@ -648,29 +762,48 @@
     if (top) { const b = document.createElement('b'); b.textContent = top.name; tort.replaceChildren(tr('overlay.stTopTorturer', 'Top-Folterer') + ': ', b, ` · ${top.n}× 💀`); }
   }
   // Zomboid: Überleben, Zombies, Letzte Chance und wer dich erwischt hat (dieser Stream)
+  const PZ_LBL = {
+    hours: ['overlay.pzHours', 'Überlebt'], help: ['overlay.pzHelp', 'Hilfe'], harm: ['overlay.pzHarm', 'Chaos'], sent: ['overlay.pzSent', 'Zombies geschickt'],
+    down: ['overlay.pzDown', 'erledigt'], gifts: ['overlay.pzGifts', 'Geschenke'], lc: ['overlay.pzLc', 'Letzte Chance'], kills: ['overlay.pzKills', 'Kills'],
+    deaths: ['overlay.pzDeaths', 'Tode'], chaosDeaths: ['overlay.pzChaosDeaths', 'Chaos-Tode'], mercy: ['overlay.pzMercy', 'Geschont'],
+    walked: ['overlay.pzWalked', 'km zu Fuß'], driven: ['overlay.pzDriven', 'km gefahren'], shots: ['overlay.pzShots', 'Schüsse'], hits: ['overlay.pzHits', 'Treffer'],
+    scratches: ['overlay.pzScratches', 'Kratzer'], bites: ['overlay.pzBites', 'Bisse'], hpLost: ['overlay.pzHpLost', 'Schaden'], slept: ['overlay.pzSlept', 'Std. Schlaf'], xp: ['overlay.pzXp', 'XP'],
+  };
+  const PZ_SCOPES = { hours: 'sfS', help: 'sS', harm: 'sS', sent: 'sS', down: 'sS', gifts: 'sS', lc: 'sS', deaths: 'sS', chaosDeaths: 'sS', mercy: 'sS' };
+  function pzVal(k, b, all, scope) {
+    const tr0 = b.track || {};
+    const dh = (h) => Math.floor(h / 24) + 'T ' + Math.floor(h % 24) + 'h';
+    switch (k) {
+      case 'hours': return scope === 'season' ? dh(b.bestHours || 0) : dh(all.hours || 0);
+      case 'sent': return b.zombiesSent; case 'down': return b.zombiesDown;
+      case 'lc': return b.lcSurvived + '/' + (b.lcSurvived + b.lcFailed);
+      case 'walked': case 'driven': return ((tr0[k] || 0) / 1000).toFixed(1);
+      case 'slept': return Math.round(tr0.slept || 0);
+      case 'hpLost': case 'xp': return Math.round(tr0[k] || 0);
+      default: return b[k] !== undefined ? b[k] : tr0[k];
+    }
+  }
+  // Zomboid: frei wählbare Werte aus diesem Stream, der Season oder der aktuellen Figur
   function renderPzStats(all) {
     const box = $('stats');
-    const b = all.session;
+    const o = state?.overlay?.pzStats || { scope: 'session', show: ['hours', 'sent', 'down', 'gifts', 'lc'], fatal: true };
+    const scope = o.scope || 'session';
+    const b = scope === 'figure' ? (all.figure || {}) : (all[scope] || all.session);
     box.classList.add('show', 'pz');
-    const items = [
-      ['hours', tr('overlay.pzHours', 'Überlebt'), Math.floor(all.hours / 24) + 'T ' + Math.floor(all.hours % 24) + 'h'],
-      ['sent', tr('overlay.pzSent', 'Zombies geschickt'), String(b.zombiesSent)],
-      ['down', tr('overlay.pzDown', 'erledigt'), String(b.zombiesDown)],
-      ['gifts', tr('overlay.pzGifts', 'Geschenke'), String(b.gifts)],
-      ['lc', tr('overlay.pzLc', 'Letzte Chance'), b.lcSurvived + '/' + (b.lcSurvived + b.lcFailed)],
-    ];
-    const sig = JSON.stringify(items) + JSON.stringify(b.fatal[0] || null);
+    const ok = (k) => scope !== 'figure' || !PZ_SCOPES[k] || PZ_SCOPES[k].includes('f');
+    const items = (o.show || []).filter((k) => PZ_LBL[k] && ok(k)).map((k) => [k, tr(PZ_LBL[k][0], PZ_LBL[k][1]), String(pzVal(k, b, all, scope) ?? 0)]);
+    const top = scope === 'figure' || o.fatal === false ? null : (b.fatal || [])[0];
+    const sig = JSON.stringify(items) + JSON.stringify(top || null) + scope;
     if (sig === statsSig) return;
     statsSig = sig;
-    const bar = $('sBar'); bar.style.display = ''; bar.style.setProperty('--n', items.length); bar.textContent = '';
+    const bar = $('sBar'); bar.style.display = ''; bar.style.setProperty('--n', Math.max(1, Math.min(items.length, 6))); bar.textContent = '';
     for (const [k, l, v] of items) {
       const d = document.createElement('div'); d.className = 's-item'; d.dataset.k = k;
-      const bb = document.createElement('b'); bb.textContent = v; if (k === 'sent') bb.className = 'cha';
+      const bb = document.createElement('b'); bb.textContent = v; if (k === 'sent' || k === 'harm' || k === 'chaosDeaths') bb.className = 'cha';
       const sp = document.createElement('span'); sp.textContent = l;
       d.append(bb, sp); bar.appendChild(d);
     }
     $('sSplit').style.display = 'none';
-    const top = b.fatal[0];
     const tort = $('sTort');
     tort.style.display = top ? '' : 'none';
     if (top) { const e = document.createElement('b'); e.textContent = top.user; tort.replaceChildren(tr('overlay.pzFatal', 'Hat dich erwischt') + ': ', e, ` · ${top.n}× ✝`); }
@@ -754,20 +887,28 @@
     return tr('overlay.hrsAgo', 'vor {n} Std').replace('{n}', Math.round(m / 60));
   }
   let historyKey = '';
-  function renderHistory(list, max) {
+  function renderHistory(list, max, o = {}) {
     const items = list.slice(0, max);
-    $('history').classList.toggle('show', items.length > 0);
-    const key = items.map((i) => i.ts + i.user + i.title).join('|');
+    const h = $('history');
+    h.classList.toggle('show', items.length > 0);
+    h.classList.toggle('compact', !!o.compact);
+    h.classList.toggle('dense', items.length > 12);
+    h.classList.toggle('hl-new', o.newest !== false);
+    h.classList.toggle('no-time', o.time === false);
+    h.classList.toggle('no-effect', o.effect === false);
+    const key = items.map((i) => i.ts + i.user + i.title).join('|') + JSON.stringify(o);
     if (key === historyKey) return; // nichts Neues: nicht neu zeichnen (spart Ressourcen, keine Animation)
     historyKey = key;
     const ul = $('historyList'); ul.textContent = '';
-    for (const it of items) {
+    items.forEach((it, idx) => {
       const li = document.createElement('li'); li.style.setProperty('--c', it.color || 'var(--accent)'); li.dataset.ts = it.ts;
+      if (o.fade !== false && items.length > 3) li.style.opacity = String(Math.max(0.35, 1 - (idx / items.length) * 0.65));
       const b = document.createElement('b'); b.textContent = it.user;
       const e = document.createElement('em'); e.textContent = ago(it.ts);
       const sm = document.createElement('small'); sm.textContent = it.title;
-      li.append(b, e, sm); ul.appendChild(li);
-    }
+      if (o.compact) li.append(b, sm, e); else li.append(b, e, sm);
+      ul.appendChild(li);
+    });
   }
   setInterval(() => { for (const li of document.querySelectorAll('#historyList li')) li.querySelector('em').textContent = ago(Number(li.dataset.ts)); }, 20000);
 

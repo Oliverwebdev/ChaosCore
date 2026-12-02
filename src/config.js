@@ -1,4 +1,5 @@
 // Konfiguration, Pfade und Dateizugriff. Keine externen Abhängigkeiten.
+import { loadWindowOpts, applyWindowOpts, HISTORY_MAX } from './overlay-windows.js';
 import { BITS_MENU_DEFAULT, normalizeBitsMenu } from './bits-menu.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -251,6 +252,7 @@ export function loadConfig() {
   if (!['row', 'column'].includes(cfg.overlay.statsLayout)) cfg.overlay.statsLayout = 'row';
   if (!['both', 'points', 'bits'].includes(cfg.overlay.bannerMode)) cfg.overlay.bannerMode = 'both';
   if (typeof cfg.overlay.autoStack !== 'boolean') cfg.overlay.autoStack = true;
+  loadWindowOpts(cfg.overlay); // Verlauf, Zomboid-Statistik, Effekt-Banner (overlay-windows.js)
   if (!['auto', 'stable', 'beta'].includes(cfg.updates?.channel)) cfg.updates = { channel: 'auto' };
   cfg.bitsCredit = { autoResume: cfg.bitsCredit?.autoResume !== false, announce: cfg.bitsCredit?.announce !== false };
   try { cfg.bitsPriority = normalizeBitsPriority(cfg.bitsPriority); } catch { cfg.bitsPriority = structuredClone(DEFAULTS.bitsPriority); }
@@ -355,7 +357,7 @@ export function applyOverlayConfig(cfg, patch) {
   const topMode = String(patch.topMode ?? cfg.overlay.topMode);
   if (!['both', 'today', 'all'].includes(topMode)) throw new Error('Top-Modus muss "both", "today" oder "all" sein.');
   const topRotateSec = Math.min(120, Math.max(4, Number(patch.topRotateSec ?? cfg.overlay.topRotateSec) || 12));
-  const historyCount = Math.min(15, Math.max(1, Math.round(Number(patch.historyCount ?? cfg.overlay.historyCount) || 5)));
+  const historyCount = Math.min(HISTORY_MAX, Math.max(1, Math.round(Number(patch.historyCount ?? cfg.overlay.historyCount) || 5)));
   const topCount = Math.min(15, Math.max(1, Math.round(Number(patch.topCount ?? cfg.overlay.topCount) || 5)));
   Object.assign(cfg.overlay, {
     accent,
@@ -464,8 +466,15 @@ export function normalizeHidden(hidden) {
 // preset = fertige Vorlage, layout = Positionen (ersetzt das ganze Layout), visible = sichtbare Fenster,
 // options = historyCount, topCount, statsLayout (row|column), bannerMode (both|points|bits), autoStack.
 // Alles wird zuerst geprüft und erst dann übernommen.
-export function applyOverlayArrange(cfg, { preset, layout, visible, options } = {}, presetData = null) {
+export function applyOverlayArrange(cfg, { preset, layout, visible, options, windows } = {}, presetData = null) {
   const ov = cfg.overlay;
+  // windows: { history: {...}, pzStats: {...}, banner: {...} } - erst an einer Kopie prüfen
+  let win = null;
+  if (windows !== undefined) {
+    if (!windows || typeof windows !== 'object' || Array.isArray(windows)) throw new Error('windows muss ein Objekt sein.');
+    win = structuredClone({ historyOpts: ov.historyOpts, pzStats: ov.pzStats, banner: ov.banner, historyCount: ov.historyCount });
+    for (const [id, patch] of Object.entries(windows)) applyWindowOpts(win, id, patch);
+  }
   let nextLayout = ov.layout || {}, nextHidden = ov.hidden || [], nextOptIn = ov.optIn || [];
   const opts = { ...(presetData?.options || {}), ...(options || {}) };
   const lay = layout !== undefined ? layout : presetData ? presetData.layout : undefined;
@@ -479,12 +488,12 @@ export function applyOverlayArrange(cfg, { preset, layout, visible, options } = 
     nextOptIn = OPT_IN_PANELS.filter((id) => vis.includes(id));
   }
   const next = {};
-  if (opts.historyCount !== undefined) { const n = Math.round(Number(opts.historyCount)); if (!(n >= 1 && n <= 15)) throw new Error('historyCount muss zwischen 1 und 15 liegen.'); next.historyCount = n; }
+  if (opts.historyCount !== undefined) { const n = Math.round(Number(opts.historyCount)); if (!(n >= 1 && n <= HISTORY_MAX)) throw new Error(`historyCount muss zwischen 1 und ${HISTORY_MAX} liegen.`); next.historyCount = n; }
   if (opts.topCount !== undefined) { const n = Math.round(Number(opts.topCount)); if (!(n >= 1 && n <= 15)) throw new Error('topCount muss zwischen 1 und 15 liegen.'); next.topCount = n; }
   if (opts.statsLayout !== undefined) { if (!['row', 'column'].includes(opts.statsLayout)) throw new Error('statsLayout muss row oder column sein.'); next.statsLayout = opts.statsLayout; }
   if (opts.bannerMode !== undefined) { if (!['both', 'points', 'bits'].includes(opts.bannerMode)) throw new Error('bannerMode muss both, points oder bits sein.'); next.bannerMode = opts.bannerMode; }
   if (opts.autoStack !== undefined) next.autoStack = !!opts.autoStack;
-  Object.assign(ov, next, { layout: nextLayout, hidden: nextHidden, optIn: nextOptIn });
+  Object.assign(ov, win || {}, next, { layout: nextLayout, hidden: nextHidden, optIn: nextOptIn });
   saveConfig(cfg);
   return ov;
 }
@@ -1909,7 +1918,8 @@ function planImport(cfg, data, accept = {}) {
     const o = data.overlay;
     for (const f of ['sound', 'history', 'top', 'reduceFlash']) if (o[f] !== undefined && typeof o[f] !== 'boolean') throw new Error(`Overlay-Einstellung "${f}" im Preset muss wahr oder falsch sein.`);
     if (o.accent !== undefined && (typeof o.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(o.accent))) throw new Error('Die Overlay-Farbe im Preset muss ein Hex-Code sein, z. B. #B026FF.');
-    for (const f of ['historyCount', 'topCount']) if (o[f] !== undefined && !(Number.isInteger(o[f]) && o[f] >= 1 && o[f] <= 15)) throw new Error(`Overlay-Einstellung "${f}" im Preset muss eine ganze Zahl von 1 bis 15 sein.`);
+    if (o.historyCount !== undefined && !(Number.isInteger(o.historyCount) && o.historyCount >= 1 && o.historyCount <= HISTORY_MAX)) throw new Error(`Overlay-Einstellung "historyCount" im Preset muss eine ganze Zahl von 1 bis ${HISTORY_MAX} sein.`);
+    if (o.topCount !== undefined && !(Number.isInteger(o.topCount) && o.topCount >= 1 && o.topCount <= 15)) throw new Error('Overlay-Einstellung "topCount" im Preset muss eine ganze Zahl von 1 bis 15 sein.');
     if (o.topMode !== undefined && !['both', 'today', 'all'].includes(o.topMode)) throw new Error('Overlay-Einstellung "topMode" im Preset ist ungültig.');
     if (o.topRotateSec !== undefined && !(typeof o.topRotateSec === 'number' && o.topRotateSec >= 4 && o.topRotateSec <= 120)) throw new Error('Overlay-Einstellung "topRotateSec" im Preset muss zwischen 4 und 120 liegen.');
     for (const f of IMPORT_OVERLAY_FIELDS) {
