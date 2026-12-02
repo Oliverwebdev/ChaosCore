@@ -87,6 +87,10 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 - **Value catalog for the overlay:** every number ChaosCore counts (about 60: Zomboid clock and survival time,
   km walked, swings, shots, body, weather, chat and Bits totals, CS2 match values) in one list with names in
   German and English, the views it exists in and why it is missing. `GET /api/stats/catalog`.
+- **Zomboid fixes (mod 1.5.1):** "Sneezing fit" no longer makes the character sneeze forever (without a cold
+  the game never ended the sneeze; it now stops after a few seconds, and a sneeze stuck in an old save is ended
+  automatically). "Doors open" only counts doors and windows that really opened: the game silently refused
+  doors with a key lock, so the effect reported success while nothing happened.
 - **Overlay studio:** the Overlay area is one screen now: every window in a list with switch and state, the
   stage in the middle, and on the right the selected window with a live preview and Content / Look / Position.
   Every change saves at once; duplicate settings are gone. New content options: chaos meter number and caption,

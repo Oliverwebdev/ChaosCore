@@ -411,6 +411,27 @@ B.weather = function(a, ctx)
     return { kind = kind }
 end
 
+-- Nies-Zustand beenden (Niesanfall vorbei, Heilung, oder hängengebliebenes Niesen aus einem alten Spielstand)
+function C.stopSneeze()
+    local pl = C.player()
+    if not pl then return end
+    local bd = pl:getBodyDamage()
+    pcall(function() bd:setSneezeCoughActive(0) end)
+    pcall(function() bd:setSneezeCoughTime(0) end)
+end
+-- Wächter (jede Sekunde aus dem Herzschlag): niest die Figur ohne Erkältung länger als 6 Sekunden und
+-- läuft gerade kein Niesanfall, ist das Niesen hängengeblieben -> beenden.
+local stuckSneeze = 0
+function C.sneezeGuard(p)
+    local ok, active = pcall(function()
+        local bd = p:getBodyDamage()
+        return not bd:isHasACold() and bd:getSneezeCoughActive() > 0
+    end)
+    if ok and active and not C.ticks["sneeze"] then stuckSneeze = stuckSneeze + 1 else stuckSneeze = 0 end
+    if stuckSneeze >= 6 then stuckSneeze = 0; C.stopSneeze(); return true end
+    return false
+end
+
 ---------------------------------------------------------------- sickness: Erkältung, Niesen, Fake-Biss, Heilung
 B.sickness = function(a, ctx)
     local p = ctx.player
@@ -419,6 +440,7 @@ B.sickness = function(a, ctx)
     if kind == "cure" then
         bd:setHasACold(false)
         bd:setColdStrength(0)
+        C.stopSneeze()
         pcall(function() bd:setIsFakeInfected(false) end)
         say(p, str(a.text or "Wieder gesund", 80), true)
         return { kind = kind }
@@ -429,7 +451,10 @@ B.sickness = function(a, ctx)
         bd:setHasACold(true)
         bd:setColdStrength(num(a.strength, 50, 10, 100))
     elseif kind == "sneeze" then
+        -- Ohne Erkältung setzt das Spiel den Nies-Zustand nie zurück: die Figur würde endlos niesen.
+        -- Darum nach ein paar Sekunden selbst beenden.
         bd:TriggerSneezeCough()
+        timed("sneeze", 4, function() C.stopSneeze() end)
     elseif kind == "fake_bite" then
         -- Bisswunde OHNE Infektion + Infektions-Angst (Moodle). Nach Ablauf: Entwarnung.
         local part = LIMBS[C.rnd(#LIMBS) + 1]
