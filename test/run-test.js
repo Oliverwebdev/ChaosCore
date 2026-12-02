@@ -3007,6 +3007,9 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
   eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 99 } } })).status, 400, 'arrange prüft alle Fenster vorher');
   eq((await api('overlay/describe')).json.windowSettings.banner.design, 'ticker', 'nach Ablehnung unverändert');
   eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 5, compact: false, time: true } } })).status, 200);
+  // Wertekatalog im CS2-Profil: CS2- und Stream-Werte, keine Zomboid-Werte
+  const c2 = (await api('stats/catalog')).json;
+  yes(c2.game === 'cs2' && c2.values.some((v) => v.id === 'cs2.kd') && !c2.values.some((v) => v.id.startsWith('pz.')) && c2.groups.cs2, `CS2-Katalog: ${JSON.stringify(c2.values.map((v) => v.id))}`);
   // OBS nicht verbunden: klare Absage statt Absturz
   const obsR = await api('obs/overlay-sources', { mode: 'split' });
   yes(obsR.status === 400 && /OBS/.test(obsR.json.error), JSON.stringify(obsR.json));
@@ -4673,6 +4676,12 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const nw = (await st()).game.pzStats;
     yes(nw.now.clock.d === 12 && nw.now.stats.hunger === 0.4 && nw.now.stats.thirst === 1 && nw.now.weather.temp === 21.4 && nw.now.fromStart === 420 && nw.now.survivedRealMin >= 0, `Werte geprüft und begrenzt: ${JSON.stringify(nw.now)}`);
     yes(nw.derived.session.distance === 1.3 && nw.derived.figure.accuracy === 0, `abgeleitete Werte: ${JSON.stringify(nw.derived)}`);
+    // Wertekatalog: alle Zomboid-Werte mit aktuellem Wert je Zeitraum, CS2-Werte ausgeblendet
+    const cat = (await api('stats/catalog')).json;
+    const cv = (id) => cat.values.find((v) => v.id === id);
+    yes(cat.game === 'pz' && cat.values.length >= 50 && !cv('cs2.kills') && cv('pz.walked').scopes.find((x) => x.id === 'session').value === 1250 && cv('pz.hunger').available && cv('pz.clock').scopes[0].value.clock.d === 12, `Katalog: ${JSON.stringify([cat.values.length, cv('pz.walked'), cv('pz.hunger')]).slice(0, 400)}`);
+    yes(cv('stream.redemptions').scopes[0].value >= 1 && cv('stream.players').scopes[0].value >= 1 && typeof cv('stream.favorite').scopes[0].value === 'string', `Stream-Werte: ${JSON.stringify([cv('stream.redemptions'), cv('stream.favorite')])}`);
+    yes(cat.values.every((v) => v.name && v.format && v.scopes.length && (v.available || v.reason)), 'jeder Wert hat Name, Format, Zeitraum und ggf. Grund');
     pzm.st.now = null;
     const ne = events.length;
     pzm.st.alive = false;

@@ -6,6 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, gameBuilt, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, moveAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames, applyOverlayArrange, applyPriceLevel, priceLevels } from './config.js';
 import { applyWindowOpts } from './overlay-windows.js';
+import { describeCatalog } from './stats-catalog.js';
 import { describeOverlay, presetLayout, PANEL_SIZE, visibleWindows, DEFAULT_LAYOUT, PZ_DEFAULT_LAYOUT } from './overlay-describe.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs, saveObsPassword } from './obs.js';
@@ -166,6 +167,7 @@ const flag = (n) => process.argv.includes(n) || process.env[`UCC_${n.slice(2).re
 
 // Alles, was nur läuft, wenn die Einrichtung abgeschlossen ist (Twitch, Engine, Effekte).
 const rt = { ready: false, twitch: null, engine: null, bridge: null, db: null, actions: null, rewardMap: {}, reason: '' };
+let statsSources = () => ({}); // wird beim Start gesetzt (Wertekatalog)
 const gsi = new GameState();
 const gsiRecorder = createGsiRecorder(DATA, logger); // echte GSI-Pakete aufzeichnen
 
@@ -450,6 +452,22 @@ async function main() {
     const switchProfile = (id) => switchGame({ cfg, rt, to: String(id), logger, backup: rt.safetyBackup })
       .catch((e) => logger.warn(`Spielwechsel fehlgeschlagen: ${e.message}`));
     const system = new SystemActions({ cfg, obs, fx: (type, data) => engine.fx(type, data), switchProfile });
+    // Quellen für den Wertekatalog (stats-catalog.js)
+    statsSources = () => {
+      const es = engine.publicState();
+      const sum = rt.db.streamSummary();
+      // Lieblings-Effekt: der meistgenutzte, den es im aktiven Spiel gibt (Effekte des anderen Spiels zählen nicht)
+      const known = new Map([...(rt.actions?.list || []), ...(rt.bitsActions?.list || [])].map((a) => [a.id, a.title]));
+      const fav = sum.favoriteIds.map((id) => known.get(id)).find(Boolean) || null;
+      const { favoriteIds, ...stream } = sum;
+      return {
+        pz: cfg.game.profile === 'pz' && rt.pzStats ? rt.pzStats.publicState() : null,
+        cs2: es.stats, stream: { ...stream, favorite: fav },
+        hall: es.hall, hallToday: es.hallToday, seasonHall: es.season?.chaosHall || null,
+        contract: es.contract ? { done: es.contract.have, goal: es.contract.target } : null,
+        bitsPot: es.bitsPot ? { bits: es.bitsPot.have, goal: es.bitsPot.goal } : null,
+      };
+    };
     engine.extraState = () => ({ obs: obs.publicState(), system: system.publicState(), clips: highlights.readiness(), pz: cfg.game.profile === 'pz' && rt.pzStats ? rt.pzStats.publicState() : null, lite: cfg.pz.overlayLite });
     uploads.on('change', () => { push({ type: 'uploads' }); engine.emitState(); });
     // OBS bricht mitten im Stream weg: lokale Clips pausieren - einmal deutlich ins Log (das Cockpit zeigt es ebenfalls).
@@ -710,6 +728,10 @@ async function main() {
             scopes: { markers: tw.hasScope('channel:manage:broadcast'), clips: tw.hasScope('clips:edit') },
             login: cfg.twitch.login || '',
           });
+        }
+        if (req.method === 'GET' && p === '/api/stats/catalog') {
+          // Wertekatalog: alles, was ChaosCore zählt, mit aktuellem Wert je Zeitraum (für Karten und Helfer)
+          return json(res, 200, describeCatalog(statsSources(), { game: cfg.game.profile === 'pz' ? 'pz' : 'cs2', modVersion: rt.gameLink?.status?.().mod || null, locale: cfg.server.locale }));
         }
         if (req.method === 'GET' && p === '/api/overlay/describe') {
           return json(res, 200, describeOverlay(cfg, { base: `http://localhost:${cfg.server.port}`, locale: cfg.server.locale }));

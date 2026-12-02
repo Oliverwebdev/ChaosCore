@@ -54,6 +54,8 @@ danach und gibt ihn nicht weiter.
 1. **Ansehen:** `GET /api/overlay/describe` liefert Bildgröße, alle Fenster mit Zweck, Sichtbarkeit,
    Position (Prozent und Pixel), ungefährer Größe und Einzel-URL, die Anzeigen des aktiven Spiels
    (`hudZones`, die nicht verdeckt werden sollten), die Vorlagen und die Optionen.
+   `GET /api/stats/catalog` listet alle Werte, die ChaosCore zählt (Name, Gruppe, Ansichten wie „dieser
+   Stream“ oder „diese Figur“, aktueller Wert und – falls leer – der Grund dafür), passend zum aktiven Spiel.
 2. **Anordnen:** `POST /api/overlay/arrange` mit einem oder mehreren Teilen:
    ```json
    {

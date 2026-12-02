@@ -58,6 +58,10 @@ export function openDb(file) {
       SUM(status = 'failed') AS failed, MAX(ts) AS last FROM redemptions GROUP BY action_id`),
     waits: db.prepare(`SELECT AVG(started_at - queued_at) AS avg FROM redemptions WHERE status = 'done' AND started_at IS NOT NULL AND queued_at IS NOT NULL AND ts > ?`),
     recent: db.prepare('SELECT ts, user_name, action_id, cost, status, reason FROM redemptions ORDER BY id DESC LIMIT ?'),
+    // Für die Statistik-Karten: dieser Stream auf einen Blick
+    streamCounts: db.prepare(`SELECT SUM(status = 'done') AS done, COUNT(DISTINCT CASE WHEN status = 'done' AND user_id != 'anon' THEN user_id END) AS players,
+      SUM(CASE WHEN redemption_id LIKE 'bits\_%' ESCAPE '\\' THEN cost ELSE 0 END) AS bits FROM redemptions WHERE session_id = ?`),
+    streamFavorite: db.prepare(`SELECT action_id, COUNT(*) AS n FROM redemptions WHERE session_id = ? AND status = 'done' GROUP BY action_id ORDER BY n DESC, MAX(id) DESC`),
     // Zuschauer-Statistik für den eingebauten Chat-Befehl - Daten, die
     // ChaosCore ohnehin schon sammelt (kein anderer Chatbot kann das wissen).
     favoriteAction: db.prepare(`SELECT action_id, COUNT(*) AS n FROM redemptions
@@ -122,6 +126,12 @@ export function openDb(file) {
     addViewer(userId, name, chaos) { q.viewerUpsert.run(userId, name, Math.round(chaos), Date.now()); },
     hall: (n = 5) => q.hall.all(n).map((r) => ({ name: r.name, total: Number(r.total), chaos: Number(r.chaos) })),
     // "Heute" = aktuelle Sitzung (ein neuer Stream beginnt nach 6 Stunden Pause)
+    streamSummary() {
+      const sid = this.session();
+      const c = q.streamCounts.get(sid) || {};
+      const fav = q.streamFavorite.all(sid).map((r) => r.action_id);
+      return { redemptions: Number(c.done) || 0, players: Number(c.players) || 0, bits: Number(c.bits) || 0, favoriteIds: fav };
+    },
     hallToday(n = 5) { return q.hallSession.all(this.session(), n).map((r) => ({ name: r.name, total: Number(r.total) })); },
     perAction: () => q.perAction.all().map((r) => ({ id: r.action_id, n: Number(r.n), done: Number(r.done), refunded: Number(r.refunded), failed: Number(r.failed), last: Number(r.last) })),
     avgWaitMs: () => Math.round(Number(q.waits.get(Date.now() - 14 * 86400000).avg) || 0),

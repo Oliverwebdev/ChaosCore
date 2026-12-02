@@ -84,6 +84,9 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
   endurance, panic, stress, body and outside temperature, weather and the straight-line distance from the
   character's starting point. ChaosCore measures the speed of game time and derives total distance, hit rate,
   kills per game hour and survival time in real time.
+- **Value catalog for the overlay:** every number ChaosCore counts (about 60: Zomboid clock and survival time,
+  km walked, swings, shots, body, weather, chat and Bits totals, CS2 match values) in one list with names in
+  German and English, the views it exists in and why it is missing. `GET /api/stats/catalog`.
 - **Bodyguards act on their own** when no chat command is given: threats coming at you or behind you first,
   stepping between you and the next threat, staying close while you run, riding along in cars, night watch
   while you sleep or stand still, falling back and slowly recovering when hurt, and luring a horde away with
