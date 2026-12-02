@@ -2992,6 +2992,23 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       await page.waitForTimeout(600);
       const hi = await page.evaluate(() => ({ n: document.querySelectorAll('#historyList li').length, c: document.getElementById('history').className }));
       yes(hi.n > 0 && hi.n <= 20 && /compact/.test(hi.c) && /no-time/.test(hi.c) && (hi.n <= 12 || /dense/.test(hi.c)), `Verlauf kompakt: ${JSON.stringify(hi)}`);
+      // Inhalt der übrigen Fenster (Overlay-Studio → Inhalt): Teile ausblenden, Anzahl begrenzen
+      for (const [id, set] of [['chaos', { pct: false }], ['queue', { max: 1, who: false }], ['effect', { bar: false, who: false }], ['season', { count: 3, left: false }], ['bits', { pot: false, top: false }], ['hall', { contract: false, topCount: 4 }]]) eq((await api('overlay/window', { id, set })).status, 200, id);
+      await page.waitForTimeout(700);
+      const wv = await page.evaluate(() => {
+        const vis = (sel) => { const el = document.querySelector(sel); return !!el && getComputedStyle(el).display !== 'none'; };
+        return { pct: vis('#chaosVal'), qItems: document.querySelectorAll('#queueList li:not(.more)').length, qWho: vis('#queueList li:not(.more) small'), effBar: vis('#effBarWrap'), effU: vis('#effU'), season: document.querySelectorAll('#seasonList li').length, left: vis('#seasonLeft'), pot: vis('#bPot'), top: vis('#bTop'), contract: vis('#contract') };
+      });
+      yes(!wv.pct && wv.qItems === 1 && !wv.qWho && !wv.effBar && !wv.effU && wv.season === 3 && !wv.left && !wv.pot && !wv.top && !wv.contract, `Fenster-Inhalt: ${JSON.stringify(wv)}`);
+      const sOv = (await st()).state.overlay;
+      yes(sOv.win.queue.max === 1 && sOv.win.hall.contract === false && sOv.topCount === 4, `Zustand: ${JSON.stringify(sOv.win)}`);
+      // Dashboard-Vorschau: Session Stats allein oben links (box=1), die OBS-Quelle ?only=stats bleibt wie sie ist
+      const sb = await browser.newPage({ viewport: { width: 800, height: 300 } });
+      await sb.goto(`${base}/overlay?only=stats&demo=1&box=1`); await sb.waitForTimeout(1000);
+      const sbr = await sb.evaluate(() => ({ top: document.getElementById('stats').getBoundingClientRect().top, onlyStats: document.body.classList.contains('only-stats'), chaos: getComputedStyle(document.getElementById('chaos')).display }));
+      yes(sbr.top < 40 && !sbr.onlyStats && sbr.chaos === 'none', `Vorschau Statistik: ${JSON.stringify(sbr)}`);
+      await sb.close();
+      for (const [id, set] of [['chaos', { pct: true }], ['queue', { max: 5, who: true }], ['effect', { bar: true, who: true }], ['season', { count: 5, left: true }], ['bits', { pot: true, top: true }], ['hall', { contract: true, topCount: 5 }]]) await api('overlay/window', { id, set });
       eq(JSON.stringify(errs), '[]', 'keine Skriptfehler im Overlay');
     } finally { await browser.close(); }
   } else console.log('    (Browser-Teil übersprungen: kein Playwright)');
@@ -3002,8 +3019,25 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
   eq((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['gifts'] } })).status, 400, 'Figur kennt keine Geschenke');
   eq((await api('overlay/window', { id: 'pzStats', set: { show: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] } })).status, 400, 'höchstens 8');
   yes((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['walked', 'kills', 'bites'], fatal: false } })).json.settings.scope === 'figure', 'Figur-Werte');
+  eq((await api('overlay/window', { id: 'queue', set: { max: 11 } })).status, 400, 'Warteschlange höchstens 10');
+  eq((await api('overlay/window', { id: 'season', set: { count: 2 } })).status, 400, 'Season mindestens 3 Plätze');
+  eq((await api('overlay/window', { id: 'chaos', set: { glitter: true } })).status, 400, 'unbekannte Einstellung');
+  eq((await api('overlay/window', { id: 'effect', set: { bar: 'ja' } })).status, 400, 'nur an/aus');
+  eq((await api('overlay/window', { id: 'hall', set: { topMode: 'week' } })).status, 400, 'Top-Anzeige prüfen');
+  eq((await api('overlay/window', { id: 'stats', set: { layout: 'grid' } })).status, 400, 'Statistik nur Zeile/Spalte');
+  eq((await api('overlay/window', { id: 'radar', set: {} })).status, 400, 'unbekanntes Fenster');
+  eq((await api('overlay/window', { id: 'banner', set: { mode: 'points' } })).json.settings.mode, 'points', 'Banner zeigt nur Kanalpunkte');
+  eq((await st()).state.overlay.bannerMode, 'points');
+  eq((await api('overlay/window', { id: 'stats', set: { layout: 'column' } })).json.settings.layout, 'column');
+  eq((await api('overlay/arrange', { windows: { queue: { max: 3 }, season: { count: 99 } } })).status, 400, 'arrange prüft neue Fenster vorher');
+  eq((await st()).state.overlay.win.queue.max, 5, 'nach Ablehnung unverändert');
+  eq((await api('overlay/arrange', { windows: { queue: { max: 3 }, hall: { top: false } } })).status, 200);
+  const sq = (await st()).state.overlay;
+  yes(sq.win.queue.max === 3 && sq.top === false, `arrange mit neuen Fenstern: ${JSON.stringify(sq.win.queue)} top=${sq.top}`);
+  await api('overlay/arrange', { windows: { queue: { max: 5 }, hall: { top: true }, banner: { mode: 'both' }, stats: { layout: 'row' } } });
   const ws = (await api('overlay/describe')).json.windowSettings;
   yes(ws.banner.design === 'ticker' && ws.history.count === 20 && ws.pzStats.show.includes('walked') && ws.banner.choices.design.includes('neon'), JSON.stringify(ws).slice(0, 200));
+  yes(ws.queue.max === 5 && ws.queue.choices.max && ws.hall.contract === true && ws.hall.choices.topMode && ws.stats.choices.layout && ws.season.count === 5, `neue Fenster im Steckbrief: ${JSON.stringify([ws.queue, ws.hall]).slice(0, 300)}`);
   eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 99 } } })).status, 400, 'arrange prüft alle Fenster vorher');
   eq((await api('overlay/describe')).json.windowSettings.banner.design, 'ticker', 'nach Ablehnung unverändert');
   eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 5, compact: false, time: true } } })).status, 200);
@@ -4842,6 +4876,29 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
         await page.click('[data-nav="overlay"]'); await page.waitForTimeout(300);
         yes(/Zomboid/.test(await page.textContent('#layoutCanvas')), 'Bühne mit Zomboid-Anzeigen');
+        // Overlay-Studio: Liste → Steckbrief mit Inhalt/Aussehen/Position, alles speichert sofort
+        yes(!(await page.isVisible('#subtabs')) && await page.isVisible('#stuAll') && await page.isVisible('#panic') && !(await page.isVisible('#pause')), 'Studio: ein Reiter, Live-Feld nur noch Not-Aus');
+        await page.click('#layoutVisible [data-panel="queue"] .stu-pick'); await page.waitForTimeout(200);
+        await page.click('#inspTabs [data-it="content"]');
+        yes(/Warteschlange|Queue/.test(await page.textContent('#selName')) && await page.isVisible('#wqWho + span') && !(await page.isVisible('#owDesign')), 'Steckbrief Warteschlange: eigener Inhalt');
+        await page.click('label:has(#wqWho) .switch'); await page.waitForTimeout(500);
+        eq((await st()).state.overlay.win.queue.who, false, 'Schalter speichert sofort');
+        await page.click('label:has(#wqWho) .switch'); await page.waitForTimeout(500);
+        eq((await st()).state.overlay.win.queue.who, true);
+        yes(/only=queue&demo=1&box=1/.test(await page.getAttribute('#stuPrev', 'src') || ''), 'Vorschau zeigt das gewählte Fenster');
+        await page.click('#inspTabs [data-it="look"]'); await page.waitForTimeout(150);
+        yes(await page.isVisible('#stTheme') && !(await page.isVisible('#wqWho + span')), 'Reiter Aussehen');
+        await page.click('#inspTabs [data-it="pos"]'); await page.waitForTimeout(150);
+        yes(await page.isVisible('#selScale'), 'Reiter Position');
+        await page.click('#inspTabs [data-it="content"]');
+        await page.click('#layoutVisible [data-panel="banner"] .stu-pick'); await page.waitForTimeout(200);
+        yes(await page.isVisible('#owDesign') && await page.isVisible('#owMode'), 'Banner: Design und Auswahl an einem Ort');
+        const snd = (await st()).state.sound;
+        await page.click('#stuAll'); await page.waitForTimeout(200);
+        yes(await page.isVisible('#ovAccent') && !(await page.isVisible('#selName')), '„Alle Fenster“ zeigt die gemeinsamen Einstellungen');
+        await page.click('label:has(#ovSound) .switch'); await page.waitForTimeout(500);
+        eq((await st()).state.sound, !snd, 'Sound speichert ohne Speichern-Knopf');
+        await page.click('label:has(#ovSound) .switch'); await page.waitForTimeout(500);
         if (process.env.UCC_SHOTS) {
           for (const [w, h] of [[390, 844], [1440, 900]]) {
             await page.setViewportSize({ width: w, height: h });

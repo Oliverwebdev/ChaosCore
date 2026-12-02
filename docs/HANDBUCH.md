@@ -53,21 +53,29 @@ bringt alles zurück. Die Ansicht wird gemerkt.
   Die erste Einlösung überhaupt löst sie nicht aus.
 - Einstellungen in `data/config.json` unter `overlay`: `history`, `top`, `historyCount`, `topCount`,
   `topMode` (`"both"`, `"today"` oder `"all"`) und `topRotateSec` (Wechselzeit, 4 bis 120 Sekunden).
-- **Effekt-Banner** (Overlay → Anordnung, einschalten): einlösbare Effekte mit Preis, Kanalpunkte und/oder
-  Bits, seitenweise im Wechsel.
-- **Overlay → Fenster:** jedes Fenster einzeln einstellen, mit Live-Vorschau (Beispieldaten, OBS bleibt
-  unberührt).
-  - **Effekt-Banner:** sechs Designs (Seiten, Laufband, Spotlight, Neon-Schilder, Arcade, Dezent), sechs
-    Übergänge (Überblenden, Hereinschieben, Umklappen, Aufploppen, Schreibmaschine, Glitch – bei reduzierten
-    Blitz-Effekten wird Glitch zu Überblenden), Wechselzeit, Tempo, Reihenfolge, Höchstpreis, bei Zomboid nur
-    Hilfe oder nur Chaos, eigene Überschrift, günstigster Effekt als „Tipp“, und „regelmäßig hereinfahren“
-    (z. B. alle 4 Minuten für 40 Sekunden). Sechs Vorlagen mit einem Klick.
+- **Overlay-Studio** (Bereich Overlay): links alle Fenster mit Schalter und Zustand („Im Stream“, „Aus“,
+  „Verdeckt etwas“), in der Mitte die Bühne, rechts der Steckbrief des gewählten Fensters mit Live-Vorschau
+  (Beispieldaten, OBS bleibt unberührt) und drei Reitern: **Inhalt**, **Aussehen**, **Position**. Jede
+  Änderung speichert sofort. Im Overlay-Bereich schrumpft das Live-Feld rechts auf den Not-Aus-Knopf.
+  - **Effekt-Banner** (standardmäßig aus): einlösbare Effekte mit Preis, Kanalpunkte und/oder Bits. Sechs
+    Designs (Seiten, Laufband, Spotlight, Neon-Schilder, Arcade, Dezent), sechs Übergänge (Überblenden,
+    Hereinschieben, Umklappen, Aufploppen, Schreibmaschine, Glitch – bei reduzierten Blitz-Effekten wird
+    Glitch zu Überblenden), Wechselzeit, Tempo, Reihenfolge, Höchstpreis, bei Zomboid nur Hilfe oder nur
+    Chaos, eigene Überschrift, günstigster Effekt als „Tipp“, und „regelmäßig hereinfahren“ (z. B. alle
+    4 Minuten für 40 Sekunden). Sechs fertige Looks mit einem Klick.
   - **Verlauf:** bis zu 30 Einträge, Zeit und Effektname ein/aus, kompakt (eine Zeile), ältere blasser,
     neuester hervorgehoben.
-  - **Statistik (Zomboid):** bis zu 8 frei gewählte Werte aus diesem Stream, der Season oder der aktuellen
-    Figur (z. B. km zu Fuß, Kills, Bisse, Schüsse, geschlafen), „Hat dich erwischt“ ein/aus.
-- **Vorlagen & Anordnen:** fertige Anordnungen (Standard, Banner unten mit Statistik-Spalte rechts, Schlicht),
-  Statistik als Zeile oder Spalte, **Beispieldaten** (10 Minuten jedes Fenster mit Beispielinhalt, zum
+  - **Statistik:** als Zeile oder Spalte. Bei Zomboid bis zu 8 frei gewählte Werte aus diesem Stream, der
+    Season oder der aktuellen Figur (z. B. km zu Fuß, Kills, Bisse, Schüsse, geschlafen), „Hat dich
+    erwischt“ ein/aus.
+  - **Chaos-Meter:** Zahl und Beschriftung ein/aus. **Warteschlange:** 1 bis 10 Einträge (der Rest als
+    „+ 3 weitere“), Zuschauernamen ein/aus. **Aktiver Effekt:** Restzeit-Balken und Auslöser ein/aus.
+    **Season:** 3 bis 10 Plätze, Resttage ein/aus. **Bits-Bühne:** Gemeinschaftstopf und Top-Cheerer
+    ein/aus. **Top & Contract:** Top-Liste ein/aus, Anzahl, heute/gesamt/wechselnd, Wechselzeit, Daily
+    Contract ein/aus.
+  - **Alle Fenster:** Akzentfarbe, Sound, Sparmodus, reduzierte Blitz-Effekte und eigenes CSS.
+- **Werkzeugleiste des Studios:** fertige Anordnungen (Standard, Banner unten mit Statistik-Spalte rechts,
+  Schlicht), **Beispieldaten** (10 Minuten jedes Fenster mit Beispielinhalt, zum
   Anordnen in OBS) und Quellen direkt in OBS anlegen (eine Quelle oder je Fenster eine). Fenster überlappen
   nicht: wächst eines, rutscht das darunter mit. Einzelnes Fenster als eigene Quelle: `/overlay?only=history`.
   Alles auch per Schnittstelle, Anleitung: [`OBS-LAYOUT.md`](OBS-LAYOUT.md).
@@ -344,11 +352,11 @@ Tode umbuchen, Historie, CSV-Export. Im Overlay als eigenes Panel (drei Designs,
 mit `?only=stats`). Nach dem Update CS2 einmal neu starten (neue GSI-Datei).
 
 ## Overlay-Layout anpassen
-Bereich Overlay: die **Bühne** zeigt das Overlay über einem angedeuteten CS2-Bild. Gestrichelt sind
-die Anzeigen von CS2 (Radar, Geld, Rundenzeit, Killfeed, Leben, Munition). Liegt ein Fenster darauf
+Bereich Overlay (Overlay-Studio): die **Bühne** zeigt das Overlay über einem angedeuteten Spielbild.
+Gestrichelt sind die Anzeigen des Spiels (bei CS2 Radar, Geld, Rundenzeit, Killfeed, Leben, Munition). Liegt ein Fenster darauf
 oder ragt über den Rand, erscheint darunter ein Hinweis mit „Zeigen“.
-- Fenster **anklicken** = Steckbrief rechts: was das Fenster zeigt, ob es im Stream sichtbar ist,
-  Größe (50–200 %), Position in Pixeln und sein Aussehen.
+- Fenster **anklicken** (auf der Bühne oder in der Liste links) = Steckbrief rechts: was das Fenster
+  zeigt, Vorschau, ob es im Stream sichtbar ist, Inhalt, Aussehen, Größe (50–200 %) und Position in Pixeln.
 - **Ziehen** verschiebt, mit der Tastatur geht es per Pfeiltasten (mit Umschalt in großen Schritten).
 - Alles wirkt sofort im laufenden OBS-Overlay. Die Standard-Anordnung (ab 2.0) lässt die
   CS2-Anzeigen frei; „Positionen zurücksetzen“ kehrt dorthin zurück.

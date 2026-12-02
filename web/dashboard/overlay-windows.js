@@ -1,5 +1,5 @@
-// ---------- Overlay → Fenster: Effekt-Banner, Verlauf, Zomboid-Statistik einzeln einstellen ----------
-// Jede Änderung geht sofort an /api/overlay/window; die Vorschau-Rahmen zeigen das echte Overlay mit
+// ---------- Overlay-Studio → Inhalt: was jedes Fenster zeigt ----------
+// Jede Änderung geht sofort an /api/overlay/window; die Vorschau im Steckbrief zeigt das echte Overlay mit
 // Beispieldaten (nur in der Vorschau, OBS bleibt unberührt).
 const OW_PRESETS = [
   ['news', 'dash.owPNews', 'Nachrichtenband'], ['spotlight', 'dash.owPSpot', 'Spotlight'], ['neon', 'dash.owPNeon', 'Neon-Werbung'],
@@ -38,6 +38,7 @@ for (const [k, key, label] of OW_PZ_KEYS) {
 async function owSet(id, set, msgId, okText) {
   try {
     await api('overlay/window', { id, set });
+    setTimeout(() => { if (inspMode === 'win') fitPreview(layoutSel); }, 700);
     $(msgId).textContent = okText || tr('dash.layoutSaved', 'Gespeichert.');
   } catch (e) { $(msgId).textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); owSig = ''; }
 }
@@ -46,12 +47,7 @@ const owTimers = {};
 const owLater = (k, fn) => { clearTimeout(owTimers[k]); owTimers[k] = setTimeout(fn, 350); };
 
 // Banner
-$('owBannerOn').onchange = async () => {
-  const vis = Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => !hiddenPanels.includes(id) && id !== 'banner');
-  if ($('owBannerOn').checked) vis.push('banner');
-  try { await api('overlay/arrange', { visible: vis }); hiddenPanels = Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => !vis.includes(id)); paintVisibility(); paintLayoutEditor(); $('owBannerMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); } catch (e) { $('owBannerMsg').textContent = e.message; }
-};
-$('owMode').onchange = () => api('overlay/arrange', { options: { bannerMode: $('owMode').value } }).then(() => { $('owBannerMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); }, (e) => { $('owBannerMsg').textContent = e.message; });
+$('owMode').onchange = () => owSet('banner', { mode: $('owMode').value }, 'owBannerMsg');
 for (const [el, key] of [['owDesign', 'design'], ['owAnim', 'anim'], ['owSort', 'sort'], ['owDir', 'dir'], ['owShow', 'show']]) $(el).onchange = () => owSet('banner', { [key]: $(el).value }, 'owBannerMsg');
 for (const [el, key] of [['owHold', 'hold'], ['owSpeed', 'speed']]) $(el).oninput = () => { $(el + 'V').textContent = $(el).value; owLater(el, () => owSet('banner', { [key]: Number($(el).value) }, 'owBannerMsg')); };
 for (const [el, key] of [['owMax', 'maxCost'], ['owEvery', 'everyMin'], ['owShowSec', 'showSec']]) $(el).onchange = () => owSet('banner', { [key]: Number($(el).value) }, 'owBannerMsg');
@@ -63,18 +59,32 @@ for (const [el, key] of [['owHTime', 'time'], ['owHEffect', 'effect'], ['owHComp
 // Zomboid-Statistik
 $('owSScope').onchange = () => owSet('pzStats', { scope: $('owSScope').value }, 'owStatsMsg');
 $('owSFatal').onchange = () => owSet('pzStats', { fatal: $('owSFatal').checked }, 'owStatsMsg');
+// Statistik als Zeile oder Spalte (CS2 und Zomboid)
+$('arStats').onchange = () => owSet('stats', { layout: $('arStats').value }, 'owStatsMsg');
+// Übrige Fenster: Schalter und Regler, die in cfg.overlay.win landen
+const OW_WIN = [
+  ['wcPct', 'chaos', 'pct'], ['wcLabel', 'chaos', 'label'], ['wqMax', 'queue', 'max'], ['wqWho', 'queue', 'who'],
+  ['weBar', 'effect', 'bar'], ['weWho', 'effect', 'who'], ['wsCount', 'season', 'count'], ['wsLeft', 'season', 'left'],
+  ['wbPot', 'bits', 'pot'], ['wbTop', 'bits', 'top'], ['whContract', 'hall', 'contract'], ['ovTop', 'hall', 'top'],
+  ['ovTopCount', 'hall', 'topCount'], ['ovTopMode', 'hall', 'topMode'], ['ovTopRotateSec', 'hall', 'topRotateSec'],
+];
+for (const [elId, win, key] of OW_WIN) {
+  const x = $(elId);
+  const val = () => (x.type === 'checkbox' ? x.checked : x.tagName === 'SELECT' ? x.value : Number(x.value));
+  if (x.type === 'range') x.oninput = () => { $(elId + 'V').textContent = x.value; owLater(elId, () => owSet(win, { [key]: val() }, 'owWinMsg')); };
+  else x.onchange = () => owSet(win, { [key]: val() }, 'owWinMsg');
+}
 
 function owPaint(ov) {
   if (!ov || !ov.banner) return;
-  // Vorschau erst laden, wenn der Reiter offen ist
-  for (const f of document.querySelectorAll('.ow-preview iframe')) if (!f.getAttribute('src') && f.offsetParent) f.src = f.dataset.src;
-  const sig = JSON.stringify([ov.banner, ov.historyOpts, ov.historyCount, ov.pzStats, ov.bannerMode, ov.optIn, ov.hidden]);
+  // Vorschau erst laden, wenn das Studio offen ist
+  if (typeof layoutData !== 'undefined' && layoutData && inspMode === 'win' && !$('stuPrev').getAttribute('src')) paintPreview(layoutSel);
+  const sig = JSON.stringify([ov.banner, ov.historyOpts, ov.historyCount, ov.pzStats, ov.bannerMode, ov.win, ov.statsLayout, ov.top, ov.topCount, ov.topMode, ov.topRotateSec]);
   if (sig === owSig) return;
   owSig = sig; owCur = ov;
   const focus = document.activeElement;
   const set = (id, v) => { if (focus !== $(id)) { if ($(id).type === 'checkbox') $(id).checked = !!v; else $(id).value = v; } };
   const b = ov.banner;
-  set('owBannerOn', (ov.optIn || []).includes('banner') && !(ov.hidden || []).includes('banner'));
   set('owDesign', b.design); set('owAnim', b.anim); set('owSort', b.sort); set('owDir', b.dir); set('owShow', b.show);
   set('owHold', b.hold); $('owHoldV').textContent = b.hold; set('owSpeed', b.speed); $('owSpeedV').textContent = b.speed;
   set('owMax', b.maxCost); set('owEvery', b.everyMin); set('owShowSec', b.showSec); set('owHeadline', b.headline); set('owHighlight', b.highlight);
@@ -85,6 +95,14 @@ function owPaint(ov) {
   const h = ov.historyOpts || {};
   set('owHCount', ov.historyCount); $('owHCountV').textContent = ov.historyCount;
   set('owHTime', h.time !== false); set('owHEffect', h.effect !== false); set('owHCompact', !!h.compact); set('owHFade', h.fade !== false); set('owHNewest', h.newest !== false);
+  set('arStats', ov.statsLayout || 'row');
+  const w = ov.win || {};
+  for (const [elId, win, key] of OW_WIN) {
+    const v = win === 'hall' && key !== 'contract' ? ov[key] : w[win]?.[key];
+    if (v === undefined) continue;
+    set(elId, v);
+    if ($(elId).type === 'range') $(elId + 'V').textContent = v;
+  }
   const p = ov.pzStats;
   if (p) {
     set('owSScope', p.scope); set('owSFatal', p.fatal !== false);

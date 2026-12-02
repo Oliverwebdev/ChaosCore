@@ -219,7 +219,7 @@ export class Engine extends EventEmitter {
       hall: this.hall,
       hallToday: this.hallToday,
       history: this.history,
-      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
+      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, win: this.cfg.overlay.win || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
       game: { connected: g.connected, live: g.live, mode: g.mode, map: g.map, blockedMode: this.blockedMode() },
       bitsCredit: this.credits.map((c) => ({ ...c, title: this.creditTitle(c) })),
       milestones: this.milestones || [],
@@ -249,7 +249,7 @@ export class Engine extends EventEmitter {
     const info = this.db.seasonInfo();
     const lengthMs = Math.max(1, this.cfg.season.lengthDays) * 86400000;
     return {
-      chaosHall: this.db.seasonHall(5),
+      chaosHall: this.db.seasonHall(10),
       startedAt: info.startedAt,
       endsAt: info.startedAt + lengthMs,
       lengthDays: this.cfg.season.lengthDays,

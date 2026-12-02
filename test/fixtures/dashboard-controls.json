@@ -201,7 +201,23 @@
   "updateChannel",
   "updateInstall",
   "updateNotesBox",
-  "viewerSearch"
+  "viewerSearch",
+  "stuAll",
+  "stuUrlCopy",
+  "wcPct",
+  "wcLabel",
+  "wqMax",
+  "wqWho",
+  "weBar",
+  "weWho",
+  "wsCount",
+  "wsLeft",
+  "wbPot",
+  "wbTop",
+  "whContract"
  ],
- "removed": {}
+ "removed": {
+  "ovHistoryCount": "2.4: Overlay-Studio – Anzahl der Verlauf-Einträge nur noch an einer Stelle (Verlauf → Inhalt, owHCount).",
+  "ovSave": "2.4: Overlay-Studio speichert jede Änderung sofort; der Speichern-Knopf entfällt."
+ }
 }

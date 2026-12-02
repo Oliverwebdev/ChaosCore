@@ -87,6 +87,11 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 - **Value catalog for the overlay:** every number ChaosCore counts (about 60: Zomboid clock and survival time,
   km walked, swings, shots, body, weather, chat and Bits totals, CS2 match values) in one list with names in
   German and English, the views it exists in and why it is missing. `GET /api/stats/catalog`.
+- **Overlay studio:** the Overlay area is one screen now: every window in a list with switch and state, the
+  stage in the middle, and on the right the selected window with a live preview and Content / Look / Position.
+  Every change saves at once; duplicate settings are gone. New content options: chaos meter number and caption,
+  queue length and names, effect time bar and trigger, season places and days left, Bits pot and top cheerer,
+  daily contract. In the Overlay area the live panel shrinks to the panic button to give the stage room.
 - **Bodyguards act on their own** when no chat command is given: threats coming at you or behind you first,
   stepping between you and the next threat, staying close while you run, riding along in cars, night watch
   while you sleep or stand still, falling back and slowly recovering when hurt, and luring a horde away with

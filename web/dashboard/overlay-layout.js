@@ -23,17 +23,26 @@ async function saveHidden() {
   try { await api('overlay/arrange', { visible: Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => !hiddenPanels.includes(id)) }); $('layoutMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); }
   catch (e) { $('layoutMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
 }
+// Linke Liste im Studio: jedes Fenster mit Schalter und einer Zeile Zustand; Klick wählt es aus
+let inspMode = 'win'; // 'win' = ein Fenster, 'all' = Einstellungen für alle Fenster
 function paintVisibility() {
   const labels = layoutLabels();
+  const warnIds = new Set(layoutData ? layoutWarnings().map((w) => w[0]) : []);
   $('layoutVisible').replaceChildren(...Object.keys(LAYOUT_EDITOR_DEFAULTS).map((id) => {
     const on = !hiddenPanels.includes(id);
-    const cb = el('input', { type: 'checkbox' }); cb.checked = on;
+    const cb = el('input', { type: 'checkbox', 'aria-label': tr('dash.stuShowX', '„{name}“ im Stream zeigen').replace('{name}', labels[id]) }); cb.checked = on;
     cb.onchange = () => {
       hiddenPanels = cb.checked ? hiddenPanels.filter((x) => x !== id) : [...hiddenPanels, id];
       paintVisibility(); paintLayoutEditor(); saveHidden();
     };
-    return el('label', { class: on ? 'on' : '' }, cb, labels[id]);
+    const state = !on ? tr('dash.stuStOff', 'Aus') : warnIds.has(id) ? tr('dash.stuStWarn', 'Verdeckt etwas') : tr('dash.stuStOn', 'Im Stream');
+    const pick = el('button', { type: 'button', class: 'stu-pick', 'aria-pressed': String(inspMode === 'win' && id === layoutSel) }, el('b', {}, labels[id]), el('small', {}, state));
+    pick.onclick = () => selectPanel(id);
+    return el('div', { class: 'stu-row' + (on ? ' on' : '') + (inspMode === 'win' && id === layoutSel ? ' sel' : '') + (on && warnIds.has(id) ? ' warn' : ''), 'data-panel': id },
+      pick, el('label', { class: 'switch' }, cb, el('span')));
   }));
+  $('stuAll').classList.toggle('sel', inspMode === 'all');
+  $('stuAll').setAttribute('aria-pressed', String(inspMode === 'all'));
 }
 // Ungefähre Größe jedes Fensters im echten Overlay (Pixel bei 1920 x 1080) - damit die Bühne zeigt, wie viel
 // Platz ein Fenster einnimmt, und ob es eine CS2-Anzeige verdeckt.
@@ -101,7 +110,40 @@ function paintLayoutWarn(warns) {
         el('small', {}, tr('dash.warnHint', 'Ein Stück verschieben - die gestrichelten Flächen sind Anzeigen von CS2.'))), b));
   }));
 }
+// Inhalt-Bereiche: welches Fenster welche Einstellungen hat (alle anderen haben nur Aussehen und Position)
+const WIN_CONTENT = ['banner', 'history', 'stats', 'chaos', 'queue', 'effect', 'season', 'bits', 'hall'];
+let inspTab = 'content';
+try { inspTab = sessionStorage.getItem('ucc_insp') || 'content'; } catch { /* egal */ }
+function paintInspTabs() {
+  for (const b of document.querySelectorAll('#inspTabs [data-it]')) { const on = b.dataset.it === inspTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
+  for (const p of document.querySelectorAll('#inspWin [data-pane]')) p.hidden = p.dataset.pane !== inspTab;
+}
+for (const b of document.querySelectorAll('#inspTabs [data-it]')) b.onclick = () => { inspTab = b.dataset.it; try { sessionStorage.setItem('ucc_insp', inspTab); } catch { /* egal */ } paintInspTabs(); };
+// Vorschau: das echte Overlay mit Beispieldaten, nur dieses Fenster, passend verkleinert.
+// Die echte Größe wird im Vorschau-Rahmen gemessen (gleiche Adresse), sonst gilt die ungefähre Größe.
+function fitPreview(id) {
+  const f = $('stuPrev'), box = $('stuPrevBox');
+  if (!box.offsetParent) return;
+  let [w, h] = PANEL_SIZE[id];
+  try {
+    const r = f.contentDocument?.getElementById(id)?.getBoundingClientRect();
+    if (r && r.width > 20) { w = r.right; h = r.bottom; }
+  } catch { /* Rahmen noch nicht geladen */ }
+  const k = Math.max(0.35, Math.min(0.75, (box.clientWidth - 8) / (w + 12)));
+  f.style.transform = `scale(${k})`;
+  box.style.height = Math.max(60, Math.round((h + 14) * k)) + 'px';
+}
+function paintPreview(id) {
+  const f = $('stuPrev');
+  const src = `/overlay?only=${id}&demo=1&box=1`;
+  if (!$('stuPrevBox').offsetParent) return;
+  if (f.getAttribute('src') !== src) { f.onload = () => { fitPreview(layoutSel); setTimeout(() => fitPreview(layoutSel), 900); }; f.src = src; }
+  fitPreview(id);
+}
 function paintSelected() {
+  $('inspWin').hidden = inspMode !== 'win';
+  $('inspAll').hidden = inspMode !== 'all';
+  if (inspMode !== 'win') return;
   const id = layoutSel;
   const labels = layoutLabels();
   const r = panelRect(id);
@@ -112,13 +154,17 @@ function paintSelected() {
   $('selPos').textContent = tr('dash.selPos', 'Position {x}, {y} · Größe {w} × {h} px').replace('{x}', Math.round(r.x * 19.2)).replace('{y}', Math.round(r.y * 10.8)).replace('{w}', Math.round(r.w * 19.2)).replace('{h}', Math.round(r.h * 10.8));
   const styled = STYLE_PANELS.includes(id);
   $('selStyleBox').hidden = !styled;
-  $('selStatsNote').hidden = styled;
+  $('selStatsNote').hidden = id !== 'stats';
+  $('selBannerNote').hidden = id !== 'banner';
+  for (const p of document.querySelectorAll('#inspWin [data-win]')) p.hidden = p.dataset.win !== id;
   if (styled && $('stPanel').value !== id) { $('stPanel').value = id; paintStyleForm(); }
+  paintInspTabs();
+  paintPreview(id);
 }
 function selectPanel(id) {
-  layoutSel = id;
-  paintLayoutEditor();
-  if (window.matchMedia('(max-width: 1180px)').matches) $('selCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  layoutSel = id; inspMode = 'win';
+  paintLayoutEditor(); paintVisibility();
+  if (window.matchMedia('(max-width: 1180px)').matches) $('selCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 async function saveLayout() {
   $('layoutMsg').textContent = tr('dash.layoutSaving', 'Speichere …');
@@ -147,9 +193,9 @@ function makeDraggable(box, id, canvas) {
       box.removeEventListener('pointermove', move);
       box.removeEventListener('pointerup', up);
       box.classList.remove('drag');
-      layoutSel = id;
+      layoutSel = id; inspMode = 'win';
       if (moved) saveLayout();
-      paintLayoutEditor();
+      paintLayoutEditor(); paintVisibility();
     };
     box.addEventListener('pointermove', move);
     box.addEventListener('pointerup', up);
@@ -158,7 +204,7 @@ function makeDraggable(box, id, canvas) {
   box.addEventListener('keydown', (ev) => {
     const step = ev.shiftKey ? 5 : 1;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
-    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); layoutSel = id; paintLayoutEditor(); return; }
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectPanel(id); return; }
     if (!d) return;
     ev.preventDefault();
     const r = panelRect(id);
@@ -177,7 +223,7 @@ function paintLayoutEditor() {
   for (const id of Object.keys(LAYOUT_EDITOR_DEFAULTS)) {
     const r = panelRect(id);
     const off = hiddenPanels.includes(id);
-    const box = el('div', { class: 'win' + (id === layoutSel ? ' sel' : '') + (off ? ' off' : '') + (warnIds.has(id) ? ' warn' : '') + (id === 'bits' ? ' gold' : ''),
+    const box = el('div', { class: 'win' + (inspMode === 'win' && id === layoutSel ? ' sel' : '') + (off ? ' off' : '') + (warnIds.has(id) ? ' warn' : '') + (id === 'bits' ? ' gold' : ''),
       tabindex: '0', role: 'button', 'data-panel': id, 'aria-pressed': String(id === layoutSel),
       'aria-label': `${labels[id]}${off ? ' - ' + tr('dash.layoutHiddenBox', 'Ausgeblendet') : ''}`,
       style: `left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%` },
@@ -200,6 +246,9 @@ $('selScale').oninput = () => {
   paintLayoutEditor();
   clearTimeout(paintSelected.t); paintSelected.t = setTimeout(saveLayout, 400);
 };
+$('stuAll').onclick = () => { inspMode = 'all'; paintLayoutEditor(); paintVisibility(); };
+$('stuUrlCopy').onclick = () => navigator.clipboard?.writeText($('overlayUrl').value).then(() => { $('arMsg').textContent = tr('dash.stuUrlDone', 'Overlay-Adresse kopiert: {url}').replace('{url}', $('overlayUrl').value); }).catch(() => { $('arMsg').textContent = $('overlayUrl').value; });
+window.addEventListener('resize', () => { if (layoutData && inspMode === 'win') paintPreview(layoutSel); });
 $('overlayCopy').onclick = () => navigator.clipboard?.writeText($('overlayUrl').value).then(() => { $('overlayCopy').textContent = '✓'; setTimeout(() => { $('overlayCopy').textContent = tr('dash.copyUrl', 'Kopieren'); }, 1400); }).catch(() => $('overlayUrl').select());
 // ---------- Aussehen der Fenster ----------
 const STYLE_DEFAULT = { theme: 'unknown', accent: '', opacity: 82, shape: 'cut', radius: 12, border: true, glow: true };
@@ -242,7 +291,7 @@ function paintStyles(ov) {
   $('customCss').value = ov.customCss || '';
   paintStyleForm();
 }
-$('stPanel').onchange = () => { layoutSel = $('stPanel').value; paintLayoutEditor(); };
+$('stPanel').onchange = () => selectPanel($('stPanel').value);
 for (const id of ['stTheme', 'stAccent', 'stOpacity', 'stShape', 'stRadius', 'stBorder', 'stGlow', 'stAccentDefault']) $(id).addEventListener(id === 'stOpacity' || id === 'stRadius' || id === 'stAccent' ? 'input' : 'change', onStyleInput);
 $('stAll').onclick = () => { const st = readStyleForm(); for (const id of STYLE_PANELS) styleData[id] = { ...st }; saveStyles(); };
 $('stReset').onclick = () => { delete styleData[$('stPanel').value]; paintStyleForm(); saveStyles(); };
@@ -258,7 +307,6 @@ $('layoutReset').onclick = async () => {
 // ---------- Vorlagen, Optionen, Beispieldaten, OBS-Quellen ----------
 function paintArrange(ov) {
   $('arStats').value = ov.statsLayout || 'row';
-  $('arBanner').value = ov.bannerMode || 'both';
   $('arStack').checked = ov.autoStack !== false;
   const on = (ov.demo || 0) > Date.now();
   $('arDemo').textContent = on ? tr('dash.arDemoOff', 'Beispieldaten ausblenden') : tr('dash.arDemoOn', 'Beispieldaten zeigen (10 Min.)');
@@ -279,7 +327,6 @@ $('arPresetApply').onclick = () => {
   arrange({ preset: $('arPreset').value }, tr('dash.arPresetDone', 'Vorlage übernommen - in OBS sofort zu sehen.'));
 };
 $('arStats').onchange = () => arrange({ options: { statsLayout: $('arStats').value } });
-$('arBanner').onchange = () => arrange({ options: { bannerMode: $('arBanner').value } });
 $('arStack').onchange = () => arrange({ options: { autoStack: $('arStack').checked } });
 $('arDemo').onclick = async () => {
   try { await api('overlay/demo', { on: !$('arDemo').dataset.on, minutes: 10 }); } catch (e) { $('arMsg').textContent = e.message; }

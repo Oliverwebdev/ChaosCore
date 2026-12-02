@@ -415,184 +415,187 @@
       </div>
       </section>
       <section class="section" data-section="overlay" data-area="overlay">
-      <!-- Bühne: das Overlay über einem CS2-Bild. Gestrichelt = Anzeigen von CS2 (Radar, Killfeed, …),
-           die ein Overlay-Fenster nicht verdecken sollte. Fenster anklicken = Steckbrief rechts, ziehen = verschieben. -->
-      <div data-tab="layout" class="card full">
-        <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
-          <div style="flex:1;min-width:240px"><h2 data-i18n="dash.layoutHeading">Overlay-Layout</h2>
-            <div class="muted" data-i18n="dash.stageHint">Fenster anklicken, um es einzustellen. Ziehen verschiebt es - alles ist sofort in OBS zu sehen. Die gestrichelten Flächen sind Anzeigen von CS2.</div></div>
-          <button id="layoutReset" data-i18n="dash.layoutReset">Positionen zurücksetzen</button>
-        </div>
-        <div class="stage-wrap">
-          <div id="layoutCanvas" class="stage" role="group" aria-label="Overlay-Vorschau" data-i18n-aria="dash.layoutPreviewLabel"></div>
-        </div>
-        <div id="layoutWarn" class="stack" style="margin-top:12px"></div>
-        <div class="muted" style="margin-top:12px" data-i18n="dash.layoutVisibleHint">Welche Fenster im Overlay zu sehen sind. Ausgeschaltete Fenster verschwinden sofort aus OBS.</div>
-        <div class="ss-pick" id="layoutVisible" style="margin-top:6px"></div>
-        <span class="muted" id="layoutMsg"></span>
-      </div>
-      <div data-tab="layout" class="card" id="arrangeCard">
-        <h3 data-i18n="dash.arHeading">Vorlagen &amp; Anordnen</h3>
-        <div class="muted" data-i18n="dash.arHint">Eine fertige Anordnung wählen, Beispieldaten einblenden, damit jedes Fenster sichtbar ist, und die Quellen direkt in OBS anlegen.</div>
-        <div class="stack" style="margin-top:10px">
-          <div class="row2" style="align-items:end">
-            <div><label class="muted" for="arPreset" data-i18n="dash.arPreset">Vorlage</label>
-              <select id="arPreset" class="ss-input"><option value="standard" data-i18n="dash.arPresetStandard">Standard: alles an den Rändern</option><option value="banner-stats" data-i18n="dash.arPresetBanner">Banner unten, Statistik rechts als Spalte</option><option value="minimal" data-i18n="dash.arPresetMinimal">Schlicht: Chaos-Meter, Effekt, Bits</option></select></div>
+      <!-- Fenster-Studio: links alle Fenster, Mitte die Bühne (Overlay über dem Spielbild, gestrichelt = Anzeigen
+           des Spiels), rechts der Steckbrief des gewählten Fensters mit Inhalt, Aussehen und Position.
+           Jede Änderung wird sofort gespeichert und ist sofort in OBS zu sehen. -->
+      <div data-tab="studio" class="card full studio" id="studio">
+        <div class="stu-bar" role="toolbar" aria-label="Overlay-Werkzeuge" data-i18n-aria="dash.stuBarAria">
+          <div class="stu-grp">
+            <label class="sr-only" for="arPreset" data-i18n="dash.arPreset">Vorlage</label>
+            <select id="arPreset" class="ss-input"><option value="standard" data-i18n="dash.arPresetStandard">Standard: alles an den Rändern</option><option value="banner-stats" data-i18n="dash.arPresetBanner">Banner unten, Statistik rechts als Spalte</option><option value="minimal" data-i18n="dash.arPresetMinimal">Schlicht: Chaos-Meter, Effekt, Bits</option></select>
             <button id="arPresetApply" data-i18n="dash.arPresetApplyBtn">Übernehmen</button>
           </div>
-          <div class="row2">
-            <div><label class="muted" for="arStats" data-i18n="dash.arStats">Statistik</label><select id="arStats" class="ss-input"><option value="row" data-i18n="dash.arStatsRow">als Zeile</option><option value="column" data-i18n="dash.arStatsCol">als Spalte</option></select></div>
-            <div><label class="muted" for="arBanner" data-i18n="dash.arBanner">Effekt-Banner zeigt</label><select id="arBanner" class="ss-input"><option value="both" data-i18n="dash.arBannerBoth">Kanalpunkte und Bits</option><option value="points" data-i18n="dash.arBannerPoints">nur Kanalpunkte</option><option value="bits" data-i18n="dash.arBannerBits">nur Bits</option></select></div>
-          </div>
-          <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="arStack"><span></span></span> <span data-i18n="dash.arStack">Fenster nie überlappen (rutschen automatisch nach unten)</span></label>
           <button id="arDemo" data-i18n="dash.arDemoOn">Beispieldaten zeigen (10 Min.)</button>
-          <div class="row2"><button id="arObsSingle" data-i18n="dash.arObsSingle">In OBS anlegen: eine Quelle</button><button id="arObsSplit" data-i18n="dash.arObsSplit">In OBS anlegen: je Fenster eine Quelle</button></div>
-          <span class="muted" id="arMsg" aria-live="polite"></span>
+          <label class="stu-sw"><span class="switch"><input type="checkbox" id="arStack"><span></span></span> <span data-i18n="dash.stuStack">Nie überlappen</span></label>
+          <button id="layoutReset" data-i18n="dash.stuReset">Positionen zurücksetzen</button>
+          <span class="stu-sp"></span>
+          <button id="arObsSingle" data-i18n="dash.stuObsSingle">OBS: eine Quelle</button>
+          <button id="arObsSplit" data-i18n="dash.stuObsSplit">OBS: je Fenster eine</button>
+          <button id="stuUrlCopy" data-i18n="dash.stuUrl">Overlay-Adresse kopieren</button>
         </div>
-      </div>
-      <div data-tab="layout" class="card" id="selCard" aria-live="polite">
-        <div class="lbl" style="color:var(--accent-text)" data-i18n="dash.selPicked">Ausgewählt</div>
-        <div style="display:flex;gap:10px;align-items:center;margin:6px 0 4px">
-          <h3 id="selName" style="font:600 24px var(--font-display);margin:0;flex:1"></h3>
-          <label class="switch" title="Im Stream sichtbar" data-i18n-title="dash.selVisible"><input type="checkbox" id="selVisible" aria-label="Im Stream sichtbar" data-i18n-aria="dash.selVisible"><span></span></label>
-        </div>
-        <div class="muted" id="selDesc" style="font-size:14px;margin-bottom:12px"></div>
-        <div class="stack">
-          <div><label class="muted" for="stPanel" data-i18n="dash.stylePanel">Fenster</label><select id="stPanel" class="ss-input"></select></div>
-          <div><label class="muted" for="selScale"><span data-i18n="dash.layoutScaleAria">Größe</span> <b id="selScaleV"></b></label><input id="selScale" type="range" min="0.5" max="2" step="0.1"></div>
-          <div class="muted" id="selPos" style="font-size:13px"></div>
-          <div id="selStyleBox" class="stack">
-            <div><label class="muted" for="stTheme" data-i18n="dash.styleTheme">Design</label>
-              <select id="stTheme" class="ss-input"><option value="unknown" data-i18n="dash.stThemeUnknown">Unknown (Schwarz/Neon)</option><option value="dark" data-i18n="dash.stThemeDark">Dunkel neutral</option><option value="light" data-i18n="dash.stThemeLight">Hell</option><option value="glass" data-i18n="dash.styleGlass">Glas</option></select></div>
-            <div class="row2" style="align-items:end">
-              <div><label class="muted" for="stAccent" data-i18n="dash.accent">Akzentfarbe</label><input id="stAccent" type="color"></div>
-              <label style="display:flex;gap:8px;align-items:center;padding-bottom:8px"><input type="checkbox" id="stAccentDefault"> <span class="muted" data-i18n="dash.styleAccentDefault">Standardfarbe</span></label>
+        <span class="muted stu-msg" id="arMsg" aria-live="polite"></span>
+        <div class="stu-body">
+          <nav class="stu-list" aria-label="Fenster" data-i18n-aria="dash.stuListAria">
+            <div class="lbl" data-i18n="dash.stuWindows">Fenster</div>
+            <div id="layoutVisible" class="stu-wins"></div>
+            <button type="button" class="stu-all" id="stuAll"><b data-i18n="dash.stuAll">Alle Fenster</b><small data-i18n="dash.stuAllSub">Farbe, Sound, Sparmodus, Blitzschutz</small></button>
+            <span class="muted" id="layoutMsg" aria-live="polite"></span>
+          </nav>
+          <div class="stu-stage">
+            <div class="stage-wrap">
+              <div id="layoutCanvas" class="stage" role="group" aria-label="Overlay-Vorschau" data-i18n-aria="dash.layoutPreviewLabel"></div>
             </div>
-            <div><label class="muted" for="stOpacity"><span data-i18n="dash.styleOpacity">Deckkraft des Hintergrunds</span> <b id="stOpacityV"></b></label><input id="stOpacity" type="range" min="0" max="100" style="width:100%"></div>
-            <div class="row2">
-              <div><label class="muted" for="stShape" data-i18n="dash.styleShape">Form</label><select id="stShape" class="ss-input"><option value="cut" data-i18n="dash.styleShapeCut">Abgeschrägte Ecken</option><option value="round" data-i18n="dash.styleShapeRound">Abgerundet</option></select></div>
-              <div><label class="muted" for="stRadius"><span data-i18n="dash.styleRadius">Rundung</span> <b id="stRadiusV"></b></label><input id="stRadius" type="range" min="0" max="28" style="width:100%"></div>
+            <div class="muted stu-hint" data-i18n="dash.stuStageHint">Fenster anklicken zum Einstellen, ziehen zum Verschieben (Pfeiltasten gehen auch). Gestrichelt = Anzeigen des Spiels.</div>
+            <div id="layoutWarn" class="stack" style="margin-top:10px"></div>
+          </div>
+          <aside class="stu-insp" id="selCard" aria-live="polite">
+            <div id="inspWin">
+              <div class="lbl" style="color:var(--accent-text)" data-i18n="dash.selPicked">Ausgewählt</div>
+              <div class="stu-head">
+                <h3 id="selName"></h3>
+                <label class="switch" title="Im Stream sichtbar" data-i18n-title="dash.selVisible"><input type="checkbox" id="selVisible" aria-label="Im Stream sichtbar" data-i18n-aria="dash.selVisible"><span></span></label>
+              </div>
+              <div class="muted" id="selDesc" style="font-size:13px"></div>
+              <div class="stu-prev" id="stuPrevBox"><iframe id="stuPrev" title="Vorschau" data-i18n-title="dash.stuPrevTitle" tabindex="-1"></iframe></div>
+              <div class="stu-tabs" role="tablist" id="inspTabs">
+                <button type="button" role="tab" data-it="content" data-i18n="dash.stuTabContent">Inhalt</button>
+                <button type="button" role="tab" data-it="look" data-i18n="dash.stuTabLook">Aussehen</button>
+                <button type="button" role="tab" data-it="pos" data-i18n="dash.stuTabPos">Position</button>
+              </div>
+              <div class="stu-pane" data-pane="content">
+                <div class="stack" data-win="banner">
+                  <div class="lbl" data-i18n="dash.owPresetsLbl">Fertige Looks</div>
+                  <div class="ow-presets" id="owPresets"></div>
+                  <div class="ow-grid">
+                    <div><label class="muted" for="owDesign" data-i18n="dash.owDesign">Design</label><select id="owDesign" class="ss-input">
+                      <option value="pages" data-i18n="dash.owDPages">Seiten (mehrere nebeneinander)</option><option value="ticker" data-i18n="dash.owDTicker">Laufband (endlos)</option><option value="spotlight" data-i18n="dash.owDSpot">Spotlight (einer groß)</option><option value="neon" data-i18n="dash.owDNeon">Neon-Schilder</option><option value="arcade" data-i18n="dash.owDArcade">Arcade</option><option value="minimal" data-i18n="dash.owDMin">Dezent (nur Text)</option></select></div>
+                    <div><label class="muted" for="owAnim" data-i18n="dash.owAnim">Übergang</label><select id="owAnim" class="ss-input">
+                      <option value="fade" data-i18n="dash.owAFade">Überblenden</option><option value="slide" data-i18n="dash.owASlide">Hereinschieben</option><option value="flip" data-i18n="dash.owAFlip">Umklappen</option><option value="pop" data-i18n="dash.owAPop">Aufploppen</option><option value="typewriter" data-i18n="dash.owAType">Schreibmaschine</option><option value="glitch" data-i18n="dash.owAGlitch">Glitch</option></select></div>
+                    <div><label class="muted" for="owHold"><span data-i18n="dash.owHold">Wechsel alle (Sek.)</span> <b id="owHoldV"></b></label><input id="owHold" type="range" min="3" max="30"></div>
+                    <div><label class="muted" for="owSpeed"><span data-i18n="dash.owSpeed">Tempo Laufband</span> <b id="owSpeedV"></b></label><input id="owSpeed" type="range" min="1" max="5"></div>
+                    <div><label class="muted" for="owMode" data-i18n="dash.arBanner">Effekt-Banner zeigt</label><select id="owMode" class="ss-input"><option value="both" data-i18n="dash.arBannerBoth">Kanalpunkte und Bits</option><option value="points" data-i18n="dash.arBannerPoints">nur Kanalpunkte</option><option value="bits" data-i18n="dash.arBannerBits">nur Bits</option></select></div>
+                    <div><label class="muted" for="owSort" data-i18n="dash.owSort">Reihenfolge</label><select id="owSort" class="ss-input"><option value="price" data-i18n="dash.owSPrice">Günstigste zuerst</option><option value="priceDesc" data-i18n="dash.owSPriceDesc">Teuerste zuerst</option><option value="random" data-i18n="dash.owSRandom">Zufällig</option><option value="title" data-i18n="dash.owSTitle">Nach Name</option></select></div>
+                    <div data-only="pz"><label class="muted" for="owDir" data-i18n="dash.owDir">Welche Effekte</label><select id="owDir" class="ss-input"><option value="all" data-i18n="dash.owDirAll">Hilfe und Chaos</option><option value="help" data-i18n="dash.owDirHelp">nur Hilfe</option><option value="harm" data-i18n="dash.owDirHarm">nur Chaos</option></select></div>
+                    <div><label class="muted" for="owMax" data-i18n="dash.owMax">Nur bis Preis (0 = alle)</label><input id="owMax" type="number" min="0" max="1000000" class="ss-input"></div>
+                    <div><label class="muted" for="owHeadline" data-i18n="dash.owHeadline">Eigene Überschrift (leer = automatisch)</label><input id="owHeadline" maxlength="30" class="ss-input" placeholder="JETZT EINLÖSEN"></div>
+                    <div><label class="muted" for="owShow" data-i18n="dash.owShow">Wann</label><select id="owShow" class="ss-input"><option value="always" data-i18n="dash.owShowAlways">Immer sichtbar</option><option value="periodic" data-i18n="dash.owShowPeriodic">Regelmäßig hereinfahren</option></select></div>
+                    <div class="ow-per"><label class="muted" for="owEvery" data-i18n="dash.owEvery">Alle (Min.)</label><input id="owEvery" type="number" min="1" max="30" class="ss-input"></div>
+                    <div class="ow-per"><label class="muted" for="owShowSec" data-i18n="dash.owShowSec">Für (Sek.)</label><input id="owShowSec" type="number" min="10" max="300" class="ss-input"></div>
+                  </div>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHighlight"><span></span></span> <span data-i18n="dash.owHighlight">Günstigsten Effekt als „Tipp“ hervorheben</span></label>
+                  <span class="muted" id="owBannerMsg" aria-live="polite"></span>
+                </div>
+                <div class="stack" data-win="history">
+                  <div><label class="muted" for="owHCount"><span data-i18n="dash.historyCount">Verlauf: Einträge</span> <b id="owHCountV"></b></label><input id="owHCount" type="range" min="1" max="30"></div>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHTime"><span></span></span> <span data-i18n="dash.owHTime">Zeit anzeigen („vor 3 Min“)</span></label>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHEffect"><span></span></span> <span data-i18n="dash.owHEffect">Effektname anzeigen</span></label>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHCompact"><span></span></span> <span data-i18n="dash.owHCompact">Kompakt: eine Zeile pro Eintrag</span></label>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHFade"><span></span></span> <span data-i18n="dash.owHFade">Ältere Einträge blasser</span></label>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHNewest"><span></span></span> <span data-i18n="dash.owHNewest">Neuesten Eintrag hervorheben</span></label>
+                  <span class="muted" id="owHistMsg" aria-live="polite"></span>
+                </div>
+                <div class="stack" data-win="stats">
+                  <div><label class="muted" for="arStats" data-i18n="dash.arStats">Statistik</label><select id="arStats" class="ss-input"><option value="row" data-i18n="dash.arStatsRow">als Zeile</option><option value="column" data-i18n="dash.arStatsCol">als Spalte</option></select></div>
+                  <div class="stack" data-only="pz">
+                    <div class="muted" data-i18n="dash.owStatsExplain">Bis zu 8 Werte auswählen. „Diese Figur“ zeigt die laufende Figur (z. B. km, Kills, Bisse).</div>
+                    <div><label class="muted" for="owSScope" data-i18n="dash.owSScope">Werte aus</label><select id="owSScope" class="ss-input"><option value="session" data-i18n="dash.owSSession">diesem Stream</option><option value="season" data-i18n="dash.owSSeason">der Season</option><option value="figure" data-i18n="dash.owSFigure">dieser Figur</option></select></div>
+                    <div class="ow-keys" id="owSKeys"></div>
+                    <label class="ow-sw"><span class="switch"><input type="checkbox" id="owSFatal"><span></span></span> <span data-i18n="dash.owSFatal">„Hat dich erwischt“ anzeigen</span></label>
+                  </div>
+                  <div class="muted" data-only="cs2" data-i18n="dash.owStatsCs2">Bei CS2 wählst du die Werte unter Statistik → Einstellungen (Session Stats).</div>
+                  <span class="muted" id="owStatsMsg" aria-live="polite"></span>
+                </div>
+                <div class="stack" data-win="chaos">
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="wcPct"><span></span></span> <span data-i18n="dash.wcPct">Zahl anzeigen (Prozent bzw. Hilfe : Chaos)</span></label>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="wcLabel"><span></span></span> <span data-i18n="dash.wcLabel">Beschriftung unter der Zahl</span></label>
+                </div>
+                <div class="stack" data-win="queue">
+                  <div><label class="muted" for="wqMax"><span data-i18n="dash.wqMax">Höchstens Einträge</span> <b id="wqMaxV"></b></label><input id="wqMax" type="range" min="1" max="10"></div>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="wqWho"><span></span></span> <span data-i18n="dash.wqWho">Zuschauernamen zeigen</span></label>
+                </div>
+                <div class="stack" data-win="effect">
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="weBar"><span></span></span> <span data-i18n="dash.weBar">Restzeit-Balken</span></label>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="weWho"><span></span></span> <span data-i18n="dash.weWho">Wer den Effekt ausgelöst hat</span></label>
+                </div>
+                <div class="stack" data-win="season">
+                  <div><label class="muted" for="wsCount"><span data-i18n="dash.wsCount">Plätze</span> <b id="wsCountV"></b></label><input id="wsCount" type="range" min="3" max="10"></div>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="wsLeft"><span></span></span> <span data-i18n="dash.wsLeft">Resttage der Season</span></label>
+                </div>
+                <div class="stack" data-win="bits">
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="wbPot"><span></span></span> <span data-i18n="dash.wbPot">Gemeinschaftstopf</span></label>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="wbTop"><span></span></span> <span data-i18n="dash.wbTop">Top-Cheerer heute</span></label>
+                </div>
+                <div class="stack" data-win="hall">
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="ovTop"><span></span></span> <span data-i18n="dash.showTop">Top-Einlöser anzeigen</span></label>
+                  <div class="row2">
+                    <div><label class="muted" for="ovTopMode" data-i18n="dash.topMode">Top-Anzeige</label>
+                      <select id="ovTopMode" class="ss-input"><option value="both" data-i18n="dash.topModeBoth">Heute + Gesamt (wechselnd)</option><option value="today" data-i18n="dash.topModeToday">Nur heute</option><option value="all" data-i18n="dash.topModeAll">Nur gesamt</option></select></div>
+                    <div><label class="muted" for="ovTopCount" data-i18n="dash.topCount">Top: Einträge</label><input id="ovTopCount" type="number" min="1" max="15" class="ss-input"></div>
+                  </div>
+                  <div><label class="muted" for="ovTopRotateSec" data-i18n="dash.topRotate">Wechsel alle (Sek.)</label><input id="ovTopRotateSec" type="number" min="4" max="120" class="ss-input"></div>
+                  <label class="ow-sw"><span class="switch"><input type="checkbox" id="whContract"><span></span></span> <span data-i18n="dash.whContract">Daily Contract darunter</span></label>
+                </div>
+                <span class="muted" id="owWinMsg" aria-live="polite"></span>
+              </div>
+              <div class="stu-pane" data-pane="look">
+                <div hidden><label class="muted" for="stPanel" data-i18n="dash.stylePanel">Fenster</label><select id="stPanel" class="ss-input"></select></div>
+                <div id="selStyleBox" class="stack">
+                  <div><label class="muted" for="stTheme" data-i18n="dash.styleTheme">Design</label>
+                    <select id="stTheme" class="ss-input"><option value="unknown" data-i18n="dash.stThemeUnknown">Unknown (Schwarz/Neon)</option><option value="dark" data-i18n="dash.stThemeDark">Dunkel neutral</option><option value="light" data-i18n="dash.stThemeLight">Hell</option><option value="glass" data-i18n="dash.styleGlass">Glas</option></select></div>
+                  <div class="row2" style="align-items:end">
+                    <div><label class="muted" for="stAccent" data-i18n="dash.accent">Akzentfarbe</label><input id="stAccent" type="color"></div>
+                    <label style="display:flex;gap:8px;align-items:center;padding-bottom:8px"><input type="checkbox" id="stAccentDefault"> <span class="muted" data-i18n="dash.styleAccentDefault">Standardfarbe</span></label>
+                  </div>
+                  <div><label class="muted" for="stOpacity"><span data-i18n="dash.styleOpacity">Deckkraft des Hintergrunds</span> <b id="stOpacityV"></b></label><input id="stOpacity" type="range" min="0" max="100" style="width:100%"></div>
+                  <div class="row2">
+                    <div><label class="muted" for="stShape" data-i18n="dash.styleShape">Form</label><select id="stShape" class="ss-input"><option value="cut" data-i18n="dash.styleShapeCut">Abgeschrägte Ecken</option><option value="round" data-i18n="dash.styleShapeRound">Abgerundet</option></select></div>
+                    <div><label class="muted" for="stRadius"><span data-i18n="dash.styleRadius">Rundung</span> <b id="stRadiusV"></b></label><input id="stRadius" type="range" min="0" max="28" style="width:100%"></div>
+                  </div>
+                  <div class="row2">
+                    <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="stBorder"><span></span></span> <span data-i18n="dash.styleBorder">Rahmen</span></label>
+                    <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="stGlow"><span></span></span> <span data-i18n="dash.styleGlow">Leuchten</span></label>
+                  </div>
+                  <div class="row2">
+                    <button id="stAll" data-i18n="dash.styleApplyAll">Auf alle Fenster übertragen</button>
+                    <button id="stReset" data-i18n="dash.styleReset">Dieses Fenster zurücksetzen</button>
+                  </div>
+                  <span class="muted" id="stMsg"></span>
+                  <div class="style-preview" id="stPreviewWrap" aria-hidden="true" hidden>
+                    <div class="sp-panel" id="stPreview"><div class="sp-lbl" id="stPreviewLbl">WARTESCHLANGE</div><div class="sp-row"><span data-i18n="dash.spRow1">KNIFE TIME</span> <small>Kekskruemel</small></div><div class="sp-row"><span data-i18n="dash.spRow2">MAUS INVERTIERT</span> <small>LilaLaune</small></div></div>
+                  </div>
+                </div>
+                <div class="muted" id="selStatsNote" hidden data-i18n="dash.selStatsNote">Das Aussehen von Session Stats stellst du unter Statistik ein.</div>
+                <div class="muted" id="selBannerNote" hidden data-i18n="dash.selBannerNote">Das Banner hat eigene Designs – unter Inhalt.</div>
+              </div>
+              <div class="stu-pane" data-pane="pos">
+                <div><label class="muted" for="selScale"><span data-i18n="dash.layoutScaleAria">Größe</span> <b id="selScaleV"></b></label><input id="selScale" type="range" min="0.5" max="2" step="0.1"></div>
+                <div class="muted" id="selPos" style="font-size:13px;margin-top:8px"></div>
+                <div class="muted" style="font-size:13px;margin-top:8px" data-i18n="dash.stuPosHint">Verschieben: auf der Bühne ziehen oder das Fenster anklicken und Pfeiltasten drücken (mit Umschalt größere Schritte).</div>
+              </div>
             </div>
-            <div class="row2">
-              <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="stBorder"><span></span></span> <span data-i18n="dash.styleBorder">Rahmen</span></label>
-              <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="stGlow"><span></span></span> <span data-i18n="dash.styleGlow">Leuchten</span></label>
+            <div id="inspAll" hidden>
+              <div class="lbl" style="color:var(--accent-text)" data-i18n="dash.stuAll">Alle Fenster</div>
+              <h3 class="stu-h" data-i18n="dash.customizeHeading">Overlay anpassen</h3>
+              <div class="stack">
+                <div class="row2" style="align-items:center"><label class="muted" for="ovAccent" data-i18n="dash.accent">Akzentfarbe</label><input id="ovAccent" type="color"></div>
+                <label class="ow-sw"><span class="switch"><input id="ovSound" type="checkbox"><span></span></span> <span data-i18n="dash.sound">Sound</span></label>
+                <label class="ow-sw"><span class="switch"><input id="ovLite" type="checkbox"><span></span></span> <span data-i18n="dash.ovLite">Sparmodus für schwächere PCs (keine Leucht- und Bewegungseffekte)</span></label>
+                <label class="ow-sw"><span class="switch"><input id="ovReduceFlash" type="checkbox"><span></span></span> <span data-i18n="dash.reduceFlash">Reduzierte Blitz-Effekte (Fotosensibilität)</span></label>
+                <!-- Barrierefreiheits-Hinweis: ein eigener Warn-Text, nicht nur der Schalter - Streamer UND Zuschauer
+                     sollen das Risiko kennen, nicht nur eine still mitigierende Einstellung vorfinden. -->
+                <div class="muted" style="font-size:12px" data-i18n="dash.reduceFlashWarning">Hinweis: Einige Effekte blitzen/flackern schnell und können bei Fotosensibilität (z. B. Epilepsie) ein Risiko darstellen. Diese Option mildert das deutlich ab, ersetzt aber keine eigene Vorsicht.</div>
+                <span class="muted" id="ovMsg" aria-live="polite"></span>
+              </div>
+              <details style="margin-top:14px">
+                <summary class="muted" data-i18n="dash.cssHeading">Eigenes CSS (für Profis, nur auf diesem PC)</summary>
+                <div class="muted" style="margin-top:6px" data-i18n="dash.cssExplain">Wird zusätzlich ins Overlay geladen. Geht nicht in exportierte Presets und wird aus fremden Presets nie übernommen. Fenster-IDs: #chaos, #queue, #history, #hall, #effect, #season, #stats, #alert.</div>
+                <textarea id="customCss" class="ss-input" rows="7" spellcheck="false" style="margin-top:8px;font-family:Consolas,Menlo,monospace;font-size:12px" placeholder="#queue li { font-size: 20px; }"></textarea>
+                <button id="customCssSave" style="margin-top:8px" data-i18n="dash.cssSave">CSS speichern</button>
+                <span class="muted" id="customCssMsg"></span>
+              </details>
             </div>
-            <div class="row2">
-              <button id="stAll" data-i18n="dash.styleApplyAll">Auf alle Fenster übertragen</button>
-              <button id="stReset" data-i18n="dash.styleReset">Dieses Fenster zurücksetzen</button>
-            </div>
-            <span class="muted" id="stMsg"></span>
-          <div class="style-preview" id="stPreviewWrap" aria-hidden="true">
-            <div class="sp-panel" id="stPreview"><div class="sp-lbl" id="stPreviewLbl">WARTESCHLANGE</div><div class="sp-row"><span data-i18n="dash.spRow1">KNIFE TIME</span> <small>Kekskruemel</small></div><div class="sp-row"><span data-i18n="dash.spRow2">MAUS INVERTIERT</span> <small>LilaLaune</small></div></div>
-          </div>
-          </div>
-          <div class="muted" id="selStatsNote" hidden data-i18n="dash.selStatsNote">Das Aussehen von Session Stats stellst du unter Statistik ein.</div>
+          </aside>
         </div>
-      </div>
-      <div data-tab="windows" class="card full" id="owBannerCard">
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <h2 style="margin:0;flex:1" data-i18n="dash.owBannerHeading">Effekt-Banner</h2>
-          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owBannerOn"><span></span></span> <span data-i18n="dash.owBannerOn">Im Stream zeigen</span></label>
-        </div>
-        <div class="muted" data-i18n="dash.owBannerExplain">Zeigt, was man gerade einlösen kann. Damit es nicht nebenbei untergeht: verschiedene Designs, Übergänge und auf Wunsch nur alle paar Minuten groß hereinfahrend.</div>
-        <div class="ow-presets" id="owPresets" style="margin-top:10px"></div>
-        <div class="ow-preview"><iframe id="owBannerPrev" title="Vorschau Effekt-Banner" data-src="/overlay?only=banner&amp;demo=1" loading="lazy"></iframe></div>
-        <div class="ow-grid">
-          <div><label class="muted" for="owDesign" data-i18n="dash.owDesign">Design</label><select id="owDesign" class="ss-input">
-            <option value="pages" data-i18n="dash.owDPages">Seiten (mehrere nebeneinander)</option><option value="ticker" data-i18n="dash.owDTicker">Laufband (endlos)</option><option value="spotlight" data-i18n="dash.owDSpot">Spotlight (einer groß)</option><option value="neon" data-i18n="dash.owDNeon">Neon-Schilder</option><option value="arcade" data-i18n="dash.owDArcade">Arcade</option><option value="minimal" data-i18n="dash.owDMin">Dezent (nur Text)</option></select></div>
-          <div><label class="muted" for="owAnim" data-i18n="dash.owAnim">Übergang</label><select id="owAnim" class="ss-input">
-            <option value="fade" data-i18n="dash.owAFade">Überblenden</option><option value="slide" data-i18n="dash.owASlide">Hereinschieben</option><option value="flip" data-i18n="dash.owAFlip">Umklappen</option><option value="pop" data-i18n="dash.owAPop">Aufploppen</option><option value="typewriter" data-i18n="dash.owAType">Schreibmaschine</option><option value="glitch" data-i18n="dash.owAGlitch">Glitch</option></select></div>
-          <div><label class="muted" for="owHold"><span data-i18n="dash.owHold">Wechsel alle (Sek.)</span> <b id="owHoldV"></b></label><input id="owHold" type="range" min="3" max="30"></div>
-          <div><label class="muted" for="owSpeed"><span data-i18n="dash.owSpeed">Tempo Laufband</span> <b id="owSpeedV"></b></label><input id="owSpeed" type="range" min="1" max="5"></div>
-          <div><label class="muted" for="owMode" data-i18n="dash.arBanner">Effekt-Banner zeigt</label><select id="owMode" class="ss-input"><option value="both" data-i18n="dash.arBannerBoth">Kanalpunkte und Bits</option><option value="points" data-i18n="dash.arBannerPoints">nur Kanalpunkte</option><option value="bits" data-i18n="dash.arBannerBits">nur Bits</option></select></div>
-          <div><label class="muted" for="owSort" data-i18n="dash.owSort">Reihenfolge</label><select id="owSort" class="ss-input"><option value="price" data-i18n="dash.owSPrice">Günstigste zuerst</option><option value="priceDesc" data-i18n="dash.owSPriceDesc">Teuerste zuerst</option><option value="random" data-i18n="dash.owSRandom">Zufällig</option><option value="title" data-i18n="dash.owSTitle">Nach Name</option></select></div>
-          <div data-only="pz"><label class="muted" for="owDir" data-i18n="dash.owDir">Welche Effekte</label><select id="owDir" class="ss-input"><option value="all" data-i18n="dash.owDirAll">Hilfe und Chaos</option><option value="help" data-i18n="dash.owDirHelp">nur Hilfe</option><option value="harm" data-i18n="dash.owDirHarm">nur Chaos</option></select></div>
-          <div><label class="muted" for="owMax" data-i18n="dash.owMax">Nur bis Preis (0 = alle)</label><input id="owMax" type="number" min="0" max="1000000" class="ss-input"></div>
-          <div><label class="muted" for="owHeadline" data-i18n="dash.owHeadline">Eigene Überschrift (leer = automatisch)</label><input id="owHeadline" maxlength="30" class="ss-input" placeholder="JETZT EINLÖSEN"></div>
-          <div><label class="muted" for="owShow" data-i18n="dash.owShow">Wann</label><select id="owShow" class="ss-input"><option value="always" data-i18n="dash.owShowAlways">Immer sichtbar</option><option value="periodic" data-i18n="dash.owShowPeriodic">Regelmäßig hereinfahren</option></select></div>
-          <div class="ow-per"><label class="muted" for="owEvery" data-i18n="dash.owEvery">Alle (Min.)</label><input id="owEvery" type="number" min="1" max="30" class="ss-input"></div>
-          <div class="ow-per"><label class="muted" for="owShowSec" data-i18n="dash.owShowSec">Für (Sek.)</label><input id="owShowSec" type="number" min="10" max="300" class="ss-input"></div>
-        </div>
-        <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHighlight"><span></span></span> <span data-i18n="dash.owHighlight">Günstigsten Effekt als „Tipp“ hervorheben</span></label>
-        <span class="muted" id="owBannerMsg" aria-live="polite"></span>
-      </div>
-      <div data-tab="windows" class="card" id="owHistCard">
-        <h2 data-i18n="dash.owHistHeading">Verlauf</h2>
-        <div><label class="muted" for="owHCount"><span data-i18n="dash.historyCount">Verlauf: Einträge</span> <b id="owHCountV"></b></label><input id="owHCount" type="range" min="1" max="30"></div>
-        <div class="stack" style="margin-top:8px">
-          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHTime"><span></span></span> <span data-i18n="dash.owHTime">Zeit anzeigen („vor 3 Min“)</span></label>
-          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHEffect"><span></span></span> <span data-i18n="dash.owHEffect">Effektname anzeigen</span></label>
-          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHCompact"><span></span></span> <span data-i18n="dash.owHCompact">Kompakt: eine Zeile pro Eintrag</span></label>
-          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHFade"><span></span></span> <span data-i18n="dash.owHFade">Ältere Einträge blasser</span></label>
-          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHNewest"><span></span></span> <span data-i18n="dash.owHNewest">Neuesten Eintrag hervorheben</span></label>
-        </div>
-        <div class="ow-preview tall"><iframe id="owHistPrev" title="Vorschau Verlauf" data-src="/overlay?only=history&amp;demo=1" loading="lazy"></iframe></div>
-        <span class="muted" id="owHistMsg" aria-live="polite"></span>
-      </div>
-      <div data-tab="windows" class="card" id="owStatsCard" data-only="pz">
-        <h2 data-i18n="dash.owStatsHeading">Statistik im Overlay</h2>
-        <div class="muted" data-i18n="dash.owStatsExplain">Bis zu 8 Werte auswählen. „Diese Figur“ zeigt die laufende Figur (z. B. km, Kills, Bisse).</div>
-        <div style="margin-top:8px"><label class="muted" for="owSScope" data-i18n="dash.owSScope">Werte aus</label><select id="owSScope" class="ss-input"><option value="session" data-i18n="dash.owSSession">diesem Stream</option><option value="season" data-i18n="dash.owSSeason">der Season</option><option value="figure" data-i18n="dash.owSFigure">dieser Figur</option></select></div>
-        <div class="ow-keys" id="owSKeys"></div>
-        <label class="ow-sw"><span class="switch"><input type="checkbox" id="owSFatal"><span></span></span> <span data-i18n="dash.owSFatal">„Hat dich erwischt“ anzeigen</span></label>
-        <div class="ow-preview"><iframe id="owStatsPrev" title="Vorschau Statistik" data-src="/overlay?only=stats&amp;demo=1" loading="lazy"></iframe></div>
-        <span class="muted" id="owStatsMsg" aria-live="polite"></span>
-      </div>
-      <div data-tab="windows" class="card" data-only="cs2">
-        <h2 data-i18n="dash.owStatsHeading">Statistik im Overlay</h2>
-        <div class="muted" data-i18n="dash.owStatsCs2">Bei CS2 wählst du die Werte unter Statistik → Einstellungen (Session Stats).</div>
-      </div>
-      <div data-tab="look" class="card">
-        <h2 data-i18n="dash.customizeHeading">Overlay anpassen</h2>
-        <div class="stack">
-          <div class="row2" style="align-items:center">
-            <label class="muted" for="ovAccent" data-i18n="dash.accent">Akzentfarbe</label>
-            <input id="ovAccent" type="color">
-          </div>
-          <div class="row2" style="align-items:center">
-            <label class="muted" for="ovSound" data-i18n="dash.sound">Sound</label>
-            <label class="switch"><input id="ovSound" type="checkbox"><span></span></label>
-          </div>
-          <div class="row2" style="align-items:center">
-            <label class="muted" for="ovTop" data-i18n="dash.showTop">Top-Einlöser anzeigen</label>
-            <label class="switch"><input id="ovTop" type="checkbox"><span></span></label>
-          </div>
-          <div class="row2" style="align-items:center">
-            <label class="muted" for="ovLite" data-i18n="dash.ovLite">Sparmodus für schwächere PCs (keine Leucht- und Bewegungseffekte)</label>
-            <label class="switch"><input id="ovLite" type="checkbox"><span></span></label>
-          </div>
-          <div class="row2" style="align-items:center">
-            <label class="muted" for="ovReduceFlash" data-i18n="dash.reduceFlash">Reduzierte Blitz-Effekte (Fotosensibilität)</label>
-            <label class="switch"><input id="ovReduceFlash" type="checkbox"><span></span></label>
-          </div>
-          <!-- Barrierefreiheits-Hinweis: ein eigener Warn-Text, nicht nur der
-               Schalter oben - Streamer UND Zuschauer (Overlay) sollen das Risiko kennen, nicht
-               nur eine still mitigierende Einstellung vorfinden. -->
-          <div class="muted" style="font-size:12px" data-i18n="dash.reduceFlashWarning">Hinweis: Einige Effekte blitzen/flackern schnell und können bei Fotosensibilität (z. B. Epilepsie) ein Risiko darstellen. Diese Option mildert das deutlich ab, ersetzt aber keine eigene Vorsicht.</div>
-          <div class="row2">
-            <div><label class="muted" for="ovHistoryCount" data-i18n="dash.historyCount">Verlauf: Einträge</label><input id="ovHistoryCount" type="number" min="1" max="30" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
-            <div><label class="muted" for="ovTopCount" data-i18n="dash.topCount">Top: Einträge</label><input id="ovTopCount" type="number" min="1" max="15" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
-          </div>
-          <div class="row2">
-            <div><label class="muted" for="ovTopMode" data-i18n="dash.topMode">Top-Anzeige</label>
-              <select id="ovTopMode" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px">
-                <option value="both" data-i18n="dash.topModeBoth">Heute + Gesamt (wechselnd)</option>
-                <option value="today" data-i18n="dash.topModeToday">Nur heute</option>
-                <option value="all" data-i18n="dash.topModeAll">Nur gesamt</option>
-              </select>
-            </div>
-            <div><label class="muted" for="ovTopRotateSec" data-i18n="dash.topRotate">Wechsel alle (Sek.)</label><input id="ovTopRotateSec" type="number" min="4" max="120" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
-          </div>
-          <button class="primary" id="ovSave" data-i18n="dash.ovSave">Overlay-Einstellungen speichern</button>
-          <span class="muted" id="ovMsg"></span>
-        </div>
-        <details style="margin-top:14px">
-          <summary class="muted" data-i18n="dash.cssHeading">Eigenes CSS (für Profis, nur auf diesem PC)</summary>
-          <div class="muted" style="margin-top:6px" data-i18n="dash.cssExplain">Wird zusätzlich ins Overlay geladen. Geht nicht in exportierte Presets und wird aus fremden Presets nie übernommen. Fenster-IDs: #chaos, #queue, #history, #hall, #effect, #season, #stats, #alert.</div>
-          <textarea id="customCss" class="ss-input" rows="7" spellcheck="false" style="margin-top:8px;font-family:Consolas,Menlo,monospace;font-size:12px" placeholder="#queue li { font-size: 20px; }"></textarea>
-          <button id="customCssSave" style="margin-top:8px" data-i18n="dash.cssSave">CSS speichern</button>
-          <span class="muted" id="customCssMsg"></span>
-        </details>
       </div>
       </section>
       <section class="section" data-section="goal" data-area="community">

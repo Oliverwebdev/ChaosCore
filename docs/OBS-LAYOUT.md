@@ -11,7 +11,7 @@ braucht das Internet.
 - **Einzelnes Fenster:** `http://localhost:<port>/overlay?only=history` (mehrere mit Komma,
   z. B. `?only=queue,effect`). Das Fenster sitzt dann oben links in der Quelle; Position und Größe legst du in
   OBS fest.
-- **Beispieldaten:** Dashboard → Overlay → Anordnung → **Beispieldaten zeigen**. Zehn Minuten lang zeigt
+- **Beispieldaten:** Dashboard → Overlay → **Beispieldaten zeigen** (Werkzeugleiste oben). Zehn Minuten lang zeigt
   jedes Fenster Beispielinhalt (oben steht „Beispieldaten“), damit man auch Warteschlange, aktiven Effekt
   oder Bits-Bühne sieht, die sonst nur bei Bedarf erscheinen. Für eine Vorschau-Quelle: `?demo=1`.
 - **Kein Überlappen:** Fenster, die in derselben Spalte übereinander liegen, rutschen automatisch nach
@@ -68,7 +68,8 @@ danach und gibt ihn nicht weiter.
    `x`/`y` sind Prozent der Fläche 1920 × 1080, oben links verankert, `scale` 0.5–2. `layout` ersetzt das
    ganze Layout (fehlende Fenster gehen auf ihren Standardplatz). Ungültige Werte werden mit Grund
    abgelehnt, dann ändert sich nichts. Die Antwort enthält die neue Beschreibung.
-3. **Einzelne Fenster:** `POST /api/overlay/window` mit `{ "id": "banner" | "history" | "pzStats", "set": {…} }`
+3. **Einzelne Fenster:** `POST /api/overlay/window` mit `{ "id": "<Fenster>", "set": {…} }` (`banner`, `history`, `pzStats`,
+   `stats`, `chaos`, `queue`, `effect`, `season`, `bits`, `hall`)
    oder gesammelt in `arrange` als `"windows": { "banner": {…}, "history": {…} }`. Die erlaubten Werte stehen
    in `describe` unter `windowSettings.<id>.choices`. Beispiele:
    ```json
@@ -76,6 +77,9 @@ danach und gibt ihn nicht weiter.
    { "id": "banner", "set": { "design": "ticker", "speed": 4, "headline": "JETZT EINLÖSEN", "show": "periodic", "everyMin": 4, "showSec": 40 } }
    { "id": "history", "set": { "count": 12, "compact": true, "time": false } }
    { "id": "pzStats", "set": { "scope": "figure", "show": ["walked", "kills", "bites"] } }
+   { "id": "queue", "set": { "max": 3, "who": false } }
+   { "id": "hall", "set": { "topMode": "today", "topCount": 3, "contract": false } }
+   { "id": "banner", "set": { "mode": "bits" } }
    ```
 4. **Beispieldaten:** `POST /api/overlay/demo` mit `{ "on": true, "minutes": 10 }` (1–30), aus mit
    `{ "on": false }`.
@@ -90,6 +94,6 @@ danach und gibt ihn nicht weiter.
 1. `describe` lesen, Spiel und HUD-Zonen beachten.
 2. Mit dem Streamer klären, was er sehen will (z. B. „unten ein Banner, rechts Statistik“) und eine Vorlage
    als Ausgangspunkt nehmen.
-3. Beispieldaten einschalten, anordnen, im Dashboard-Bild (Overlay → Anordnung) oder in OBS ansehen,
+3. Beispieldaten einschalten, anordnen, im Dashboard-Bild (Overlay-Studio) oder in OBS ansehen,
    nachjustieren.
 4. Erst mit seinem Ja die OBS-Quellen anlegen; Beispieldaten danach ausschalten.

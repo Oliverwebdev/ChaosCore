@@ -15,12 +15,7 @@ function paint(s) {
     const ov = s.state.overlay;
     $('ovAccent').value = s.state.accent || '#B026FF';
     $('ovSound').checked = !!s.state.sound;
-    $('ovTop').checked = !!ov.top;
     $('ovReduceFlash').checked = !!ov.reduceFlash;
-    $('ovHistoryCount').value = ov.historyCount;
-    $('ovTopCount').value = ov.topCount;
-    $('ovTopMode').value = ov.topMode;
-    $('ovTopRotateSec').value = ov.topRotateSec;
     layoutData = { ...(ov.layout || {}) };
     hiddenPanels = [...(ov.hidden || []), ...(['banner'].filter((id) => !(ov.optIn || []).includes(id)))];
     paintArrange(ov);

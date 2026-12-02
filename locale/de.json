@@ -146,7 +146,8 @@
     "pzBites": "Bisse",
     "pzHpLost": "Schaden",
     "pzSlept": "Std. Schlaf",
-    "pzXp": "XP"
+    "pzXp": "XP",
+    "queueMore": "+ {n} weitere"
   },
   "setup": {
     "pageTitle": "ChaosCore · Einrichtung",
@@ -1949,9 +1950,7 @@
         "log": "Protokoll"
       },
       "overlay": {
-        "layout": "Anordnung",
-        "look": "Aussehen",
-        "windows": "Fenster"
+        "studio": "Studio"
       },
       "obs": {
         "conn": "Verbindung",
@@ -2157,6 +2156,40 @@
     "gdTNight": "Nachtwache",
     "gdTRetreat": "zieht sich zurück",
     "gdTLure": "lenkt die Horde ab",
-    "gdTCar": "fährt mit"
+    "gdTCar": "fährt mit",
+    "stuBarAria": "Overlay-Werkzeuge",
+    "stuStack": "Nie überlappen",
+    "stuReset": "Positionen zurücksetzen",
+    "stuObsSingle": "OBS: eine Quelle",
+    "stuObsSplit": "OBS: je Fenster eine",
+    "stuUrl": "Overlay-Adresse kopieren",
+    "stuUrlDone": "Overlay-Adresse kopiert: {url}",
+    "stuListAria": "Fenster",
+    "stuWindows": "Fenster",
+    "stuAll": "Alle Fenster",
+    "stuAllSub": "Farbe, Sound, Sparmodus, Blitzschutz",
+    "stuStageHint": "Fenster anklicken zum Einstellen, ziehen zum Verschieben (Pfeiltasten gehen auch). Gestrichelt = Anzeigen des Spiels.",
+    "stuPrevTitle": "Vorschau",
+    "stuTabContent": "Inhalt",
+    "stuTabLook": "Aussehen",
+    "stuTabPos": "Position",
+    "owPresetsLbl": "Fertige Looks",
+    "wcPct": "Zahl anzeigen (Prozent bzw. Hilfe : Chaos)",
+    "wcLabel": "Beschriftung unter der Zahl",
+    "wqMax": "Höchstens Einträge",
+    "wqWho": "Zuschauernamen zeigen",
+    "weBar": "Restzeit-Balken",
+    "weWho": "Wer den Effekt ausgelöst hat",
+    "wsCount": "Plätze",
+    "wsLeft": "Resttage der Season",
+    "wbPot": "Gemeinschaftstopf",
+    "wbTop": "Top-Cheerer heute",
+    "whContract": "Daily Contract darunter",
+    "selBannerNote": "Das Banner hat eigene Designs – unter Inhalt.",
+    "stuPosHint": "Verschieben: auf der Bühne ziehen oder das Fenster anklicken und Pfeiltasten drücken (mit Umschalt größere Schritte).",
+    "stuShowX": "„{name}“ im Stream zeigen",
+    "stuStOff": "Aus",
+    "stuStWarn": "Verdeckt etwas",
+    "stuStOn": "Im Stream"
   }
 }

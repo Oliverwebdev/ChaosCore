@@ -146,7 +146,8 @@
     "pzBites": "Bites",
     "pzHpLost": "Damage",
     "pzSlept": "h slept",
-    "pzXp": "XP"
+    "pzXp": "XP",
+    "queueMore": "+ {n} more"
   },
   "setup": {
     "pageTitle": "ChaosCore · Setup",
@@ -1949,9 +1950,7 @@
         "log": "Log"
       },
       "overlay": {
-        "layout": "Layout",
-        "look": "Look",
-        "windows": "Windows"
+        "studio": "Studio"
       },
       "obs": {
         "conn": "Connection",
@@ -2157,6 +2156,40 @@
     "gdTNight": "night watch",
     "gdTRetreat": "falling back",
     "gdTLure": "luring the horde away",
-    "gdTCar": "riding along"
+    "gdTCar": "riding along",
+    "stuBarAria": "Overlay tools",
+    "stuStack": "Never overlap",
+    "stuReset": "Reset positions",
+    "stuObsSingle": "OBS: one source",
+    "stuObsSplit": "OBS: one per window",
+    "stuUrl": "Copy overlay address",
+    "stuUrlDone": "Overlay address copied: {url}",
+    "stuListAria": "Windows",
+    "stuWindows": "Windows",
+    "stuAll": "All windows",
+    "stuAllSub": "Colour, sound, power saving, flash protection",
+    "stuStageHint": "Click a window to set it up, drag to move it (arrow keys work too). Dashed = the game’s own HUD.",
+    "stuPrevTitle": "Preview",
+    "stuTabContent": "Content",
+    "stuTabLook": "Look",
+    "stuTabPos": "Position",
+    "owPresetsLbl": "Ready-made looks",
+    "wcPct": "Show the number (percent or help : chaos)",
+    "wcLabel": "Caption under the number",
+    "wqMax": "At most entries",
+    "wqWho": "Show viewer names",
+    "weBar": "Time-left bar",
+    "weWho": "Who triggered the effect",
+    "wsCount": "Places",
+    "wsLeft": "Days left in the season",
+    "wbPot": "Community pot",
+    "wbTop": "Top cheerer today",
+    "whContract": "Daily contract below",
+    "selBannerNote": "The banner has its own designs – under Content.",
+    "stuPosHint": "Move: drag on the stage, or click the window and press the arrow keys (Shift for bigger steps).",
+    "stuShowX": "Show “{name}” on stream",
+    "stuStOff": "Off",
+    "stuStWarn": "Covers something",
+    "stuStOn": "On stream"
   }
 }

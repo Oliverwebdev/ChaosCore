@@ -142,6 +142,10 @@
   #history li:first-child small { color: var(--ink); }
   @keyframes slidein { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
   body.no-history #history, body.no-top #hallBox { display: none !important; }
+  /* Inhalt der Fenster (Dashboard → Overlay-Studio → Inhalt): einzelne Teile ausblenden */
+  body.w-chaos-nopct #chaosVal, body.w-chaos-nolabel #chaosLabel, body.w-queue-nowho #queueList small, body.w-effect-nobar #effBarWrap, body.w-effect-nobar #effUntil,
+  body.w-effect-nowho #effU, body.w-season-noleft #seasonLeft, body.w-bits-nopot #bPot, body.w-bits-notop #bTop, body.w-hall-nocontract #contract { display: none !important; }
+  #queueList li.more { box-shadow: none; opacity: .7; font-size: .85em; }
   body.only-stats > *:not(#stats):not(script) { display: none !important; }
   body.no-chaos #chaos { display: none; }
   /* Im Dashboard ausgeschaltete Fenster */
@@ -401,9 +405,10 @@
   // Ein-/Ausblenden pro OBS-Quelle: ?history=0  ?top=0  ?chaos=0  ?stats=0
   for (const k of ['history', 'top', 'chaos', 'stats']) if (qs.get(k) === '0') document.body.classList.add('no-' + k);
   // ?only=stats: eigene OBS-Quelle nur mit den Session Stats (alles andere ausgeblendet).
-  if (qs.get('only') === 'stats') document.body.classList.add('only-stats');
+  if (qs.get('only') === 'stats' && !qs.has('box')) document.body.classList.add('only-stats');
   // ?only=history oder ?only=queue,effect: nur diese Fenster, oben links angeordnet - für je eine eigene OBS-Quelle
-  const ONLY = qs.get('only') && qs.get('only') !== 'stats' ? qs.get('only').split(',').map((x) => x.trim()).filter(Boolean) : null;
+  // box=1 (Dashboard-Vorschau): auch Session Stats allein oben links zeigen
+  const ONLY = qs.get('only') && (qs.get('only') !== 'stats' || qs.has('box')) ? qs.get('only').split(',').map((x) => x.trim()).filter(Boolean) : null;
   if (ONLY) { document.body.classList.add('only-some'); for (const id of ONLY) document.getElementById(id)?.classList.add('only-on'); }
   const URL_DEMO = qs.get('demo') === '1';
   let state = null, sound = true, effectTimer = null, alertTimer = null, centerTimer = null, toastTimer = null;
@@ -527,12 +532,16 @@
     // server.js erst gar nicht - hier geht es nur um die Sichtbarkeit während der Laufzeit).
     $('testVersion').classList.toggle('show', !!s.license?.testVersion);
 
+    const win = s.overlay?.win || {};
+    for (const [w, k, cls] of [['chaos', 'pct', 'nopct'], ['chaos', 'label', 'nolabel'], ['queue', 'who', 'nowho'], ['effect', 'bar', 'nobar'], ['effect', 'who', 'nowho'], ['season', 'left', 'noleft'], ['bits', 'pot', 'nopot'], ['bits', 'top', 'notop'], ['hall', 'contract', 'nocontract']]) document.body.classList.toggle(`w-${w}-${cls}`, win[w]?.[k] === false);
+    const qMax = win.queue?.max || 5;
     const q = $('queueList'); q.textContent = '';
-    for (const it of s.queue) {
+    for (const it of s.queue.slice(0, qMax)) {
       const li = document.createElement('li'); li.style.setProperty('--c', it.color); li.textContent = it.title;
       if (it.bits) { li.classList.add('bits'); const b = document.createElement('span'); b.className = 'bits-badge'; b.textContent = '◆ BITS'; li.prepend(b); }
       const sm = document.createElement('small'); sm.textContent = it.user; li.appendChild(sm); q.appendChild(li);
     }
+    if (s.queue.length > qMax) { const li = document.createElement('li'); li.className = 'more mono'; li.textContent = tr('overlay.queueMore', '+ {n} weitere').replace('{n}', s.queue.length - qMax); q.appendChild(li); }
     $('queue').classList.toggle('show', s.queue.length > 0);
 
     const ov = s.overlay || {};
@@ -555,7 +564,7 @@
     renderGolden(s.golden);
     renderVote(s.vote);
     document.body.classList.toggle('reduce-flash', !!ov.reduceFlash);
-    renderSeason(s.season);
+    renderSeason(s.season, win.season?.count || 5);
     renderStats(s.stats);
     $('stats').classList.toggle('vert', ov.statsLayout === 'column');
     renderBanner(ov.menu, ov.banner);
@@ -819,9 +828,9 @@
 
   // ---------- Season: Chaos-Score-Ranking über mehrere Streams ----------
   let seasonSig = '';
-  function renderSeason(season) {
+  function renderSeason(season, count = 5) {
     if (!season) { $('season').classList.remove('show'); return; }
-    const rows = season.chaosHall || [];
+    const rows = (season.chaosHall || []).slice(0, count);
     $('season').classList.toggle('show', rows.length > 0);
     if (!rows.length) return;
     const daysLeft = Math.max(0, Math.ceil((season.endsAt - Date.now()) / 86400000));

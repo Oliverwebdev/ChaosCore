@@ -472,7 +472,7 @@ export function applyOverlayArrange(cfg, { preset, layout, visible, options, win
   let win = null;
   if (windows !== undefined) {
     if (!windows || typeof windows !== 'object' || Array.isArray(windows)) throw new Error('windows muss ein Objekt sein.');
-    win = structuredClone({ historyOpts: ov.historyOpts, pzStats: ov.pzStats, banner: ov.banner, historyCount: ov.historyCount });
+    win = structuredClone({ historyOpts: ov.historyOpts, pzStats: ov.pzStats, banner: ov.banner, historyCount: ov.historyCount, win: ov.win, bannerMode: ov.bannerMode, statsLayout: ov.statsLayout, top: ov.top, topCount: ov.topCount, topMode: ov.topMode, topRotateSec: ov.topRotateSec });
     for (const [id, patch] of Object.entries(windows)) applyWindowOpts(win, id, patch);
   }
   let nextLayout = ov.layout || {}, nextHidden = ov.hidden || [], nextOptIn = ov.optIn || [];

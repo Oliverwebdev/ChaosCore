@@ -72,24 +72,17 @@ $('restart').onclick = async () => {
   try { await api('restart', {}); } catch (e) { banner(e.message, true); return; }
   goodbye(tr('dash.restartDone', 'Startet neu … das Fenster lädt gleich neu.')); setTimeout(() => location.reload(), 4000);
 };
-$('ovSave').onclick = async () => {
-  $('ovMsg').textContent = tr('dash.ovSaving', 'Speichere …');
-  $('ovSave').disabled = true;
+// Overlay → Alle Fenster: Farbe, Sound, Blitzschutz speichern sofort (kein eigener Speichern-Knopf mehr)
+async function ovSaveGlobal() {
   try {
-    await api('overlay', {
-      accent: $('ovAccent').value,
-      sound: $('ovSound').checked,
-      top: $('ovTop').checked,
-      reduceFlash: $('ovReduceFlash').checked,
-      historyCount: Number($('ovHistoryCount').value),
-      topCount: Number($('ovTopCount').value),
-      topMode: $('ovTopMode').value,
-      topRotateSec: Number($('ovTopRotateSec').value),
-    });
+    await api('overlay', { accent: $('ovAccent').value, sound: $('ovSound').checked, reduceFlash: $('ovReduceFlash').checked });
     $('ovMsg').textContent = tr('dash.ovSaved', 'Gespeichert. Das Overlay in OBS übernimmt es sofort.');
   } catch (e) { $('ovMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
-  $('ovSave').disabled = false;
-};
+}
+let ovAccentT = null;
+$('ovAccent').oninput = () => { clearTimeout(ovAccentT); ovAccentT = setTimeout(ovSaveGlobal, 400); };
+$('ovSound').onchange = ovSaveGlobal;
+$('ovReduceFlash').onchange = ovSaveGlobal;
 $('skip').onclick = () => api('skip', {});
 $('clear').onclick = () => api('clear', {});
 $('seasonLengthBtn').onclick = async () => {
