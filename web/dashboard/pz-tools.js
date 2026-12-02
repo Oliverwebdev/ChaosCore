@@ -17,6 +17,12 @@ function pzToolsPaint(s) {
     : c.running ? tr('dash.chkRunning', 'Läuft: {d} von {n} geprüft …').replace('{d}', items.length - n('wait') - n('run')).replace('{n}', items.length)
       : tr('dash.chkDone', '{ok} wirken · {guard} von Schutzregeln verhindert · {fail} Probleme').replace('{ok}', n('ok')).replace('{guard}', n('guard')).replace('{fail}', n('fail'));
   $('chkSum').className = 'chk-sum' + (!c.running && items.length ? (n('fail') ? ' bad' : ' good') : '');
+  const pr = c.protect, cl = c.cleanup || {};
+  $('chkProtect').hidden = !pr;
+  $('chkProtect').textContent = pr === 'on' ? tr('dash.chkProtectOn', '🛡 Figur geschützt – sie kann während des Checks nicht sterben.')
+    : pr === 'unavailable' ? tr('dash.chkProtectNo', '⚠ Ohne Schutz: Die installierte Mod ist zu alt.')
+      : pr === 'done' ? tr('dash.chkProtectDone', 'Aufgeräumt: {z} Zombies, {i} Gegenstände, {c} Fahrzeuge entfernt, Werte zurückgesetzt.').replace('{z}', cl.zombies || 0).replace('{i}', cl.items || 0).replace('{c}', cl.cars || 0)
+        : tr('dash.chkProtectFail', 'Aufräumen hat nicht geantwortet – der Schutz endet in der Mod nach ein paar Minuten von selbst.');
   const sig = JSON.stringify(items.map((i) => [i.id, i.status, i.detail]));
   if ($('chkList').dataset.sig !== sig) {
     $('chkList').dataset.sig = sig;
@@ -49,19 +55,20 @@ async function loadSlots() {
     if (!r.connected) { $('slotsMsg').textContent = r.error || tr('dash.slotsOffline', 'Twitch nicht verbunden – Plätze unbekannt.'); return; }
     const seg = (cls, n, label) => (n > 0 ? el('i', { class: cls, style: `flex:${n}`, title: `${label}: ${n}` }) : '');
     const thisOff = r.thisGame - r.thisGameOn;
-    $('slotsBar').replaceChildren(seg('on', r.thisGameOn, 'an'), seg('off', thisOff, 'aus'), seg('other', r.otherGames, 'andere Spiele'), seg('foreign', r.foreign, 'ohne Zuordnung'), seg('free', r.free, 'frei'));
+    $('slotsBar').replaceChildren(seg('on', r.thisGameOn, 'an'), seg('off', thisOff, 'aus'), seg('other', r.otherGames, 'andere Spiele'), seg('foreign', r.foreign, 'ohne Zuordnung'), seg('outside', r.outside || 0, 'nicht von ChaosCore'), seg('free', r.free, 'frei'));
     const dot = (cls, t) => el('span', {}, el('b', { class: `dot ${cls}` }), t);
     $('slotsLegend').replaceChildren(
       dot('on', tr('dash.slotsOn', '{n} dieses Spiel, an').replace('{n}', r.thisGameOn)),
       dot('off', tr('dash.slotsOff', '{n} dieses Spiel, aus').replace('{n}', thisOff)),
       dot('other', tr('dash.slotsOther', '{n} andere Spiele (aus)').replace('{n}', r.otherGames)),
       dot('foreign', tr('dash.slotsForeign', '{n} ohne Zuordnung').replace('{n}', r.foreign)),
+      r.outside ? dot('outside', tr('dash.slotsOutside', '{n} nicht von ChaosCore (von Hand angelegt)').replace('{n}', r.outside)) : '',
       dot('free', tr('dash.slotsFree', '{n} frei von {max}').replace('{n}', r.free).replace('{max}', r.limit)));
     $('slotsList').replaceChildren(...r.rewards.map((x) => el('tr', { class: `slot-${x.owner}` },
       el('td', {}, x.title), el('td', { class: 'mono', style: 'text-align:right' }, String(x.cost)),
       el('td', {}, x.on ? tr('dash.on', 'an') : tr('dash.off', 'aus')),
-      el('td', { class: 'muted' }, { game: tr('dash.slotsOwnGame', 'dieses Spiel'), other: tr('dash.slotsOwnOther', 'anderes Spiel'), foreign: tr('dash.slotsOwnForeign', 'ohne Zuordnung') }[x.owner]))));
-    $('slotsMsg').textContent = r.free <= 5 ? tr('dash.slotsTight', 'Fast voll: Nicht benötigte Belohnungen im Twitch-Dashboard löschen oder weniger Effekte einschalten.')
+      el('td', { class: 'muted' }, { game: tr('dash.slotsOwnGame', 'dieses Spiel'), other: tr('dash.slotsOwnOther', 'anderes Spiel'), foreign: tr('dash.slotsOwnForeign', 'ohne Zuordnung'), outside: tr('dash.slotsOwnOutside', 'nicht von ChaosCore') }[x.owner]))));
+    $('slotsMsg').textContent = r.free <= 5 ? tr('dash.slotsTight2', 'Fast voll: „Belohnungen mit Twitch abgleichen“ räumt alles von ChaosCore auf; von Hand angelegte Belohnungen im Twitch-Dashboard löschen oder weniger Effekte einschalten.')
       : tr('dash.slotsInfo', 'Eingeschaltet: {p} von {pt} Kanalpunkte-Effekten, {b} von {bt} Bits-Stufen.').replace('{p}', r.effects.pointsOn).replace('{pt}', r.effects.points).replace('{b}', r.effects.bitsOn).replace('{bt}', r.effects.bits);
   } catch (e) { $('slotsMsg').textContent = e.message; }
 }

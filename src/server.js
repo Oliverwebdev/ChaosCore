@@ -4,7 +4,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, gameBuilt, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames } from './config.js';
+import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, setActionEnabled, setActionCost, addAction, removeAction, applyOverlayConfig, applyOverlayLayout, exportProfile, importProfile, previewImport, SCOPES, loadBitsActions, setBitsActionEnabled, setBitsActionCost, addBitsAction, gameBuilt, removeBitsAction, setOverlayAsset, removeOverlayAsset, readOverlayAsset, applyCommunityGoal, applyAutoIdle, setActionAccess, setBitsActionAccess, ACCESS_LEVELS, applyQueuePolicy, safeConfigSnapshot, applySeasonConfig, applyChatSettings, addChatCommand, removeChatCommand, setChatCommandEnabled, keyPolicy, applyCriticalKeys, pendingCriticalKeys, applyStatsConfig, applyOverlayHidden, applyUpdateChannel, applyBitsMenu, applyBitsCredit, applyOverlayStyles, applyModeLock, CS2_MODES, setViewerBlocked, updateAction, copyAction, moveAction, restoreAction, defaultAction, exportEffect, importEffect, applyHighlights, applyStreamEvents, applyObs, applyLocalClips, applySystem, overlayAssetFile, applyGames, applyOverlayArrange, applyPriceLevel, priceLevels } from './config.js';
+import { applyWindowOpts } from './overlay-windows.js';
+import { describeOverlay, presetLayout, PANEL_SIZE, visibleWindows, DEFAULT_LAYOUT, PZ_DEFAULT_LAYOUT } from './overlay-describe.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs, saveObsPassword } from './obs.js';
 import { SystemActions, describe as describeSystem } from './system-actions.js';
@@ -22,6 +24,7 @@ import { createBridge } from './bridge.js';
 import { Engine } from './engine.js';
 import { SessionStats } from './session-stats.js';
 import { syncRewards, syncOne, deleteRewardFor, explain } from './rewards.js';
+import { makeRewardJob } from './reward-job.js';
 import { validateAction, compile } from './steps.js';
 import { buildEffect, normalizeSpec, describeSpec, describeAction, BUILDER_KEYS, BUILDER_KEY_LABELS, BUILDER_MODES, BUILDER_MAX_STEPS, BUILDER_MAX_TOTAL_MS, BUILDER_MAX_REPEAT } from './effect-builder.js';
 import { hasGameEffect } from './validate.js';
@@ -328,6 +331,8 @@ async function main() {
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
         hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite,
         check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)
+        prices: priceLevels(cfg), // Preisstufen der mitgelieferten Effekte (Kanalpunkte / Bits)
+        twitchSync: rt.rewardSync ? rt.rewardSync.state() : null, // großer Twitch-Abgleich (Fortschritt, Bericht)
         hardcoreLive: rt.engine?.hardcoreCountdown ? { abortsLeft: Math.max(0, (cfg.pz.hardcore.abortPerStream ?? 1) - (rt.engine.hardcoreAborts || 0)) } : null,
         lastResult: rt.engine?.lastGameResult || null, // letzte Quittung der Spiel-Mod (was wirklich passiert ist)
         pzStats: cfg.game.games.includes('pz') || cfg.game.profile === 'pz' ? rt.pzStats?.publicState() || null : null,
@@ -481,8 +486,10 @@ async function main() {
     twitch.on('redemption', (ev) => engine.onRedemption(ev).catch((e) => logger.error(`Einlösung fehlgeschlagen: ${e.stack || e.message}`)));
     twitch.on('cheer', (ev) => engine.onCheer(ev).catch((e) => logger.error(`Bits-Cheer fehlgeschlagen: ${e.stack || e.message}`)));
     twitch.on('chatMessage', (ev) => { try { engine.onChatMessage(ev); } catch (e) { logger.error(`Chat-Nachricht fehlgeschlagen: ${e.stack || e.message}`); } });
+    rt.rewardSync = makeRewardJob({ rt, logger });
     twitch.on('status', () => {
       engine.emitState();
+      if (twitch.status === 'connected') rt.rewardSync.retryPending(); // vorgemerkten Abgleich nachholen
       // Nach (Neu-)Verbindung abgleichen, ob der Stream läuft - ein verpasstes stream.online/offline
       // (ChaosCore war aus oder offline) darf die Statistik-Sitzung nicht falsch offen/zu lassen.
       if (twitch.status === 'connected') twitch.isLive().then((live) => { if (live !== null) { stats.setStreamLive(live); if (live !== (highlights.streamStart !== null)) setLiveAll(live); else uploads.setLive(live); } });
@@ -703,6 +710,9 @@ async function main() {
             scopes: { markers: tw.hasScope('channel:manage:broadcast'), clips: tw.hasScope('clips:edit') },
             login: cfg.twitch.login || '',
           });
+        }
+        if (req.method === 'GET' && p === '/api/overlay/describe') {
+          return json(res, 200, describeOverlay(cfg, { base: `http://localhost:${cfg.server.port}`, locale: cfg.server.locale }));
         }
         if (req.method === 'GET' && p === '/api/obs') {
           if (!rt.ready) return json(res, 409, { error: 'not_ready' });
@@ -1049,6 +1059,38 @@ async function main() {
             if (bits) reloadBits(); else reloadPoints();
             return json(res, 200, { ok: true, id: copy.id, title: copy.title });
           }
+          case '/api/prices': {
+            // Preisstufe für mitgelieferte Effekte (z. B. „Kanal im Aufbau“): Preise neu rechnen, Twitch neu abgleichen
+            let r;
+            try { r = applyPriceLevel(cfg, { points: body.points, bits: body.bits }); } catch (e) { return json(res, 400, { error: e.message }); }
+            reloadPoints(); reloadBits();
+            logger.info(`Preisstufe: Kanalpunkte ${r.levels.points}, Bits ${r.levels.bits} (${r.changed.points} Kanalpunkte- und ${r.changed.bits} Bits-Preise geändert).`);
+            let twitch = null;
+            if (body.points !== undefined && r.changed.points) twitch = await rt.rewardSync.rebuild('prices');
+            return json(res, 200, { ok: true, ...r, twitch });
+          }
+          case '/api/action/move': {
+            // Effekt zwischen Kanalpunkten und Bits verschieben; Twitch: Belohnung anlegen bzw. löschen
+            const from = body.from === 'bits' ? 'bits' : 'points';
+            const id = String(body.id);
+            const src = (from === 'bits' ? rt.bitsActions : rt.actions).byId.get(id);
+            let warning = null;
+            // Eigene Kanalpunkte-Effekte werden dabei gelöscht: Belohnung vorher von Twitch entfernen (Zuordnung noch da)
+            if (from === 'points' && src?.custom && twitch.status === 'connected') { try { await deleteRewardFor(twitch, id); } catch (e) { warning = explain(e); } }
+            let r;
+            try { r = moveAction(from, id, { cost: body.cost }, cfg.game.profile); } catch (e) { return json(res, 400, { error: e.message }); }
+            reloadPoints(); reloadBits();
+            markCustomDirection(src);
+            if (twitch.status === 'connected') {
+              try {
+                if (r.to === 'points') await syncOne(twitch, rt.actions, r.target);
+                else if (!r.removed) await syncOne(twitch, rt.actions, r.source);
+                rt.rewardMap = loadRewardMap(); engine.setRewardMap(rt.rewardMap);
+              } catch (e) { warning = explain(e); }
+            }
+            logger.info(`Effekt verschoben: "${r.title}" ${from === 'points' ? 'Kanalpunkte → Bits' : 'Bits → Kanalpunkte'} (${r.cost} ${r.to === 'bits' ? 'Bits' : 'Punkte'}).`);
+            return json(res, 200, { ok: true, ...r, warning });
+          }
           case '/api/action/restore': case '/api/bits/action/restore': {
             const bits = p.startsWith('/api/bits/');
             try { restoreAction(bits ? 'bits' : 'points', String(body.id), cfg.game.profile); } catch (e) { return json(res, 400, { error: e.message }); }
@@ -1167,6 +1209,43 @@ async function main() {
             catch (e) { return json(res, 400, { error: e.message }); }
             engine.emitState();
             return json(res, 200, { ok: true, hidden: cfg.overlay.hidden });
+          }
+          case '/api/overlay/arrange': {
+            let pd = null;
+            try {
+              if (body.preset !== undefined) pd = presetLayout(body.preset, cfg.game.profile === 'pz' ? 'pz' : 'cs2');
+              applyOverlayArrange(cfg, body, pd);
+            } catch (e) { return json(res, 400, { error: e.message }); }
+            engine.emitState();
+            return json(res, 200, { ok: true, overlay: describeOverlay(cfg, { base: `http://localhost:${cfg.server.port}`, locale: cfg.server.locale }) });
+          }
+          case '/api/overlay/window': {
+            // Einstellungen eines Fensters (Verlauf, Zomboid-Statistik, Effekt-Banner) - Dashboard-Reiter „Fenster“
+            let r;
+            try { r = applyWindowOpts(cfg.overlay, String(body.id || ''), body.set || {}); } catch (e) { return json(res, 400, { error: e.message }); }
+            saveConfig(cfg); engine.emitState();
+            return json(res, 200, { ok: true, id: body.id, settings: r });
+          }
+          case '/api/overlay/demo': {
+            const until = engine.setOverlayDemo(!!body.on, Number(body.minutes) || 10);
+            return json(res, 200, { ok: true, until });
+          }
+          case '/api/obs/overlay-sources': {
+            // Browser-Quellen fürs Overlay in OBS anlegen oder aktualisieren - nur auf ausdrücklichen Klick/Aufruf
+            const mode = body.mode === 'split' ? 'split' : 'single';
+            try {
+              const base = `http://localhost:${cfg.server.port}`;
+              const game = cfg.game.profile === 'pz' ? 'pz' : 'cs2';
+              const defs = game === 'pz' ? PZ_DEFAULT_LAYOUT : DEFAULT_LAYOUT;
+              const list = mode === 'single'
+                ? [{ name: 'ChaosCore Overlay', url: `${base}/overlay`, w: 1920, h: 1080, x: 0, y: 0 }]
+                : visibleWindows(cfg.overlay).map((id) => {
+                  const pos = cfg.overlay.layout?.[id] || defs[id]; const k = pos.scale || 1; const [w, h] = PANEL_SIZE[id];
+                  return { name: `ChaosCore ${id}`, url: `${base}/overlay?only=${id}`, w: Math.round(w * k) + 24, h: Math.round(h * k) + 24, x: Math.round(pos.x * 19.2), y: Math.round(pos.y * 10.8) };
+                });
+              const done = await rt.obs.ensureBrowserSources(typeof body.scene === 'string' ? body.scene : null, list);
+              return json(res, 200, { ok: true, mode, ...done });
+            } catch (e) { return json(res, 400, { error: e.message }); }
           }
           case '/api/overlay/layout': {
             try { applyOverlayLayout(cfg, body.layout); }
@@ -1354,10 +1433,9 @@ async function main() {
             return json(res, 200, { ok: true });
           }
           case '/api/sync': {
-            const result = await syncRewards(twitch, rt.actions);
-            rt.rewardMap = loadRewardMap();
-            engine.setRewardMap(rt.rewardMap);
-            return json(res, 200, { ok: true, result });
+            // Großer Abgleich: alles von ChaosCore auf Twitch löschen, eingeschaltete Effekte neu anlegen
+            const report = await rt.rewardSync.rebuild('manual');
+            return json(res, 200, { ok: true, report });
           }
           case '/api/report': {
             // "Fehlerbericht erstellen": wie /api/diagnostics,

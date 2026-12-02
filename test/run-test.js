@@ -1253,13 +1253,17 @@ await t('Daily Contract wird nach mehreren verschiedenen Zuschauern erfüllt', a
   yes(events.some((e) => e.type === 'fx' && e.fx.type === 'contract'), 'Contract-Event');
   yes((await st()).state.hall.length >= 3, 'Hall of Chaos');
 });
-await t('Dashboard-Schalter deaktiviert Aktion lokal und auf Twitch', async () => {
+await t('Dashboard-Schalter: ausgeschaltet = Belohnung auf Twitch gelöscht (offene Einlösungen erstattet), eingeschaltet = neu angelegt', async () => {
+  const oldRid = rw('Shift-Polizei');
+  mock.st.stale[oldRid] = [{ id: 'openShift1', user_id: '77', user_login: 'wartend', reward: { id: oldRid } }];
   const r = await api('action', { id: 'shift_police', enabled: false });
   yes(r.json.ok && !r.json.warning, `Antwort ${JSON.stringify(r.json)}`);
-  yes(mock.st.rewardPatches.some((p) => p.id === rw('Shift-Polizei') && p.is_enabled === false), 'Twitch-Update fehlt');
-  const id = redeem('Shift-Polizei', 'rolf'); await done(id, 'CANCELED');
-  eq(await reasonOf('shift_police'), 'Aktion ist deaktiviert');
+  yes(!mock.st.rewards.some((x) => x.id === oldRid) && mock.st.rewardDeletes.includes(oldRid), 'Belohnung auf Twitch gelöscht');
+  eq(mock.st.redemptionStatus.openShift1, 'CANCELED', 'offene Einlösung vor dem Löschen erstattet');
+  delete mock.st.stale[oldRid];
   await api('action', { id: 'shift_police', enabled: true });
+  yes(rw('Shift-Polizei') && rw('Shift-Polizei') !== oldRid, 'beim Einschalten neu angelegt');
+  await done(await redeemFree('Shift-Polizei', 'rolf')); // neue Belohnung löst aus (und läuft zu Ende)
 });
 await t('Dashboard: eigene Belohnung anlegen, umschalten und löschen (mit Twitch synchron)', async () => {
   const r1 = await api('action/add', { title: 'Mate-Roast', cost: 777, category: 'small', prompt: 'Ich roaste meinen Mate live.' });
@@ -1296,6 +1300,71 @@ await t('Dashboard: Preis einer mitgelieferten Aktion ändern (mit Twitch synchr
   yes(!bad.json.ok, 'Preis 0 hätte abgelehnt werden müssen');
   await api('action/update', { id: 'movement_lock', cost: 350 }); // zurücksetzen
 });
+await t('Twitch-Abgleich: löscht alles von ChaosCore, legt die gewählten neu an, auch bei Doppelklick, Störung und fremden Belohnungen', async () => {
+  // Ausgangslage: ein alter ChaosCore-Rest ohne Effekt, eine von Hand angelegte Belohnung (fremd, nicht löschbar)
+  mock.st.rewards.push({ id: 'rwOld1', title: 'Alte Belohnung', cost: 100, is_enabled: true });
+  mock.st.rewards.push({ id: 'rwHand1', title: 'Von Hand: Wasser trinken', cost: 50, is_enabled: true, foreign: true });
+  mock.st.failCreate = 2; // zwei Twitch-Störungen beim Anlegen -> wiederholen
+  const want = (await st()).actions.filter((a) => a.enabled).map((a) => a.title).sort();
+  const rs = await Promise.all([api('sync', {}), api('sync', {}), api('sync', {})]); // dreifacher Klick
+  yes(rs.every((x) => x.json.ok && x.json.report.ok), JSON.stringify(rs.map((x) => x.json.report)).slice(0, 600));
+  const titles = mock.st.rewards.filter((x) => !x.foreign).map((x) => x.title).sort();
+  eq(JSON.stringify(titles), JSON.stringify(want), 'auf Twitch genau die eingeschalteten Effekte, keine Doppelten, kein Rest');
+  yes(mock.st.rewards.some((x) => x.id === 'rwHand1'), 'von Hand angelegte Belohnung bleibt');
+  const rep = rs[2].json.report;
+  yes(rep.foreign === 1 && rep.created.length === want.length && rep.missing.length === 0, JSON.stringify(rep).slice(0, 300));
+  const js = (await st()).game.twitchSync;
+  yes(!js.running && js.last?.ok && !js.pending, 'Dashboard: Abgleich fertig, Twitch stimmt');
+  // Eine Belohnung löst nach dem Abgleich wie gewohnt aus
+  await done(await redeemFree('Bewegungssperre', 'nachabgleich')); // Einlösung nach dem Abgleich läuft durch
+  // Kein Platz: 45 fremde Belohnungen -> ChaosCore legt an, so viel geht, und meldet den Rest klar
+  for (let i = 0; i < 45; i++) mock.st.rewards.push({ id: `rwHandX${i}`, title: `Fremd ${i}`, cost: 10, is_enabled: true, foreign: true });
+  const full = (await api('sync', {})).json.report;
+  yes(!full.ok && full.noRoom.length === want.length - 4 && full.created.length === 4, JSON.stringify(full).slice(0, 300));
+  mock.st.rewards = mock.st.rewards.filter((x) => !String(x.id).startsWith('rwHandX') && x.id !== 'rwHand1');
+  yes((await api('sync', {})).json.report.ok, 'wieder Platz: alles angelegt');
+});
+await t('Effekt zwischen Kanalpunkten und Bits verschieben (mit Twitch)', async () => {
+  const rid = rw('Shift-Polizei');
+  const r1 = (await api('action/move', { from: 'points', id: 'shift_police' })).json;
+  yes(r1.ok && r1.to === 'bits' && r1.created && !r1.removed && !r1.warning, JSON.stringify(r1));
+  let s1 = await st();
+  yes(!s1.actions.find((a) => a.id === 'shift_police').enabled && s1.bitsActions.some((a) => a.id === r1.target && a.enabled && a.title === 'Shift-Polizei' && a.cost === r1.cost), 'aus bei Kanalpunkten, an bei Bits');
+  yes(!mock.st.rewards.some((x) => x.id === rid), 'Twitch-Belohnung gelöscht');
+  eq((await api('simulate', { kind: 'bits', bits: r1.cost, user: 'Verschieber', dry: true, ignoreCooldown: true })).json.title, 'Shift-Polizei', 'als Bits-Stufe auslösbar');
+  await waitFor(async () => { const x = (await st()).state; return !x.current && !(x.queue || []).length; }, 15000, 'Trocken-Simulation fertig');
+  await sleep(800); // Cooldown der Bits-Kategorie (15 s, im Test verkürzt) ablaufen lassen - sonst trifft er den nächsten Test
+  // und zurück: der mitgelieferte Kanalpunkte-Effekt wird wieder eingeschaltet, die Bits-Kopie entfernt
+  const r2 = (await api('action/move', { from: 'bits', id: r1.target })).json;
+  yes(r2.ok && r2.to === 'points' && !r2.created && r2.removed && r2.target === 'shift_police', JSON.stringify(r2));
+  s1 = await st();
+  yes(s1.actions.find((a) => a.id === 'shift_police').enabled && !s1.bitsActions.some((a) => a.id === r1.target) && rw('Shift-Polizei'), 'wieder Kanalpunkte, Belohnung neu angelegt');
+  eq((await api('action/move', { from: 'bits', id: 'bits_golden_kill' })).status, 400, 'Bits-Moment bleibt bei Bits');
+});
+await t('Preisstufe für kleine Kanäle: mitgelieferte Effekte günstiger (Kanalpunkte und Bits getrennt), Bits-Stufen bleiben eindeutig, Twitch neu abgeglichen, zurück auf normal', async () => {
+  const defP = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'actions.default.json'), 'utf8')).actions;
+  const defB = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'actions-bits.default.json'), 'utf8')).actions;
+  eq((await api('prices', { points: 'cheap' })).status, 400, 'unbekannte Stufe');
+  eq(JSON.stringify((await st()).game.prices), '{"points":"normal","bits":"normal"}');
+  const r = await api('prices', { points: 'start', bits: 'start' });
+  yes(r.json.ok && r.json.changed.points > 5 && r.json.changed.bits > 5, JSON.stringify(r.json).slice(0, 300));
+  const s1 = await st();
+  eq(JSON.stringify(s1.game.prices), '{"points":"start","bits":"start"}');
+  const sp = s1.actions.find((a) => a.id === 'shift_police'), dp = defP.find((a) => a.id === 'shift_police');
+  yes(sp.cost < dp.cost && sp.cost >= 10, `Kanalpunkte günstiger: ${dp.cost} -> ${sp.cost}`);
+  const own = s1.bitsActions.filter((a) => !a.custom && a.enabled !== false && !a.hardcore && !a.effect?.dynamic && !a.special);
+  const costs = own.map((a) => `${a.direction || '-'}:${a.cost}`);
+  eq(costs.length, new Set(costs).size, 'Bits-Stufen eindeutig');
+  const maxDef = Math.max(...defB.map((a) => a.cost)), maxNow = Math.max(...s1.bitsActions.filter((a) => !a.custom).map((a) => a.cost));
+  yes(maxNow <= maxDef * 0.2, `teuerste Bits-Stufe deutlich günstiger: ${maxDef} -> ${maxNow}`);
+  await waitFor(() => mock.st.rewards.some((x) => x.title === sp.title && x.cost === sp.cost), 8000, 'Twitch-Belohnung mit neuem Preis');
+  const back = await api('prices', { points: 'normal', bits: 'normal' });
+  yes(back.json.ok, JSON.stringify(back.json));
+  const s2 = await st();
+  eq(s2.actions.find((a) => a.id === 'shift_police').cost, dp.cost, 'wieder Katalogpreis');
+  yes(s2.bitsActions.filter((a) => !a.custom).every((a) => a.cost === defB.find((d) => d.id === a.id)?.cost), 'Bits wieder Katalogpreise');
+  await waitFor(() => mock.st.rewards.some((x) => x.title === sp.title && x.cost === dp.cost), 8000, 'Twitch wieder Normalpreis');
+});
 await t('Zugriffsregeln pro Aktion: nur die passende Rolle löst aus, andere werden mit klarem Grund erstattet', async () => {
   // Validierung: unbekannte Zugriffsregel wird abgelehnt, bei Kanalpunkten UND bei Bits.
   yes(!(await api('action/access', { id: 'movement_lock', access: 'admin' })).json.ok, 'unbekannte Zugriffsregel hätte abgelehnt werden müssen');
@@ -1330,8 +1399,10 @@ await t('Zugriffsregeln pro Aktion: nur die passende Rolle löst aus, andere wer
     await waitFor(() => srvOut.slice(before).includes('Nur für VIPs'), 6000, 'Bits-Cheer ohne VIP-Rolle wurde nicht mit dem richtigen Grund abgelehnt');
     // Auch hier ein frischer Nutzer statt desselben, aus demselben Cache-Grund wie oben.
     mock.setRole('u_vipspender', 'vip', true);
+    // erst warten, bis die Bewegungssperre von modtester durch ist - sonst steht der Cheer in der Schlange
+    await waitFor(async () => { const x = (await st()).state; return !x.current && !(x.queue || []).length; }, 20000, 'Bewegungssperre fertig');
     mock.cheer({ bits: 100, user: 'vipspender' });
-    await waitFor(async () => (await st()).recent.find((x) => x.action_id === 'bits_jump_spam' && x.user_name === 'vipspender')?.status === 'done', 6000, 'bits_jump_spam (mit VIP-Rolle) -> done');
+    await waitFor(async () => (await st()).recent.find((x) => x.action_id === 'bits_jump_spam' && x.user_name === 'vipspender')?.status === 'done', 15000, 'bits_jump_spam (mit VIP-Rolle) -> done');
   } finally {
     mock.setRole('u_modtester', 'moderator', false);
     mock.setRole('u_vipspender', 'vip', false);
@@ -2857,6 +2928,93 @@ await t('Overlay-Fenster einzeln ausschalten: gespeichert, im Zustand, im Overla
   for (const id of ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats']) yes(ovl.includes(`body.off-${id} #${id}`), `CSS für ${id}`);
   yes(/classList\.toggle\('off-' \+ id/.test(ovl), 'Overlay setzt die Klassen aus dem Zustand');
   eq((await api('overlay/hidden', { hidden: [] })).json.hidden.length, 0);
+});
+await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Banner, Statistik als Spalte, Beispieldaten, kein Überlappen', async () => {
+  const d = (await api('overlay/describe')).json;
+  eq(JSON.stringify(d.canvas), '{"width":1920,"height":1080}');
+  yes(d.windows.length === 9 && d.windows.find((w) => w.id === 'banner').optIn && !d.windows.find((w) => w.id === 'banner').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
+  yes(d.hudZones.some((z) => z.id === 'radar') && d.presets.some((p) => p.id === 'banner-stats') && /arrange/.test(d.api.arrange), 'HUD-Zonen, Vorlagen, API-Hinweise');
+  eq((await api('overlay/arrange', { preset: 'nope' })).status, 400, 'unbekannte Vorlage');
+  eq((await api('overlay/arrange', { visible: ['chaos', 'nope'] })).status, 400, 'unbekanntes Fenster');
+  eq((await api('overlay/arrange', { options: { statsLayout: 'diagonal' } })).status, 400, 'ungültige Option');
+  eq(JSON.stringify((await st()).state.overlay.optIn), '[]', 'nach abgelehnten Anfragen unverändert');
+  const r = await api('overlay/arrange', { preset: 'banner-stats' });
+  yes(r.json.ok && r.json.overlay.windows.find((w) => w.id === 'banner').visible && !r.json.overlay.windows.find((w) => w.id === 'season').visible && r.json.overlay.options.statsLayout === 'column', JSON.stringify(r.json.overlay?.options));
+  const s1 = (await st()).state.overlay;
+  yes(s1.optIn.includes('banner') && s1.hidden.includes('season') && s1.hidden.includes('hall') && Array.isArray(s1.menu) && s1.menu.length > 3 && s1.menu.every((m) => m.title && m.cost > 0), `Banner-Liste im Zustand: ${JSON.stringify(s1.menu?.slice(0, 2))}`);
+  eq((await api('overlay/arrange', { options: { bannerMode: 'bits' } })).status, 200);
+  yes((await st()).state.overlay.menu.every((m) => m.kind === 'bits'), 'nur Bits im Banner');
+  // eigene Positionen + Verlauf mit 10 Einträgen
+  eq((await api('overlay/arrange', { layout: { history: { x: 1.2, y: 30 }, stats: { x: 1.2, y: 45 } }, options: { historyCount: 10 } })).status, 200);
+  yes((await api('overlay/demo', { on: true, minutes: 2 })).json.until > Date.now(), 'Beispieldaten an');
+  let chromium;
+  try { ({ chromium } = (await import('node:module')).createRequire(import.meta.url)('playwright')); } catch { chromium = null; }
+  const browser = chromium ? await chromium.launch().catch(() => null) : null;
+  if (browser) {
+    try {
+      const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(`${base}/overlay`);
+      await page.waitForTimeout(1500);
+      const m = await page.evaluate(() => {
+        const r = (id) => { const el = document.getElementById(id); const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, show: getComputedStyle(el).display !== 'none' }; };
+        return { demo: document.body.classList.contains('demo'), hist: document.querySelectorAll('#historyList li').length, h: r('history'), st: r('stats'), q: r('queue'), eff: r('effect'), banner: r('banner'), bannerItems: document.querySelectorAll('#bnList .bn-i').length, vert: document.getElementById('stats').classList.contains('vert') };
+      });
+      yes(m.demo && m.hist === 10 && m.q.show && m.eff.show && m.banner.show && m.bannerItems > 0 && m.vert, JSON.stringify(m));
+      yes(m.st.top >= m.h.bottom, `Statistik rutscht unter den Verlauf: ${JSON.stringify([m.h, m.st])}`);
+      const one = await browser.newPage({ viewport: { width: 600, height: 400 } });
+      await one.goto(`${base}/overlay?only=queue&demo=1`);
+      await one.waitForTimeout(1200);
+      const o = await one.evaluate(() => ({ q: getComputedStyle(document.getElementById('queue')).display, qTop: document.getElementById('queue').getBoundingClientRect().top, chaos: getComputedStyle(document.getElementById('chaos')).display, hist: getComputedStyle(document.getElementById('history')).display }));
+      yes(o.q !== 'none' && o.qTop < 20 && o.chaos === 'none' && o.hist === 'none', `?only=queue: ${JSON.stringify(o)}`);
+      // Fenster einzeln einstellen: Banner-Vorlage, Laufband, Verlauf kompakt mit 20 Einträgen
+      eq((await api('overlay/window', { id: 'banner', set: { preset: 'spotlight', anim: 'flip' } })).status, 200);
+      await page.waitForTimeout(700);
+      let bn = await page.evaluate(() => ({ d: document.getElementById('banner').dataset.design, a: document.getElementById('banner').dataset.anim, n: document.querySelectorAll('#bnList .bn-i').length, dots: document.getElementById('bnDots').textContent }));
+      yes(bn.d === 'spotlight' && bn.a === 'flip' && bn.n === 1 && /^1\//.test(bn.dots), `Spotlight: ${JSON.stringify(bn)}`);
+      eq((await api('overlay/window', { id: 'banner', set: { design: 'ticker', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
+      await page.waitForTimeout(700);
+      bn = await page.evaluate(() => ({ track: !!document.querySelector('#bnList .bn-track'), items: document.querySelectorAll('#bnList .bn-i').length, k: document.getElementById('bnK').textContent, deal: document.querySelectorAll('#bnList .bn-deal').length }));
+      yes(bn.track && bn.items >= 6 && bn.k === 'JETZT EINLÖSEN' && bn.deal >= 1, `Laufband: ${JSON.stringify(bn)}`);
+      if (process.env.UCC_SHOTS) {
+        fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true });
+        const bp = await browser.newPage({ viewport: { width: 1200, height: 160 }, deviceScaleFactor: 2 });
+        await bp.goto(`${base}/overlay?only=banner&demo=1`);
+        for (const [d, extra] of [['pages', {}], ['ticker', {}], ['spotlight', {}], ['neon', {}], ['arcade', {}], ['minimal', {}]]) {
+          await api('overlay/window', { id: 'banner', set: { design: d, anim: 'fade', headline: '', ...extra } });
+          await bp.waitForTimeout(900);
+          await bp.screenshot({ path: path.join(process.env.UCC_SHOTS, `banner-${d}.png`) });
+        }
+        await bp.close();
+        await api('overlay/window', { id: 'banner', set: { design: 'ticker', headline: 'JETZT EINLÖSEN' } });
+      }
+      eq((await api('overlay/window', { id: 'history', set: { count: 20, compact: true, time: false } })).status, 200);
+      await page.waitForTimeout(600);
+      const hi = await page.evaluate(() => ({ n: document.querySelectorAll('#historyList li').length, c: document.getElementById('history').className }));
+      yes(hi.n > 0 && hi.n <= 20 && /compact/.test(hi.c) && /no-time/.test(hi.c) && (hi.n <= 12 || /dense/.test(hi.c)), `Verlauf kompakt: ${JSON.stringify(hi)}`);
+      eq(JSON.stringify(errs), '[]', 'keine Skriptfehler im Overlay');
+    } finally { await browser.close(); }
+  } else console.log('    (Browser-Teil übersprungen: kein Playwright)');
+  // Prüfung der Fenster-Einstellungen
+  eq((await api('overlay/window', { id: 'banner', set: { design: 'disco' } })).status, 400, 'unbekanntes Design');
+  eq((await api('overlay/window', { id: 'banner', set: { headline: '<b>x</b>' } })).status, 400, 'Überschrift ohne HTML');
+  eq((await api('overlay/window', { id: 'history', set: { count: 31 } })).status, 400, 'höchstens 30 Einträge');
+  eq((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['gifts'] } })).status, 400, 'Figur kennt keine Geschenke');
+  eq((await api('overlay/window', { id: 'pzStats', set: { show: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] } })).status, 400, 'höchstens 8');
+  yes((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['walked', 'kills', 'bites'], fatal: false } })).json.settings.scope === 'figure', 'Figur-Werte');
+  const ws = (await api('overlay/describe')).json.windowSettings;
+  yes(ws.banner.design === 'ticker' && ws.history.count === 20 && ws.pzStats.show.includes('walked') && ws.banner.choices.design.includes('neon'), JSON.stringify(ws).slice(0, 200));
+  eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 99 } } })).status, 400, 'arrange prüft alle Fenster vorher');
+  eq((await api('overlay/describe')).json.windowSettings.banner.design, 'ticker', 'nach Ablehnung unverändert');
+  eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 5, compact: false, time: true } } })).status, 200);
+  // OBS nicht verbunden: klare Absage statt Absturz
+  const obsR = await api('obs/overlay-sources', { mode: 'split' });
+  yes(obsR.status === 400 && /OBS/.test(obsR.json.error), JSON.stringify(obsR.json));
+  await api('overlay/demo', { on: false });
+  eq((await api('overlay/arrange', { preset: 'standard' })).status, 200);
+  await api('overlay/arrange', { options: { historyCount: 5, bannerMode: 'both' } });
+  const back = (await st()).state.overlay;
+  yes(!back.optIn.length && !back.hidden.length && !Object.keys(back.layout).length && back.statsLayout === 'row' && !back.demo, JSON.stringify(back).slice(0, 300));
 });
 await t('Mini-Ansicht: einzelner Effekt lässt sich aus der Warteliste nehmen (Punkte zurück); Ansicht im selben Fenster statt Zusatzfenster', async () => {
   await gsiPost('freezetime'); // Runde läuft nicht -> der Effekt wartet in der Warteliste
@@ -4386,9 +4544,12 @@ await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Pr
   if (py.error || /PZ-LUA-SKIP/.test(out)) { console.log('    (übersprungen: Python mit "lupa" fehlt - pip install lupa)'); return; }
   yes(py.status === 0 && /PZ-LUA-OK/.test(out), out.slice(-1500));
   // Katalog: jede Zomboid-Aktion nutzt einen Baustein, den die Mod kennt
-  const lua = fs.readFileSync(path.join(ROOT, 'games', 'pz', 'mod', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCEffects.lua'), 'utf8');
+  const luaDir = path.join(ROOT, 'games', 'pz', 'mod', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore');
+  const lua = ['CCEffects.lua', 'CCMore.lua'].map((f) => fs.readFileSync(path.join(luaDir, f), 'utf8')).join('\n');
   const { PZ_BLOCKS } = await import('../src/games/pz-blocks.js');
   for (const b of Object.keys(PZ_BLOCKS)) yes(new RegExp(`B\\.${b} = function`).test(lua), `Baustein ${b} fehlt in der Mod`);
+  const { withBalance } = await import('../src/games/pz-blocks.js');
+  yes(!withBalance('zombies', { count: 2 }, 'hard').noMercy && withBalance('zombies', { count: 2 }, 'hard', { mercy: false }).noMercy === true && !withBalance('give', {}, 'hard', { mercy: false }).noMercy, 'Schonung aus nur für Chaos-Bausteine');
 });
 
 await t('Zuschauer simulieren (CS2): Kanalpunkte und Bits nach Betrag, Cooldown wie echt, Overlay-Verlauf, keine Statistik und kein Twitch', async () => {
@@ -4434,8 +4595,8 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // -> Project Zomboid
     r = (await api('game/profile', { id: 'pz' })).json;
     yes(r.changed && r.twitch.done && !r.twitch.errors.length, JSON.stringify(r).slice(0, 600));
-    eq(r.twitch.disabled, cs2On.length, 'alle CS2-Belohnungen ausgeschaltet');
-    yes(cs2On.every((id) => mock.st.rewards.find((x) => x.id === id).is_enabled === false), 'CS2 aus auf Twitch');
+    yes(r.twitch.deleted >= cs2On.length && r.twitch.report.ok, 'alle CS2-Belohnungen gelöscht');
+    yes(cs2On.every((id) => !mock.st.rewards.some((x) => x.id === id)) && !rw('Shift-Polizei'), 'keine CS2-Reste auf Twitch');
     yes(rw('Verband vom Chat') && mock.st.rewards.find((x) => x.title === 'Verband vom Chat').is_enabled !== false, 'PZ-Belohnung angelegt und an');
     let s1 = await st();
     eq(JSON.stringify([s1.game.profile, s1.game.kind, s1.game.theme]), '["pz","mod","zomboid"]');
@@ -4443,7 +4604,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Hilfe und Chaos: Standard "Kanalpunkte helfen, Bits schaden" - Chaos-Effekte sind keine Belohnung
     eq(s1.game.directionMode, 'points-help', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 60 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
+    yes(dirOnly(s1.actions).length === 95 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
     yes(!rw('Besuch von hinten'), 'Chaos-Effekt nicht als Belohnung angelegt');
     eq((await api('pz/direction', { mode: 'quatsch' })).status, 400, 'unbekannte Vorgabe');
     let dr = (await api('pz/direction', { mode: 'points-harm' })).json;
@@ -4451,7 +4612,8 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     s1 = await st();
     yes(dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'harm' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'help')), 'umgekehrt');
     const twr = (t) => mock.st.rewards.find((x) => x.title === t);
-    yes(twr('Besuch von hinten') && twr('Besuch von hinten').is_enabled !== false && twr('Verband vom Chat')?.is_enabled === false, 'Twitch folgt der Vorgabe');
+    yes(twr('Besuch von hinten') && twr('Besuch von hinten').is_enabled !== false && !twr('Verband vom Chat'), 'Twitch folgt der Vorgabe (Hilfe gelöscht, Chaos angelegt)');
+    eq(mock.st.rewards.length, (await st()).actions.filter((a) => a.enabled).length, 'auf Twitch genau die eingeschalteten Effekte');
     dr = (await api('pz/direction', { mode: 'all' })).json;
     yes(dr.ok && dirOnly((await st()).actions).every((a) => a.enabled === a.core) && dirOnly((await st()).bitsActions).every((a) => a.enabled === !a.hardcore), 'beides überall (Kanalpunkte: Kern-Effekte)');
     // gleiche Bits-Stufe: die Cheer-Nachricht entscheidet, sonst Chaos
@@ -4527,6 +4689,15 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes(!(await st()).game.pzStats.session.harmers.some((h) => h.user === 'SimFan'), 'Simulation zählt nicht in der Statistik');
     eq((await api('pz/stats/reset', { scope: 'session' })).json.stats.session.help, 0, 'Stream-Werte zurückgesetzt');
     yes((await st()).game.pzStats.season.help >= 2, 'Season bleibt');
+    {
+      const { PzStats } = await import('../src/games/pz-stats.js');
+      const ps = new PzStats({ logger: { warn() {}, info() {} } });
+      ps.session.help = 3; ps.season.help = 7; ps.figure.kills = 5;
+      ps.reset('season');
+      yes(ps.season.help === 0 && ps.session.help === 3 && ps.figure.kills === 5, 'Season-Reset lässt Stream und Figur stehen');
+      ps.season.help = 2; ps.reset('all');
+      yes(ps.season.help === 0 && ps.session.help === 0 && ps.figure.kills === 0, 'Alles zurückgesetzt');
+    }
     sr = (await api('simulate', { kind: 'bits', bits: 5000, user: 'BitsSim', dry: true, ignoreCooldown: true })).json;
     yes(sr.ok && sr.title === 'Letzte Chance' && sr.plan.cmd === 'last_chance', JSON.stringify(sr));
     const nAll = pzm.st.calls.length;
@@ -4589,7 +4760,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('pz', { hardcore: { enabled: false } });
     // Twitch-Plätze: belegt / frei / dieses Spiel / andere Spiele
     const sl = (await api('twitch/slots')).json;
-    yes(sl.connected && sl.limit === 50 && sl.used === mock.st.rewards.length && sl.free === 50 - sl.used && sl.thisGame >= 1 && sl.otherGames >= 1 && sl.effects.points >= 60 && sl.used <= 50, JSON.stringify(sl).slice(0, 400));
+    yes(sl.connected && sl.limit === 50 && sl.used === mock.st.rewards.length && sl.free === 50 - sl.used && sl.thisGame >= 1 && sl.otherGames === 0 && sl.effects.points >= 60 && sl.used <= 50, JSON.stringify(sl).slice(0, 400));
     // Stream-Check: alle eingeschalteten Kanalpunkte-Effekte nacheinander im Spiel, mit Ergebnis je Effekt
     const ck = (await api('pz/check', { kinds: ['points'] })).json;
     yes(ck.ok && ck.items.length >= 15 && ck.items[0].direction === 'help', JSON.stringify(ck).slice(0, 300));
@@ -4598,6 +4769,12 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const ckItems = (await st()).game.check.items;
     yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard'), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status))).slice(0, 500));
     yes(pzm.st.calls.slice(-3).some((c) => c.cmd === 'stop'), 'am Ende aufgeräumt (Not-Aus-Baustein)');
+    // Schutz: Figur unverwundbar während des Checks, Zombies zwischendurch weg, am Ende alles zurück
+    const pc = pzm.st.calls.filter((c) => c.cmd === 'protect');
+    yes(pc[0]?.args.on === true && pc[0].args.maxSec >= 300 && pc.filter((c) => c.args.clear === true).length >= 10 && pc.at(-1).args.on === false, JSON.stringify(pc.map((c) => c.args)).slice(0, 300));
+    const lastCalls = pzm.st.calls.slice(-2).map((c) => c.cmd).join();
+    eq(lastCalls, 'stop,protect', 'erst Not-Aus, dann aufräumen und Schutz aus');
+    eq((await st()).game.check.protect, 'done', 'Dashboard: aufgeräumt');
     yes(!(await st()).game.pzStats.session.helpers.some((h) => h.user === 'Stream-Check'), 'Stream-Check zählt nicht in der Statistik');
     // Dashboard und Overlay mit Zomboid im echten Browser: keine Skriptfehler, Zomboid-Karten sichtbar, CS2-Karten weg
     let chromium = null;
@@ -4633,6 +4810,8 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         yes(!(await page.isVisible('#pzlCard')) && await page.isVisible('#subtabs [data-tab="figure"]'), 'Unterreiter: Figur liegt in eigenem Reiter');
         await page.click('#subtabs [data-tab="figure"]'); await page.waitForTimeout(150);
         yes(await page.isVisible('#pzlCard') && !(await page.isVisible('#pzsCard')) && /Gebissen|Bitten/.test(await page.textContent('#pzlCard')) && /Letzte Figur|Last character/.test(await page.textContent('#pzlObit')), 'Figur-Statistik mit Nachruf');
+        const fr = (await api('pz/stats/reset', { scope: 'figure' })).json.stats;
+        yes(fr.lastFigure === null && Object.values(fr.figure.track).every((v) => v === 0) && fr.season.help >= 2 && fr.season.track.walked === 1250, `Figur zurückgesetzt, Season bleibt: ${JSON.stringify(fr.figure)}`);
         await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
         await page.click('[data-nav="overlay"]'); await page.waitForTimeout(300);
         yes(/Zomboid/.test(await page.textContent('#layoutCanvas')), 'Bühne mit Zomboid-Anzeigen');
@@ -4687,13 +4866,13 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.3.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.4.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;
     yes(r.changed && r.twitch.done && !r.twitch.errors.length, JSON.stringify(r).slice(0, 600));
-    yes(mock.st.rewards.find((x) => x.title === 'Verband vom Chat').is_enabled === false, 'PZ aus auf Twitch');
-    yes(cs2On.every((id) => mock.st.rewards.find((x) => x.id === id).is_enabled !== false), 'CS2 wieder an (gleiche Belohnungen, nicht neu angelegt)');
+    yes(!mock.st.rewards.some((x) => x.title === 'Besuch von hinten' || x.title === 'Verband vom Chat'), 'keine Zomboid-Reste auf Twitch');
+    yes(rw('Shift-Polizei') && mock.st.rewards.length === (await st()).actions.filter((a) => a.enabled).length, 'CS2-Belohnungen wieder da');
     s1 = await st();
     yes(s1.game.profile === 'cs2' && !s1.game.link && s1.bitsActions.some((a) => a.id === 'bits_golden_kill'), 'CS2 aktiv, Mod-Verbindung zu');
     eq((await api('pz/test', {})).status, 409, 'Test nur bei aktivem Zomboid');

@@ -669,6 +669,7 @@ body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
 .slots-bar i { display: block; min-width: 2px; }
 .slots-bar .on, .dot.on { background: #3BA55D; } .slots-bar .off, .dot.off { background: #2b5c3a; } .slots-bar .other, .dot.other { background: #7a6a3a; }
 .slots-bar .foreign, .dot.foreign { background: #8a3b36; } .slots-bar .free, .dot.free { background: #2a2d36; }
+.slots-bar .outside, .dot.outside { background: #5b5f6b; }
 .slots-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .hc-card { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
@@ -717,3 +718,18 @@ body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
   .bits-ladder.many { padding-left: 0; }
   .bits-ladder.many > .rung { grid-template-columns: 120px minmax(0, 1fr); padding: 10px 12px; }
 }
+.fx-mini-btns { display: flex; gap: 6px; }
+@media (max-width: 560px) { .fx-mini-btns button + button { display: none; } }
+
+/* Overlay → Fenster */
+.ow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 14px; margin-top: 10px; }
+.ow-sw { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.ow-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.ow-presets button { min-width: 120px; }
+.ow-presets button.on { outline: 2px solid var(--accent); }
+.ow-preview { margin-top: 12px; height: 92px; overflow: hidden; border-radius: 10px; background: repeating-conic-gradient(#1c1c26 0 25%, #23232f 0 50%) 0 0 / 24px 24px; position: relative; }
+.ow-preview.tall { height: 260px; }
+.ow-preview iframe { border: 0; width: 1200px; height: 600px; transform: scale(.5); transform-origin: top left; position: absolute; left: 0; top: 0; pointer-events: none; }
+.ow-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin: 10px 0; }
+.ow-keys label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.ow-keys label.na { opacity: .45; }

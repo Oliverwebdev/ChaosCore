@@ -57,6 +57,7 @@ async function loadPz() {
   try {
     const d = await api('pz');
     if (document.activeElement !== $('pzBalance')) $('pzBalance').value = d.settings.balance;
+    $('pzMercy').checked = d.settings.mercy !== false;
     if (document.activeElement !== $('pzDir')) $('pzDir').value = d.settings.pzDir || '';
     const m = d.mod;
     $('pzModState').textContent = !m.zomboidFound ? tr('dash.pzNoGame', 'Zomboid-Ordner nicht gefunden – Spiel einmal starten oder Ordner unten eintragen.')
@@ -83,6 +84,10 @@ $('pzTest').onclick = async () => {
   $('pzTest').disabled = true;
   try { await api('pz/test', {}); $('pzMsg').textContent = tr('dash.pzTestOk', 'Im Spiel sollte jetzt „ChaosCore ist verbunden“ erscheinen.'); } catch (e) { $('pzMsg').textContent = e.message; }
   $('pzTest').disabled = false;
+};
+$('pzMercy').onchange = async () => {
+  if (!$('pzMercy').checked && !confirm(tr('dash.pzMercyOffQ', 'Schonung ausschalten? Chaos-Effekte kommen dann auch bei wenig Leben und vielen Zombies – die Figur kann dadurch sterben.'))) { $('pzMercy').checked = true; return; }
+  try { await api('pz', { mercy: $('pzMercy').checked }); $('pzMsg').textContent = tr('dash.queueSaved', 'Gespeichert.'); } catch (e) { $('pzMsg').textContent = e.message; }
 };
 $('pzBalance').onchange = async () => { try { await api('pz', { balance: $('pzBalance').value }); $('pzMsg').textContent = tr('dash.queueSaved', 'Gespeichert.'); } catch (e) { $('pzMsg').textContent = e.message; } };
 $('pzDir').onchange = async () => { try { await api('pz', { pzDir: $('pzDir').value.trim() }); $('pzMsg').textContent = tr('dash.queueSaved', 'Gespeichert.'); loadPz(); } catch (e) { $('pzMsg').textContent = e.message; } };
@@ -124,10 +129,13 @@ for (const r of document.querySelectorAll('input[name="dirMode"]')) {
   r.addEventListener('change', async () => {
     if (r.value === 'custom') { $('dirMsg').textContent = tr('dash.dirCustomHint', 'Schalte die Effekte unten einzeln an oder aus.'); return; }
     if (!confirm(tr('dash.dirConfirm', 'Vorgabe übernehmen? Kanalpunkte- und Bits-Effekte werden passend an- und ausgeschaltet, bei Twitch entsprechend die Belohnungen.'))) { paintDirection(gmLast); return; }
+    for (const x of document.querySelectorAll('input[name="dirMode"]')) x.disabled = true; // kein zweiter Klick während des Abgleichs
+    $('dirMsg').textContent = tr('dash.dirWorking', 'Stelle um und gleiche mit Twitch ab …');
     try {
       const x = await api('pz/direction', { mode: r.value });
-      $('dirMsg').textContent = tr('dash.dirDone', 'Übernommen – {n} Effekte umgeschaltet.').replace('{n}', x.changed) + (x.twitch?.errors?.length ? ` ${x.twitch.errors.join(' · ')}` : '');
-    } catch (e) { $('dirMsg').textContent = e.message; }
+      $('dirMsg').textContent = tr('dash.dirDone', 'Übernommen – {n} Effekte umgeschaltet.').replace('{n}', x.changed);
+    } catch (e) { $('dirMsg').textContent = e.message; paintDirection(gmLast); }
+    for (const x of document.querySelectorAll('input[name="dirMode"]')) x.disabled = false;
     refresh();
   });
 }

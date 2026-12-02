@@ -1,5 +1,33 @@
 // Belohnungen auf Twitch anlegen/aktualisieren (nur solche, die dieses Programm selbst erstellt hat).
-import { loadRewardMap, saveRewardMap, allLinkedRewardIds } from './config.js';
+//
+// Alle Schreibzugriffe auf Twitch-Belohnungen laufen über exclusive(): nie zwei gleichzeitig. Sonst legen ein
+// schneller Doppelklick oder ein Effekt-Schalter während eines Abgleichs Belohnungen doppelt an.
+// Der große Abgleich (rebuildRewards) baut sauber neu auf: alle Belohnungen, die ChaosCore angelegt hat (auch
+// die anderer Spiele und alte Reste), löschen - offene Einlösungen vorher erstatten -, dann genau die
+// eingeschalteten Effekte des aktiven Spiels neu anlegen und am Ende nachprüfen. Belohnungen, die nicht von
+// ChaosCore stammen, kann und darf ChaosCore nicht löschen; sie werden nur gezählt (50er-Grenze).
+import { loadRewardMap, saveRewardMap, allLinkedRewardIds, clearAllRewardMaps } from './config.js';
+import { TIME_SCALE } from './util.js';
+
+export const TWITCH_REWARD_LIMIT = 50;
+
+let chain = Promise.resolve();
+export function exclusive(fn) {
+  const p = chain.then(fn, fn);
+  chain = p.catch(() => {});
+  return p;
+}
+
+// Netzfehler und Twitch-Störungen (5xx) zweimal wiederholen; 401/429 behandelt twitch.helix() selbst.
+async function retry(fn) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      const temporary = !e.status || e.status >= 500;
+      if (!temporary || i >= 2) throw e;
+      await new Promise((r) => { const t = setTimeout(r, (i + 1) * 1000 * TIME_SCALE); t.unref?.(); });
+    }
+  }
+}
 
 export function rewardBody(action, cat) {
   return {
@@ -36,7 +64,8 @@ export function explain(e) {
   return m;
 }
 
-export async function syncRewards(twitch, actions) {
+export function syncRewards(twitch, actions) { return exclusive(() => syncRewardsNow(twitch, actions)); }
+async function syncRewardsNow(twitch, actions) {
   const existing = await twitch.listRewards();
   const byId = new Map(existing.map((r) => [r.id, r]));
   const reverse = new Map(Object.entries(loadRewardMap()).map(([rid, aid]) => [aid, rid]));
@@ -72,6 +101,7 @@ export async function syncRewards(twitch, actions) {
         out.push({ id: a.id, title: a.title, cost: a.cost, state: 'übersprungen' });
       }
     } catch (e) {
+      if (rid && byId.has(rid)) map[rid] = a.id; // Verknüpfung nie wegen eines Fehlers verlieren
       out.push({ id: a.id, title: a.title, cost: a.cost, state: 'fehler', message: explain(e) });
       if (/affiliate|partner/i.test(String(e.message))) break; // sinnlos weiterzumachen
     }
@@ -92,30 +122,98 @@ export async function listUnmatchedRewards(twitch, actions) {
     .map((r) => ({ id: r.id, title: r.title, cost: r.cost, enabled: r.is_enabled !== false }));
 }
 
-// Einzelne Aktion (Dashboard-Schalter)
-export async function syncOne(twitch, actions, actionId) {
-  const a = actions.byId.get(actionId);
-  if (!a) throw new Error('Unbekannte Aktion');
-  const map = loadRewardMap();
-  const rid = Object.keys(map).find((k) => map[k] === actionId);
-  const body = rewardBody(a, actions.categories[a.category]);
-  if (rid) await twitch.updateReward(rid, body);
-  else if (a.enabled) { const r = await twitch.createReward(body); map[r.id] = actionId; saveRewardMap(map); }
+// Offene Einlösungen einer Belohnung erstatten (vor dem Löschen - sonst verfallen die Punkte der Zuschauer)
+async function refundOpen(twitch, rid) {
+  let n = 0;
+  let open = [];
+  try { open = await retry(() => twitch.listRedemptions(rid)); } catch { return 0; }
+  for (const x of open) { try { await retry(() => twitch.setRedemption(x.id, rid, 'CANCELED')); n++; } catch { /* weiter */ } }
+  return n;
+}
+async function deleteOne(twitch, rid) {
+  await refundOpen(twitch, rid);
+  try { await retry(() => twitch.deleteReward(rid)); } catch (e) { if (e.status !== 404) throw e; }
+}
+
+// Einzelne Aktion (Dashboard-Schalter): eingeschaltet = anlegen bzw. aktualisieren, ausgeschaltet = löschen.
+// So liegen auf Twitch nur die gewählten Effekte und belegen keine Plätze der 50er-Grenze.
+export function syncOne(twitch, actions, actionId) {
+  return exclusive(async () => {
+    const a = actions.byId.get(actionId);
+    if (!a) throw new Error('Unbekannte Aktion');
+    const map = loadRewardMap();
+    const rid = Object.keys(map).find((k) => map[k] === actionId);
+    const body = rewardBody(a, actions.categories[a.category]);
+    if (!a.enabled) {
+      if (rid) { await deleteOne(twitch, rid); delete map[rid]; saveRewardMap(map); }
+      return;
+    }
+    if (rid) {
+      try { await retry(() => twitch.updateReward(rid, body)); return; } catch (e) { if (e.status !== 404) throw e; delete map[rid]; }
+    }
+    const r = await retry(() => twitch.createReward(body));
+    map[r.id] = actionId;
+    saveRewardMap(map);
+  });
 }
 
 // Belohnung von Twitch löschen (Dashboard: eigene Aktion entfernen). Still, falls nie verknüpft.
-export async function deleteRewardFor(twitch, actionId) {
-  const map = loadRewardMap();
-  const rid = Object.keys(map).find((k) => map[k] === actionId);
-  if (!rid) return;
-  await twitch.deleteReward(rid);
-  delete map[rid];
+export function deleteRewardFor(twitch, actionId) {
+  return exclusive(async () => {
+    const map = loadRewardMap();
+    const rid = Object.keys(map).find((k) => map[k] === actionId);
+    if (!rid) return;
+    await deleteOne(twitch, rid);
+    delete map[rid];
+    saveRewardMap(map);
+  });
+}
+
+// Der große Abgleich: alles von ChaosCore auf Twitch löschen, dann die eingeschalteten Effekte neu anlegen.
+// onProgress({ phase: 'delete'|'create'|'verify', done, total }) für die Fortschrittsanzeige.
+export function rebuildRewards(twitch, actions, opts = {}) { return exclusive(() => rebuildNow(twitch, actions, opts)); }
+async function rebuildNow(twitch, actions, { onProgress = () => {} } = {}) {
+  const report = { ok: false, deleted: 0, refunded: 0, created: [], failed: [], noRoom: [], errors: [], foreign: 0, missing: [], extra: [] };
+  const own = await retry(() => twitch.listRewards());
+  try { const all = await retry(() => twitch.listAllRewards()); report.foreign = Math.max(0, all.length - own.length); } catch { /* nicht schlimm */ }
+  // 1) Löschen (alle Spiele, alte Reste)
+  let left = 0;
+  for (const [i, r] of own.entries()) {
+    onProgress({ phase: 'delete', done: i, total: own.length });
+    try { report.refunded += await refundOpen(twitch, r.id); await retry(() => twitch.deleteReward(r.id)); report.deleted++; }
+    catch (e) { if (e.status === 404) report.deleted++; else { left++; report.errors.push(`${r.title}: ${explain(e)}`); } }
+  }
+  clearAllRewardMaps();
+  // 2) Anlegen: nur so viele, wie Platz ist (fremde Belohnungen und nicht löschbare Reste zählen mit)
+  const want = actions.list.filter((a) => a.enabled);
+  const room = Math.max(0, TWITCH_REWARD_LIMIT - report.foreign - left);
+  const map = {};
+  for (const [i, a] of want.entries()) {
+    onProgress({ phase: 'create', done: i, total: want.length });
+    if (Object.keys(map).length >= room) { report.noRoom.push(a.title); continue; }
+    try {
+      const r = await retry(() => twitch.createReward(rewardBody(a, actions.categories[a.category])));
+      map[r.id] = a.id;
+      report.created.push(a.title);
+    } catch (e) { report.failed.push({ title: a.title, message: explain(e) }); }
+  }
   saveRewardMap(map);
+  // 3) Nachkontrolle: hat Twitch genau den gewünschten Stand?
+  onProgress({ phase: 'verify', done: 0, total: 1 });
+  try {
+    const after = await retry(() => twitch.listRewards());
+    const ids = new Set(after.map((r) => r.id));
+    report.missing = Object.entries(map).filter(([rid]) => !ids.has(rid)).map(([, aid]) => actions.byId.get(aid)?.title || aid);
+    report.extra = after.filter((r) => !map[r.id]).map((r) => r.title);
+  } catch (e) { report.errors.push(`Nachkontrolle: ${explain(e)}`); }
+  report.ok = !report.failed.length && !report.noRoom.length && !report.missing.length && !report.errors.length;
+  return report;
 }
 
 // Spielwechsel: alle Belohnungen eines (vorigen) Spiels auf Twitch ausschalten. Sie bleiben angelegt
 // und verknüpft - beim Zurückwechseln schaltet syncRewards() die eingeschalteten wieder an.
-export async function disableGameRewards(twitch, profileId) {
+export function disableGameRewards(twitch, profileId) { return exclusive(() => disableNow(twitch, profileId)); }
+async function disableNow(twitch, profileId) {
   const map = loadRewardMap(profileId);
   const existing = new Map((await twitch.listRewards()).map((r) => [r.id, r]));
   let n = 0;

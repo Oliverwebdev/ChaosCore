@@ -42,6 +42,13 @@ Prüfung durch jemanden mit IT-Rechts-Hintergrund.
   bezogen über https://github.com/GyanD/codexffmpeg/releases; Version und SHA-256-Prüfsumme sind
   fest in `src/ffmpeg-install.js` hinterlegt. Quellcode von FFmpeg: https://ffmpeg.org
 
+## Ideen aus der Chaos Mod für Project Zomboid
+
+- Einige Effekt-Ideen der Zomboid-Mod ab Version 1.4.0 (z. B. Schwarmgeist, Zombie-Hydra, Spiegelschaden)
+  sind von der „Chaos Mod“ für Project Zomboid von clixff inspiriert (MIT-Lizenz,
+  https://github.com/clixff). Es wurde kein Code übernommen; die Umsetzung in
+  `games/pz/mod/ChaosCore/…/CCMore.lua` ist eigene Arbeit.
+
 ## Eigener Code
 
 Der gesamte übrige Quellcode (`src/`, `web/`, `scripts/`, `build/`) ist eigene Arbeit und steht

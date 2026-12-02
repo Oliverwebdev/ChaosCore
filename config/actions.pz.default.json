@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "catalogVersion": 3,
+  "catalogVersion": 4,
   "categories": {
     "help": {
       "cooldownSec": 120,
@@ -1672,6 +1672,1298 @@
           }
         },
         "durationMs": 70000
+      }
+    },
+    {
+      "id": "pz_tips",
+      "title": "Tipps vom Chat",
+      "title_en": "Tips from chat",
+      "cost": 200,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "30 Sekunden lang gibt die Figur kluge Spieltipps von sich.",
+      "prompt_en": "For 30 seconds the character shares clever game tips.",
+      "flavor": "Hör auf den Chat.",
+      "flavor_en": "Listen to chat.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "tips",
+            "seconds": 30,
+            "lines": [
+              "Leise sein spart Leben.",
+              "Nie ohne Verband raus.",
+              "Fenster zu, Vorhänge zu.",
+              "Schwere Waffen kosten Ausdauer.",
+              "Lieber laufen als kämpfen."
+            ]
+          }
+        },
+        "durationMs": 30000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "tips",
+            "seconds": 30,
+            "lines": [
+              "Quiet saves lives.",
+              "Never leave without a bandage.",
+              "Close windows, close curtains.",
+              "Heavy weapons cost endurance.",
+              "Better run than fight."
+            ]
+          }
+        },
+        "durationMs": 30000
+      }
+    },
+    {
+      "id": "pz_campfire",
+      "title": "Lagerfeuer",
+      "title_en": "Campfire",
+      "cost": 400,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein brennendes Lagerfeuer neben dir (nur draußen).",
+      "prompt_en": "A burning campfire next to you (outdoors only).",
+      "flavor": "Leuchtfeuer entzündet.",
+      "flavor_en": "Bonfire lit.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "campfire",
+            "text": "Leuchtfeuer entzündet"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "campfire",
+            "text": "Bonfire lit"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_endurance",
+      "title": "Zweiter Atem",
+      "title_en": "Second wind",
+      "cost": 500,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "60 Sekunden unendliche Ausdauer.",
+      "prompt_en": "Infinite endurance for 60 seconds.",
+      "flavor": "Weiter!",
+      "flavor_en": "Keep going!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "endurance",
+            "seconds": 60,
+            "text": "Zweiter Atem!"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "endurance",
+            "seconds": 60,
+            "text": "Second wind!"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_unlock",
+      "title": "Aufgeschlossen",
+      "title_en": "Unlocked",
+      "cost": 600,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Türen im Umkreis sind aufgeschlossen.",
+      "prompt_en": "Doors nearby are unlocked.",
+      "flavor": "Klick.",
+      "flavor_en": "Click.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "unlock_doors",
+            "radius": 15,
+            "text": "Aufgeschlossen"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "unlock_doors",
+            "radius": 15,
+            "text": "Unlocked"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_repair",
+      "title": "Schmied",
+      "title_en": "Blacksmith",
+      "cost": 700,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Alle Waffen im Inventar werden repariert.",
+      "prompt_en": "Every weapon in the inventory gets repaired.",
+      "flavor": "Wie neu.",
+      "flavor_en": "Good as new.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "repair",
+            "text": "Waffen repariert"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "repair",
+            "text": "Weapons repaired"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_knockback",
+      "title": "Wucht",
+      "title_en": "Brute force",
+      "cost": 800,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "60 Sekunden lang werfen deine Treffer Zombies um.",
+      "prompt_en": "For 60 seconds your hits knock zombies down.",
+      "flavor": "Bumm.",
+      "flavor_en": "Boom.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "knockback",
+            "seconds": 60,
+            "text": "Wucht!"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "knockback",
+            "seconds": 60,
+            "text": "Brute force!"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_dropfood",
+      "title": "Proviant-Zombies",
+      "title_en": "Snack zombies",
+      "cost": 800,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "2 Minuten lang lassen erledigte Zombies Essen fallen.",
+      "prompt_en": "For 2 minutes killed zombies drop food.",
+      "flavor": "Lecker.",
+      "flavor_en": "Yum.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "drop_food",
+            "seconds": 120,
+            "text": "Proviant-Zombies"
+          }
+        },
+        "durationMs": 120000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "drop_food",
+            "seconds": 120,
+            "text": "Snack zombies"
+          }
+        },
+        "durationMs": 120000
+      }
+    },
+    {
+      "id": "pz_bandageall",
+      "title": "Rundum verbunden",
+      "title_en": "All patched up",
+      "cost": 900,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Jede Wunde wird verbunden.",
+      "prompt_en": "Every wound gets bandaged.",
+      "flavor": "Halt still.",
+      "flavor_en": "Hold still.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "bandage_all",
+            "text": "Alles verbunden"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "bandage_all",
+            "text": "All patched up"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_flee",
+      "title": "Weg hier",
+      "title_en": "Shoo",
+      "cost": 1000,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Zombies im Umkreis drehen ab und laufen weg.",
+      "prompt_en": "Zombies nearby turn and walk away.",
+      "flavor": "Husch!",
+      "flavor_en": "Shoo!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "flee",
+            "radius": 30,
+            "seconds": 12,
+            "text": "Weg hier!"
+          }
+        },
+        "durationMs": 12000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "flee",
+            "radius": 30,
+            "seconds": 12,
+            "text": "Shoo!"
+          }
+        },
+        "durationMs": 12000
+      }
+    },
+    {
+      "id": "pz_keys",
+      "title": "Schlüsselbund",
+      "title_en": "Key ring",
+      "cost": 1000,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Schlüssel für bis zu 3 Autos in der Nähe.",
+      "prompt_en": "Keys for up to 3 cars nearby.",
+      "flavor": "Klimper.",
+      "flavor_en": "Jingle.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "keys",
+            "text": "Schlüsselbund vom Chat"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "keys",
+            "text": "Key ring from chat"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_freeze",
+      "title": "Erstarrt!",
+      "title_en": "Freeze!",
+      "cost": 1200,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "15 Sekunden lang stehen alle Zombies in der Nähe still.",
+      "prompt_en": "For 15 seconds every zombie nearby stands still.",
+      "flavor": "Keiner bewegt sich.",
+      "flavor_en": "Nobody move.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "freeze",
+            "seconds": 15,
+            "radius": 30,
+            "text": "Erstarrt!"
+          }
+        },
+        "durationMs": 15000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "freeze",
+            "seconds": 15,
+            "radius": 30,
+            "text": "Freeze!"
+          }
+        },
+        "durationMs": 15000
+      }
+    },
+    {
+      "id": "pz_onehp",
+      "title": "Ein Treffer reicht",
+      "title_en": "One hit is enough",
+      "cost": 1500,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "60 Sekunden lang fällt jeder Zombie nach einem Treffer.",
+      "prompt_en": "For 60 seconds every zombie drops after one hit.",
+      "flavor": "Zack.",
+      "flavor_en": "Whack.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "one_hp",
+            "seconds": 60,
+            "text": "Ein Treffer reicht!"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "one_hp",
+            "seconds": 60,
+            "text": "One hit is enough!"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_haircut",
+      "title": "Neue Frisur",
+      "title_en": "New haircut",
+      "cost": 300,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Der Chat verpasst der Figur einen neuen Haarschnitt.",
+      "prompt_en": "Chat gives the character a new haircut.",
+      "flavor": "Schick.",
+      "flavor_en": "Fancy.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "haircut",
+            "text": "Neue Frisur!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "haircut",
+            "text": "New haircut!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_cough",
+      "title": "Hustenanfall",
+      "title_en": "Coughing fit",
+      "cost": 400,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "60 Sekunden Husten – lockt Zombies an.",
+      "prompt_en": "60 seconds of coughing – draws zombies.",
+      "flavor": "Hust.",
+      "flavor_en": "Cough.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "cough",
+            "seconds": 60,
+            "text": "Hust!"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "cough",
+            "seconds": 60,
+            "text": "Cough!"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_sneak",
+      "title": "Schleichmodus",
+      "title_en": "Sneak mode",
+      "cost": 400,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "30 Sekunden Zwangs-Schleichen.",
+      "prompt_en": "30 seconds of forced sneaking.",
+      "flavor": "Psst.",
+      "flavor_en": "Shh.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "sneak",
+            "seconds": 30,
+            "text": "Leise …"
+          }
+        },
+        "durationMs": 30000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "sneak",
+            "seconds": 30,
+            "text": "Quiet …"
+          }
+        },
+        "durationMs": 30000
+      }
+    },
+    {
+      "id": "pz_tvs",
+      "title": "Fernseher an",
+      "title_en": "TV on",
+      "cost": 400,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Alle Fernseher und Radios in der Nähe gehen laut an.",
+      "prompt_en": "Every TV and radio nearby turns on loudly.",
+      "flavor": "Werbung!",
+      "flavor_en": "Ads!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "tvs",
+            "radius": 15,
+            "text": "Wer hat den Fernseher an?"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "tvs",
+            "radius": 15,
+            "text": "Who turned the TV on?"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_pants",
+      "title": "Hose runter",
+      "title_en": "Pants down",
+      "cost": 400,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Hose liegt auf dem Boden.",
+      "prompt_en": "The pants lie on the floor.",
+      "flavor": "Peinlich.",
+      "flavor_en": "Awkward.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_pants",
+            "text": "Hose runter!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_pants",
+            "text": "Pants down!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_lightsoff",
+      "title": "Licht aus",
+      "title_en": "Lights out",
+      "cost": 500,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Lampen in der Nähe gehen aus.",
+      "prompt_en": "Lights nearby go out.",
+      "flavor": "Dunkel.",
+      "flavor_en": "Dark.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "lights_off",
+            "radius": 15,
+            "text": "Licht aus"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "lights_off",
+            "radius": 15,
+            "text": "Lights out"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_shoes",
+      "title": "Schuhe weg",
+      "title_en": "No shoes",
+      "cost": 500,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Schuhe liegen auf dem Boden, daneben Glasscherben.",
+      "prompt_en": "The shoes lie on the floor, broken glass next to them.",
+      "flavor": "Autsch.",
+      "flavor_en": "Ouch.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_shoes",
+            "text": "Wo sind meine Schuhe?"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_shoes",
+            "text": "Where are my shoes?"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_tire",
+      "title": "Platter Reifen",
+      "title_en": "Flat tire",
+      "cost": 600,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Ein Reifen deines Autos (oder des nächsten) ist platt.",
+      "prompt_en": "A tire of your car (or the nearest) is flat.",
+      "flavor": "Pffff.",
+      "flavor_en": "Pffff.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "flat_tire",
+            "text": "Platter Reifen!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "flat_tire",
+            "text": "Flat tire!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_nosprint",
+      "title": "Kein Sprint",
+      "title_en": "No sprint",
+      "cost": 500,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "60 Sekunden kein Rennen und kein Springen.",
+      "prompt_en": "No running or jumping for 60 seconds.",
+      "flavor": "Langsam.",
+      "flavor_en": "Slow down.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "no_sprint",
+            "seconds": 60,
+            "text": "Kein Sprint"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "no_sprint",
+            "seconds": 60,
+            "text": "No sprint"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_opendoors",
+      "title": "Tür auf",
+      "title_en": "Doors open",
+      "cost": 600,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Türen und Fenster in der Nähe gehen auf.",
+      "prompt_en": "Doors and windows nearby swing open.",
+      "flavor": "Durchzug.",
+      "flavor_en": "Draft.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "open_doors",
+            "radius": 12,
+            "text": "Wer hat die Tür offen gelassen?"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "open_doors",
+            "radius": 12,
+            "text": "Who left the door open?"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_skeletons",
+      "title": "Skelett-Party",
+      "title_en": "Skeleton party",
+      "cost": 600,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Zombies in der Nähe werden zu Skeletten.",
+      "prompt_en": "Zombies nearby turn into skeletons.",
+      "flavor": "Klapper.",
+      "flavor_en": "Rattle.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "outfit",
+            "look": "skeleton",
+            "radius": 30,
+            "text": "Skelett-Party"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "outfit",
+            "look": "skeleton",
+            "radius": 30,
+            "text": "Skeleton party"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_cops",
+      "title": "Alle sind Polizei",
+      "title_en": "Everyone's a cop",
+      "cost": 600,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Zombies in der Nähe tragen Polizeiuniform.",
+      "prompt_en": "Zombies nearby wear police uniforms.",
+      "flavor": "Hände hoch.",
+      "flavor_en": "Hands up.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "outfit",
+            "look": "Police",
+            "radius": 30,
+            "text": "Polizei!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "outfit",
+            "look": "Police",
+            "radius": 30,
+            "text": "Police!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_windows",
+      "title": "Scherben",
+      "title_en": "Shattered",
+      "cost": 700,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Fenster in der Nähe zerbrechen – laut, und die Basis ist offen.",
+      "prompt_en": "Windows nearby shatter – loud, and the base is open.",
+      "flavor": "KLIRR.",
+      "flavor_en": "CRASH.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "windows_break",
+            "radius": 12,
+            "max": 6,
+            "text": "KLIRR"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "windows_break",
+            "radius": 12,
+            "max": 6,
+            "text": "CRASH"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_shoutloop",
+      "title": "Dauerschreien",
+      "title_en": "Can't stop shouting",
+      "cost": 700,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "30 Sekunden lang ruft die Figur immer wieder laut.",
+      "prompt_en": "For 30 seconds the character keeps shouting.",
+      "flavor": "Psst!",
+      "flavor_en": "Shh!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "shout_loop",
+            "seconds": 30,
+            "lines": [
+              "HALLO?",
+              "HIER BIN ICH!",
+              "KOMMT HER!",
+              "ICH HAB KEINE ANGST!"
+            ]
+          }
+        },
+        "durationMs": 30000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "shout_loop",
+            "seconds": 30,
+            "lines": [
+              "HELLO?",
+              "OVER HERE!",
+              "COME AND GET ME!",
+              "I'M NOT SCARED!"
+            ]
+          }
+        },
+        "durationMs": 30000
+      }
+    },
+    {
+      "id": "pz_tank",
+      "title": "Tank leer",
+      "title_en": "Empty tank",
+      "cost": 800,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Der Tank deines Autos (oder des nächsten) ist leer.",
+      "prompt_en": "The tank of your car (or the nearest) is empty.",
+      "flavor": "Tuck tuck tuck.",
+      "flavor_en": "Sputter.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "empty_tank",
+            "text": "Tank leer!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "empty_tank",
+            "text": "Out of gas!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_mirror",
+      "title": "Spiegelschaden",
+      "title_en": "Mirror damage",
+      "cost": 800,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "30 Sekunden lang trifft jeder deiner Treffer auch dich.",
+      "prompt_en": "For 30 seconds each of your hits hurts you too.",
+      "flavor": "Aua.",
+      "flavor_en": "Ow.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "mirror",
+            "seconds": 30,
+            "text": "Spiegelschaden!"
+          }
+        },
+        "durationMs": 30000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "mirror",
+            "seconds": 30,
+            "text": "Mirror damage!"
+          }
+        },
+        "durationMs": 30000
+      }
+    },
+    {
+      "id": "pz_moveorbleed",
+      "title": "Beweg dich oder blute",
+      "title_en": "Move or bleed",
+      "cost": 900,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "20 Sekunden lang kostet Stillstehen Leben.",
+      "prompt_en": "For 20 seconds standing still costs health.",
+      "flavor": "Lauf!",
+      "flavor_en": "Move!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "move_or_bleed",
+            "seconds": 20,
+            "damage": 1.5,
+            "text": "Beweg dich!"
+          }
+        },
+        "durationMs": 20000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "move_or_bleed",
+            "seconds": 20,
+            "damage": 1.5,
+            "text": "Move!"
+          }
+        },
+        "durationMs": 20000
+      }
+    },
+    {
+      "id": "pz_alarm",
+      "title": "Alarmanlage",
+      "title_en": "Burglar alarm",
+      "cost": 900,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Alarmanlage des nächsten Hauses geht los.",
+      "prompt_en": "The nearest house alarm goes off.",
+      "flavor": "Laut.",
+      "flavor_en": "Loud.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "alarm",
+            "radius": 20,
+            "text": "ALARM!"
+          }
+        },
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "alarm",
+            "radius": 20,
+            "text": "ALARM!"
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_hivemind",
+      "title": "Schwarmgeist",
+      "title_en": "Hivemind",
+      "cost": 1200,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "2 Minuten lang: Sieht dich ein Zombie, wissen es alle in der Nähe.",
+      "prompt_en": "For 2 minutes: if one zombie sees you, all nearby know.",
+      "flavor": "Sie reden.",
+      "flavor_en": "They talk.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "hivemind",
+            "seconds": 120,
+            "radius": 40,
+            "text": "Sie wissen, wo du bist"
+          }
+        },
+        "durationMs": 120000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "hivemind",
+            "seconds": 120,
+            "radius": 40,
+            "text": "They know where you are"
+          }
+        },
+        "durationMs": 120000
+      }
+    },
+    {
+      "id": "pz_smell",
+      "title": "Sie riechen dich",
+      "title_en": "They smell you",
+      "cost": 1500,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "60 Sekunden lang kommen alle Zombies in der Nähe gezielt auf dich zu.",
+      "prompt_en": "For 60 seconds every zombie nearby heads straight for you.",
+      "flavor": "Schnüffel.",
+      "flavor_en": "Sniff.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "smell",
+            "seconds": 60,
+            "radius": 30,
+            "text": "Sie riechen dich …"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "smell",
+            "seconds": 60,
+            "radius": 30,
+            "text": "They smell you …"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_hydra",
+      "title": "Zombie-Hydra",
+      "title_en": "Zombie hydra",
+      "cost": 1800,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "90 Sekunden lang kommt jeder erledigte Zombie als Klon zurück (höchstens 10).",
+      "prompt_en": "For 90 seconds every killed zombie comes back as a clone (at most 10).",
+      "flavor": "Schlag einen …",
+      "flavor_en": "Cut one down …",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "hydra",
+            "seconds": 90,
+            "max": 10,
+            "text": "Zombie-Hydra!"
+          }
+        },
+        "durationMs": 90000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "hydra",
+            "seconds": 90,
+            "max": 10,
+            "text": "Zombie hydra!"
+          }
+        },
+        "durationMs": 90000
+      }
+    },
+    {
+      "id": "pz_sprinters",
+      "title": "Sprinter",
+      "title_en": "Sprinters",
+      "cost": 1800,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "3 rennende Zombies hinter dir.",
+      "prompt_en": "3 sprinting zombies behind you.",
+      "flavor": "Die rennen!",
+      "flavor_en": "They run!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 3,
+            "minDist": 18,
+            "maxDist": 26,
+            "behind": true,
+            "hunt": true,
+            "sprinter": true,
+            "text": "Die rennen!"
+          }
+        },
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombies",
+          "args": {
+            "count": 3,
+            "minDist": 18,
+            "maxDist": 26,
+            "behind": true,
+            "hunt": true,
+            "sprinter": true,
+            "text": "They're running!"
+          }
+        },
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_rain",
+      "title": "Zombie-Regen",
+      "title_en": "Zombie rain",
+      "cost": 2000,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "8 Zombies tauchen über 20 Sekunden nach und nach um dich herum auf.",
+      "prompt_en": "8 zombies show up around you over 20 seconds.",
+      "flavor": "Es regnet …",
+      "flavor_en": "It's raining …",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "rain",
+            "count": 8,
+            "seconds": 20,
+            "text": "Es regnet Zombies!"
+          }
+        },
+        "durationMs": 20000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "rain",
+            "count": 8,
+            "seconds": 20,
+            "text": "It's raining zombies!"
+          }
+        },
+        "durationMs": 20000
       }
     }
   ]

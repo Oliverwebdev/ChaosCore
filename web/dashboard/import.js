@@ -101,13 +101,59 @@ $('profileImportFile').onchange = async () => {
     $('profileMsg').textContent = '';
   } catch (e) { $('profileMsg').textContent = /JSON/.test(e.message) ? tr('dash.profileImportBadJson', 'Das ist keine gültige Profil-Datei (kein JSON).') : tr('dash.profileImportFail', 'Fehler: {msg}').replace('{msg}', e.message); }
 };
+// Großer Twitch-Abgleich: alles von ChaosCore auf Twitch löschen, eingeschaltete Effekte neu anlegen
 $('sync').onclick = async () => {
-  $('syncMsg').textContent = tr('dash.syncing', 'Gleiche ab…');
-  try {
-    const r = await api('sync', {});
-    const bad = r.result.filter((x) => x.state === 'fehler');
-    $('syncMsg').textContent = bad.length ? bad.map((b) => tr('dash.syncResultBad', '{title}: {message}').replace('{title}', b.title).replace('{message}', b.message)).join(' | ') : tr('dash.syncResultOk', 'Fertig: {n} Belohnungen aktuell.').replace('{n}', r.result.filter((x) => x.state !== 'übersprungen').length);
-  } catch (e) { $('syncMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
+  if (!confirm(tr('dash.syncConfirm', 'Alle Belohnungen, die ChaosCore auf Twitch angelegt hat (auch die anderer Spiele), werden gelöscht und die eingeschalteten Effekte neu angelegt. Offene Einlösungen werden erstattet. Weiter?'))) return;
+  $('sync').disabled = true;
+  try { const r = await api('sync', {}); if (r.report?.pending) $('syncMsg').textContent = tr('dash.syncPending', 'Twitch ist nicht verbunden – der Abgleich wird nachgeholt, sobald Twitch verbunden ist.'); }
+  catch (e) { $('syncMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
   refresh();
 };
+// Fortschritt und Bericht des Abgleichs (auch wenn er durch Vorgabe- oder Spielwechsel ausgelöst wurde)
+function twitchSyncText(j) {
+  if (!j) return '';
+  if (j.running) {
+    const ph = { delete: tr('dash.syncPhDelete', 'Lösche alte Belohnungen'), create: tr('dash.syncPhCreate', 'Lege Belohnungen an'), verify: tr('dash.syncPhVerify', 'Prüfe Twitch') }[j.phase] || tr('dash.syncing', 'Gleiche ab…');
+    return `${ph} … ${j.total ? `${j.done} / ${j.total}` : ''}`;
+  }
+  if (j.pending) return tr('dash.syncPending', 'Twitch ist nicht verbunden – der Abgleich wird nachgeholt, sobald Twitch verbunden ist.');
+  const r = j.last;
+  if (!r) return '';
+  const probs = [...(r.failed || []).map((f) => `${f.title}: ${f.message}`), ...(r.noRoom || []).map((t) => tr('dash.syncNoRoom', '{t}: kein Platz auf Twitch').replace('{t}', t)), ...(r.missing || []).map((t) => tr('dash.syncMissing', '{t}: fehlt auf Twitch').replace('{t}', t)), ...(r.errors || [])];
+  const head = tr('dash.syncReport', 'Twitch: {d} gelöscht, {c} angelegt{r}.').replace('{d}', r.deleted || 0).replace('{c}', (r.created || []).length).replace('{r}', r.refunded ? tr('dash.syncRefunded', ', {n} offene Einlösungen erstattet').replace('{n}', r.refunded) : '');
+  return r.ok ? `✔ ${head} ${tr('dash.syncOk', 'Twitch stimmt.')}` : `⚠ ${head} ${probs.join(' · ')}`;
+}
+function twitchSyncPaint(s) {
+  const j = s.game?.twitchSync;
+  $('sync').disabled = !!j?.running;
+  $('syncMsg').textContent = twitchSyncText(j);
+  for (const r of document.querySelectorAll('input[name="dirMode"]')) r.disabled = !!j?.running;
+  if ($('dirSync')) $('dirSync').textContent = twitchSyncText(j);
+}
 
+
+// ---------- Preisstufe (Kanal im Aufbau … großer Kanal) ----------
+const PRICE_F = { points: { start: 0.2, small: 0.5, normal: 1, high: 2 }, bits: { start: 0.1, small: 0.3, normal: 1, high: 2 } };
+let pricesPainted = '';
+function pricesPaint(s) {
+  const lv = s.game?.prices;
+  if (!lv) return;
+  const sig = lv.points + lv.bits;
+  if (sig !== pricesPainted && document.activeElement !== $('prPoints') && document.activeElement !== $('prBits')) { pricesPainted = sig; $('prPoints').value = lv.points; $('prBits').value = lv.bits; priceExample(); }
+}
+function priceExample() {
+  const p = Math.max(10, Math.round(1000 * PRICE_F.points[$('prPoints').value] / 10) * 10), b = Math.max(5, Math.round(5000 * PRICE_F.bits[$('prBits').value] / 25) * 25);
+  $('prExample').textContent = tr('dash.prExample', 'Beispiel: ein 1000-Punkte-Effekt kostet dann {p} Punkte, ein 5000-Bits-Effekt {b} Bits.').replace('{p}', p).replace('{b}', b);
+}
+$('prPoints').onchange = priceExample;
+$('prBits').onchange = priceExample;
+$('prApply').onclick = async () => {
+  if (!confirm(tr('dash.prConfirm', 'Preise aller mitgelieferten Effekte neu setzen? Von Hand geänderte Preise mitgelieferter Effekte werden ersetzt, eigene Effekte bleiben. Danach wird Twitch neu abgeglichen.'))) return;
+  $('prMsg').textContent = tr('dash.prWorking', 'Rechne Preise neu …');
+  try {
+    const r = await api('prices', { points: $('prPoints').value, bits: $('prBits').value });
+    $('prMsg').textContent = tr('dash.prDone', '{p} Kanalpunkte- und {b} Bits-Preise geändert.').replace('{p}', r.changed.points).replace('{b}', r.changed.bits) + (r.twitch?.pending ? ' ' + tr('dash.prTwitchLater', 'Twitch wird abgeglichen, sobald es verbunden ist.') : '');
+    pricesPainted = '';
+    refresh?.();
+  } catch (e) { $('prMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
+};

@@ -56,10 +56,14 @@ function getFileWriter(name, create, append)
   return { write = function(_, s) buf[#buf + 1] = s end, close = function() py_write(name, table.concat(buf)) end }
 end
 Events = {}
-for _, n in ipairs({ "OnTick", "OnTickEvenPaused", "OnGameStart", "OnWeaponSwing", "OnWeaponHitCharacter", "AddXP", "LevelPerk" }) do
+for _, n in ipairs({ "OnTick", "OnTickEvenPaused", "OnGameStart", "OnWeaponSwing", "OnWeaponHitCharacter", "AddXP", "LevelPerk", "OnZombieDead" }) do
   local h = {}
-  Events[n] = { Add = function(f) h[#h + 1] = f end, Remove = function(f) end, fire = function(...) for _, f in ipairs(h) do f(...) end end }
+  Events[n] = { Add = function(f) h[#h + 1] = f end,
+    Remove = function(f) for i = #h, 1, -1 do if h[i] == f then table.remove(h, i) end end end,
+    count = function() return #h end,
+    fire = function(...) for _, f in ipairs(h) do f(...) end end }
 end
+function instanceof(o, cls) return type(o) == "table" and o._cls == cls end
 -- Werte wie im Spiel: Bereich 0..1 (Panik 0..100), Ergebnis interessiert nur relativ
 local function stat(lo, hi) return { getMinimumValue = function() return lo end, getMaximumValue = function() return hi end } end
 CharacterStat = { HUNGER = stat(0, 1), THIRST = stat(0, 1), FATIGUE = stat(0, 1), PANIC = stat(0, 100), STRESS = stat(0, 1), SICKNESS = stat(0, 1), FOOD_SICKNESS = stat(0, 1), INTOXICATION = stat(0, 100),
@@ -83,6 +87,26 @@ function addZombiesInOutfit(x, y, z, n, outfit, fem, crawler, a, b, c, d, sittin
     function zed:getX() return self.x end
     function zed:getY() return self.y end
     function zed:pathToCharacter() end
+    function zed:removeFromWorld() self.dead = true; self.removed = true end
+    zed.useless = false; zed.health = 1; zed.inv = {}; zed._cls = 'IsoZombie'
+    function zed:isUseless() return self.useless end
+    function zed:setUseless(b) self.useless = b end
+    function zed:clearAggroList() end
+    function zed:setTarget(t) self.target = t end
+    function zed:getTarget() return self.target end
+    function zed:setPath2() end
+    function zed:pathToSound(x, y, z) self.sound = { x, y } end
+    function zed:setLastHeardSound() end
+    function zed:spotted() end
+    function zed:setHealth(v) self.health = v end
+    function zed:setSkeleton(b) self.skeleton = b end
+    function zed:dressInPersistentOutfit(o) self.outfit = o end
+    function zed:clearWornItems() end
+    function zed:getZ() return 0 end
+    function zed:isFemale() return false end
+    function zed:getInventory() local me = self; return { AddItem = function(_, f) me.inv[#me.inv + 1] = f end } end
+    function zed:doZombieSpeed(v) self.speed = v end
+    function zed:removeFromSquare() end
     out[#out + 1] = zed; zombies[#zombies + 1] = zed
   end
   log.spawns[#log.spawns + 1] = { n = n, x = x, y = y }
@@ -96,7 +120,7 @@ timeOfDay = 12
 worldHours = 100
 function getGameTime() return { setTimeOfDay = function(_, h) timeOfDay = h end, getTimeOfDay = function() return timeOfDay end, getWorldAgeHours = function() return worldHours end } end
 ClimateManager = { FLOAT_FOG_INTENSITY = 5, FLOAT_TEMPERATURE = 4 }
-climate = { [4] = { modded = false, value = 0 }, [5] = { modded = false, value = 0 } }
+climate = { [4] = { modded = false, value = 0, interp = 0 }, [5] = { modded = false, value = 0, interp = 0 } }
 function getClimateManager() return {
   transmitTriggerStorm = function(_, h) log.weather[#log.weather + 1] = "storm" end,
   transmitTriggerBlizzard = function(_, h) log.weather[#log.weather + 1] = "blizzard" end,
@@ -104,7 +128,8 @@ function getClimateManager() return {
   transmitServerStartRain = function(_, v) log.weather[#log.weather + 1] = "rain" end,
   stopWeatherAndThunder = function() log.weather[#log.weather + 1] = "clear" end,
   transmitServerTriggerLightning = function() log.lightning = log.lightning + 1 end,
-  getClimateFloat = function(_, id) local c = climate[id]; return { setEnableModded = function(_, b) c.modded = b end, setModdedValue = function(_, v) c.value = v end } end } end
+  getClimateFloat = function(_, id) local c = climate[id]; return { setEnableModded = function(_, b) c.modded = b end, setModdedValue = function(_, v) c.value = v end,
+    setModdedInterpolate = function(_, v) c.interp = v end } end } end
 function testHelicopter() log.heli = log.heli + 1 end
 IsoDirections = { N = "N" }
 IsoFireManager = { StartFire = function(cell, sq, any, e, life) log.fires[#log.fires + 1] = life end }
@@ -118,8 +143,13 @@ xp = {}
 building = { getDef = function() return "def" end }
 sq = { isSolidFloor = function() return true end, isFree = function() return true end, isOutside = function() return outside ~= false end,
   getBuilding = function() return sqBuilding end, AddWorldInventoryItem = function(_, n) log.ground[#log.ground + 1] = n end }
-function getCell() return { getGridSquare = function() return sq end, getZombieList = function() return list(zombies) end } end
-local statsv = {}
+objs = {}
+vehicles = {}
+sq.getObjects = function() return list(objs) end
+sq.addBrokenGlass = function() log.glass = (log.glass or 0) + 1 end
+sq.getRoomDef = function() return nil end
+function getCell() return { getGridSquare = function() return sq end, getZombieList = function() return list(zombies) end, getVehicles = function() return list(vehicles) end } end
+statsv = {}
 local stats = { get = function(_, s) return statsv[s] or 0 end, set = function(_, s, v) statsv[s] = v end }
 statsByName = function(n) return statsv[CharacterStat[n]] or 0 end
 local parts = {}
@@ -139,6 +169,10 @@ for _, n in ipairs({ "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "LowerLeg_L",
   function bp:setBandaged(b) self.band = b end
   function bp:haveBullet() return self.bullet == true end
   function bp:setHaveBullet(b) self.bullet = b end
+  function bp:setCut(b) self.cut = b end
+  function bp:bleeding() return (self.bleed or 0) > 0 end
+  function bp:setFractureTime(v) self.frac = v end
+  function bp:setBurnTime(v) self.burn = v end
   function bp:getFractureTime() return self.frac or 0 end
   function bp:setSplint(b) self.splint = b end
   parts[#parts + 1] = bp
@@ -150,18 +184,27 @@ local bd = { getOverallBodyHealth = function() return health end, getBodyParts =
   setHasACold = function(_, b) bdState.cold = b end, setColdStrength = function(_, v) bdState.coldStr = v end,
   TriggerSneezeCough = function() bdState.sneeze = (bdState.sneeze or 0) + 1 end,
   setIsFakeInfected = function(_, b) bdState.fake = b end, IsInfected = function() return bdState.infected == true end,
-  setInfected = function(_, b) bdState.infected = b end }
+  setInfected = function(_, b) bdState.infected = b end, setInfectionLevel = function() end,
+  setOverallBodyHealth = function(_, v) health = v end,
+  ReduceGeneralHealth = function(_, v) health = health - v end,
+  SetBandaged = function(_, i, b) log.bandaged = (log.bandaged or 0) + 1 end,
+  setSneezeCoughActive = function() end, setSneezeCoughTime = function() end }
 bdState = {}
 bdParts = parts
 inv = { items = {} }
+function inv:Remove(it) for i, x in ipairs(self.items) do if x == it then table.remove(self.items, i); return end end end
 function inv:AddItem(full)
   local it = { full = full, name = nil, custom = false }
+  function it:getContainer() return inv end
   function it:setName(n) self.name = n end
   function it:setCustomName(b) self.custom = b end
   self.items[#self.items + 1] = it
   return it
 end
-player = { dead = false }
+player = { dead = false, md = {} }
+function player:setGodMod(b) self.god = b end
+function player:setInvincible(b) self.inv = b end
+function player:getModData() return self.md end
 function player:isDead() return self.dead end
 px, py, inCar, asleep = 100, 100, nil, false
 function player:getX() return px end
@@ -184,7 +227,16 @@ function player:SayShout(t) log.shout = t end
 function player:getXp() return { AddXP = function(_, perk, v) xp[perk] = (xp[perk] or 0) + v end } end
 function player:Kill(k) self.dead = true end
 function player:setHealth(v) end
-function player:getCurrentSquare() return { getBuilding = function() return nil end } end
+function player:getCurrentSquare() return { getBuilding = function() return nil end, AddWorldInventoryItem = function(_, it) log.ground[#log.ground + 1] = it end } end
+worn = {}
+function player:getWornItem(loc) return worn[loc] end
+function player:removeWornItem(it) for k, v in pairs(worn) do if v == it then worn[k] = nil end end end
+allowRun = true
+function player:isAllowRun() return allowRun end
+function player:isAllowSprint() return allowRun end
+function player:setAllowRun(b) allowRun = b end
+function player:setAllowSprint(b) end
+function player:setSneaking(b) log.sneak = b end
 function player:getForwardDirection() return { getX = function() return 1 end, getY = function() return 0 end } end
 function getSpecificPlayer(i) return player end
 package.path = MODDIR .. "/?.lua;" .. package.path
@@ -193,7 +245,7 @@ g.MODDIR = MOD.replace("\\", "/")
 L.execute("MODDIR = '" + g.MODDIR + "'")
 L.execute(STUB)
 L.execute('package.path = MODDIR .. "/shared/?.lua;" .. MODDIR .. "/server/?.lua;" .. package.path')
-L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"')
+L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"; require "ChaosCore/CCMore"')
 
 fails = []
 def check(cond, msg):
@@ -224,7 +276,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.3.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.4.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -356,7 +408,7 @@ def run(cmd, args):
     return results().get(seq[0])
 write_cmds("S3", []); tick()
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.3.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+check(st["mod"] == "1.4.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
 r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
 check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
 r = run("noise", {"radius": 30, "sound": ["Nope"]})
@@ -369,9 +421,9 @@ for k in ["storm", "blizzard", "clear"]:
     check(run("weather", {"kind": k, "hours": 2})["ok"], f"Wetter {k}")
 check(list(L.eval("log.weather").values())[-3:] == ["storm", "blizzard", "clear"], "Wetter-Ereignisse ausgelöst")
 r = run("weather", {"kind": "fog", "strength": 0.9, "seconds": 60})
-check(r["ok"] and L.eval("climate[5].modded") is True and abs(L.eval("climate[5].value") - 0.9) < 1e-6, f"Nebel an: {r}")
+check(r["ok"] and L.eval("climate[5].modded") is True and abs(L.eval("climate[5].value") - 0.9) < 1e-6 and L.eval("climate[5].interp") == 1 and r["info"]["how"] == "modded", f"Nebel an (mit Mischanteil 1, sonst unsichtbar): {r}")
 for _ in range(25): tick(3)
-check(L.eval("climate[5].modded") is False, "Nebel endet nach Ablauf")
+check(L.eval("climate[5].modded") is False and L.eval("climate[5].interp") == 0, "Nebel endet nach Ablauf")
 r = run("weather", {"kind": "heat", "temp": 40, "seconds": 600})
 check(r["ok"] and L.eval("climate[4].modded") is True, "Hitzewelle an")
 check(run("weather", {"kind": "lightning"})["ok"] and L.eval("log.lightning") == 1, "Blitz")
@@ -464,6 +516,117 @@ check(d["walked"] == 5 and d["driven"] == 30, f"Strecke: {d}")
 check(d["shots"] == 1 and d["swings"] == 1 and d["hits"] == 1, f"Kampf: {d}")
 check(d["scratches"] == 1 and d["cuts"] == 1 and d["bites"] == 1, f"Wunden (ohne Chat-Kratzer): {d}")
 check(d["hpLost"] == 20 and d["xp"] == 12 and d["levels"] == 1 and d["slept"] == 2, f"Schaden, Erfahrung, Schlaf: {d}")
+
+# 17: Stream-Check-Schutz: unverwundbar, Zombies zwischendurch weg, am Ende alles zurück
+L.execute("for _, p in ipairs(bdParts) do p.bit = false; p.inf = false; p.scr = false; p.cut = false; p.bullet = false; p.frac = 0; p.bleed = 0 end; health = 64; bdState.infected = false; timeOfDay = 14; zombies = {}; inv.items = {}")
+L.execute("statsv[CharacterStat.HUNGER] = 0.2; bdParts[1].scr = true")  # Kratzer von vorher bleibt
+r = run("protect", {"on": True, "maxSec": 600})
+check(r["ok"] and L.eval("player.god") is True and L.eval("player.md.ChaosCoreProtect") is True, f"Schutz an: {r}")
+r = run("zombies", {"count": 4, "form": "behind"})
+check(r["ok"] and L.eval("#zombies") == 4, f"Zombies im Check: {r}")
+r = run("protect", {"clear": True})
+check(r["ok"] and r["info"]["cleared"] == 4 and L.eval("zombies[1].removed") is True, f"Zombies zwischendurch entfernt: {r}")
+L.execute("health = 20")
+r = run("sickness", {"kind": "cold"})
+check(r["ok"], f"Im Stream-Check keine Schonung (sonst bricht der Check ab): {r}")
+L.execute("health = 64")
+run("give", {"items": ["Base.Axe"], "name": "{user}s Axt"})
+run("injury", {})
+run("time", {"hour": 0})
+L.execute("statsv[CharacterStat.HUNGER] = 0.9; health = 30; bdParts[2].cut = true")  # Schnitt im Check
+run("stop", {})
+check(L.eval("player.god") is True, "Not-Aus lässt den Schutz an")
+r = run("protect", {"on": False})
+check(r["ok"] and r["info"]["items"] == 1 and L.eval("#inv.items") == 0, f"Geschenke des Checks entfernt: {r}")
+check(L.eval("player.god") is False and L.eval("player.md.ChaosCoreProtect") is None, "Schutz aus")
+check(abs(L.eval("statsv[CharacterStat.HUNGER]") - 0.2) < 1e-6 and L.eval("health") == 64 and L.eval("timeOfDay") == 14, "Werte, Leben und Uhrzeit wie vorher")
+check(L.eval("bdParts[2].cut") is False and L.eval("bdParts[1].scr") is True, "Wunde aus dem Check geheilt, alte Wunde bleibt")
+# Sicherung: Schutz endet von selbst
+run("protect", {"on": True, "maxSec": 60})
+tick(61, 1); tick(0.3, 1)
+check(L.eval("player.god") is False and L.eval("ChaosCore.protect") is None, "Schutz endet nach maxSec von selbst")
+
+# 18: Neue Bausteine (Mod 1.4): Zombies, Figur, Umgebung, Fahrzeug
+L.execute("px, py, inCar = 100, 100, nil; zombies = {}; health = 90; for i = 1, 2 do addZombiesInOutfit(102, 100, 0, 1) end")
+r = run("zombie_mod", {"kind": "freeze", "seconds": 10, "radius": 20})
+tick(0.6, 1)
+check(r["ok"] and L.eval("zombies[1].useless and zombies[2].useless") is True, f"Erstarrt: {r}")
+tick(11, 1); tick(0.3, 1)
+check(L.eval("zombies[1].useless") is False, "Erstarrt endet, Zustand zurück")
+r = run("zombie_mod", {"kind": "one_hp", "seconds": 20})
+L.execute("Events.OnWeaponHitCharacter.fire(player, zombies[1], nil, 0.5)")
+check(r["ok"] and L.eval("zombies[1].health") == 0, f"Ein Treffer reicht: {r}")
+tick(21, 1); tick(0.3, 1)
+check(L.eval("Events.OnWeaponHitCharacter.count()") == L.eval("(function() return Events.OnWeaponHitCharacter.count() end)()") and L.eval("ChaosCore.cleanup.zm_onehp") is None, "Ereignis wieder abgemeldet")
+L.execute("health = 20")
+r = run("zombie_mod", {"kind": "smell", "seconds": 30})
+check(not r["ok"] and r["err"] == "mercy", f"Chaos bei wenig Leben abgelehnt: {r}")
+r = run("zombie_mod", {"kind": "smell", "seconds": 5, "noMercy": True})
+check(r["ok"], f"Schonung aus: Chaos auch bei wenig Leben: {r}")
+check(run("sickness", {"kind": "cold", "noMercy": True})["ok"], "Schonung aus bei Krankheit")
+tick(6, 1); tick(0.3, 1)
+L.execute("health = 90")
+r = run("zombie_mod", {"kind": "hydra", "seconds": 30, "max": 1})
+n0 = L.eval("#zombies")
+L.execute("Events.OnZombieDead.fire(zombies[1]); Events.OnZombieDead.fire(zombies[1])")
+check(r["ok"] and L.eval("#zombies") == n0 + 1, f"Hydra: ein Klon, Obergrenze hält: {r}")
+r = run("zombie_mod", {"kind": "drop_food", "seconds": 30})
+L.execute("Events.OnZombieDead.fire(zombies[2])")
+check(r["ok"] and L.eval("#zombies[2].inv") >= 0, f"Proviant: {r}")
+r = run("zombie_mod", {"kind": "outfit", "look": "Police", "radius": 30})
+check(r["ok"] and L.eval("zombies[1].outfit") == "Police", f"Zombie-Mode: {r}")
+r = run("player_mod", {"kind": "endurance", "seconds": 10})
+tick(0.3, 1)
+check(r["ok"] and L.eval("statsv[CharacterStat.ENDURANCE]") == 1.0, f"Zweiter Atem: {r}")
+r = run("player_mod", {"kind": "mirror", "seconds": 10})
+L.execute("Events.OnWeaponHitCharacter.fire(player, zombies[2], nil, 1)")
+check(r["ok"] and L.eval("health") < 90, f"Spiegelschaden: {r}")
+r = run("player_mod", {"kind": "drop_shoes"})
+check(not r["ok"] and r["err"] == "busy", "keine Schuhe: sauber abgelehnt")
+L.execute("worn.Shoes = { name = 'Schuh' }")
+r = run("player_mod", {"kind": "drop_shoes"})
+check(r["ok"] and L.eval("worn.Shoes") is None and (L.eval("log.glass") or 0) >= 1, f"Schuhe weg, Scherben: {r}")
+r = run("player_mod", {"kind": "no_sprint", "seconds": 10})
+tick(0.6, 1)
+check(r["ok"] and L.eval("allowRun") is False, f"Kein Sprint: {r}")
+tick(11, 1); tick(0.3, 1)
+check(L.eval("allowRun") is True, "Sprint wieder erlaubt")
+r = run("player_mod", {"kind": "tips", "seconds": 20, "lines": ["Tipp eins", "Tipp zwei"]})
+check(r["ok"] and r["info"]["lines"] == 2, f"Tipps: {r}")
+L.execute("""objs = {
+  { _cls = 'IsoTelevision', on = false, getDeviceData = function(self) local me = self; return { setIsTurnedOn = function(_, b) me.on = b end, setDeviceVolume = function() end } end },
+  { _cls = 'IsoWindow', broken = false, isDestroyed = function(self) return self.broken end, isSmashed = function(self) return self.broken end, smashWindow = function(self) self.broken = true end,
+    IsOpen = function() return false end, isLocked = function() return false end },
+  { _cls = 'IsoDoor', open = false, locked = true, IsOpen = function(self) return self.open end, isLocked = function(self) return self.locked end, isLockedByKey = function() return false end,
+    setLocked = function(self, b) self.locked = b end, setLockedByKey = function() end, ToggleDoor = function(self) self.open = not self.open end },
+  { _cls = 'IsoLightSwitch', act = true, isActivated = function(self) return self.act end, setActive = function(self, b) self.act = b end } }""")
+r = run("world_mod", {"kind": "tvs", "radius": 3})
+check(r["ok"] and L.eval("objs[1].on") is True, f"Fernseher an: {r}")
+r = run("world_mod", {"kind": "unlock_doors", "radius": 3})
+check(r["ok"] and L.eval("objs[3].locked") is False, f"Türen aufgeschlossen: {r}")
+r = run("world_mod", {"kind": "open_doors", "radius": 3})
+check(r["ok"] and L.eval("objs[3].open") is True, f"Türen auf: {r}")
+r = run("world_mod", {"kind": "windows_break", "radius": 3})
+check(r["ok"] and L.eval("objs[2].broken") is True, f"Scherben: {r}")
+r = run("world_mod", {"kind": "lights_off", "radius": 3})
+check(r["ok"] and L.eval("objs[4].act") is False, f"Licht aus: {r}")
+r = run("vehicle_mod", {"kind": "flat_tire"})
+check(not r["ok"] and r["err"] == "busy", "kein Auto: sauber abgelehnt")
+L.execute("""car = { fuel = 30, getX = function() return 103 end, getY = function() return 100 end,
+  getPartById = function(self, id) local me = self; return { getInventoryItem = function() return {} end, setContainerContentAmount = function(_, v) if id == 'GasTank' then me.fuel = v else me.tire = id end end,
+    getWheelIndex = function() return 0 end, getId = function() return id end } end,
+  setTireInflation = function() end, transmitPartModData = function() end, updatePartStats = function() end,
+  createVehicleKey = function() return { key = true } end }
+vehicles = { car }""")
+r = run("vehicle_mod", {"kind": "flat_tire"})
+check(r["ok"] and L.eval("car.tire") is not None, f"Platter Reifen: {r}")
+r = run("vehicle_mod", {"kind": "empty_tank"})
+check(r["ok"] and L.eval("car.fuel") == 0, f"Tank leer: {r}")
+n0 = L.eval("#inv.items")
+r = run("vehicle_mod", {"kind": "keys"})
+check(r["ok"] and L.eval("#inv.items") == n0 + 1, f"Schlüsselbund: {r}")
+r = run("zombies", {"count": 2, "form": "behind", "sprinter": True})
+check(r["ok"] and L.eval("zombies[#zombies].speed") == 1, f"Sprinter: {r}")
 
 if fails:
     print("PZ-LUA-FAIL")

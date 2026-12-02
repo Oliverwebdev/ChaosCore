@@ -16,7 +16,7 @@ require "ChaosCore/CCJson"
 ChaosCore = ChaosCore or {}
 local C = ChaosCore
 local J = CCJson
-C.version = "1.3.0"
+C.version = "1.4.0"
 C.handlers = C.handlers or {}
 C.blocks = C.blocks or {}   -- Bausteine: name -> function(args, ctx) -> info (Fehler per error())
 C.ticks = C.ticks or {}     -- laufende, zeitlich gestaffelte Effekte: name -> function(now) -> true = fertig

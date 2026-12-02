@@ -216,6 +216,35 @@ export class Obs extends EventEmitter {
 
   stopStream() { return this.request('StopStream'); }
 
+  // Browser-Quellen anlegen oder (gleicher Name) aktualisieren: URL, Größe, Position. scene null = aktuelle Szene.
+  // list: [{ name, url, w, h, x, y }]. Fremde Quellen werden nie angefasst - nur die mit genau diesem Namen.
+  async ensureBrowserSources(sceneName, list) {
+    const scene = sceneName || (await this.request('GetCurrentProgramScene')).currentProgramSceneName;
+    const created = [], updated = [];
+    for (const it of list) {
+      const inputSettings = { url: it.url, width: it.w, height: it.h, reroute_audio: false, shutdown: false };
+      let sceneItemId = null;
+      try { ({ sceneItemId } = await this.request('GetSceneItemId', { sceneName: scene, sourceName: it.name })); } catch { /* noch nicht in dieser Szene */ }
+      if (sceneItemId == null) {
+        let exists = false;
+        try { await this.request('GetInputSettings', { inputName: it.name }); exists = true; } catch { /* gibt es noch nicht */ }
+        if (exists) {
+          await this.request('SetInputSettings', { inputName: it.name, inputSettings });
+          ({ sceneItemId } = await this.request('CreateSceneItem', { sceneName: scene, sourceName: it.name }));
+          updated.push(it.name);
+        } else {
+          ({ sceneItemId } = await this.request('CreateInput', { sceneName: scene, inputName: it.name, inputKind: 'browser_source', inputSettings, sceneItemEnabled: true }));
+          created.push(it.name);
+        }
+      } else {
+        await this.request('SetInputSettings', { inputName: it.name, inputSettings });
+        updated.push(it.name);
+      }
+      await this.request('SetSceneItemTransform', { sceneName: scene, sceneItemId, sceneItemTransform: { positionX: it.x, positionY: it.y, scaleX: 1, scaleY: 1 } });
+    }
+    return { scene, created, updated };
+  }
+
   // Länge des Wiederholungspuffers (= wie viel VOR dem Moment im Clip ist). Steht in OBS je nach
   // Ausgabe-Modus unter SimpleOutput oder AdvOut.
   async replayCategory() {

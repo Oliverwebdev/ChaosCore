@@ -53,6 +53,24 @@ bringt alles zurück. Die Ansicht wird gemerkt.
   Die erste Einlösung überhaupt löst sie nicht aus.
 - Einstellungen in `data/config.json` unter `overlay`: `history`, `top`, `historyCount`, `topCount`,
   `topMode` (`"both"`, `"today"` oder `"all"`) und `topRotateSec` (Wechselzeit, 4 bis 120 Sekunden).
+- **Effekt-Banner** (Overlay → Anordnung, einschalten): einlösbare Effekte mit Preis, Kanalpunkte und/oder
+  Bits, seitenweise im Wechsel.
+- **Overlay → Fenster:** jedes Fenster einzeln einstellen, mit Live-Vorschau (Beispieldaten, OBS bleibt
+  unberührt).
+  - **Effekt-Banner:** sechs Designs (Seiten, Laufband, Spotlight, Neon-Schilder, Arcade, Dezent), sechs
+    Übergänge (Überblenden, Hereinschieben, Umklappen, Aufploppen, Schreibmaschine, Glitch – bei reduzierten
+    Blitz-Effekten wird Glitch zu Überblenden), Wechselzeit, Tempo, Reihenfolge, Höchstpreis, bei Zomboid nur
+    Hilfe oder nur Chaos, eigene Überschrift, günstigster Effekt als „Tipp“, und „regelmäßig hereinfahren“
+    (z. B. alle 4 Minuten für 40 Sekunden). Sechs Vorlagen mit einem Klick.
+  - **Verlauf:** bis zu 30 Einträge, Zeit und Effektname ein/aus, kompakt (eine Zeile), ältere blasser,
+    neuester hervorgehoben.
+  - **Statistik (Zomboid):** bis zu 8 frei gewählte Werte aus diesem Stream, der Season oder der aktuellen
+    Figur (z. B. km zu Fuß, Kills, Bisse, Schüsse, geschlafen), „Hat dich erwischt“ ein/aus.
+- **Vorlagen & Anordnen:** fertige Anordnungen (Standard, Banner unten mit Statistik-Spalte rechts, Schlicht),
+  Statistik als Zeile oder Spalte, **Beispieldaten** (10 Minuten jedes Fenster mit Beispielinhalt, zum
+  Anordnen in OBS) und Quellen direkt in OBS anlegen (eine Quelle oder je Fenster eine). Fenster überlappen
+  nicht: wächst eines, rutscht das darunter mit. Einzelnes Fenster als eigene Quelle: `/overlay?only=history`.
+  Alles auch per Schnittstelle, Anleitung: [`OBS-LAYOUT.md`](OBS-LAYOUT.md).
 
 ## Wichtige Befehle
 | Befehl | Zweck |
@@ -87,9 +105,18 @@ Preis, Cooldown und den Ablauf — mitgelieferte Effekte genauso wie eigene.
 - **Welche Spiele?** In der Einrichtung (Schritt 1) oder unter Einstellungen → Spiele → **Deine Spiele**.
   Jedes Spiel hat eigene Kanalpunkte-Belohnungen und eigene Bits-Stufen.
 - **Wechseln mit einem Klick:** oben im Dashboard (ab zwei Spielen sichtbar). ChaosCore sichert vorher den
-  Stand, erstattet wartende Effekte, schaltet die Belohnungen des alten Spiels auf Twitch **aus** (sie
-  bleiben angelegt) und die des neuen **an**. Twitch erlaubt höchstens 50 Belohnungen pro Kanal – auch
-  ausgeschaltete zählen; das Dashboard warnt, wenn es eng wird.
+  Stand, erstattet wartende Effekte, **löscht** die ChaosCore-Belohnungen des alten Spiels auf
+  Twitch und legt die des neuen **neu an**. Belohnungen anderer Programme bleiben unangetastet. Twitch erlaubt
+  höchstens 50 Belohnungen pro Kanal (auch fremde zählen); das Dashboard warnt, wenn es eng wird.
+- **Mit Twitch abgleichen** (Einstellungen → Kanalpunkte) räumt immer komplett auf: alle ChaosCore-Belohnungen
+  auf Twitch werden gelöscht (offene Einlösungen erstattet), dann werden genau die eingeschalteten neu angelegt
+  und nachgeprüft. Ist Twitch gerade nicht verbunden, holt ChaosCore das beim nächsten Verbinden nach.
+- **Preise für deinen Kanal** (Effekte, unter der Liste): Preisstufe getrennt für Kanalpunkte und Bits –
+  Kanal im Aufbau (Kanalpunkte × 0,2, Bits × 0,1), kleiner Kanal (× 0,5 / × 0,3), normal, großer Kanal (× 2).
+  Rechnet alle mitgelieferten Effekte neu (Bits-Stufen bleiben eindeutig), eigene Effekte bleiben; danach
+  wird Twitch neu abgeglichen.
+- **Effekt verschieben:** auf jeder Karte „→ Bits“ bzw. bei Bits-Stufen „→ Kanalpunkte“; ChaosCore schlägt
+  einen passenden Preis vor.
 - **CS2:** Einstellungen → „Läuft alles, wie es soll?“ → **Profil-Selbsttest** prüft jede eingeschaltete
   Aktion gegen deine Tastenbelegung, bevor du live gehst.
 - **Project Zomboid:** eigene Anleitung [`ZOMBOID.md`](ZOMBOID.md).

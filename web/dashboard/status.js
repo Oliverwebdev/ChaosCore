@@ -6,6 +6,9 @@ function paint(s) {
   $('brand').textContent = s.state.brand;
   if (!versionPainted && s.version) { versionPainted = true; $('versionInfo').textContent = `${s.state.brand} ${s.version}` + (s.build ? ` · Build ${s.build.build} (${s.build.commit.slice(0, 7)})` : ''); }
   fx.setStatus(s);
+  pricesPaint(s);
+  owPaint(s.state?.overlay);
+  if (overlayLoaded && s.state.overlay) { const on = (s.state.overlay.demo || 0) > Date.now(); if (!!$('arDemo').dataset.on !== on) paintArrange(s.state.overlay); }
   if (!overlayLoaded && s.state.overlay) {
     overlayLoaded = true;
     const ov = s.state.overlay;
@@ -18,7 +21,8 @@ function paint(s) {
     $('ovTopMode').value = ov.topMode;
     $('ovTopRotateSec').value = ov.topRotateSec;
     layoutData = { ...(ov.layout || {}) };
-    hiddenPanels = [...(ov.hidden || [])];
+    hiddenPanels = [...(ov.hidden || []), ...(['banner'].filter((id) => !(ov.optIn || []).includes(id)))];
+    paintArrange(ov);
     paintStyles(ov);
     paintLayoutEditor();
     paintVisibility();
@@ -128,6 +132,7 @@ function paint(s) {
     if (typeof pzsPaint === 'function') pzsPaint(s);
     if (typeof pzToolsPaint === 'function') pzToolsPaint(s);
   }
+  if (typeof twitchSyncPaint === 'function') twitchSyncPaint(s);
 
   const notes = [];
   if (s.state.game?.blockedMode) notes.push(tr('dash.mlBlockedNote', 'Effekte pausieren: Spielmodus „{mode}“ ist gesperrt (Einstellungen → Spielmodi).').replace('{mode}', modeName(s.state.game.blockedMode)));
@@ -237,6 +242,7 @@ function paint(s) {
         el('span', { class: 'grow' }),
         el('button', { type: 'button', class: 'primary', onclick: () => fx.open('points', a) }, tr('dash.fxEdit', 'Bearbeiten')),
         el('button', { type: 'button', title: tr('dash.fxCopyHint', 'Als neuen eigenen Effekt kopieren'), onclick: () => fx.copy('points', a) }, tr('dash.fxCopy', 'Kopie')),
+        a.effect?.dynamic === 'clip' ? '' : el('button', { type: 'button', title: tr('dash.fxToBitsHint', 'Diesen Effekt zu den Bits verschieben'), onclick: () => fx.move('points', a) }, tr('dash.fxToBits', '→ Bits')),
       ];
       if (a.custom) tools.push(el('button', { type: 'button', class: 'danger', 'aria-label': a.title + ' ' + tr('dash.deleteAria', 'löschen'), onclick: async () => {
         if (!confirm(tr('dash.deleteConfirm', '"{title}" wirklich löschen? Wird auch bei Twitch entfernt.').replace('{title}', a.title))) return;
@@ -314,7 +320,8 @@ function paint(s) {
       } }, tr('dash.deleteBtn', 'Löschen')) : '');
       const tools = el('td', {}, el('div', { class: 'row-tools' },
         el('button', { type: 'button', onclick: () => fx.open('bits', a) }, tr('dash.fxEdit', 'Bearbeiten')),
-        el('button', { type: 'button', onclick: () => fx.copy('bits', a) }, tr('dash.fxCopy', 'Kopie')), ...del.childNodes));
+        el('button', { type: 'button', onclick: () => fx.copy('bits', a) }, tr('dash.fxCopy', 'Kopie')),
+        a.hardcore || a.effect?.dynamic ? '' : el('button', { type: 'button', title: tr('dash.fxToPointsHint', 'Diesen Effekt zu den Kanalpunkten verschieben'), onclick: () => fx.move('bits', a) }, tr('dash.fxToPoints', '→ Kanalpunkte')), ...del.childNodes));
       // Sprosse der Bits-Leiter: links der Preis, in der Mitte was passiert, rechts Schalter und Werkzeuge
       return el('div', { class: 'rung' + (a.enabled ? '' : ' off') + (a.direction ? ` dir-${a.direction}` : ''), 'data-grp': String(grp(a)) },
         el('label', { class: 'rung-cost' }, el('span', { class: 'gem', 'aria-hidden': 'true' }, '◆'), costInput, el('small', {}, tr('dash.thBits', 'Bits'))),
@@ -390,7 +397,8 @@ function miniFx(a, tbody) {
     sw,
     el('div', { class: 'fx-mini-main' }, el('b', {}, a.title, a.core ? el('span', { class: 'tag core' }, tr('dash.coreTag', 'Kern')) : ''), el('small', {}, a.describe || '')),
     el('span', { class: 'fx-mini-cost mono' }, `${a.cost} ${tr('dash.ptsShort', 'P.')}`),
-    el('button', { type: 'button', onclick: () => fx.open('points', a) }, tr('dash.fxEdit', 'Bearbeiten')));
+    el('div', { class: 'fx-mini-btns' }, el('button', { type: 'button', onclick: () => fx.open('points', a) }, tr('dash.fxEdit', 'Bearbeiten')),
+      a.effect?.dynamic === 'clip' ? '' : el('button', { type: 'button', title: tr('dash.fxToBitsHint', 'Diesen Effekt zu den Bits verschieben'), onclick: () => fx.move('points', a) }, tr('dash.fxToBits', '→ Bits'))));
 }
 
 // ---- Effekt-Galerie: Suche und Filter (rein in der Anzeige, nichts wird gespeichert) ----

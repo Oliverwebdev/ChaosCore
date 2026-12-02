@@ -180,6 +180,18 @@ export class Engine extends EventEmitter {
   setRewardMap(map) { this.rewardMap = map; }
   // Spiele mit eigener Mod (Project Zomboid): Verbindung für Spielzustand und Effekte (null bei CS2)
   setGameLink(link) { this.gameLink = link || null; this.emitState(); }
+  // Effekt-Banner im Overlay: einlösbare Effekte mit Preis (nur wenn das Banner an ist - spart Daten)
+  bannerMenu() {
+    const ov = this.cfg.overlay;
+    if (!(ov.optIn || []).includes('banner') || (ov.hidden || []).includes('banner')) return null;
+    const mode = ov.bannerMode || 'both';
+    const row = (a, kind) => ({ title: a.title, cost: a.cost, kind, dir: a.direction || null });
+    const points = mode === 'bits' ? [] : (this.actions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.system).map((a) => row(a, 'points'));
+    const bits = mode === 'points' ? [] : (this.bitsActions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.hardcore).map((a) => row(a, 'bits'));
+    return [...points.sort((x, y) => x.cost - y.cost), ...bits.sort((x, y) => x.cost - y.cost)].slice(0, 120);
+  }
+  setOverlayDemo(on, minutes = 10) { this.overlayDemoUntil = on ? Date.now() + Math.min(30, Math.max(1, minutes)) * 60000 : 0; this.emitState(); return this.overlayDemoUntil; }
+
   setBitsActions(bitsActions) { this.bitsActions = bitsActions; this.emitState(); }
 
   // ---------- Zustand für Overlay und Dashboard ----------
@@ -207,7 +219,7 @@ export class Engine extends EventEmitter {
       hall: this.hall,
       hallToday: this.hallToday,
       history: this.history,
-      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
+      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
       game: { connected: g.connected, live: g.live, mode: g.mode, map: g.map, blockedMode: this.blockedMode() },
       bitsCredit: this.credits.map((c) => ({ ...c, title: this.creditTitle(c) })),
       milestones: this.milestones || [],
@@ -812,7 +824,7 @@ export class Engine extends EventEmitter {
   // Vorschau: was an die Mod ginge (mit Stärke und Balance). Kombi: alle Schritte, Pool: alle Möglichkeiten.
   planFor(action) {
     const eff = action.effect || {};
-    const one = (g) => ({ cmd: g.cmd, label: PZ_BLOCKS[g.cmd]?.label || g.cmd, args: withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance) });
+    const one = (g) => ({ cmd: g.cmd, label: PZ_BLOCKS[g.cmd]?.label || g.cmd, args: withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance, { mercy: this.cfg.pz?.mercy !== false }) });
     if (eff.game) return { ...one(eff.game), durationMs: eff.durationMs ?? 3000 };
     if (eff.combo) return { cmd: 'combo', label: eff.combo.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' → '), args: {}, steps: eff.combo.map((c) => one(c.game)), durationMs: eff.durationMs ?? 3000 };
     if (eff.pool) return { cmd: 'pool', label: eff.pool.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' | '), args: {}, steps: eff.pool.map((c) => one(c.game)), durationMs: eff.durationMs ?? 3000 };
@@ -1319,7 +1331,7 @@ export class Engine extends EventEmitter {
       if (stop || cur.aborted) break;
       const g = stp.game;
       if (i > 0 && stp.waitMs) { const until = Date.now() + real(stp.waitMs); while (Date.now() < until && !stop && !cur.aborted) await sleep(100); if (stop || cur.aborted) break; }
-      let args = withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance);
+      let args = withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance, { mercy: this.cfg.pz?.mercy !== false });
       if (PZ_BLOCKS[g.cmd]?.hardcore) {
         const hc = this.cfg.pz?.hardcore || {};
         if (!hc.enabled) return { ok: false, reason: 'Hardcore ist ausgeschaltet' };

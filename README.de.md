@@ -71,11 +71,11 @@ Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 |---|---|---|
 | **Wie Effekte ins Spiel kommen** | Simulierte Tastatur-/Mauseingaben über AutoHotkey, nur ins aktive Spielfenster | Eine kleine lokale Mod, die ChaosCore installiert (kein Workshop) und die nur geprüfte Bausteine ausführt |
 | **Spiel auslesen** | Valves offizielle Game State Integration | Herzschlag der Mod: Leben, Zombies in der Nähe, Überlebenszeit, Kills … |
-| **Effekte** | 23 fertige Effekte (WASD invertiert, Knife Time, Fadenkreuz riesig, Kauf-Sperre …) | 60 Kanalpunkte-Effekte und 62 Bits-Stufen — jeder Effekt **♥ hilft** oder **☠ macht Chaos** |
+| **Effekte** | 23 fertige Effekte (WASD invertiert, Knife Time, Fadenkreuz riesig, Kauf-Sperre …) | 95 Kanalpunkte-Effekte und 95 Bits-Stufen (dazu 2 Hardcore auf Wunsch) — jeder Effekt **♥ hilft** oder **☠ macht Chaos** |
 | **Statistik** | Session Stats mit Toden *durch Chaos* und Folter-Rangliste | Hilfe gegen Chaos, Helfer und Chaosstifter, was deine Figur erlebt hat, ein Nachruf pro Figur |
 
 Du wählst einmal deine Spiele; jedes hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Wechseln ist ein
-Klick — ChaosCore schaltet die Belohnungen des alten Spiels auf Twitch aus und die des neuen an.
+Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt die des neuen an.
 
 ## Project Zomboid
 
@@ -90,18 +90,23 @@ Klick — ChaosCore schaltet die Belohnungen des alten Spiels auf Twitch aus und
   Eine Vorgabe entscheidet: *Kanalpunkte helfen, Bits schaden* (oder umgekehrt, oder beides überall).
 - **Passt zu Twitchs Grenzen.** Twitch erlaubt 50 Belohnungen pro Kanal, deshalb schalten die Vorgaben bei
   Kanalpunkten 20 **Kern**-Effekte ein; die Karte **Twitch-Plätze** zeigt, was belegt und was frei ist.
+- **Über 90 Effekte** (Mod 1.4.0), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
+  *Zombie-Hydra*, *Zombie-Regen*, Sprinter, Spiegelschaden, *Beweg dich oder blute*, Alarmanlage, platter
+  Reifen — und zum Helfen *Erstarrt!*, *Zweiter Atem*, ein Schlüsselbund oder ein Lagerfeuer.
 - **Effekt-Baukasten ohne Code.** Einzelne Bausteine, **Kombis** (Lärm, 10 s später Zombies),
   **Zufallstöpfe** für Kanalpunkte, ein **Schutzengel**, der den nächsten Chaos-Effekt abwehrt, Stärke
   sanft/normal/heftig und Bedingungen (nur nachts, nur draußen, Mindest-Leben).
 - **Stream-Check.** Ein Knopf löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt, ob
-  jeder wirklich gewirkt hat — bevor du live gehst.
+  jeder wirklich gewirkt hat — bevor du live gehst. Die Figur kann dabei nicht sterben und wird danach
+  wiederhergestellt.
 - **Hardcore — nur mit deinem Ja.** Echter, infizierter Biss oder Todesurteil, nur für Bits, mit
   Mindestpreis (ab Werk 5.000 Bits), Countdown im Overlay und Abbrechen-Knopf für dich. Ab Werk aus.
-- **Sicher ab Werk.** Gnadenregel bei wenig Leben, Zombie-Obergrenze, außerhalb von Hardcore tötet nichts
+- **Sicher ab Werk.** Gnadenregel bei wenig Leben (für einen schweren Lauf abschaltbar), Zombie-Obergrenze, außerhalb von Hardcore tötet nichts
   und nichts infiziert wirklich. Effekte warten, solange das Spiel pausiert ist, und laufen nach dem Laden
   eines Spielstands nie doppelt.
 - **Statistik.** Strecke zu Fuß und im Auto, Schüsse, Treffer und Trefferquote, Kratzer, Bisse,
   Knochenbrüche, Erfahrung, Schlaf — pro Figur, Stream und Season, dazu ein Nachruf, wenn die Figur stirbt.
+  Alles jederzeit einzeln zurücksetzbar.
 
 Ausführlich: [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 
@@ -111,12 +116,14 @@ Ausführlich: [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 |---|---|
 | **Kanalpunkte *und* Bits** | Für jeden Kanal nutzbar, seit Twitch im Mai 2026 die [Monetarisierung für alle](https://blog.twitch.tv/en/2026/05/13/monetization-for-all/) geöffnet hat — kein Affiliate nötig. |
 | **Bits ohne Zufall** | Zuschauer bekommen immer genau das, was auf der Stufe steht. CS2: *Goldener Kill*, *Rundentaufe*, *Boss-Runde*, *Chaos-Parlament*, optional das Bits-Menü (`Cheer300 wasd` = 3 Minuten). Zomboid: eine Leiter von 100 bis 5.000 Bits, dazu Hardcore auf Wunsch. |
+| **Preise für deinen Kanal** | Eine Preisstufe getrennt für Kanalpunkte und Bits — von *Kanal im Aufbau* (aus einem 5.000-Bits-Effekt werden 500) bis *großer Kanal*. Jeden Effekt mit einem Klick zwischen Kanalpunkten und Bits verschieben. |
+| **Sauberer Twitch-Abgleich** | Ein Knopf löscht alle ChaosCore-Belohnungen auf Twitch (offene Einlösungen erstattet) und legt genau die gewählten neu an — keine Reste anderer Spiele, immer Platz. |
 | **Effekt-Baukasten ohne Code** | Jeden Effekt bearbeiten, kopieren, testen und teilen, auch die mitgelieferten; eine KI baut auf Wunsch aus einer Idee einen Effekt aus geprüften Bausteinen. |
 | **Ausprobieren vor dem Stream** | „Zuschauer simulieren“ löst Belohnungen und Bits wie echt aus, ohne Twitch oder deine Statistik zu berühren; für CS2 gibt es eine Erst-Test-Checkliste, für Zomboid den Stream-Check. |
 | **Highlights & Clips** | Starke Momente werden Stream-Marker, Twitch-Clips und lokale OBS-Clips — auch hochkant mit deinem Logo (ffmpeg per Klick). Optional Upload zu YouTube Shorts und TikTok, optional KI für Titel und Hashtags. |
 | **Raid, Follow, Abo, Hype Train** | Können selbst einen Effekt auslösen — als Begrüßung oder Dankeschön. |
 | **OBS** | Ein eigener Bereich: Verbindung, Overlay-Quelle, Clips & Aufnahme und System-Aktionen (Szene wechseln, Quelle ein/aus, Stream nach Countdown beenden, Spiel starten) — nur freigeschaltet, auf Wunsch mit deinem OK. |
-| **OBS-Overlay** | Alerts, Warteschlange, Verlauf, Chaos-Level bzw. *Hilfe gegen Chaos*, Community-Ziel, Statistik, Bits-Momente, Hardcore-Countdown. Auf einer Bühne anordnen, die die Spielanzeigen markiert; jedes Fenster gestalten; Sparmodus für schwächere PCs. |
+| **OBS-Overlay** | Alerts, Warteschlange, Verlauf (bis 30), Chaos-Level bzw. *Hilfe gegen Chaos*, Community-Ziel, frei wählbare Statistik, Bits-Momente, Hardcore-Countdown und ein **Effekt-Banner** mit sechs Designs, sechs Übergängen und Zeitplan. Auf einer Bühne anordnen, die die Spielanzeigen markiert, mit Vorlagen und Beispieldaten; Fenster überlappen nie; OBS-Quellen per Klick anlegen. Über eine lokale Schnittstelle kann ein Helfer (z. B. ein KI-Assistent auf deinem PC) das Layout bauen — siehe [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md). |
 | **Dashboard für jeden Bildschirm** | Zehn Bereiche, jeder in Unterreiter geteilt, damit nichts zur endlosen Liste wird, und ein Live-Feld mit Not-Aus — vom schmalen OBS-Dock bis zum Ultrawide-Monitor. Vier Designs: Dunkel, Unknown, Hell und Zomboid. |
 | **Updates, Sicherungen, Diagnose** | Signierte Updates per Klick (auch Wechsel auf jede andere Version), automatische Sicherungen, ein Systemcheck mit Ampel pro Dienst und „Beheben“-Knopf, der an die richtige Stelle springt. |
 | **Community** | Community-Ziel, Seasons, Daily Contract, Auto-Lebendig, Chat-Befehle, teilbare Presets mit Vorschau vor dem Import. |
@@ -191,7 +198,7 @@ Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funk
 - [x] 1.x: CS2-Effekte, Bits-Stufen, Overlay, Dashboard, Presets, Seasons, Session Stats, Effekt-Editor, Highlights, OBS- & System-Aktionen, signierte Updates
 - [x] 2.0: neues Dashboard für jede Bildschirmgröße, Overlay-Bühne mit Spielanzeigen, Bits-Leiter ohne Zufall, Erst-Test-Checkliste
 - [x] 2.1: Uploads zu YouTube Shorts & TikTok, Belohnung „Clip das!“, KI-Assistent, Clip-Bereitschaft
-- [x] 2.2 (Beta): mehrere Spiele, **Project Zomboid** (Mod, Hilfe & Chaos, Baukasten, Stream-Check, Hardcore, Statistik), Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
+- [x] 2.2 (Beta): mehrere Spiele, **Project Zomboid** (Mod, 95 Effekte, Hilfe & Chaos, Baukasten, geschützter Stream-Check, Hardcore, Statistik), Preisstufen für kleine Kanäle, sauberer Twitch-Abgleich, Effekt-Banner und OBS-Layout-Schnittstelle, Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
 - [ ] Weitere Spiele
 - [ ] Signierter Installer
 

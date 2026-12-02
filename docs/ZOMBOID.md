@@ -24,7 +24,7 @@ Hunger/Müdigkeit/Panik ändern, Erste Hilfe, leichter Kratzer, Lärm, Zombies, 
 3. **Im Spiel aktivieren:** Hauptmenü → **Mods** → „ChaosCore“ einschalten. Beim Spielstand ebenfalls
    (neues Spiel: im Mod-Schritt; bestehender Spielstand: „Laden“ → Mods).
 4. **Spiel wechseln:** oben im Dashboard Project Zomboid auswählen. ChaosCore erstattet wartende
-   Effekte, schaltet die CS2-Belohnungen auf Twitch aus und die Zomboid-Belohnungen an.
+   Effekte, löscht die CS2-Belohnungen auf Twitch und legt die Zomboid-Belohnungen an.
 5. **Verbindung testen:** Spielstand laden, dann im Dashboard **Verbindung testen**. Im Spiel erscheint
    „ChaosCore ist verbunden“.
 
@@ -92,8 +92,27 @@ passiert. Bausteine der Mod (ab Mod 1.2):
 | Letzte Chance | statt Sofort-Tod: Panik, dann Wellen aus wechselnden Richtungen – überlebbar |
 | Hardcore | echter Biss oder Tod – nur mit deinem Ja (siehe unten) |
 
+Ab Mod 1.4.0 kommen vier weitere Bausteine dazu (35 neue Effekte, alle für Kanalpunkte und Bits):
+
+| Baustein | Was er kann |
+| --- | --- |
+| Zombies beeinflussen | erstarren, weglaufen, ein Treffer reicht, Proviant-Zombies (helfen); Schwarmgeist, „Sie riechen dich“, Zombie-Hydra (Klone, höchstens 10), Zombie-Regen, Skelett- und Polizei-Party (Chaos) |
+| Die Figur | Zweiter Atem, Wucht, Waffen reparieren, alles verbinden, Tipps vom Chat (helfen); Spiegelschaden, Beweg dich oder blute, Dauerschreien, Husten, kein Sprint, Schleichzwang, Schuhe/Hose weg, neue Frisur (Chaos) |
+| Umgebung | Türen aufschließen, Lagerfeuer (helfen); Fernseher an, Fenster zerbrechen, Türen auf, Licht aus, Alarmanlage (Chaos) |
+| Fahrzeug | Schlüsselbund (helfen); platter Reifen, Tank leer (Chaos) |
+| Zombies (neu) | „Sprinter“: gerufene Zombies rennen |
+
+Alle neuen Chaos-Effekte laufen über Gnadenregel und Zombie-Obergrenze; ihre Spieltexte gibt es auf Deutsch
+und Englisch. Mit einer älteren Mod blendet ChaosCore sie aus, bis die Mod aktualisiert ist. Einige Ideen
+stammen aus der Chaos Mod für Project Zomboid von clixff (MIT-Lizenz).
+
 Außerhalb von Hardcore tötet nichts direkt und nichts infiziert wirklich. Gnadenregel und Zombie-Obergrenze
 gelten für alle Chaos-Bausteine.
+
+**Schonung ausschalten (schwerer):** Einstellungen → Project Zomboid → „Schonung (Gnadenregel)“. Aus heißt:
+Chaos-Effekte kommen auch bei wenig Leben und vielen Zombies in der Nähe – die Figur kann dadurch sterben.
+Die Zombie-Obergrenze bleibt. Beim Stream-Check ist die Schonung immer aus (die Figur ist dort geschützt),
+damit jeder Effekt wirklich geprüft wird.
 
 **Effekte bearbeiten (Baukasten):** Effekte → „Bearbeiten“. Bei Zomboid wählst du statt Tasten:
 
@@ -117,7 +136,15 @@ Effekte → **Stream-Check**: löst alle eingeschalteten Effekte (Kanalpunkte un
 Spiel aus und zeigt bei jedem ✔ (wirkt, mit Rückmeldung der Mod), ⚠ (von einer Schutzregel verhindert –
 z. B. Zombie-Obergrenze, das ist kein Fehler) oder ✖ (Problem: Gegenstand fehlt, Mod zu alt, keine Antwort).
 Erst Hilfe, dann Chaos. Am Ende setzt ChaosCore zeitlich begrenzte Effekte (Nebel, Hitze, Wellen) zurück.
-Am besten in einem **Test-Spielstand** – es erscheinen echte Zombies. Zählt nicht in die Statistik, ändert
+
+**Schutz (ab Mod 1.3.1):** Während des Checks ist die Figur unverwundbar. Zombies eines Prüfschritts sind
+2,5 Sekunden zu sehen und verschwinden dann wieder (so wächst keine Horde, und die Zombie-Obergrenze blockiert
+nichts). Am Ende entfernt die Mod alles, was der Check geschickt hat – Zombies, Geschenke, Versorgungsabwurf,
+Fahrzeug, Feuer – und setzt Hunger, Durst, Müdigkeit, Panik usw., die Uhrzeit und das Leben auf den Stand vor
+dem Check. Neue Wunden heilen; Wunden und eine echte Infektion von vorher bleiben. Der Not-Aus beendet den
+Schutz nicht. Stürzt ChaosCore ab, endet der Schutz nach der geschätzten Check-Dauer von selbst, und ein
+Spielstand, in dem er noch aktiv war, startet ohne ihn. Mit einer älteren Mod läuft der Check ohne Schutz
+(Hinweis im Dashboard) – dann am besten in einem **Test-Spielstand**. Zählt nicht in die Statistik, ändert
 nichts auf Twitch, Hardcore wird nie mitgeprüft. Bei Lärm-Effekten steht in der Rückmeldung, welcher Sound
 lief (`"sound":"…"`) – steht dort `false`, kennt deine Spielversion keinen der Sound-Namen; im Editor
 andere Namen eintragen.
@@ -155,6 +182,8 @@ Simulationen und der Stream-Check zählen nie. Die Werte kommen aus den Quittung
   erwischt hat); die nächste Figur beginnt bei null.
 
 Die Mod zählt dafür im Spiel mit (Datei `CCTrack.lua`); was eine Spielversion nicht kennt, bleibt 0.
+**Zurücksetzen nach Belieben:** „Diese Ansicht zurücksetzen“ leert genau die gewählte Ansicht (Figur samt
+Nachruf, dieser Stream oder Season), „Alles zurücksetzen“ alle drei. Gezählt wird danach einfach weiter.
 
 ## Overlay und Clips
 

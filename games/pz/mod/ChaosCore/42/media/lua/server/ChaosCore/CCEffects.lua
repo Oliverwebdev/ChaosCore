@@ -41,8 +41,12 @@ function C.findItem(types)
     return nil
 end
 
--- Gnadenregel: kein neuer Druck, wenn es ohnehin eng ist (Werte kommen aus ChaosCore, Balance-Modell)
+-- Gnadenregel: kein neuer Druck, wenn es ohnehin eng ist (Werte kommen aus ChaosCore, Balance-Modell).
+-- Aus, wenn der Streamer die Schonung abgeschaltet hat (noMercy) oder der Stream-Check läuft (Figur geschützt).
+local function noMercy(a) return (a and a.noMercy == true) or C.protect ~= nil end
+C.noMercy = noMercy
 local function mercy(p, a)
+    if noMercy(a) then return end
     local hp = C.health(p)
     if hp < num(a.mercyHp, 35, 5, 95) then error("mercy: Leben zu niedrig", 0) end
     if C.zombiesNear(p, 15) >= num(a.mercyNear, 12, 1, 200) then error("mercy: schon genug Zombies in der Nähe", 0) end
@@ -68,6 +72,7 @@ B.give = function(a, ctx)
                     pcall(function() item:setName(label); item:setCustomName(true) end)
                 end
                 pcall(function() sendAddItemToContainer(inv, item) end)
+                if C.protect then C.protect.items[#C.protect.items + 1] = item end
                 given[#given + 1] = full
             end
         end
@@ -213,6 +218,11 @@ local function aliveSpawned()
     return n
 end
 C.aliveSpawned = aliveSpawned
+-- Jeder von ChaosCore geschickte Zombie; läuft gerade ein Stream-Check, merkt sich der Schutz ihn zum Aufräumen
+function C.addSpawned(zed)
+    C.spawned[#C.spawned + 1] = zed
+    if C.protect then C.protect.zeds[#C.protect.zeds + 1] = zed end
+end
 
 function C.spawnGroup(p, count, a, side)
     local dir = side or (a.behind ~= false)
@@ -230,7 +240,7 @@ function C.spawnGroup(p, count, a, side)
     if list then
         for i = 0, list:size() - 1 do
             local zed = list:get(i)
-            C.spawned[#C.spawned + 1] = zed
+            C.addSpawned(zed)
             n = n + 1
             if a.hunt ~= false then pcall(function() zed:pathToCharacter(p) end) end
         end
@@ -276,7 +286,7 @@ function C.spawnInBuilding(p, count, a)
             if type(a.outfit) == "string" and a.outfit ~= "" then outfit = str(a.outfit, 40) end
             local list = addZombiesInBuilding(b:getDef(), count, outfit, nil, 50)
             local n = 0
-            if list then for i = 0, list:size() - 1 do C.spawned[#C.spawned + 1] = list:get(i); n = n + 1 end end
+            if list then for i = 0, list:size() - 1 do C.addSpawned(list:get(i)); n = n + 1 end end
             if n > 0 and a.sound then C.playSoundAt(x, y, pz, a.sound) end
             return n
         end
@@ -346,6 +356,8 @@ local function timed(name, sec, undo)
     end
 end
 C.timed = timed
+-- für weitere Baustein-Dateien (CCMore.lua)
+C.num = num; C.str = str; C.mercy = mercy; C.around = around; C.setStat = setStat
 
 ---------------------------------------------------------------- time: Uhrzeit
 B.time = function(a, ctx)
@@ -378,9 +390,22 @@ B.weather = function(a, ctx)
         elseif kind == "heat" then val = num(a.temp, 38, 25, 45)
         else val = num(a.temp, -15, -30, 5) end
         local f = cm:getClimateFloat(id)
+        -- Ein "modded" Wert wirkt erst mit Mischanteil 1 (ab Werk 0 = keine Wirkung). Fehlt das in einer
+        -- Spielversion, nehmen wir den Admin-Wert (wie das Klima-Menü im Debug-Modus).
+        local how = "modded"
         f:setEnableModded(true)
         f:setModdedValue(val)
-        timed("weather_" .. kind, num(a.seconds, 300, 30, 1800), function() f:setEnableModded(false) end)
+        if not pcall(function() f:setModdedInterpolate(1.0) end) then
+            how = "admin"
+            pcall(function() f:setEnableModded(false); f:setEnableAdmin(true); f:setAdminValue(val) end)
+        end
+        timed("weather_" .. kind, num(a.seconds, 300, 30, 1800), function()
+            pcall(function() f:setModdedInterpolate(0) end)
+            pcall(function() f:setEnableModded(false) end)
+            pcall(function() f:setEnableAdmin(false) end)
+        end)
+        if a.text then say(p, str(a.text, 80), a.good) end
+        return { kind = kind, value = val, how = how }
     end
     if a.text then say(p, str(a.text, 80), a.good) end
     return { kind = kind }
@@ -448,7 +473,7 @@ B.mishap = function(a, ctx)
         p:dropHandItems()
     elseif kind == "trip" then
         mercy(p, a)
-        if C.zombiesNear(p, 4) > 0 then error("mercy: Zombies direkt daneben", 0) end
+        if not noMercy(a) and C.zombiesNear(p, 4) > 0 then error("mercy: Zombies direkt daneben", 0) end
         p:setBumpType("stagger")
         p:setBumpFall(true)
     elseif kind == "battery" then
@@ -468,7 +493,7 @@ B.mishap = function(a, ctx)
         info.condition = w:getCondition()
     elseif kind == "sleep" then
         mercy(p, a)
-        if C.zombiesNear(p, 20) > 0 then error("mercy: Zombies in der Nähe", 0) end
+        if not noMercy(a) and C.zombiesNear(p, 20) > 0 then error("mercy: Zombies in der Nähe", 0) end
         p:setAsleep(true)
     elseif kind == "shout" then
         mercy(p, a)
@@ -525,7 +550,8 @@ B.fire = function(a, ctx)
         local x, y = around(math.floor(p:getX()), math.floor(p:getY()), math.floor(num(a.dist, 12, 8, 25)))
         local sq = getCell():getGridSquare(x, y, pz)
         if sq and sq:isOutside() and not sq:getBuilding() and sq:isSolidFloor() then
-            IsoFireManager.StartFire(getCell(), sq, true, 100, math.floor(num(a.life, 300, 60, 1000)))
+            IsoFireManager.StartFire(getCell(), sq, true, 100, C.protect and 60 or math.floor(num(a.life, 300, 60, 1000)))
+            if C.protect then C.protect.fires[#C.protect.fires + 1] = sq end
             if a.text then say(p, str(a.text, 80), false) end
             return { x = x, y = y }
         end
@@ -545,6 +571,7 @@ B.vehicle = function(a, ctx)
             local name = str(list[C.rnd(#list) + 1], 60)
             local car = addVehicleDebug(name, IsoDirections.N, nil, sq)
             if not car then error("item: Fahrzeug gibt es in dieser Spielversion nicht", 0) end
+            if C.protect then C.protect.cars[#C.protect.cars + 1] = car end
             pcall(function()
                 local tank = car:getPartById("GasTank")
                 if tank then tank:setContainerContentAmount(tank:getContainerCapacity() * num(a.fuel, 0.3, 0, 1)) end
@@ -568,7 +595,11 @@ B.airdrop = function(a, ctx)
             local placed = {}
             for _, alts in ipairs(list) do
                 local full = C.findItem(alts)
-                if full then sq:AddWorldInventoryItem(full, 0.5, 0.5, 0); placed[#placed + 1] = full end
+                if full then
+                    local it = sq:AddWorldInventoryItem(full, 0.5, 0.5, 0)
+                    if C.protect and it then C.protect.world[#C.protect.world + 1] = { sq = sq, item = it } end
+                    placed[#placed + 1] = full
+                end
             end
             if #placed == 0 then error("item: keiner der Gegenstände existiert", 0) end
             if a.sound then C.playSoundAt(x, y, pz, a.sound) end
@@ -600,12 +631,124 @@ B.hardcore = function(a, ctx)
     error("error: unbekannte Hardcore-Art", 0)
 end
 
+---------------------------------------------------------------- protect: Schutz während des Stream-Checks
+-- Kein Zuschauer-Baustein (steht nicht im Katalog, nur ChaosCore schickt ihn).
+--   on=true:    Figur unverwundbar, Zustand merken; alles, was ChaosCore ab jetzt schickt, wird vorgemerkt.
+--   clear=true: vorgemerkte Zombies entfernen (zwischen den Prüfschritten, damit keine Horde wächst).
+--   on=false:   alles Vorgemerkte entfernen (Zombies, Geschenke, Abwurf, Fahrzeug, Feuer), Werte, Uhrzeit und
+--               Leben zurück, neue Wunden heilen, Schutz aus. Eine echte Infektion von vorher bleibt.
+-- Sicherung: Der Schutz endet nach maxSec von selbst, auch wenn ChaosCore abstürzt; beim Laden eines
+-- Spielstands, in dem er noch aktiv war, wird er ausgeschaltet.
+local PROTECT_STATS = { "HUNGER", "THIRST", "FATIGUE", "ENDURANCE", "PANIC", "STRESS", "BOREDOM", "UNHAPPINESS",
+    "ANGER", "DISCOMFORT", "SICKNESS", "FOOD_SICKNESS", "INTOXICATION", "PAIN", "NICOTINE_WITHDRAWAL", "WETNESS" }
+local WOUND_FLAGS = {
+    { get = function(bp) return bp:scratched() end, clear = function(bp) bp:setScratched(false, true) end },
+    { get = function(bp) return bp:isCut() end, clear = function(bp) bp:setCut(false) end },
+    { get = function(bp) return bp:bleeding() end, clear = function(bp) bp:setBleedingTime(0) end },
+    { get = function(bp) return bp:haveBullet() end, clear = function(bp) bp:setHaveBullet(false, 0) end },
+    { get = function(bp) return bp:getFractureTime() > 0 end, clear = function(bp) bp:setFractureTime(0) end },
+    { get = function(bp) return bp:getBurnTime() > 0 end, clear = function(bp) bp:setBurnTime(0) end },
+    { get = function(bp) return bp:bitten() end, clear = function(bp) bp:SetBitten(false) end },
+}
+local function setGod(p, on)
+    pcall(function() p:setGodMod(on) end)
+    pcall(function() p:setInvincible(on) end)
+    pcall(function() p:getModData().ChaosCoreProtect = on or nil end)
+end
+local function clearZeds(pr)
+    local n = 0
+    for _, z in ipairs(pr.zeds) do
+        local ok = pcall(function() if not z:isDead() then z:removeFromWorld(); z:removeFromSquare(); n = n + 1 end end)
+        if not ok then pcall(function() z:setHealth(0) end) end
+    end
+    pr.zeds = {}
+    return n
+end
+local function protectOff(p)
+    local pr = C.protect
+    if not pr then return {} end
+    C.protect = nil
+    C.ticks.protect = nil
+    local info = { zombies = clearZeds(pr), items = 0, cars = 0, fires = 0 }
+    pcall(function() p:getStats():set(CharacterStat.PANIC, 0) end)
+    for _, it in ipairs(pr.items) do
+        if pcall(function() local c = it:getContainer(); if c then c:Remove(it) end end) then info.items = info.items + 1 end
+    end
+    for _, w in ipairs(pr.world) do pcall(function() w.sq:removeWorldObject(w.item:getWorldItem()) end) end
+    for _, car in ipairs(pr.cars) do if pcall(function() car:permanentlyRemove() end) then info.cars = info.cars + 1 end end
+    for _, sq in ipairs(pr.fires) do if pcall(function() sq:stopFire() end) then info.fires = info.fires + 1 end end
+    -- neue Wunden heilen (nur die, die es vorher nicht gab; eine echte Infektion von vorher bleibt)
+    pcall(function()
+        local parts = p:getBodyDamage():getBodyParts()
+        for i = 0, parts:size() - 1 do
+            local bp, before = parts:get(i), pr.wounds[i] or {}
+            for k, w in ipairs(WOUND_FLAGS) do
+                local ok, now = pcall(w.get, bp)
+                if ok and now and not before[k] then pcall(w.clear, bp) end
+            end
+        end
+        if not pr.infected then
+            pcall(function() p:getBodyDamage():setInfected(false); p:getBodyDamage():setInfectionLevel(0) end)
+            pcall(function() p:getBodyDamage():setIsFakeInfected(false) end)
+        end
+    end)
+    -- Werte, Uhrzeit, Leben wie vorher
+    local stats = p:getStats()
+    for name, v in pairs(pr.stats) do pcall(function() stats:set(CharacterStat[name], v) end) end
+    if pr.hour then pcall(function() getGameTime():setTimeOfDay(pr.hour) end) end
+    pcall(function() p:getBodyDamage():setOverallBodyHealth(pr.health) end)
+    setGod(p, false)
+    say(p, "Stream-Check fertig", true)
+    return info
+end
+
+B.protect = function(a, ctx)
+    local p = ctx.player
+    if a.on == true then
+        if C.protect then clearZeds(C.protect) else
+            local pr = { zeds = {}, items = {}, world = {}, cars = {}, fires = {}, stats = {}, wounds = {} }
+            local stats = p:getStats()
+            for _, name in ipairs(PROTECT_STATS) do
+                pcall(function() if CharacterStat[name] then pr.stats[name] = stats:get(CharacterStat[name]) end end)
+            end
+            pr.health = C.health(p)
+            pcall(function() pr.hour = getGameTime():getTimeOfDay() end)
+            pcall(function() pr.infected = p:getBodyDamage():IsInfected() == true end)
+            pcall(function()
+                local parts = p:getBodyDamage():getBodyParts()
+                for i = 0, parts:size() - 1 do
+                    local bp, w = parts:get(i), {}
+                    for k, f in ipairs(WOUND_FLAGS) do local ok, v = pcall(f.get, bp); w[k] = ok and v == true end
+                    pr.wounds[i] = w
+                end
+            end)
+            C.protect = pr
+        end
+        setGod(p, true)
+        local untilAt = C.now() + num(a.maxSec, 900, 60, 3600)
+        C.ticks.protect = function(now) if now >= untilAt then local pl = C.player(); if pl then protectOff(pl) end; return true end end
+        say(p, "Stream-Check: Figur ist geschützt", true)
+        return { on = true, god = true }
+    end
+    if a.clear == true then
+        local n = C.protect and clearZeds(C.protect) or 0
+        if C.protect then setGod(p, true) end
+        return { cleared = n }
+    end
+    return protectOff(p)
+end
+Events.OnGameStart.Add(function()
+    local p = C.player()
+    if p and p:getModData().ChaosCoreProtect then setGod(p, false) end
+end)
+
 ---------------------------------------------------------------- stop: Not-Aus aus ChaosCore
 -- Kein Zuschauer-Baustein (steht nicht im Katalog): beendet laufende Wellen. Erschienene Zombies bleiben.
 B.stop = function(a, ctx)
     local stopped = {}
-    for name, _ in pairs(C.ticks) do stopped[#stopped + 1] = name end
-    C.ticks = {}
+    local keep = C.ticks.protect -- der Stream-Check-Schutz bleibt, bis ChaosCore ihn beendet (oder er abläuft)
+    for name, _ in pairs(C.ticks) do if name ~= "protect" then stopped[#stopped + 1] = name end end
+    C.ticks = { protect = keep }
     for name, fn in pairs(C.cleanup) do pcall(fn); C.cleanup[name] = nil end
     if #stopped > 0 then say(ctx.player, "Not-Aus", true) end
     return { stopped = stopped }
