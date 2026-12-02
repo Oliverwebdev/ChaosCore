@@ -4545,7 +4545,7 @@ await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Pr
   yes(py.status === 0 && /PZ-LUA-OK/.test(out), out.slice(-1500));
   // Katalog: jede Zomboid-Aktion nutzt einen Baustein, den die Mod kennt
   const luaDir = path.join(ROOT, 'games', 'pz', 'mod', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore');
-  const lua = ['CCEffects.lua', 'CCMore.lua'].map((f) => fs.readFileSync(path.join(luaDir, f), 'utf8')).join('\n');
+  const lua = ['CCEffects.lua', 'CCMore.lua', 'CCGuard.lua'].map((f) => fs.readFileSync(path.join(luaDir, f), 'utf8')).join('\n');
   const { PZ_BLOCKS } = await import('../src/games/pz-blocks.js');
   for (const b of Object.keys(PZ_BLOCKS)) yes(new RegExp(`B\\.${b} = function`).test(lua), `Baustein ${b} fehlt in der Mod`);
   const { withBalance } = await import('../src/games/pz-blocks.js');
@@ -4604,7 +4604,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Hilfe und Chaos: Standard "Kanalpunkte helfen, Bits schaden" - Chaos-Effekte sind keine Belohnung
     eq(s1.game.directionMode, 'points-help', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 95 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
+    yes(dirOnly(s1.actions).length === 96 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
     yes(!rw('Besuch von hinten'), 'Chaos-Effekt nicht als Belohnung angelegt');
     eq((await api('pz/direction', { mode: 'quatsch' })).status, 400, 'unbekannte Vorgabe');
     let dr = (await api('pz/direction', { mode: 'points-harm' })).json;
@@ -4686,6 +4686,17 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const cs = pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1);
     eq(JSON.stringify([cs.user, cs.args.count]), '["SimFan",10]');
     await waitFor(async () => (await st()).game.lastResult?.user === 'SimFan', 4000, 'Quittung der Mod im Dashboard');
+    // Leibwächter (Mod 1.5.0): rufen und Befehle aus dem Dashboard, Zustand aus dem Herzschlag
+    pzm.st.answer.guard = (c) => ({ ok: true, info: { name: c.user, hp: c.args.hp, hours: c.args.hours } });
+    let gr = await api('pz/guard', { spawn: true, name: 'Lena' });
+    yes(gr.json.ok && gr.json.info.name === 'Lena' && pzm.st.calls.at(-1).cmd === 'guard' && pzm.st.calls.at(-1).args.hp === 100, JSON.stringify(gr.json));
+    eq((await api('pz/guard', { order: 'dance' })).status, 400, 'unbekannter Befehl');
+    gr = await api('pz/guard', { order: 'wait', hours: 1 });
+    yes(gr.json.ok && JSON.stringify(pzm.st.calls.at(-1).args) === '{"order":"wait","target":"all","hours":1}', JSON.stringify(pzm.st.calls.at(-1)));
+    pzm.st.guards = [{ id: 1, name: 'Lena', hp: 80, maxHp: 100, task: 'fight', left: 70.5, kills: 2 }];
+    await waitFor(async () => (await st()).game.link?.guards?.[0]?.name === 'Lena', 4000, 'Leibwächter im Zustand');
+    pzm.st.guards = null;
+    yes((await import('../src/games/pz-blocks.js')).describeGameEffect({ game: { cmd: 'guard', args: { hp: 100, hours: 72, max: 3 } } }, 'de').includes('3 Tage'), 'Beschreibung');
     yes(!(await st()).game.pzStats.session.harmers.some((h) => h.user === 'SimFan'), 'Simulation zählt nicht in der Statistik');
     eq((await api('pz/stats/reset', { scope: 'session' })).json.stats.session.help, 0, 'Stream-Werte zurückgesetzt');
     yes((await st()).game.pzStats.season.help >= 2, 'Season bleibt');
@@ -4866,7 +4877,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.4.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.5.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;

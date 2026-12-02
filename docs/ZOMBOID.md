@@ -102,6 +102,16 @@ Ab Mod 1.4.0 kommen vier weitere Bausteine dazu (35 neue Effekte, alle für Kana
 | Fahrzeug | Schlüsselbund (helfen); platter Reifen, Tank leer (Chaos) |
 | Zombies (neu) | „Sprinter“: gerufene Zombies rennen |
 
+**Leibwächter (Mod 1.5.0, noch im Test):** Ein nackter Zombie mit dem Namen des Zuschauers über dem Kopf
+kämpft auf deiner Seite – Standard 100 HP, 3 Spieltage, höchstens 3 gleichzeitig. Er greift dich nie an
+(kein Biss), folgt dir im Halbkreis, geht auf Zombies im Umkreis los und wirft sie um bzw. erledigt sie. Alle
+Leibwächter teilen sich ein Gehirn in der Mod (zweimal pro Sekunde): einer je Bedrohung, freie helfen dem, der
+gegen zwei oder mehr steht, und bei wenig Leben bilden alle einen Ring um dich. Sie stehen im Spielstand: nach
+dem Laden oder wenn einer zu weit weg ist, taucht er neben dir wieder auf. Der Not-Aus entlässt sie nicht.
+Ausprobieren: Effekte → Ausprobieren → **Leibwächter (Test)** – rufen, Wache, Folgen, Warten, Patrouille, Jagd,
+Zurück, Entlassen. Der Kanalpunkte-Effekt „Leibwächter“ ist ab Werk aus. Chat-Befehle und ein eigenes
+Overlay-Fenster folgen.
+
 Alle neuen Chaos-Effekte laufen über Gnadenregel und Zombie-Obergrenze; ihre Spieltexte gibt es auf Deutsch
 und Englisch. Mit einer älteren Mod blendet ChaosCore sie aus, bis die Mod aktualisiert ist. Einige Ideen
 stammen aus der Chaos Mod für Project Zomboid von clixff (MIT-Lizenz).

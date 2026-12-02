@@ -107,6 +107,21 @@ function addZombiesInOutfit(x, y, z, n, outfit, fem, crawler, a, b, c, d, sittin
     function zed:getInventory() local me = self; return { AddItem = function(_, f) me.inv[#me.inv + 1] = f end } end
     function zed:doZombieSpeed(v) self.speed = v end
     function zed:removeFromSquare() end
+    zed.md = {}; zed.fem = (fem or 0) >= 100
+    function zed:getModData() return self.md end
+    function zed:getItemVisuals() return { clear = function() end } end
+    function zed:getWornItems() return { clear = function() end } end
+    function zed:setNoTeeth(b) self.noTeeth = b end
+    function zed:setAvoidDamage(b) self.avoid = b end
+    function zed:pathToLocationF(x, y, z) self.goal = { x, y }; self.paths = (self.paths or 0) + 1 end
+    function zed:faceThisObject() end
+    function zed:setVariable() end
+    function zed:Kill() self.dead = true end
+    function zed:setKnockedDown(b) self.down = b end
+    function zed:isKnockedDown() return self.down == true end
+    function zed:setStaggerBack() end
+    function zed:setX(v) self.x = v end
+    function zed:setY(v) self.y = v end
     out[#out + 1] = zed; zombies[#zombies + 1] = zed
   end
   log.spawns[#log.spawns + 1] = { n = n, x = x, y = y }
@@ -118,6 +133,7 @@ log.sounds2 = {}; log.fires = {}; log.cars = {}; log.ground = {}; log.weather = 
 function getWorld() return { getFreeEmitter = function(_, x, y, z) return { playSound = function(_, n) if SOUNDS[n] then log.sounds2[#log.sounds2 + 1] = n; return 7 end return 0 end } end } end
 timeOfDay = 12
 worldHours = 100
+ModData = { _t = {}, getOrCreate = function(k) ModData._t[k] = ModData._t[k] or {}; return ModData._t[k] end }
 function getGameTime() return { setTimeOfDay = function(_, h) timeOfDay = h end, getTimeOfDay = function() return timeOfDay end, getWorldAgeHours = function() return worldHours end } end
 ClimateManager = { FLOAT_FOG_INTENSITY = 5, FLOAT_TEMPERATURE = 4 }
 climate = { [4] = { modded = false, value = 0, interp = 0 }, [5] = { modded = false, value = 0, interp = 0 } }
@@ -245,7 +261,7 @@ g.MODDIR = MOD.replace("\\", "/")
 L.execute("MODDIR = '" + g.MODDIR + "'")
 L.execute(STUB)
 L.execute('package.path = MODDIR .. "/shared/?.lua;" .. MODDIR .. "/server/?.lua;" .. package.path')
-L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"; require "ChaosCore/CCMore"')
+L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"; require "ChaosCore/CCGuard"; require "ChaosCore/CCMore"')
 
 fails = []
 def check(cond, msg):
@@ -276,7 +292,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.4.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.5.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -408,7 +424,7 @@ def run(cmd, args):
     return results().get(seq[0])
 write_cmds("S3", []); tick()
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.4.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+check(st["mod"] == "1.5.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
 r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
 check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
 r = run("noise", {"radius": 30, "sound": ["Nope"]})
@@ -627,6 +643,74 @@ r = run("vehicle_mod", {"kind": "keys"})
 check(r["ok"] and L.eval("#inv.items") == n0 + 1, f"Schlüsselbund: {r}")
 r = run("zombies", {"count": 2, "form": "behind", "sprinter": True})
 check(r["ok"] and L.eval("zombies[#zombies].speed") == 1, f"Sprinter: {r}")
+
+# ---- 19: Leibwächter - Gehirn, Kampf, Befehle, Lebensdauer, Speichern/Laden
+def fresh():
+    tick(1.1, 2)  # Herzschlag wird nur jede Sekunde geschrieben (vor dem Gehirn-Durchlauf)
+    return json.loads(py_read("chaoscore_status.json"))
+def run_as(user, cmd, args):
+    seq[0] += 1
+    write_cmds("S3", [{"seq": seq[0], "cmd": cmd, "args": args, "user": user}])
+    tick()
+    return results().get(seq[0])
+L.execute("px, py, inCar = 100, 100, nil; zombies = {}; health = 90; worldHours = 100; ModData._t = {}; ChaosCore.guard.zeds = {}; ChaosCore.guard.mem = {}")
+r = run_as("Lena", "guard", {"hp": 100, "hours": 72, "max": 2, "perUser": 1})
+check(r["ok"] and r["info"]["name"] == "Lena" and r["info"]["hours"] == 72, f"Leibwächter erscheint: {r}")
+g1 = L.eval("zombies[#zombies]")
+check(g1.md.ccName == "Lena" and g1.noTeeth is True and g1.avoid is True, "nackt, Name, kein Biss, eigene HP")
+r = run_as("Lena", "guard", {"max": 2, "perUser": 1})
+check(not r["ok"] and r["err"] == "busy", f"ein Leibwächter pro Zuschauer: {r}")
+r = run_as("Tom", "guard", {"max": 2})
+check(r["ok"], f"zweiter Zuschauer: {r}")
+r = run_as("Mia", "guard", {"max": 2})
+check(not r["ok"] and r["err"] == "busy", f"Obergrenze 2: {r}")
+# Bedrohung: ein feindlicher Zombie 4 Felder entfernt -> ein Leibwächter geht hin, der andere bleibt in Formation
+L.execute("addZombiesInOutfit(104, 100, 0, 1); foe = zombies[#zombies]")
+tick(0.6, 2)
+paths = L.eval("(function() local n = 0; for _, z in ipairs(zombies) do if z.md.ccGuard and z.goal and z.goal[1] == 104 then n = n + 1 end end; return n end)()")
+check(paths == 1, f"genau ein Leibwächter greift die Bedrohung an: {paths}")
+check(L.eval("foe.target") is None and all(L.eval(f"zombies[{i}].target") is None for i in (1, 2)), "Leibwächter verfolgen niemanden (greifen dich nie an)")
+# Kampf: Leibwächter steht direkt neben dem Feind -> umwerfen, dann erledigen
+L.execute("for _, z in ipairs(zombies) do if z.md.ccGuard == 1 then z.x, z.y = 103.5, 100 end end")
+tick(0.6, 1); tick(1.3, 1); tick(0.6, 1)
+check(L.eval("foe.dead") is True, "Feind erledigt (inszenierter Kampf)")
+st = fresh()
+gl = st["guards"]["list"]
+check(len(gl) == 2 and gl[0]["name"] == "Lena" and gl[0]["kills"] == 1 and gl[0]["left"] == 72, f"Herzschlag meldet Leibwächter: {gl}")
+check(L.eval("ChaosCore.zombiesNear(player, 10)") == 0, "Leibwächter zählen nicht als Gefahr")
+# Befehle: warten 2 Spielstunden, danach zurück zur Grundhaltung
+r = run_as("Tom", "guard_cmd", {"order": "wait", "hours": 2})
+check(r["ok"] and r["info"]["count"] == 1, f"Tom: warte: {r}")
+r = run_as("Lena", "guard_cmd", {"order": "patrol", "target": "tom"})
+check(r["ok"] and r["info"]["count"] == 1, f"Befehl per Name: {r}")
+r = run_as("Lena", "guard_cmd", {"order": "dance"})
+check(not r["ok"], "unbekannter Befehl abgelehnt")
+r = run_as("Lena", "guard_cmd", {"order": "wait", "hours": 1, "target": "all"})
+L.execute("worldHours = 101.5"); tick(0.6, 1)
+st = fresh()
+check(all(g["task"] == "guard" for g in st["guards"]["list"]), f"Befehl läuft nach Spielzeit ab: {st['guards']['list']}")
+# Schaden: Feind direkt daneben, steht -> HP sinkt; bei 0 fällt der Leibwächter
+L.execute("addZombiesInOutfit(0, 0, 0, 1); foe2 = zombies[#zombies]; for _, z in ipairs(zombies) do if z.md.ccGuard == 2 then foe2.x, foe2.y = z.x + 0.5, z.y end end")
+L.execute("ModData._t.ChaosCoreGuards.list[2].hp = 2")
+tick(0.6, 1)
+st = fresh()
+check(len(st["guards"]["list"]) == 1 or any(e["kind"] == "fallen" for e in st["guards"]["events"]), "Leibwächter mit 0 HP fällt")
+tick(0.6, 1)
+st = fresh()
+check(any(e["kind"] == "fallen" and e["name"] == "Tom" for e in st["guards"]["events"]) and len(st["guards"]["list"]) == 1, f"Nachruf-Ereignis: {st['guards']}")
+# Speichern/Laden: Zombie weg, Eintrag bleibt -> entsteht neu neben dir
+L.execute("ChaosCore.guard.zeds = {}; ChaosCore.guard.mem = {}")
+n0 = L.eval("#zombies")
+tick(0.6, 1)
+check(L.eval("#zombies") == n0 + 1 and L.eval("zombies[#zombies].md.ccName") == "Lena", "nach dem Laden neu neben dir, gleicher Name")
+# Not-Aus lässt Leibwächter in Ruhe; Ablauf nach 72 Spielstunden
+run("stop", {})
+st = fresh()
+check(len(st["guards"]["list"]) == 1, "Not-Aus entlässt keine Leibwächter")
+L.execute("worldHours = 100 + 73"); tick(0.6, 1)
+st = fresh()
+check(len(st["guards"]["list"]) == 0 and any(e["kind"] == "expired" for e in st["guards"]["events"]), f"nach Ablauf kollabiert: {st['guards']}")
+L.execute("health = 64; worldHours = 100; zombies = {}")
 
 if fails:
     print("PZ-LUA-FAIL")

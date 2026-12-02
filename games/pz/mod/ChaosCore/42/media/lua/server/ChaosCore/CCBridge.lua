@@ -16,7 +16,7 @@ require "ChaosCore/CCJson"
 ChaosCore = ChaosCore or {}
 local C = ChaosCore
 local J = CCJson
-C.version = "1.4.0"
+C.version = "1.5.0"
 C.handlers = C.handlers or {}
 C.blocks = C.blocks or {}   -- Bausteine: name -> function(args, ctx) -> info (Fehler per error())
 C.ticks = C.ticks or {}     -- laufende, zeitlich gestaffelte Effekte: name -> function(now) -> true = fertig
@@ -65,7 +65,7 @@ function C.zombiesNear(p, radius)
         local px, py = p:getX(), p:getY()
         for i = 0, list:size() - 1 do
             local z = list:get(i)
-            if z and not z:isDead() then
+            if z and not z:isDead() and not (C.isGuardZed and C.isGuardZed(z)) then -- Leibwächter sind keine Gefahr
                 local dx, dy = z:getX() - px, z:getY() - py
                 if dx * dx + dy * dy <= radius * radius then n = n + 1 end
             end
@@ -104,6 +104,7 @@ local function writeStatus()
         ccDown = C.counts and C.counts.ccDown or 0, lcSurvived = C.counts and C.counts.lcSurvived or 0, lcFailed = C.counts and C.counts.lcFailed or 0,
     }
     if C.trackDoc then local ok, t = pcall(C.trackDoc); if ok then doc.track = t end end -- mehr Statistik (CCTrack)
+    if C.guardDoc then local ok, g = pcall(C.guardDoc); if ok then doc.guards = g end end -- Leibwächter (CCGuard)
     for name, _ in pairs(C.ticks) do doc.active[#doc.active + 1] = name end
     doc.blocks = {} -- welche Bausteine diese Mod-Version kann (ChaosCore schaltet fehlende sichtbar ab)
     for name, _ in pairs(C.blocks) do doc.blocks[#doc.blocks + 1] = name end

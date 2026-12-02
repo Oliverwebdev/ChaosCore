@@ -33,6 +33,9 @@ export const PZ_BLOCKS = {
   player_mod: { label: 'Die Figur', args: { kind: ['endurance', 'knockback', 'repair', 'bandage_all', 'haircut', 'tips', 'mirror', 'move_or_bleed', 'shout_loop', 'cough', 'no_sprint', 'sneak', 'drop_shoes', 'drop_pants'], seconds: [5, 600], damage: [0.5, 4], every: [2, 20], lines: 'lines', text: 'text80' }, pressure: true, since: '1.4.0' },
   world_mod: { label: 'Umgebung', args: { kind: ['unlock_doors', 'campfire', 'tvs', 'windows_break', 'open_doors', 'lights_off', 'alarm'], radius: [3, 25], max: [1, 30], sound: 'names', text: 'text80' }, pressure: true, since: '1.4.0' },
   vehicle_mod: { label: 'Fahrzeug', args: { kind: ['keys', 'flat_tire', 'empty_tank'], text: 'text80' }, since: '1.4.0' },
+  // ab Mod 1.5.0: Leibwächter (ein nackter Zombie, der für einen Zuschauer an deiner Seite kämpft) und Befehle an sie
+  guard: { label: 'Leibwächter', args: { hp: [20, 500], hours: [6, 168], max: [1, 6], perUser: [1, 3], stance: ['guard', 'follow', 'patrol'], power: ['soft', 'normal', 'strong'], radius: [3, 20], damage: [1, 20], text: 'text80' }, since: '1.5.0' },
+  guard_cmd: { label: 'Leibwächter-Befehl', args: { order: ['follow', 'guard', 'wait', 'patrol', 'hold', 'hunt', 'back', 'status', 'dismiss', 'heal', 'extend'], target: 'text25', hours: [0.25, 168], radius: [3, 25], amount: [1, 500] }, since: '1.5.0' },
 };
 
 // Kann die installierte Mod diesen Baustein? (Mod meldet ihre Bausteine im Herzschlag; ältere Mods nur ihre Version)
@@ -95,7 +98,7 @@ export function gameEffectProblem(eff) {
   if (g.cmd === 'stat' && (!args.stat || args.delta === undefined)) return 'Baustein "stat" braucht "stat" und "delta"';
   if (g.cmd === 'stat' && (args.stat2 !== undefined) !== (args.delta2 !== undefined)) return 'zweiter Wert braucht "stat2" und "delta2"';
   if (g.cmd === 'player_mod' && args.kind === 'tips' && !args.lines) return 'Tipps brauchen "lines"';
-  for (const need of [['weather', 'kind'], ['sickness', 'kind'], ['mishap', 'kind'], ['xp', 'perk'], ['hardcore', 'kind'], ['time', 'hour'], ['airdrop', 'items'], ['zombie_mod', 'kind'], ['player_mod', 'kind'], ['world_mod', 'kind'], ['vehicle_mod', 'kind']]) {
+  for (const need of [['weather', 'kind'], ['sickness', 'kind'], ['mishap', 'kind'], ['xp', 'perk'], ['hardcore', 'kind'], ['time', 'hour'], ['airdrop', 'items'], ['zombie_mod', 'kind'], ['player_mod', 'kind'], ['world_mod', 'kind'], ['vehicle_mod', 'kind'], ['guard_cmd', 'order']]) {
     if (g.cmd === need[0] && args[need[1]] === undefined) return `Baustein "${need[0]}" braucht "${need[1]}"`;
   }
   if (eff.durationMs !== undefined && (!Number.isInteger(eff.durationMs) || eff.durationMs < 0 || eff.durationMs > 600000)) return '"effect.durationMs" muss zwischen 0 und 600000 liegen';
@@ -235,6 +238,12 @@ export function describeGameEffect(eff, locale = 'de') {
     case 'airdrop': return en ? `${(a.items || []).length} items land ${a.dist || 7} tiles away.` : `${(a.items || []).length} Gegenstände landen ${a.dist || 7} Felder entfernt.`;
     case 'zombie_mod': return (en ? ZM_EN : ZM_DE)[a.kind]?.(a) || '';
     case 'player_mod': return (en ? PM_EN : PM_DE)[a.kind]?.(a) || '';
+    case 'guard': {
+      const d = Math.round((a.hours || 72) / 24 * 10) / 10;
+      return en ? `A naked zombie with the viewer's name fights on your side: ${a.hp || 100} HP, ${a.hours || 72} game hours (${d} days), at most ${a.max || 3} at once. Chat commands: !lw follow, wait, patrol, guard.`
+        : `Ein nackter Zombie mit dem Namen des Zuschauers kämpft auf deiner Seite: ${a.hp || 100} HP, ${a.hours || 72} Spielstunden (${String(d).replace('.', ',')} Tage), höchstens ${a.max || 3} gleichzeitig. Chat-Befehle: !lw folgen, warte, patrouille, wache.`;
+    }
+    case 'guard_cmd': return en ? `Order to bodyguards: ${a.order}.` : `Befehl an Leibwächter: ${a.order}.`;
     case 'world_mod': return (en ? WM_EN : WM_DE)[a.kind]?.(a) || '';
     case 'vehicle_mod': return (en ? VM_EN : VM_DE)[a.kind]?.(a) || '';
     case 'hardcore': return a.kind === 'death' ? (en ? 'HARDCORE: the character dies instantly (only if you allowed hardcore).' : 'HARDCORE: Die Figur stirbt sofort (nur, wenn du Hardcore erlaubt hast).') : (en ? 'HARDCORE: a real, infected bite (only if you allowed hardcore).' : 'HARDCORE: ein echter, infizierter Biss (nur, wenn du Hardcore erlaubt hast).');

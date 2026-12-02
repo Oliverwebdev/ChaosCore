@@ -733,3 +733,10 @@ body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
 .ow-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin: 10px 0; }
 .ow-keys label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
 .ow-keys label.na { opacity: .45; }
+
+/* Leibwächter (Test) */
+.gd-list { display: grid; gap: 6px; margin: 10px 0; }
+.gd-row { display: grid; grid-template-columns: minmax(90px, 1fr) 2fr auto auto; gap: 10px; align-items: center; font-size: 14px; }
+.gd-hp { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.gd-hp > i { display: block; height: 100%; background: #3BA55D; }
+.gd-btns { display: flex; flex-wrap: wrap; gap: 8px; }

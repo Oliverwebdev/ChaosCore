@@ -71,6 +71,20 @@ export const post = {
     rt.applyGameLink?.();
     return json(res, 200, { ok: true, ...pzState(cfg, rt) });
   },
+  '/api/pz/guard': async ({ body, res, json, rt, logger }) => {
+    // Leibwächter (Mod 1.5.0) direkt aus dem Dashboard: neuen rufen (Test) oder einen Befehl geben
+    const link = rt.gameLink;
+    if (!link || !link.status().inGame) return json(res, 409, { error: 'Project Zomboid läuft nicht (oder die Mod ist nicht verbunden).' });
+    const spawn = body.spawn === true;
+    const args = spawn ? { hp: 100, hours: 72, max: 6, perUser: 3, stance: 'guard', power: 'normal' } : { order: body.order, ...(body.target ? { target: body.target } : { target: 'all' }), ...(body.hours ? { hours: body.hours } : {}), ...(body.radius ? { radius: body.radius } : {}) };
+    const cmd = spawn ? 'guard' : 'guard_cmd';
+    const problem = gameEffectProblem({ game: { cmd, args } });
+    if (problem) return json(res, 400, { error: problem });
+    const r = await link.run(cmd, args, spawn ? String(body.name || 'Test').slice(0, 25) : 'Dashboard');
+    if (!r.ok) return json(res, 400, { error: r.msg || r.err });
+    logger.info(spawn ? `Leibwächter gerufen (Test): ${r.info?.name}.` : `Leibwächter-Befehl: ${body.order}.`);
+    return json(res, 200, { ok: true, info: r.info });
+  },
   '/api/pz/direction': async ({ body, res, json, cfg, rt, logger }) => {
     // Vorgabe "wer hilft, wer schadet": Kanalpunkte und Bits passend an/aus, Twitch-Belohnungen abgleichen
     if (!DIRECTION_MODES.includes(body.mode)) return json(res, 400, { error: 'Unbekannte Vorgabe' });

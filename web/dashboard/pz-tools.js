@@ -93,3 +93,37 @@ $('hcSave').onclick = async () => {
   refresh();
 };
 $('hcAbort').onclick = async () => { try { await api('pz/hardcore/abort', {}); showToast(tr('dash.hcAborted', 'Abgebrochen – die Bits bleiben als Guthaben.')); } catch (e) { banner(e.message, true); } refresh(); };
+
+// ---------- Leibwächter (Test): rufen, Befehle geben, Zustand aus dem Herzschlag der Mod ----------
+const GD_TASK = { guard: ['dash.gdTGuard', 'Wache'], follow: ['dash.gdTFollow', 'folgt'], wait: ['dash.gdTWait', 'wartet'], patrol: ['dash.gdTPatrol', 'Patrouille'], hold: ['dash.gdTHold', 'hält Stellung'], hunt: ['dash.gdTHunt', 'jagt'], fight: ['dash.gdTFight', 'kämpft'] };
+const gdHours = (h) => (h >= 24 ? `${Math.floor(h / 24)} T ${Math.round(h % 24)} h` : `${h} h`);
+let gdSig = '';
+function guardsPaint(s) {
+  const list = s.game?.link?.guards || [];
+  const sig = JSON.stringify(list);
+  if (sig === gdSig) return;
+  gdSig = sig;
+  const box = $('gdList');
+  if (!list.length) { box.textContent = tr('dash.gdNone', 'Kein Leibwächter aktiv.'); return; }
+  box.replaceChildren(...list.map((g) => {
+    const row = document.createElement('div'); row.className = 'gd-row';
+    const n = document.createElement('b'); n.textContent = g.name;
+    const hp = document.createElement('div'); hp.className = 'gd-hp'; hp.title = `${g.hp}/${g.maxHp} HP`;
+    const bar = document.createElement('i'); bar.style.width = Math.max(0, Math.min(100, (g.hp / Math.max(1, g.maxHp)) * 100)) + '%'; hp.appendChild(bar);
+    const t = GD_TASK[g.task] || [null, g.task];
+    const task = document.createElement('span'); task.textContent = (t[0] ? tr(t[0], t[1]) : t[1]) + (g.kills ? ` · ${g.kills} ✝` : '');
+    const left = document.createElement('span'); left.className = 'muted'; left.textContent = tr('dash.gdLeft', 'noch {t}').replace('{t}', gdHours(g.left));
+    row.append(n, hp, task, left); return row;
+  }));
+}
+async function gdSend(body, okText) {
+  $('gdMsg').textContent = tr('dash.gdWorking', 'Sende ans Spiel …');
+  try { const r = await api('pz/guard', body); $('gdMsg').textContent = okText(r); } catch (e) { $('gdMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
+}
+$('gdSpawn').onclick = () => gdSend({ spawn: true, name: 'Test' }, (r) => tr('dash.gdSpawned', '{name} ist da.').replace('{name}', r.info?.name || 'Test'));
+for (const b of document.querySelectorAll('#guardCard [data-order]')) {
+  b.onclick = () => {
+    if (b.dataset.order === 'dismiss' && !confirm(tr('dash.gdDismissQ', 'Alle Leibwächter entlassen? Sie fallen sofort um.'))) return;
+    gdSend({ order: b.dataset.order, ...(b.dataset.order === 'wait' ? { hours: 1 } : {}) }, () => tr('dash.gdOrdered', 'Befehl gegeben.'));
+  };
+}

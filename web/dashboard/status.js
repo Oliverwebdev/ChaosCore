@@ -8,6 +8,7 @@ function paint(s) {
   fx.setStatus(s);
   pricesPaint(s);
   owPaint(s.state?.overlay);
+  guardsPaint(s);
   if (overlayLoaded && s.state.overlay) { const on = (s.state.overlay.demo || 0) > Date.now(); if (!!$('arDemo').dataset.on !== on) paintArrange(s.state.overlay); }
   if (!overlayLoaded && s.state.overlay) {
     overlayLoaded = true;

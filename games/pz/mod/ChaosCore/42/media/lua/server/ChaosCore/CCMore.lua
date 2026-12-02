@@ -21,7 +21,7 @@ local function forZombies(p, r, fn)
     local list = getCell():getZombieList()
     for i = 0, list:size() - 1 do
         local z = list:get(i)
-        if z and not z:isDead() then
+        if z and not z:isDead() and not (C.isGuardZed and C.isGuardZed(z)) then -- Leibwächter nie mitzählen
             local dx, dy = z:getX() - px, z:getY() - py
             if dx * dx + dy * dy <= r * r and pcall(fn, z) then n = n + 1 end
         end

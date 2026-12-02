@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "catalogVersion": 4,
+  "catalogVersion": 5,
   "categories": {
     "bits": {
       "cooldownSec": 15,
@@ -2964,6 +2964,52 @@
           }
         },
         "durationMs": 20000
+      }
+    },
+    {
+      "id": "pz_bits_guard",
+      "title": "Leibwächter",
+      "title_en": "Bodyguard",
+      "cost": 1750,
+      "category": "bits_help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein nackter Zombie mit deinem Namen kämpft 3 Spieltage auf der Seite des Streamers. Befehle im Chat: !lw folgen, warte, patrouille, wache.",
+      "prompt_en": "A naked zombie with your name fights on the streamer's side for 3 game days. Chat commands: !lw follow, wait, patrol, guard.",
+      "flavor": "Gehört dir.",
+      "flavor_en": "Yours to command.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "guard",
+          "args": {
+            "hp": 100,
+            "hours": 72,
+            "max": 3,
+            "perUser": 1,
+            "stance": "guard",
+            "power": "normal",
+            "radius": 8,
+            "text": "{user}s Leibwächter ist da!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "guard",
+          "args": {
+            "hp": 100,
+            "hours": 72,
+            "max": 3,
+            "perUser": 1,
+            "stance": "guard",
+            "power": "normal",
+            "radius": 8,
+            "text": "{user}'s bodyguard is here!"
+          }
+        },
+        "durationMs": 3000
       }
     },
     {

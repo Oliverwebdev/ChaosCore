@@ -76,6 +76,10 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
   price, stats as a row or a column, ready-made templates, **sample data** so every window can be arranged,
   single windows as their own source (`/overlay?only=history`), and one click to create the browser sources in
   OBS. Also available as a local API for helpers and scripts: [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md).
+- **Zomboid bodyguards (mod 1.5.0, test stage):** a naked zombie with the viewer's name above its head fights
+  on your side (HP, lifetime in game hours, up to 6 at once). One shared brain in the mod for all of them: a
+  bodyguard per threat, free ones help a struggling one, all form a ring when your health is low. Saved with the
+  game; respawns next to you after loading. Test card under Effects → Try it out; channel point effect off by default.
 - **Overlay → Windows tab:** set up each window on its own with a live preview. Effect banner with six designs
   (pages, ticker, spotlight, neon signs, arcade, subtle), six transitions (fade, slide, flip, pop, typewriter,
   glitch), six one-click templates, order, price limit, help/chaos filter, own headline, "tip" for the cheapest

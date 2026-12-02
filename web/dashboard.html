@@ -794,6 +794,22 @@
         <span class="muted" id="dirMsg" style="display:block;margin-top:6px"></span>
         <span class="muted" id="dirSync" style="display:block;margin-top:4px"></span>
       </div>
+      <div data-tab="try" class="card full" id="guardCard" data-only="pz">
+        <h2 data-i18n="dash.gdHeading">Leibwächter (Test)</h2>
+        <div class="muted" data-i18n="dash.gdExplain">Ein nackter Zombie, der auf deiner Seite kämpft – mit dem Namen des Zuschauers über dem Kopf. Zum Ausprobieren im Spiel: rufen und Befehle geben. Braucht die Mod 1.5.0 (Einstellungen → Project Zomboid → Neu installieren).</div>
+        <div class="gd-list" id="gdList" aria-live="polite"></div>
+        <div class="gd-btns">
+          <button type="button" class="primary" id="gdSpawn" data-i18n="dash.gdSpawn">Leibwächter rufen</button>
+          <button type="button" data-order="guard" data-i18n="dash.gdGuard">Wache</button>
+          <button type="button" data-order="follow" data-i18n="dash.gdFollow">Folgen</button>
+          <button type="button" data-order="wait" data-i18n="dash.gdWait">Warten (1 h)</button>
+          <button type="button" data-order="patrol" data-i18n="dash.gdPatrol">Patrouille</button>
+          <button type="button" data-order="hunt" data-i18n="dash.gdHunt">Jagd</button>
+          <button type="button" data-order="back" data-i18n="dash.gdBack">Zurück</button>
+          <button type="button" data-order="dismiss" data-i18n="dash.gdDismiss">Alle entlassen</button>
+        </div>
+        <span class="muted" id="gdMsg" aria-live="polite"></span>
+      </div>
       <div data-tab="try" class="card full sim-card" id="simCard" data-kind="points">
         <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
         <h2 data-i18n="dash.simHeading">Zuschauer simulieren</h2>
