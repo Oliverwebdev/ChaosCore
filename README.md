@@ -71,7 +71,7 @@ Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 |---|---|---|
 | **How effects reach the game** | Simulated keyboard/mouse input via AutoHotkey, only into the focused game window | A small local mod installed by ChaosCore (no Workshop) that runs vetted building blocks |
 | **Reading the game** | Valve's official Game State Integration | The mod's heartbeat: health, nearby zombies, time survived, kills … |
-| **Effects** | 23 ready-made effects (WASD inverted, Knife Time, Huge Crosshair, Buy Lock …) | 60 channel point effects and 62 Bits tiers — every effect either **♥ helps** or **☠ causes chaos** |
+| **Effects** | 23 ready-made effects (WASD inverted, Knife Time, Huge Crosshair, Buy Lock …) | 95 channel point effects and 95 Bits tiers (plus 2 opt-in Hardcore) — every effect either **♥ helps** or **☠ causes chaos** |
 | **Statistics** | Session stats with deaths *by chaos* and a torture leaderboard | Help vs. chaos, helpers and troublemakers, what your character went through, an obituary per character |
 
 You pick your games once; each has its own channel point rewards and Bits tiers. Switching is one click —
@@ -90,17 +90,20 @@ ChaosCore removes the old game's rewards on Twitch and creates the new game's.
   *channel points help, Bits hurt* (or the other way round, or both everywhere).
 - **Built for Twitch's limits.** Twitch allows 50 rewards per channel, so presets switch on 20 **core**
   effects for channel points; the **Twitch slots** card shows what's used and what's free.
+- **Over 90 effects** (mod 1.4.0), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
+  *Zombie Rain*, sprinters, mirror damage, *Move or Bleed*, house alarm, flat tire — and on the helpful side
+  *Freeze!*, *Second Wind*, a key ring or a campfire.
 - **Effect builder without code.** Single blocks, **combos** (noise, then zombies 10 s later), **random pools**
   for channel points, a **guardian angel** that deflects the next chaos effect, strength gentle/normal/hard and
   conditions (only at night, only outside, minimum health).
 - **Stream check.** One button triggers every enabled effect in the game in turn and shows whether each one
-  really worked — before you go live.
+  really worked — before you go live. Your character can't die during the check and is restored afterwards.
 - **Hardcore — opt-in only.** A real infected bite or a death sentence, Bits only, with a minimum price (5,000 Bits by default),
   a countdown in the overlay and a cancel button for you. Off by default.
-- **Safe by default.** Mercy rule at low health, a zombie budget, nothing kills or truly infects outside
+- **Safe by default.** Mercy rule at low health (can be switched off for a harder run), a zombie budget, nothing kills or truly infects outside
   Hardcore. Effects wait while the game is paused and never replay after reloading a save.
 - **Statistics.** Distance walked and driven, shots, hits and hit rate, scratches, bites, fractures, XP,
-  sleep — per character, stream and season, plus an obituary when your character dies.
+  sleep — per character, stream and season, plus an obituary when your character dies. Reset any of them whenever you like.
 
 Full guide (German): [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 
@@ -110,12 +113,14 @@ Full guide (German): [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 |---|---|
 | **Channel Points *and* Bits** | Usable on every channel since Twitch [opened monetization to everyone](https://blog.twitch.tv/en/2026/05/13/monetization-for-all/) in May 2026 — no Affiliate needed. |
 | **Bits without randomness** | Viewers always get exactly what the tier says. CS2: *Golden Kill*, *Round Naming*, *Boss Round*, *Chaos Parliament*, optional Bits menu (`Cheer300 wasd` = 3 minutes). Zomboid: a ladder from 100 to 5,000 Bits, plus opt-in Hardcore. |
+| **Prices for your channel** | A price level for channel points and Bits separately — from *growing channel* (a 5,000-Bits effect becomes 500) to *big channel*. Move any effect between channel points and Bits with one click. |
+| **Clean Twitch sync** | One button removes every ChaosCore reward on Twitch (open redemptions refunded) and recreates exactly the ones you selected — no leftovers from another game, always room. |
 | **No-code effect builder** | Edit, copy, test and share any effect, including the built-in ones; an optional AI turns an idea into an effect from vetted blocks. |
 | **Try before you stream** | "Simulate a viewer" triggers rewards and Bits like the real thing without touching Twitch or your stats; CS2 has a first-test checklist, Zomboid a one-click stream check. |
 | **Highlights & clips** | Strong moments become stream markers, Twitch clips and local OBS clips — including a vertical version with your logo (ffmpeg installs with one click). Optional uploads to YouTube Shorts and TikTok, optional AI for titles and hashtags. |
 | **Raid, follow, sub, Hype Train** | Can trigger an effect on their own — as a welcome or a thank-you. |
 | **OBS** | Its own area: connection, overlay source, clips and recording, and system actions (switch scenes, toggle sources, end the stream after a countdown, launch a game) — only once unlocked, optionally with your OK. |
-| **OBS overlay** | Alerts, queue, history, chaos meter or *help vs. chaos*, community goal, stats, Bits moments, Hardcore countdown. Arrange it on a stage that marks the game's HUD; style every window; a low-power mode for weaker PCs. |
+| **OBS overlay** | Alerts, queue, history (up to 30), chaos meter or *help vs. chaos*, community goal, stats of your choice, Bits moments, Hardcore countdown, and an **effect banner** with six designs, six transitions and a slide-in schedule. Arrange it on a stage that marks the game's HUD, with templates and sample data; windows never overlap; create the OBS sources with one click. A local API lets a helper (e.g. an AI assistant on your PC) build the layout — see [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md). |
 | **A dashboard that fits any screen** | Ten areas, each split into tabs so nothing becomes an endless list, and a live panel with the emergency stop — from a narrow OBS dock to an ultrawide monitor. Four designs: Dark, Unknown, Light and Zomboid. |
 | **Updates, backups, diagnostics** | Signed one-click updates (switch to any version), automatic backups, a system check with one status light per service and a "fix" button that jumps to the right place. |
 | **Community features** | Community goal, seasons, daily contract, auto-lively mode, chat commands, shareable presets with a preview before import. |
@@ -190,7 +195,7 @@ Guides (German): quick start in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), every 
 - [x] 1.x: CS2 effects, Bits tiers, overlay, dashboard, presets, seasons, session stats, effect editor, highlights, OBS & system actions, signed updates
 - [x] 2.0: new dashboard for every screen size, overlay stage with HUD zones, Bits ladder without randomness, first-test checklist
 - [x] 2.1: uploads to YouTube Shorts & TikTok, "Clip that!" reward, AI assistant, clip readiness checklist
-- [x] 2.2 (beta): several games, **Project Zomboid** (mod, help & chaos, effect builder, stream check, Hardcore, statistics), effect clips, backups, diagnostics, dashboard tabs with OBS and *ChaosCore & PC* areas
+- [x] 2.2 (beta): several games, **Project Zomboid** (mod, 95 effects, help & chaos, effect builder, protected stream check, Hardcore, statistics), price levels for small channels, clean Twitch sync, effect banner and OBS layout API, effect clips, backups, diagnostics, dashboard tabs with OBS and *ChaosCore & PC* areas
 - [ ] More games
 - [ ] Code-signed installer
 
