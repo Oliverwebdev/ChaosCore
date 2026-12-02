@@ -14,11 +14,18 @@ export const PZ_STAT_KEYS = {
   walked: ['session', 'season', 'figure'], driven: ['session', 'season', 'figure'], shots: ['session', 'season', 'figure'],
   hits: ['session', 'season', 'figure'], scratches: ['session', 'season', 'figure'], bites: ['session', 'season', 'figure'],
   hpLost: ['session', 'season', 'figure'], slept: ['session', 'season', 'figure'], xp: ['session', 'season', 'figure'],
+  // 2.3: mehr Auswahl - Nahkampf, alle Wundarten, Level-Ups, Trefferquote, Gesamtstrecke, Tage, Live-Werte
+  swings: ['session', 'season', 'figure'], cuts: ['session', 'season', 'figure'], bullets: ['session', 'season', 'figure'],
+  fractures: ['session', 'season', 'figure'], burns: ['session', 'season', 'figure'], levels: ['session', 'season', 'figure'],
+  accuracy: ['session', 'season', 'figure'], km: ['session', 'season', 'figure'], days: ['session', 'season', 'figure'],
+  hp: ['session', 'season', 'figure'], near: ['session', 'season', 'figure'],
 };
+export const PZ_STATS_MAX = 10;
 export const PZ_STATS_DEFAULTS = { scope: 'session', show: ['hours', 'sent', 'down', 'gifts', 'lc'], fatal: true };
 
 // Effekt-Banner: Design, Animation, was gezeigt wird und wann
-export const BANNER_DESIGNS = ['pages', 'ticker', 'spotlight', 'neon', 'arcade', 'minimal'];
+// card: eine Effekt-Karte (Name, Preis, Beschreibung) im Wechsel - z. B. rechts unter der Facecam
+export const BANNER_DESIGNS = ['pages', 'ticker', 'spotlight', 'neon', 'arcade', 'minimal', 'card'];
 export const BANNER_ANIMS = ['fade', 'slide', 'flip', 'pop', 'typewriter', 'glitch'];
 export const BANNER_SORTS = ['price', 'priceDesc', 'random', 'title'];
 export const BANNER_DIRS = ['all', 'help', 'harm'];
@@ -34,6 +41,7 @@ export const BANNER_PRESETS = {
   arcade: { design: 'arcade', anim: 'typewriter', hold: 7, show: 'always', highlight: true, headline: '' },
   quiet: { design: 'minimal', anim: 'fade', hold: 10, show: 'always', highlight: false, headline: '' },
   shop: { design: 'pages', anim: 'slide', hold: 8, show: 'periodic', showSec: 60, everyMin: 5, highlight: true, headline: '' },
+  card: { design: 'card', anim: 'slide', hold: 9, show: 'always', sort: 'random', highlight: false, headline: '' },
 };
 
 const bool = (v, name) => { if (typeof v !== 'boolean') throw new Error(`${name} muss an oder aus sein (true/false).`); return v; };
@@ -58,7 +66,7 @@ export function normalizePzStats(patch = {}, cur = PZ_STATS_DEFAULTS) {
   if (patch.scope !== undefined) out.scope = oneOf(patch.scope, ['session', 'season', 'figure'], 'Ansicht');
   if (patch.fatal !== undefined) out.fatal = bool(patch.fatal, '„Hat dich erwischt“');
   if (patch.show !== undefined) {
-    if (!Array.isArray(patch.show) || patch.show.length < 1 || patch.show.length > 8) throw new Error('Statistik: 1 bis 8 Werte auswählen.');
+    if (!Array.isArray(patch.show) || patch.show.length < 1 || patch.show.length > PZ_STATS_MAX) throw new Error(`Statistik: 1 bis ${PZ_STATS_MAX} Werte auswählen.`);
     for (const k of patch.show) if (!PZ_STAT_KEYS[k]) throw new Error(`Unbekannter Statistik-Wert: ${String(k).slice(0, 30)}`);
     out.show = [...new Set(patch.show)];
   }

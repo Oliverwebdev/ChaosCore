@@ -437,13 +437,14 @@
         <div class="stack" style="margin-top:10px">
           <div class="row2" style="align-items:end">
             <div><label class="muted" for="arPreset" data-i18n="dash.arPreset">Vorlage</label>
-              <select id="arPreset" class="ss-input"><option value="standard" data-i18n="dash.arPresetStandard">Standard: alles an den Rändern</option><option value="banner-stats" data-i18n="dash.arPresetBanner">Banner unten, Statistik rechts als Spalte</option><option value="minimal" data-i18n="dash.arPresetMinimal">Schlicht: Chaos-Meter, Effekt, Bits</option></select></div>
+              <select id="arPreset" class="ss-input"><option value="standard" data-i18n="dash.arPresetStandard">Standard: alles an den Rändern</option><option value="banner-stats" data-i18n="dash.arPresetBanner">Banner unten, Statistik rechts als Spalte</option><option value="minimal" data-i18n="dash.arPresetMinimal">Schlicht: Chaos-Meter, Effekt, Bits</option><option value="zomboid-ego" data-only="pz" data-i18n="dash.arPresetZomboidEgo">Zomboid Ego-Sicht: Statistik oben links, Effekt-Karte rechts, Mitte frei</option></select></div>
             <button id="arPresetApply" data-i18n="dash.arPresetApplyBtn">Übernehmen</button>
           </div>
           <div class="row2">
             <div><label class="muted" for="arStats" data-i18n="dash.arStats">Statistik</label><select id="arStats" class="ss-input"><option value="row" data-i18n="dash.arStatsRow">als Zeile</option><option value="column" data-i18n="dash.arStatsCol">als Spalte</option></select></div>
             <div><label class="muted" for="arBanner" data-i18n="dash.arBanner">Effekt-Banner zeigt</label><select id="arBanner" class="ss-input"><option value="both" data-i18n="dash.arBannerBoth">Kanalpunkte und Bits</option><option value="points" data-i18n="dash.arBannerPoints">nur Kanalpunkte</option><option value="bits" data-i18n="dash.arBannerBits">nur Bits</option></select></div>
           </div>
+          <div data-only="pz"><label class="muted" for="arPzLook" data-i18n="dash.arPzLook">Zomboid-Look</label><select id="arPzLook" class="ss-input"><option value="neon" data-i18n="dash.arPzLookNeon">Neon-Nacht (dunkel, Leuchtkanten in deiner Akzentfarbe)</option><option value="paper" data-i18n="dash.arPzLookPaper">Papier (verblichen, Schreibmaschine)</option></select></div>
           <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="arStack"><span></span></span> <span data-i18n="dash.arStack">Fenster nie überlappen (rutschen automatisch nach unten)</span></label>
           <button id="arDemo" data-i18n="dash.arDemoOn">Beispieldaten zeigen (10 Min.)</button>
           <div class="row2"><button id="arObsSingle" data-i18n="dash.arObsSingle">In OBS anlegen: eine Quelle</button><button id="arObsSplit" data-i18n="dash.arObsSplit">In OBS anlegen: je Fenster eine Quelle</button></div>
@@ -499,7 +500,7 @@
         <div class="ow-preview"><iframe id="owBannerPrev" title="Vorschau Effekt-Banner" data-src="/overlay?only=banner&amp;demo=1" loading="lazy"></iframe></div>
         <div class="ow-grid">
           <div><label class="muted" for="owDesign" data-i18n="dash.owDesign">Design</label><select id="owDesign" class="ss-input">
-            <option value="pages" data-i18n="dash.owDPages">Seiten (mehrere nebeneinander)</option><option value="ticker" data-i18n="dash.owDTicker">Laufband (endlos)</option><option value="spotlight" data-i18n="dash.owDSpot">Spotlight (einer groß)</option><option value="neon" data-i18n="dash.owDNeon">Neon-Schilder</option><option value="arcade" data-i18n="dash.owDArcade">Arcade</option><option value="minimal" data-i18n="dash.owDMin">Dezent (nur Text)</option></select></div>
+            <option value="pages" data-i18n="dash.owDPages">Seiten (mehrere nebeneinander)</option><option value="ticker" data-i18n="dash.owDTicker">Laufband (endlos)</option><option value="spotlight" data-i18n="dash.owDSpot">Spotlight (einer groß)</option><option value="neon" data-i18n="dash.owDNeon">Neon-Schilder</option><option value="arcade" data-i18n="dash.owDArcade">Arcade</option><option value="minimal" data-i18n="dash.owDMin">Dezent (nur Text)</option><option value="card" data-i18n="dash.owDCard">Effekt-Karte (einer mit Beschreibung)</option></select></div>
           <div><label class="muted" for="owAnim" data-i18n="dash.owAnim">Übergang</label><select id="owAnim" class="ss-input">
             <option value="fade" data-i18n="dash.owAFade">Überblenden</option><option value="slide" data-i18n="dash.owASlide">Hereinschieben</option><option value="flip" data-i18n="dash.owAFlip">Umklappen</option><option value="pop" data-i18n="dash.owAPop">Aufploppen</option><option value="typewriter" data-i18n="dash.owAType">Schreibmaschine</option><option value="glitch" data-i18n="dash.owAGlitch">Glitch</option></select></div>
           <div><label class="muted" for="owHold"><span data-i18n="dash.owHold">Wechsel alle (Sek.)</span> <b id="owHoldV"></b></label><input id="owHold" type="range" min="3" max="30"></div>
@@ -531,7 +532,7 @@
       </div>
       <div data-tab="windows" class="card" id="owStatsCard" data-only="pz">
         <h2 data-i18n="dash.owStatsHeading">Statistik im Overlay</h2>
-        <div class="muted" data-i18n="dash.owStatsExplain">Bis zu 8 Werte auswählen. „Diese Figur“ zeigt die laufende Figur (z. B. km, Kills, Bisse).</div>
+        <div class="muted" data-i18n="dash.owStatsExplain">Bis zu 10 Werte auswählen – jederzeit änderbar, auch mitten im Stream. „Diese Figur“ zeigt die laufende Figur (z. B. km, Kills, Bisse); Gesundheit und Zombies nah sind Live-Werte.</div>
         <div style="margin-top:8px"><label class="muted" for="owSScope" data-i18n="dash.owSScope">Werte aus</label><select id="owSScope" class="ss-input"><option value="session" data-i18n="dash.owSSession">diesem Stream</option><option value="season" data-i18n="dash.owSSeason">der Season</option><option value="figure" data-i18n="dash.owSFigure">dieser Figur</option></select></div>
         <div class="ow-keys" id="owSKeys"></div>
         <label class="ow-sw"><span class="switch"><input type="checkbox" id="owSFatal"><span></span></span> <span data-i18n="dash.owSFatal">„Hat dich erwischt“ anzeigen</span></label>

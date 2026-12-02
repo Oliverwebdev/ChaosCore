@@ -3000,13 +3000,30 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
   eq((await api('overlay/window', { id: 'banner', set: { headline: '<b>x</b>' } })).status, 400, 'Überschrift ohne HTML');
   eq((await api('overlay/window', { id: 'history', set: { count: 31 } })).status, 400, 'höchstens 30 Einträge');
   eq((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['gifts'] } })).status, 400, 'Figur kennt keine Geschenke');
-  eq((await api('overlay/window', { id: 'pzStats', set: { show: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] } })).status, 400, 'höchstens 8');
+  eq((await api('overlay/window', { id: 'pzStats', set: { show: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] } })).status, 400, 'unbekannte Werte');
+  eq((await api('overlay/window', { id: 'pzStats', set: { show: ['hours', 'kills', 'walked', 'driven', 'shots', 'hits', 'swings', 'accuracy', 'km', 'days', 'hp'] } })).status, 400, 'höchstens 10');
   yes((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['walked', 'kills', 'bites'], fatal: false } })).json.settings.scope === 'figure', 'Figur-Werte');
   const ws = (await api('overlay/describe')).json.windowSettings;
   yes(ws.banner.design === 'ticker' && ws.history.count === 20 && ws.pzStats.show.includes('walked') && ws.banner.choices.design.includes('neon'), JSON.stringify(ws).slice(0, 200));
   eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 99 } } })).status, 400, 'arrange prüft alle Fenster vorher');
   eq((await api('overlay/describe')).json.windowSettings.banner.design, 'ticker', 'nach Ablehnung unverändert');
   eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 5, compact: false, time: true } } })).status, 200);
+  // 2.3: zehn Werte, neue Werte (Schläge, Trefferquote, km gesamt, Tage, Live-Gesundheit, Zombies nah) in jeder Ansicht
+  yes((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['days', 'kills', 'km', 'hits', 'swings', 'accuracy', 'hp', 'near', 'cuts', 'levels'] } })).json.settings.show.length === 10, 'zehn Werte erlaubt');
+  eq((await api('overlay/window', { id: 'banner', set: { design: 'card' } })).status, 200, 'Effekt-Karte');
+  eq((await api('overlay/window', { id: 'banner', set: { preset: 'card' } })).json.settings.design, 'card', 'Vorlage Effekt-Karte');
+  eq((await api('overlay/arrange', { options: { pzLook: 'glitter' } })).status, 400, 'unbekannter Zomboid-Look');
+  eq((await api('overlay/arrange', { options: { pzLook: 'paper' } })).json.overlay.options.pzLook, 'paper', 'Zomboid-Look Papier');
+  eq((await api('overlay/arrange', { options: { pzLook: 'neon' } })).json.overlay.options.pzLook, 'neon', 'Zomboid-Look Neon');
+  {
+    const ego = await api('overlay/arrange', { preset: 'zomboid-ego' });
+    eq(ego.status, 200, 'Vorlage Zomboid Ego-Sicht');
+    const w = ego.json.overlay.windowSettings;
+    yes(w.banner.design === 'card' && w.pzStats.scope === 'figure' && w.pzStats.show.includes('near') && ego.json.overlay.windows.find((x) => x.id === 'banner').visible, JSON.stringify(w).slice(0, 200));
+    // die Ego-Vorlage lässt Bildmitte und Schnellleiste frei
+    const mid = ego.json.overlay.windows.filter((x) => x.visible && x.position.custom).filter((x) => x.position.x < 60 && x.position.x + x.px.width / 19.2 > 40 && x.position.y < 64 && x.position.y + x.px.height / 10.8 > 36);
+    eq(mid.map((x) => x.id).join(), '', 'nichts in der Bildmitte');
+  }
   // OBS nicht verbunden: klare Absage statt Absturz
   const obsR = await api('obs/overlay-sources', { mode: 'split' });
   yes(obsR.status === 400 && /OBS/.test(obsR.json.error), JSON.stringify(obsR.json));
@@ -4667,6 +4684,10 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await sleep(1500);
     pzm.st.track = { walked: 1350, shots: 4, bites: 1 };
     await waitFor(async () => { const x = (await st()).game.pzStats; return x.tracking && x.session.track.walked === 1250 && x.figure.track.shots === 4 && x.season.track.bites === 1; }, 4000, 'Strecke, Schüsse, Bisse aus dem Herzschlag');
+    // Live-Werte fürs Overlay (Gesundheit, Zombies nah) kommen mit jedem Herzschlag
+    pzm.st.hp = 42;
+    await waitFor(async () => (await st()).game.pzStats.live?.hp === 42, 4000, 'Live-Gesundheit aus dem Herzschlag');
+    yes((await st()).game.pzStats.live.near === 0 && (await st()).game.pzStats.live.alive, 'Live-Werte vollständig');
     const ne = events.length;
     pzm.st.alive = false;
     await waitFor(async () => (await st()).game.pzStats.session.chaosDeaths === 1, 4000, 'Tod durch Chaos');

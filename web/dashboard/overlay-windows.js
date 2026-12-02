@@ -3,7 +3,7 @@
 // Beispieldaten (nur in der Vorschau, OBS bleibt unberührt).
 const OW_PRESETS = [
   ['news', 'dash.owPNews', 'Nachrichtenband'], ['spotlight', 'dash.owPSpot', 'Spotlight'], ['neon', 'dash.owPNeon', 'Neon-Werbung'],
-  ['arcade', 'dash.owPArcade', 'Arcade'], ['shop', 'dash.owPShop', 'Schaufenster'], ['quiet', 'dash.owPQuiet', 'Dezent'],
+  ['arcade', 'dash.owPArcade', 'Arcade'], ['shop', 'dash.owPShop', 'Schaufenster'], ['quiet', 'dash.owPQuiet', 'Dezent'], ['card', 'dash.owPCard', 'Effekt-Karte'],
 ];
 const OW_PZ_KEYS = [
   ['hours', 'dash.owKHours', 'Überlebt', 'sSf'], ['help', 'dash.owKHelp', 'Hilfe', 'sS'], ['harm', 'dash.owKHarm', 'Chaos', 'sS'],
@@ -13,6 +13,10 @@ const OW_PZ_KEYS = [
   ['driven', 'dash.owKDriven', 'km gefahren', 'sSf'], ['shots', 'dash.owKShots', 'Schüsse', 'sSf'], ['hits', 'dash.owKHits', 'Treffer', 'sSf'],
   ['scratches', 'dash.owKScratches', 'Kratzer', 'sSf'], ['bites', 'dash.owKBites', 'Bisse', 'sSf'], ['hpLost', 'dash.owKHpLost', 'Schaden eingesteckt', 'sSf'],
   ['slept', 'dash.owKSlept', 'Stunden geschlafen', 'sSf'], ['xp', 'dash.owKXp', 'Erfahrung', 'sSf'],
+  ['swings', 'dash.owKSwings', 'Schläge (Nahkampf)', 'sSf'], ['accuracy', 'dash.owKAccuracy', 'Trefferquote', 'sSf'], ['km', 'dash.owKKm', 'km gesamt', 'sSf'],
+  ['days', 'dash.owKDays', 'Tage überlebt', 'sSf'], ['cuts', 'dash.owKCuts', 'Schnitte', 'sSf'], ['bullets', 'dash.owKBullets', 'Schusswunden', 'sSf'],
+  ['fractures', 'dash.owKFractures', 'Knochenbrüche', 'sSf'], ['burns', 'dash.owKBurns', 'Verbrennungen', 'sSf'], ['levels', 'dash.owKLevels', 'Level-Ups', 'sSf'],
+  ['hp', 'dash.owKHp', 'Gesundheit (live)', 'sSf'], ['near', 'dash.owKNear', 'Zombies nah (live)', 'sSf'],
 ];
 const owScopeCode = { session: 's', season: 'S', figure: 'f' };
 let owCur = null, owSig = '';
@@ -27,7 +31,7 @@ for (const [k, key, label] of OW_PZ_KEYS) {
   const c = document.createElement('input'); c.type = 'checkbox'; c.value = k;
   c.onchange = () => {
     const show = [...document.querySelectorAll('#owSKeys input:checked')].map((x) => x.value);
-    if (show.length > 8) { c.checked = false; $('owStatsMsg').textContent = tr('dash.owMax8', 'Höchstens 8 Werte.'); return; }
+    if (show.length > 10) { c.checked = false; $('owStatsMsg').textContent = tr('dash.owMax10', 'Höchstens 10 Werte.'); return; }
     if (!show.length) { c.checked = true; return; }
     owSet('pzStats', { show }, 'owStatsMsg');
   };

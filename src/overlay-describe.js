@@ -45,6 +45,15 @@ export const PRESETS = {
     pz: { effect: { x: 24, y: 72 }, bits: { x: 56, y: 72 }, banner: { x: 21.9, y: 85 }, stats: { x: 84.5, y: 56 } },
     options: { statsLayout: 'column' },
   },
+  // Zomboid in Ego-Sicht (Viewpoint/First Person): Bildmitte, Schnellleiste, Seitenleiste, Uhr und Stimmungs-
+  // Symbole bleiben frei. Statistik oben links, Effekt-Karte rechts unter der Facecam, Verlauf links unten.
+  'zomboid-ego': {
+    de: 'Zomboid Ego-Sicht: Statistik oben links, Effekt-Karte rechts, Mitte frei', en: 'Zomboid first person: stats top left, effect card right, centre free',
+    visible: ['chaos', 'queue', 'history', 'effect', 'stats', 'bits', 'banner'],
+    layout: { stats: { x: 3, y: 2.5 }, chaos: { x: 3, y: 24 }, history: { x: 3, y: 33 }, banner: { x: 80.6, y: 33 }, queue: { x: 80.6, y: 62 }, effect: { x: 39, y: 4 }, bits: { x: 39, y: 15 } },
+    windows: { banner: { preset: 'card' }, pzStats: { scope: 'figure', show: ['days', 'kills', 'km', 'hits', 'shots', 'near'] } },
+    options: { statsLayout: 'row', bannerMode: 'points' },
+  },
   minimal: {
     de: 'Schlicht: nur Chaos-Meter, aktiver Effekt und Bits', en: 'Minimal: chaos meter, active effect and Bits only',
     visible: ['chaos', 'effect', 'bits'], layout: {}, options: { statsLayout: 'row' },
@@ -56,7 +65,7 @@ const pick = (o, locale) => o[locale === 'en' ? 'en' : 'de'];
 export function presetLayout(id, game) {
   const p = PRESETS[id];
   if (!p) throw new Error(`Unbekannte Vorlage: ${String(id).slice(0, 30)}`);
-  return { visible: [...p.visible], layout: { ...p.layout, ...(game === 'pz' ? p.pz || {} : {}) }, options: { ...p.options } };
+  return { visible: [...p.visible], layout: { ...p.layout, ...(game === 'pz' ? p.pz || {} : {}) }, options: { ...p.options }, ...(p.windows ? { windows: structuredClone(p.windows) } : {}) };
 }
 
 export function visibleWindows(ov = {}) {
@@ -85,17 +94,17 @@ export function describeOverlay(cfg, { base = '', locale = 'de' } = {}) {
     canvas: CANVAS, game, units: 'x/y in percent of 1920x1080, top-left anchored; scale 0.5-2',
     overlayUrl: `${base}/overlay`, demoUrl: `${base}/overlay?demo=1`,
     windows,
-    options: { historyCount: ov.historyCount, topCount: ov.topCount, topMode: ov.topMode, statsLayout: ov.statsLayout || 'row', bannerMode: ov.bannerMode || 'both', autoStack: ov.autoStack !== false, reduceFlash: !!ov.reduceFlash },
+    options: { historyCount: ov.historyCount, topCount: ov.topCount, topMode: ov.topMode, statsLayout: ov.statsLayout || 'row', bannerMode: ov.bannerMode || 'both', autoStack: ov.autoStack !== false, reduceFlash: !!ov.reduceFlash, pzLook: ov.pzLook || 'neon' },
     windowSettings: {
       history: { count: ov.historyCount, ...ov.historyOpts, choices: { count: `1-${HISTORY_MAX}`, time: 'bool (Zeit „vor 3 Min“)', effect: 'bool (Effektname)', compact: 'bool (eine Zeile je Eintrag)', fade: 'bool (ältere Einträge blasser)', newest: 'bool (neuester Eintrag hervorgehoben)' } },
-      pzStats: { ...ov.pzStats, choices: { scope: 'session|season|figure', show: Object.entries(PZ_STAT_KEYS).map(([k, sc]) => `${k} (${sc.join('/')})`), fatal: 'bool (Hat dich erwischt)', limit: '1-8 Werte' } },
+      pzStats: { ...ov.pzStats, choices: { scope: 'session|season|figure', show: Object.entries(PZ_STAT_KEYS).map(([k, sc]) => `${k} (${sc.join('/')})`), fatal: 'bool (Hat dich erwischt)', limit: '1-10 Werte' } },
       banner: { ...ov.banner, choices: { preset: Object.keys(BANNER_PRESETS), design: BANNER_DESIGNS, anim: BANNER_ANIMS, speed: '1-5', sort: BANNER_SORTS, dir: BANNER_DIRS, maxCost: '0 = alle', show: 'always|periodic', showSec: '10-300', everyMin: '1-30', hold: '3-30 Sek. je Seite', headline: 'Text, max. 30', highlight: 'bool (günstigstes als Angebot)' } },
     },
     hudZones: HUD_ZONES[game].map(([id, x, y, w, h]) => ({ id, x, y, w, h })),
     presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: pick(p, locale), visible: p.visible })),
     api: {
       describe: 'GET /api/overlay/describe',
-      arrange: 'POST /api/overlay/arrange {preset?, layout?: {id: {x, y, scale?}}, visible?: [ids], options?: {historyCount, statsLayout: row|column, bannerMode: both|points|bits, autoStack}}',
+      arrange: 'POST /api/overlay/arrange {preset?, layout?: {id: {x, y, scale?}}, visible?: [ids], options?: {historyCount, statsLayout: row|column, bannerMode: both|points|bits, autoStack, pzLook: neon|paper}}',
       window: 'POST /api/overlay/window {id: history|pzStats|banner, set: {...}} – settings of one window, see windowSettings.choices (also as arrange {windows: {history: {...}, banner: {...}}})',
       demo: 'POST /api/overlay/demo {on: true|false, minutes?: 1-30} – sample data in every window while arranging',
       obsSources: 'POST /api/obs/overlay-sources {mode: "single"|"split", scene?} – creates/updates browser sources in OBS (needs OBS connected)',

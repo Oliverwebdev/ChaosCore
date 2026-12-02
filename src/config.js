@@ -139,7 +139,7 @@ export const DEFAULTS = {
   // bevor erstattet wird. Ein bestehender Nutzer merkt beim Update nichts (Standard = altes Verhalten).
   engine: { maxQueue: 3, holdTimeoutSec: 180, roundMaxSec: 125, autoRefund: true, queueWaitSec: 0 },
   contract: { distinctViewers: 2 },
-  overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], optIn: [], statsLayout: 'row', bannerMode: 'both', autoStack: true, styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
+  overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], optIn: [], statsLayout: 'row', bannerMode: 'both', autoStack: true, pzLook: 'neon', styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
   pz: { balance: 'balanced', mercy: true, pzDir: '', directionMode: 'points-help', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
   season: { lengthDays: 7 }, // Zeitraum für das Season-Chaos-Score-Ranking (Alleinstellungsmerkmal ggü. Crowd Control); läuft automatisch ab, im Dashboard auch jederzeit von Hand eine neue Season starten.
   // das bisher fest "Chaos Overload" genannte Ziel bei 100% ist jetzt ein
@@ -250,6 +250,7 @@ export function loadConfig() {
   try { cfg.overlay.hidden = normalizeHidden(cfg.overlay.hidden); } catch { cfg.overlay.hidden = []; }
   cfg.overlay.optIn = Array.isArray(cfg.overlay.optIn) ? cfg.overlay.optIn.filter((id) => OPT_IN_PANELS.includes(id)) : [];
   if (!['row', 'column'].includes(cfg.overlay.statsLayout)) cfg.overlay.statsLayout = 'row';
+  if (!PZ_LOOKS.includes(cfg.overlay.pzLook)) cfg.overlay.pzLook = 'neon';
   if (!['both', 'points', 'bits'].includes(cfg.overlay.bannerMode)) cfg.overlay.bannerMode = 'both';
   if (typeof cfg.overlay.autoStack !== 'boolean') cfg.overlay.autoStack = true;
   loadWindowOpts(cfg.overlay); // Verlauf, Zomboid-Statistik, Effekt-Banner (overlay-windows.js)
@@ -462,6 +463,8 @@ export function normalizeHidden(hidden) {
   for (const id of hidden) if (!ALL_PANELS.includes(id)) throw new Error(`Unbekanntes Overlay-Fenster: ${String(id).slice(0, 30)}`);
   return ALL_PANELS.filter((id) => hidden.includes(id));
 }
+// Zomboid-Look des Overlays: neon = dunkel mit Leuchtkanten in der Akzentfarbe (Standard), paper = verblichenes Papier
+export const PZ_LOOKS = ['neon', 'paper'];
 // Overlay in einem Schritt anordnen (Dashboard-Vorlagen, KI-Helfer, docs/OBS-LAYOUT.md):
 // preset = fertige Vorlage, layout = Positionen (ersetzt das ganze Layout), visible = sichtbare Fenster,
 // options = historyCount, topCount, statsLayout (row|column), bannerMode (both|points|bits), autoStack.
@@ -470,10 +473,12 @@ export function applyOverlayArrange(cfg, { preset, layout, visible, options, win
   const ov = cfg.overlay;
   // windows: { history: {...}, pzStats: {...}, banner: {...} } - erst an einer Kopie prüfen
   let win = null;
-  if (windows !== undefined) {
-    if (!windows || typeof windows !== 'object' || Array.isArray(windows)) throw new Error('windows muss ein Objekt sein.');
+  if (windows !== undefined && (!windows || typeof windows !== 'object' || Array.isArray(windows))) throw new Error('windows muss ein Objekt sein.');
+  // Vorlagen dürfen Fenster-Einstellungen mitbringen (z. B. Zomboid Ego-Sicht: Effekt-Karte); eigene windows gewinnen
+  const winAll = presetData?.windows || windows ? { ...(presetData?.windows || {}), ...(windows || {}) } : null;
+  if (winAll) {
     win = structuredClone({ historyOpts: ov.historyOpts, pzStats: ov.pzStats, banner: ov.banner, historyCount: ov.historyCount });
-    for (const [id, patch] of Object.entries(windows)) applyWindowOpts(win, id, patch);
+    for (const [id, patch] of Object.entries(winAll)) applyWindowOpts(win, id, patch);
   }
   let nextLayout = ov.layout || {}, nextHidden = ov.hidden || [], nextOptIn = ov.optIn || [];
   const opts = { ...(presetData?.options || {}), ...(options || {}) };
@@ -493,6 +498,7 @@ export function applyOverlayArrange(cfg, { preset, layout, visible, options, win
   if (opts.statsLayout !== undefined) { if (!['row', 'column'].includes(opts.statsLayout)) throw new Error('statsLayout muss row oder column sein.'); next.statsLayout = opts.statsLayout; }
   if (opts.bannerMode !== undefined) { if (!['both', 'points', 'bits'].includes(opts.bannerMode)) throw new Error('bannerMode muss both, points oder bits sein.'); next.bannerMode = opts.bannerMode; }
   if (opts.autoStack !== undefined) next.autoStack = !!opts.autoStack;
+  if (opts.pzLook !== undefined) { if (!PZ_LOOKS.includes(opts.pzLook)) throw new Error('pzLook muss neon oder paper sein.'); next.pzLook = opts.pzLook; }
   Object.assign(ov, win || {}, next, { layout: nextLayout, hidden: nextHidden, optIn: nextOptIn });
   saveConfig(cfg);
   return ov;

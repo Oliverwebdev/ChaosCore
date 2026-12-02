@@ -74,7 +74,8 @@ let layoutSel = 'effect';
 const panelRect = (id) => {
   const pos = layoutData[id] || layoutDefault(id);
   const k = pos.scale || 1;
-  const [w, h] = PANEL_SIZE[id];
+  // Effekt-Karte ist schmal und hoch statt ein breites Band
+  const [w, h] = id === 'banner' && typeof owCur !== 'undefined' && owCur?.banner?.design === 'card' ? [340, 230] : PANEL_SIZE[id];
   return { x: pos.x, y: pos.y, w: (w * k) / 19.2, h: (h * k) / 10.8, k };
 };
 const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
@@ -260,6 +261,7 @@ function paintArrange(ov) {
   $('arStats').value = ov.statsLayout || 'row';
   $('arBanner').value = ov.bannerMode || 'both';
   $('arStack').checked = ov.autoStack !== false;
+  $('arPzLook').value = ov.pzLook || 'neon';
   const on = (ov.demo || 0) > Date.now();
   $('arDemo').textContent = on ? tr('dash.arDemoOff', 'Beispieldaten ausblenden') : tr('dash.arDemoOn', 'Beispieldaten zeigen (10 Min.)');
   $('arDemo').dataset.on = on ? '1' : '';
@@ -281,6 +283,7 @@ $('arPresetApply').onclick = () => {
 $('arStats').onchange = () => arrange({ options: { statsLayout: $('arStats').value } });
 $('arBanner').onchange = () => arrange({ options: { bannerMode: $('arBanner').value } });
 $('arStack').onchange = () => arrange({ options: { autoStack: $('arStack').checked } });
+$('arPzLook').onchange = () => arrange({ options: { pzLook: $('arPzLook').value } });
 $('arDemo').onclick = async () => {
   try { await api('overlay/demo', { on: !$('arDemo').dataset.on, minutes: 10 }); } catch (e) { $('arMsg').textContent = e.message; }
 };

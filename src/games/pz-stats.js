@@ -47,6 +47,7 @@ export class PzStats extends EventEmitter {
     this.saveTimer = null;
     this.figure = blankFigure(); // die aktuelle Spielfigur (beginnt nach jedem Tod neu)
     this.lastFigure = null;      // Nachruf der letzten Figur
+    this.live = { inGame: false, alive: false, hp: null, near: null }; // Live-Werte aus dem letzten Herzschlag
     if (file) {
       try {
         const j = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -94,6 +95,11 @@ export class PzStats extends EventEmitter {
     if (!st || typeof st !== 'object') return;
     const p = this.prev;
     this.prev = st;
+    this.prevAt = Date.now();
+    // Live-Werte (Gesundheit, Zombies in der Nähe) - ändern sich ständig, werden nicht gespeichert,
+    // aber sofort ans Overlay gemeldet, damit die Anzeige jede Sekunde stimmt.
+    const live = this.liveOf(st);
+    if (JSON.stringify(live) !== JSON.stringify(this.live)) { this.live = live; this.emit('change'); }
     if (st.alive) { this.hours = Number(st.hours) || 0; this.figure.hours = this.hours; }
     this.both((b) => { if (this.hours > b.bestHours) b.bestHours = this.hours; });
     if (!p || p.boot !== st.boot) return; // erster Herzschlag oder Mod neu gestartet: Zähler beginnen neu
@@ -130,6 +136,12 @@ export class PzStats extends EventEmitter {
     if (dirty) this.changed();
   }
 
+  liveOf(st) {
+    const on = !!(st.inGame && st.alive);
+    const num = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
+    return { inGame: !!st.inGame, alive: !!st.alive, hp: on ? num(st.hp) : null, near: on ? num(st.zombiesNear) : null };
+  }
+
   changed() {
     this.emit('change');
     if (!this.file || this.saveTimer) return;
@@ -164,7 +176,7 @@ export class PzStats extends EventEmitter {
   }
 
   publicState() {
-    return { hours: this.hours, session: this.view(this.session), season: this.view(this.season), figure: this.figure, lastFigure: this.lastFigure, tracking: !!this.prev?.track };
+    return { hours: this.hours, session: this.view(this.session), season: this.view(this.season), figure: this.figure, lastFigure: this.lastFigure, tracking: !!this.prev?.track, live: Date.now() - (this.prevAt || 0) < 10000 ? this.live : { inGame: false, alive: false, hp: null, near: null } };
   }
 
   close() { if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; this.save(); } }

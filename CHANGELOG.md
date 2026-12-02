@@ -3,6 +3,20 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
+## Unreleased
+
+### New
+- **Zomboid neon look:** dark Knox-County night with glowing edges in your accent colour, help green, chaos
+  red, larger and easier to read. The faded paper look stays selectable (Overlay → Arrange → Zomboid look).
+- **Effect card:** new banner design `card` – one effect at a time with name, price and description (the
+  reward's prompt), e.g. right below the facecam.
+- **Template "Zomboid first person":** survival log top left, effect card right, centre and hotbar free.
+- **More Zomboid stats, up to 10 at once:** swings, accuracy, total km, days survived, cuts, gunshot wounds,
+  fractures, burns, level-ups and the live values health and zombies near (updated every heartbeat).
+
+### Fixed
+- The hidden toast no longer peeks in at the bottom edge of the overlay.
+
 ## 2.2.0 (beta)
 
 ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.

@@ -10,23 +10,24 @@
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; color: var(--ink);
     font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
   body.preview { background: #0b0714 linear-gradient(135deg, #0b0714, #1a0b2e); }
-  /* Spiel-Look Project Zomboid: verblichenes Papier, Schreibmaschine, Klebeband statt Neon. Gesetzt über
-     body[data-game] aus dem Status (engine.publicState().gameTheme). Bits behalten ihr Gold. */
-  body[data-game="zomboid"] { --accent: #C9B26B; --ink: #ECE4D0; --dim: #A79C80; --panel: rgba(24, 22, 17, .88); --line: rgba(201, 178, 107, .42); }
-  body[data-game="zomboid"] .panel { border-radius: 3px; box-shadow: 0 6px 18px -8px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.04);
+  /* Spiel-Look Project Zomboid. Zwei Varianten (Dashboard → Overlay → Zomboid-Look, cfg.overlay.pzLook):
+     neon (Standard, weiter unten) und paper = verblichenes Papier, Schreibmaschine, Klebeband statt Neon.
+     Gesetzt über body[data-game] (engine.publicState().gameTheme) und body[data-look]. Bits behalten ihr Gold. */
+  body[data-game="zomboid"][data-look="paper"] { --accent: #C9B26B; --ink: #ECE4D0; --dim: #A79C80; --panel: rgba(24, 22, 17, .88); --line: rgba(201, 178, 107, .42); }
+  body[data-game="zomboid"][data-look="paper"] .panel { border-radius: 3px; box-shadow: 0 6px 18px -8px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.04);
     background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 2px, transparent 2px 4px), linear-gradient(180deg, rgba(40,36,28,.9), rgba(18,16,12,.92)); }
-  body[data-game="zomboid"] #alert { box-shadow: 0 10px 30px -10px rgba(0,0,0,.95); }
-  body[data-game="zomboid"] #alert::before { content: ""; position: absolute; left: 50%; top: -9px; width: 86px; height: 18px; transform: translateX(-50%) rotate(-2deg);
+  body[data-game="zomboid"][data-look="paper"] #alert { box-shadow: 0 10px 30px -10px rgba(0,0,0,.95); }
+  body[data-game="zomboid"][data-look="paper"] #alert::before { content: ""; position: absolute; left: 50%; top: -9px; width: 86px; height: 18px; transform: translateX(-50%) rotate(-2deg);
     background: rgba(214, 205, 170, .55); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
-  body[data-game="zomboid"] .mono, body[data-game="zomboid"] #alert .who, body[data-game="zomboid"] #queue li { font-family: "Courier New", "Cascadia Mono", Consolas, monospace; }
-  body[data-game="zomboid"] #effect .bar i, body[data-game="zomboid"] #chaos .bar i { box-shadow: none; background: var(--c, var(--accent)); }
-  body[data-game="zomboid"] #chaos .bar i { background: linear-gradient(90deg, #6E7F4A, #B3261E); }
-  body[data-game="zomboid"] #contract .bar i { background: #6E7F4A; box-shadow: none; }
+  body[data-game="zomboid"][data-look="paper"] .mono, body[data-game="zomboid"][data-look="paper"] #alert .who, body[data-game="zomboid"][data-look="paper"] #queue li { font-family: "Courier New", "Cascadia Mono", Consolas, monospace; }
+  body[data-game="zomboid"][data-look="paper"] #effect .bar i, body[data-game="zomboid"][data-look="paper"] #chaos .bar i { box-shadow: none; background: var(--c, var(--accent)); }
+  body[data-game="zomboid"][data-look="paper"] #chaos .bar i { background: linear-gradient(90deg, #6E7F4A, #B3261E); }
+  body[data-game="zomboid"][data-look="paper"] #contract .bar i { background: #6E7F4A; box-shadow: none; }
   /* Sparmodus für schwache PCs: keine Leucht- und Bewegungseffekte */
   body.lite *, body.lite *::before, body.lite *::after { animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; filter: none !important; backdrop-filter: none !important; }
   /* Zomboid: Hilfe (grün) gegen Chaos (rot) */
   #chaos.duel .bar { background: #8E2A22; }
-  #chaos.duel .bar i, body[data-game="zomboid"] #chaos.duel .bar i { background: #4F8A3C; box-shadow: none; }
+  #chaos.duel .bar i, body[data-game="zomboid"][data-look="paper"] #chaos.duel .bar i { background: #4F8A3C; box-shadow: none; }
   #hall.pz-harm #hallLabel { color: #E07A6E; }
   #alert[data-dir="help"] { --c: #4F8A3C !important; }
   #alert[data-dir="harm"] { --c: #B3261E !important; }
@@ -199,6 +200,8 @@
   /* ---- Toast ---- */
   #toast { position: absolute; left: 50%; bottom: 36px; transform: translate(-50%, 200%); padding: 10px 20px; font-size: 15px; transition: transform .4s; max-width: 80vw; text-align: center; }
   #toast.show { transform: translate(-50%, 0); }
+  /* leer/versteckt wirklich unsichtbar - sonst ragt der Rand unten ins Bild */
+  #toast:not(.show) { opacity: 0; transition: transform .4s, opacity .2s .2s; }
   #toast b { color: var(--accent); }
 
   /* ---- Session Stats: ruhige Glasfläche, große Zahlen, sanfte
@@ -212,7 +215,7 @@
   #stats.t-dark { --s-bg: rgba(16, 18, 24, .74); --s-line: rgba(255,255,255,.12); --s-ink: #f2f4f8; --s-dim: #9aa3b2; --s-nat: #60a5fa; --s-cha: #f472b6; --s-glow: rgba(0,0,0,.5); }
   #stats.t-light { --s-bg: rgba(255, 255, 255, .82); --s-line: rgba(20, 24, 36, .12); --s-ink: #151923; --s-dim: #5b6575; --s-nat: #2563eb; --s-cha: #db2777; --s-glow: rgba(20,24,36,.25); }
   /* Zomboid: Werte-Leiste im gleichen Papier-Look wie die anderen Fenster */
-  body[data-game="zomboid"] #stats.pz { --s-bg: rgba(24, 22, 17, .88); --s-line: rgba(201, 178, 107, .42); --s-ink: #ECE4D0; --s-dim: #A79C80; --s-cha: #E07A6E; --s-glow: rgba(0,0,0,.9); border-radius: 3px; }
+  body[data-game="zomboid"][data-look="paper"] #stats.pz { --s-bg: rgba(24, 22, 17, .88); --s-line: rgba(201, 178, 107, .42); --s-ink: #ECE4D0; --s-dim: #A79C80; --s-cha: #E07A6E; --s-glow: rgba(0,0,0,.9); border-radius: 3px; }
   #stats .s-bar { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(52px, auto)); gap: 6px 16px; }
   #stats .s-item { display: flex; flex-direction: column; min-width: 0; }
   #stats .s-item b { font-size: 30px; line-height: 1.05; font-weight: 750; font-variant-numeric: tabular-nums; transition: transform .35s ease, color .35s ease; }
@@ -315,6 +318,71 @@
   /* Testversion-Wasserzeichen - dezent, aber jederzeit lesbar, nicht übersehbar */
   #testVersion { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); font-size: 11px; color: #ffd166; letter-spacing: .08em; text-transform: uppercase; display: none; text-shadow: 0 0 6px rgba(0,0,0,.6); }
   #testVersion.show { display: block; }
+
+  /* ==== Zomboid NEON: dunkle Knox-County-Nacht, Leuchtkanten in der Akzentfarbe, Hilfe giftgrün, Chaos blutrot.
+     Größer und kontrastreicher als der Papier-Look, damit alles auch auf dem Handy lesbar bleibt. ==== */
+  body[data-game="zomboid"][data-look="neon"] { --ink: #F3EEF8; --dim: #A49BB5; --panel: rgba(7, 6, 10, .88); --line: color-mix(in srgb, var(--accent) 60%, transparent);
+    --pz-help: #8BE04E; --pz-harm: #F0433A; --pz-warn: #F2C230; }
+  body[data-game="zomboid"][data-look="neon"] .panel {
+    background-image:
+      linear-gradient(90deg, var(--accent) 0 3px, transparent 3px),
+      repeating-linear-gradient(115deg, rgba(255,255,255,.022) 0 1px, transparent 1px 9px),
+      radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%),
+      linear-gradient(180deg, rgba(16,14,20,.92), rgba(5,4,7,.94));
+    border-color: var(--line); box-shadow: 0 0 26px -8px var(--accent), inset 0 1px 0 rgba(255,255,255,.05); }
+  body[data-game="zomboid"][data-look="neon"] .label.mono, body[data-game="zomboid"][data-look="neon"] .mono.label { color: var(--accent); font-size: 12px; letter-spacing: .18em;
+    text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent); }
+  body[data-game="zomboid"][data-look="neon"] #chaos.duel .bar { background: color-mix(in srgb, var(--pz-harm) 75%, #000); height: 12px; }
+  body[data-game="zomboid"][data-look="neon"] #chaos.duel .bar i { background: var(--pz-help); box-shadow: 0 0 12px var(--pz-help); }
+  body[data-game="zomboid"][data-look="neon"] #chaos .val { font-size: 24px; }
+  body[data-game="zomboid"][data-look="neon"] #alert[data-dir="help"] { --c: var(--pz-help) !important; }
+  body[data-game="zomboid"][data-look="neon"] #alert[data-dir="harm"] { --c: var(--pz-harm) !important; }
+  body[data-game="zomboid"][data-look="neon"] #history li b { font-size: 16px; }
+  body[data-game="zomboid"][data-look="neon"] #effect .t { text-shadow: 0 0 14px var(--c, var(--accent)); }
+  /* Survival-Log: Werte als Raster, große Zahlen, Kopfzeile */
+  body[data-game="zomboid"][data-look="neon"] #stats.pz { --s-bg: rgba(7, 6, 10, .88); --s-line: color-mix(in srgb, var(--accent) 60%, transparent); --s-ink: #F3EEF8; --s-dim: #A49BB5;
+    --s-cha: var(--pz-harm); --s-glow: color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 0; padding: 12px 18px 14px 20px; min-width: 330px;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    background-image: linear-gradient(90deg, var(--accent) 0 3px, transparent 3px), repeating-linear-gradient(115deg, rgba(255,255,255,.022) 0 1px, transparent 1px 9px),
+      radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%), linear-gradient(180deg, rgba(16,14,20,.92), rgba(5,4,7,.94));
+    box-shadow: 0 0 26px -8px var(--accent); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz::before { content: attr(data-head); display: block; margin-bottom: 8px; font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent); }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz .s-bar { gap: 10px 22px; }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz .s-item b { font-size: 34px; font-weight: 700; font-stretch: condensed; letter-spacing: .01em; }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz .s-item span { font-size: 11px; letter-spacing: .14em; }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz .s-item b.ok { color: var(--pz-help); }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz .s-item b.cha { color: var(--pz-harm); }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz .s-item b.warn { color: var(--pz-warn); }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz .s-tort { font-size: 13px; margin-top: 10px; }
+  body[data-game="zomboid"][data-look="neon"] #stats.pz.vert .s-item b { font-size: 24px; }
+  #stats .s-item b.crit { color: #F0433A; animation: hpPulse 1.1s ease-in-out infinite; }
+  @keyframes hpPulse { 50% { opacity: .45; } }
+  body.reduce-flash #stats .s-item b.crit { animation: none; }
+
+  /* ---- Effekt-Banner als Karte: ein Effekt mit Preis und Beschreibung, im Wechsel (z. B. unter der Facecam) ---- */
+  #banner[data-design="card"] { width: 340px; flex-direction: column; align-items: stretch; gap: 0; padding: 0; min-height: 0; }
+  #banner[data-design="card"] .bn-k { padding: 7px 14px 6px 16px; font-size: 12px; letter-spacing: .16em; color: #0b0710; font-weight: 800;
+    background: repeating-linear-gradient(-45deg, var(--accent) 0 12px, color-mix(in srgb, var(--accent) 78%, #000) 12px 24px); text-shadow: none; }
+  #banner[data-design="card"] .bn-k.bits { color: #1a1300; background: repeating-linear-gradient(-45deg, #F4B400 0 12px, #c99300 12px 24px); }
+  #banner[data-design="card"] .bn-list { display: block; white-space: normal; overflow: visible; padding: 12px 16px 6px 18px; }
+  #banner[data-design="card"] .bn-dots { align-self: flex-end; padding: 0 12px 8px; font-size: 11px; }
+  #banner .bn-card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 132px; text-align: left; white-space: normal; color: var(--ink); }
+  #banner .bn-card .bc-tag { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+  #banner .bn-card.help .bc-tag { color: var(--pz-help, #8BE04E); }
+  #banner .bn-card.harm .bc-tag { color: var(--pz-harm, #F0433A); }
+  #banner .bn-card.bits .bc-tag { color: #F4B400; }
+  #banner .bn-card .bc-t { font-size: 27px; font-weight: 800; line-height: 1.05; text-transform: uppercase; text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); }
+  #banner .bn-card .bc-d { font-size: 15px; line-height: 1.3; color: var(--ink); opacity: .86; }
+  #banner .bn-card .bc-p { margin-top: auto; padding-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent); }
+  #banner .bn-card .bc-p em { white-space: nowrap; font-style: normal; font-size: 26px; font-weight: 800; color: var(--accent); text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); font-variant-numeric: tabular-nums; }
+  #banner .bn-card.bits .bc-p em { color: #F4B400; text-shadow: 0 0 12px rgba(244,180,0,.6); }
+  #banner .bn-card .bc-p small { font-size: 12px; color: var(--dim); text-align: right; }
+  #banner .bn-card .bn-deal { align-self: flex-start; }
+  #banner .bc-more { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); padding-top: 8px; }
+  #banner .bc-row { display: flex; font-size: 15px; gap: 10px; white-space: nowrap; overflow: hidden; }
+  #banner .bc-row em { min-width: 58px; text-align: right; }
+  #banner .bc-row .bn-t { overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -496,6 +564,7 @@
     const gameNow = s.gameTheme || 'default';
     if (document.body.dataset.game && document.body.dataset.game !== gameNow) window.reloadI18n?.(); // Texte des Spiels
     document.body.dataset.game = gameNow; // Spiel-Look (z. B. zomboid), siehe CSS oben
+    document.body.dataset.look = s.overlay?.pzLook === 'paper' ? 'paper' : 'neon'; // Zomboid: Neon (Standard) oder Papier
     $('brand').textContent = s.brand || 'CHAOSCORE';
     // eigener Sound/Logo nur einmal laden, nicht bei jedem Statuswechsel neu (das SSE
     // schickt den Status sehr häufig) - und sauber wieder abschalten, wenn er entfernt wurde.
@@ -578,7 +647,14 @@
     d.bitsStage = d.bitsStage?.current ? d.bitsStage : { ...(d.bitsStage || {}), current: { title: fx[3], user: 'Kai', unit: 'minute', endsAt: now + 50000, totalMs: 60000 }, top: { name: 'Kai', bits: 500 } };
     if (!d.stats?.active && !d.pz) d.stats = { enabled: true, active: true, show: ['kills', 'deaths', 'kd', 'deathsChaos'], totals: { kills: 18, deaths: 11, kd: 1.64, deathsChaos: 3, deathsNatural: 8 }, torture: [{ name: 'Lena', n: 2 }], overlay: {} };
     const more = pz ? ['Schwarmgeist', 'Proviant-Zombies', 'Hose runter', 'Erstarrt!', 'Alarmanlage', 'Schlüsselbund', 'Zombie-Regen'] : ['Shift-Polizei', 'Nur Pistole', 'Kein Zoom', 'Bunny Hop', 'Drehwurm', 'Taschenlampe', 'Stumm'];
-    if (!d.overlay.menu?.length) d.overlay = { ...d.overlay, menu: [...fx, ...more].map((t, i) => ({ title: t, cost: i % 2 ? [100, 250, 500, 1000, 2500, 5000][i % 6] : 50 + i * 120, kind: i % 2 ? 'bits' : 'points', dir: pz ? (i % 3 ? 'harm' : 'help') : null })) };
+    if (!d.overlay.menu?.length) d.overlay = { ...d.overlay, menu: [...fx, ...more].map((t, i) => ({ title: t, cost: i % 2 ? [100, 250, 500, 1000, 2500, 5000][i % 6] : 50 + i * 120, kind: i % 2 ? 'bits' : 'points', dir: pz ? (i % 3 ? 'harm' : 'help') : null, desc: tr('overlay.demoDesc', 'Beispiel: so beschreibt die Karte, was der Effekt im Spiel macht.') })) };
+    // Zomboid: Beispielwerte für jede Statistik (Survival-Log), solange noch nichts gezählt wurde
+    if (pz) {
+      const t = { walked: 4200, driven: 12800, shots: 37, swings: 214, hits: 168, scratches: 6, cuts: 2, bites: 0, bullets: 1, fractures: 0, burns: 1, hpLost: 143, xp: 2350, levels: 7, slept: 9 };
+      const b = { help: 14, harm: 9, gifts: 11, zombiesSent: 46, zombiesDown: 38, kills: 212, lcSurvived: 2, lcFailed: 1, deaths: 1, chaosDeaths: 1, mercy: 2, bestHours: 172, fatal: [{ user: 'Tom', n: 1 }], helpers: names.slice(0, 4).map((n, i) => ({ user: n, n: 6 - i })), harmers: names.slice(4, 8).map((n, i) => ({ user: n, n: 5 - i })), track: t };
+      const p0 = d.pz || {};
+      if (!p0.session || !(p0.session.help + p0.session.harm + (p0.figure?.kills || 0))) d.pz = { ...p0, hours: 77, session: b, season: b, figure: { kills: 212, hours: 77, track: t }, live: { inGame: true, alive: true, hp: 64, near: 7 } };
+    }
     return d;
   }
 
@@ -598,6 +674,21 @@
     if (o.highlight) for (const kind of ['points', 'bits']) { const c = list.filter((m) => m.kind === kind); if (c.length > 2) { const min = Math.min(...c.map((m) => m.cost)); list = list.map((m) => (m.kind === kind && m.cost === min ? { ...m, deal: true } : m)); } }
     return list;
   }
+  // Karte: ein Effekt mit Richtung, Name, Beschreibung und Preis
+  function bnCard(it) {
+    const c = document.createElement('div'); c.className = 'bn-card bn-i ' + (it.kind === 'bits' ? 'bits ' : '') + (it.dir || '');
+    const tag = document.createElement('div'); tag.className = 'bc-tag';
+    tag.textContent = it.kind === 'bits' ? tr('overlay.bcBits', '◆ Bits-Effekt') : it.dir === 'help' ? tr('overlay.bcHelp', '♥ Hilft dem Streamer') : it.dir === 'harm' ? tr('overlay.bcHarm', '☠ Macht Ärger') : tr('overlay.bcFx', 'Live-Effekt');
+    const t = document.createElement('div'); t.className = 'bc-t bn-t'; t.textContent = it.title;
+    c.append(tag, t);
+    if (it.desc) { const d = document.createElement('div'); d.className = 'bc-d'; d.textContent = it.desc; c.appendChild(d); }
+    const p = document.createElement('div'); p.className = 'bc-p';
+    const e = document.createElement('em'); e.textContent = (it.kind === 'bits' ? '◆ ' : '◈ ') + it.cost;
+    const h = document.createElement('small'); h.textContent = it.kind === 'bits' ? tr('overlay.bcHowBits', 'mit Bits im Chat') : tr('overlay.bcHow', 'Kanalpunkte einlösen – wirkt sofort im Spiel');
+    p.append(e, h); c.appendChild(p);
+    if (it.deal) { const b = document.createElement('span'); b.className = 'bn-deal'; b.textContent = tr('overlay.bnDeal', 'Tipp'); c.insertBefore(b, t); }
+    return c;
+  }
   function bnItem(it, big) {
     const d = document.createElement('span'); d.className = 'bn-i ' + (it.kind === 'bits' ? 'bits ' : '') + (it.dir || '');
     const e = document.createElement('em'); e.textContent = (it.kind === 'bits' ? '◆ ' : '') + it.cost;
@@ -608,10 +699,10 @@
   }
   function bnLabel(kind) {
     const o = bnOpt;
-    $('bnK').textContent = o.headline || (o.design === 'arcade' ? 'INSERT COIN' : kind === 'bits' ? tr('overlay.bannerBits', '◆ Bits') : tr('overlay.bannerPoints', 'Kanalpunkte'));
+    $('bnK').textContent = o.headline || (o.design === 'arcade' ? 'INSERT COIN' : o.design === 'card' ? (kind === 'bits' ? tr('overlay.bcHeadBits', '◆ Bits · Du bestimmst mit') : tr('overlay.bcHead', 'Kanalpunkte · Du spielst mit')) : kind === 'bits' ? tr('overlay.bannerBits', '◆ Bits') : tr('overlay.bannerPoints', 'Kanalpunkte'));
     $('bnK').classList.toggle('bits', !o.headline && kind === 'bits');
   }
-  function bnPerPage(o) { return o.design === 'spotlight' || o.design === 'arcade' ? 1 : o.design === 'neon' ? 3 : 0; }
+  function bnPerPage(o) { return o.design === 'spotlight' || o.design === 'arcade' ? 1 : o.design === 'card' ? 4 : o.design === 'neon' ? 3 : 0; }
   function bnDraw(first) {
     const ul = $('bnList'), o = bnOpt, all = bnItems.length;
     if (!all) return;
@@ -628,8 +719,14 @@
       }
     }
     bnLabel(items[0]?.kind);
-    ul.replaceChildren(...items.map((it) => bnItem(it, o.design === 'spotlight')));
+    if (o.design === 'card') {
+      // Karte: der erste Effekt groß mit Beschreibung, die nächsten drei klein darunter - blättert weiter
+      const more = document.createElement('div'); more.className = 'bc-more';
+      for (const it of items.slice(1)) { const r = bnItem(it); r.classList.add('bc-row'); more.appendChild(r); }
+      ul.replaceChildren(bnCard(items[0]), ...(more.children.length ? [more] : []));
+    } else ul.replaceChildren(...items.map((it) => bnItem(it, o.design === 'spotlight')));
     if (o.design === 'spotlight' || o.design === 'arcade') $('bnDots').textContent = `${(bnPage % all) + 1}/${all}`;
+    if (o.design === 'card') $('bnDots').textContent = `${Math.min(all, (bnPage % all) + items.length)} / ${all}`;
     bnPage = (bnPage + items.length) % all;
     clearInterval(bnTyping);
     if (!first && o.anim === 'typewriter' && !document.body.classList.contains('lite')) {
@@ -768,7 +865,12 @@
     deaths: ['overlay.pzDeaths', 'Tode'], chaosDeaths: ['overlay.pzChaosDeaths', 'Chaos-Tode'], mercy: ['overlay.pzMercy', 'Geschont'],
     walked: ['overlay.pzWalked', 'km zu Fuß'], driven: ['overlay.pzDriven', 'km gefahren'], shots: ['overlay.pzShots', 'Schüsse'], hits: ['overlay.pzHits', 'Treffer'],
     scratches: ['overlay.pzScratches', 'Kratzer'], bites: ['overlay.pzBites', 'Bisse'], hpLost: ['overlay.pzHpLost', 'Schaden'], slept: ['overlay.pzSlept', 'Std. Schlaf'], xp: ['overlay.pzXp', 'XP'],
+    swings: ['overlay.pzSwings', 'Schläge'], cuts: ['overlay.pzCuts', 'Schnitte'], bullets: ['overlay.pzBullets', 'Schusswunden'], fractures: ['overlay.pzFractures', 'Brüche'],
+    burns: ['overlay.pzBurns', 'Verbrennungen'], levels: ['overlay.pzLevels', 'Level-Ups'], accuracy: ['overlay.pzAccuracy', 'Trefferquote'], km: ['overlay.pzKm', 'km gesamt'],
+    days: ['overlay.pzDays', 'Tage überlebt'], hp: ['overlay.pzHp', 'Gesundheit'], near: ['overlay.pzNear', 'Zombies nah'],
   };
+  const PZ_GOOD = ['help', 'down', 'gifts', 'kills', 'hits', 'levels', 'accuracy'];
+  const PZ_BAD = ['sent', 'harm', 'chaosDeaths', 'deaths', 'bites', 'hpLost'];
   const PZ_SCOPES = { hours: 'sfS', help: 'sS', harm: 'sS', sent: 'sS', down: 'sS', gifts: 'sS', lc: 'sS', deaths: 'sS', chaosDeaths: 'sS', mercy: 'sS' };
   function pzVal(k, b, all, scope) {
     const tr0 = b.track || {};
@@ -780,6 +882,11 @@
       case 'walked': case 'driven': return ((tr0[k] || 0) / 1000).toFixed(1);
       case 'slept': return Math.round(tr0.slept || 0);
       case 'hpLost': case 'xp': return Math.round(tr0[k] || 0);
+      case 'km': return (((tr0.walked || 0) + (tr0.driven || 0)) / 1000).toFixed(1);
+      case 'accuracy': { const tries = (tr0.shots || 0) + (tr0.swings || 0); return tries ? Math.round(Math.min(1, (tr0.hits || 0) / tries) * 100) + ' %' : '–'; }
+      case 'days': return Math.floor((scope === 'season' ? b.bestHours || 0 : all.hours || 0) / 24);
+      case 'hp': return all.live?.hp ?? '–';
+      case 'near': return all.live?.near ?? '–';
       default: return b[k] !== undefined ? b[k] : tr0[k];
     }
   }
@@ -790,16 +897,23 @@
     const scope = o.scope || 'session';
     const b = scope === 'figure' ? (all.figure || {}) : (all[scope] || all.session);
     box.classList.add('show', 'pz');
+    box.dataset.head = tr('overlay.pzLogHead', 'Survival-Log') + ' · ' + (scope === 'figure' ? tr('overlay.pzLogFigure', 'diese Figur') : scope === 'season' ? tr('overlay.pzLogSeason', 'Season') : tr('overlay.pzLogSession', 'dieser Stream'));
     const ok = (k) => scope !== 'figure' || !PZ_SCOPES[k] || PZ_SCOPES[k].includes('f');
     const items = (o.show || []).filter((k) => PZ_LBL[k] && ok(k)).map((k) => [k, tr(PZ_LBL[k][0], PZ_LBL[k][1]), String(pzVal(k, b, all, scope) ?? 0)]);
     const top = scope === 'figure' || o.fatal === false ? null : (b.fatal || [])[0];
-    const sig = JSON.stringify(items) + JSON.stringify(top || null) + scope;
+    const neon = document.body.dataset.look !== 'paper';
+    const sig = JSON.stringify(items) + JSON.stringify(top || null) + scope + neon + box.dataset.head;
     if (sig === statsSig) return;
     statsSig = sig;
-    const bar = $('sBar'); bar.style.display = ''; bar.style.setProperty('--n', Math.max(1, Math.min(items.length, 6))); bar.textContent = '';
+    // Neon: Raster mit höchstens 2 Zeilen (6 Werte = 3 × 2), sonst wie bisher eine Zeile mit bis zu 6 Spalten
+    const cols = neon ? (items.length <= 4 ? items.length : Math.min(5, Math.ceil(items.length / 2))) : Math.min(items.length, 6);
+    const bar = $('sBar'); bar.style.display = ''; bar.style.setProperty('--n', Math.max(1, cols)); bar.textContent = '';
     for (const [k, l, v] of items) {
       const d = document.createElement('div'); d.className = 's-item'; d.dataset.k = k;
-      const bb = document.createElement('b'); bb.textContent = v; if (k === 'sent' || k === 'harm' || k === 'chaosDeaths') bb.className = 'cha';
+      const bb = document.createElement('b'); bb.textContent = v;
+      if (PZ_BAD.includes(k)) bb.className = 'cha'; else if (PZ_GOOD.includes(k)) bb.className = 'ok';
+      if (k === 'hp' && v !== '–') bb.className = Number(v) < 25 ? 'crit' : Number(v) < 60 ? 'warn' : 'ok';
+      if (k === 'near' && v !== '–') bb.className = Number(v) >= 10 ? 'cha' : Number(v) >= 3 ? 'warn' : '';
       const sp = document.createElement('span'); sp.textContent = l;
       d.append(bb, sp); bar.appendChild(d);
     }

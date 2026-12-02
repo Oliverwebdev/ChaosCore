@@ -40,9 +40,24 @@ Das Banner ist anfangs aus und muss eingeschaltet werden.
 | `standard` | alles an den Rändern, Spiel-Anzeigen frei |
 | `banner-stats` | Effekt-Banner unten, Statistik als Spalte rechts, Verlauf links |
 | `minimal` | nur Chaos-Meter, aktiver Effekt und Bits |
+| `zomboid-ego` | Zomboid in Ego-Sicht (Viewpoint): Survival-Log oben links, Effekt-Karte rechts unter der Facecam, Verlauf links, Bildmitte und Schnellleiste frei |
 
 Bei Project Zomboid setzt `banner-stats` Banner, Effekt und Bits etwas höher, damit die Schnellleiste
-frei bleibt.
+frei bleibt. `zomboid-ego` stellt zusätzlich das Banner auf die Effekt-Karte und die Statistik auf die
+aktuelle Figur (Tage, Kills, km, Treffer, Live-Gesundheit, Zombies nah).
+
+### Zomboid-Look
+
+`options.pzLook`: `neon` (Standard: dunkel, Leuchtkanten in der Akzentfarbe, Hilfe grün, Chaos rot) oder
+`paper` (verblichenes Papier, Schreibmaschine). Im Dashboard unter Overlay → Anordnung → Zomboid-Look.
+
+### Zomboid-Statistik (bis zu 10 Werte)
+
+`hours`, `days`, `kills`, `walked`, `driven`, `km` (gesamt), `shots`, `swings` (Nahkampf-Schläge), `hits`,
+`accuracy` (Treffer je Schuss/Schlag), `scratches`, `cuts`, `bites`, `bullets`, `fractures`, `burns`,
+`hpLost`, `slept`, `xp`, `levels`, Live-Werte `hp` (Gesundheit) und `near` (Zombies im Umkreis), dazu für
+Stream/Season `help`, `harm`, `sent`, `down`, `gifts`, `lc`, `deaths`, `chaosDeaths`, `mercy`. Live-Werte
+kommen mit jedem Herzschlag der Mod (jede Sekunde) und zeigen „–“, wenn das Spiel nicht antwortet.
 
 ## Schnittstelle (für Helfer und Skripte)
 
@@ -71,6 +86,7 @@ danach und gibt ihn nicht weiter.
    in `describe` unter `windowSettings.<id>.choices`. Beispiele:
    ```json
    { "id": "banner", "set": { "preset": "neon" } }
+   { "id": "banner", "set": { "preset": "card" } }
    { "id": "banner", "set": { "design": "ticker", "speed": 4, "headline": "JETZT EINLÖSEN", "show": "periodic", "everyMin": 4, "showSec": 40 } }
    { "id": "history", "set": { "count": 12, "compact": true, "time": false } }
    { "id": "pzStats", "set": { "scope": "figure", "show": ["walked", "kills", "bites"] } }
