@@ -572,6 +572,9 @@ export class Engine extends EventEmitter {
 
   // ---------- Warteschlange ----------
   kick() {
+    // Neue Einträge sofort einsortieren (Bits-Vorrang), nicht erst beim nächsten Durchlauf der Warteliste:
+    // sonst zeigen Dashboard und Overlay kurz eine Reihenfolge, die so nie laufen wird.
+    this.arrange();
     this.loop().catch((e) => {
       logger.error(`Queue-Fehler: ${e.stack || e.message}`);
       // Nicht stehen bleiben: nach einem unerwarteten Fehler läuft die Warteliste weiter.
