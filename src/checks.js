@@ -4,8 +4,10 @@
 // Einrichtungsfenster bzw. Dashboard - siehe nach dem ersten echten Test der
 // 1.0-exe: ein npm-Befehl ist für jemanden, der nur die exe hat, nicht ausführbar.
 import net from 'node:net';
-import { loadConfig, loadActions, loadRewardMap, loadTokens, tokensProtected, SCOPES, ACCESS_SCOPES, configExists } from './config.js';
-import { cryptoAvailable } from './secret-store.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadConfig, loadActions, loadRewardMap, loadTokens, tokensProtected, SCOPES, ACCESS_SCOPES, configExists, recoveredFiles, DATA } from './config.js';
+import { cryptoAvailable, hasPlaintext, sealError } from './secret-store.js';
 import { Twitch, validateToken, looksLikeClientId } from './twitch.js';
 import { findCs2CfgDir, cs2FilesInstalled } from './cs2.js';
 import { findAhk } from './bridge.js';
@@ -38,6 +40,21 @@ export async function runChecks(mode = 'cli') {
 
   if (!configExists()) { add('fail', 'Noch nicht eingerichtet', hint('Führe "npm run setup" aus.', 'Starte das Programm neu - das Einrichtungsfenster öffnet sich automatisch.')); return out; }
   const cfg = loadConfig();
+
+  // Einstellungsdateien, die unlesbar waren und aus der Sicherungskopie (.bak) zurückgeholt wurden
+  for (const r of recoveredFiles) {
+    add('warn', `${r.file} war beschädigt und wurde aus der letzten Sicherungskopie wiederhergestellt`, `Die letzte Änderung vor dem Fehler fehlt eventuell. Die beschädigte Datei liegt als ${r.brokenFile || '(nicht verschoben)'} im Datenordner.`);
+  }
+
+  // Zugangsdaten: unter Windows sollen alle verschlüsselt sein - nicht nur der Twitch-Login
+  if (cryptoAvailable()) {
+    const names = { 'obs-secret.json': 'OBS-Passwort', 'ai-key.json': 'KI-Schlüssel', 'upload-tokens.json': 'YouTube-/TikTok-Anmeldung', 'upload-apps.json': 'eigene Upload-App-Daten' };
+    for (const [file, label] of Object.entries(names)) {
+      let data = null;
+      try { data = JSON.parse(fs.readFileSync(path.join(DATA, file), 'utf8')); } catch { continue; }
+      if (hasPlaintext(data)) add('warn', `${label} liegt unverschlüsselt vor`, `Einmal neu eintragen, dann wird es verschlüsselt gespeichert.${sealError() ? ` Letzter Fehler: ${sealError()}` : ''}`);
+    }
+  }
 
   // Verantwortung als Produktmerkmal: ohne diese Zustimmung startet das
   // Programm gar nicht erst (siehe readiness() in server.js) - wenn dieser Check überhaupt läuft,

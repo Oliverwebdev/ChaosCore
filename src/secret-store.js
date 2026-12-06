@@ -43,3 +43,38 @@ export function unprotect(b64) {
   const out = process.env.UCC_TEST_TOKEN_CRYPT === '1' ? testCrypt.unprotect(b64) : powershell('Unprotect', b64);
   return Buffer.from(out, 'base64').toString('utf8');
 }
+
+// ---------- Gemeinsamer Speicherweg für alle Zugangsdaten (OBS-Passwort, KI-Schlüssel, Upload-Konten) ----------
+// Vorher hatte jedes Modul seine eigene Kopie dieses Wegs, und jede fiel bei einem Verschlüsselungsfehler
+// still auf Klartext zurück. Jetzt gibt es genau einen Weg: Gelingt die Verschlüsselung nicht, wird das
+// protokolliert und gemerkt, und die Diagnose zeigt jede unverschlüsselte Datei als Warnung an.
+let lastSealError = '';
+export const sealError = () => lastSealError;
+
+// Text -> { protected, value } zum Speichern.
+export function sealSecret(text) {
+  const value = String(text ?? '');
+  if (!cryptoAvailable()) return { protected: false, value };
+  try {
+    const rec = { protected: true, value: protect(value) };
+    lastSealError = '';
+    return rec;
+  } catch (e) {
+    lastSealError = String(e?.message || e).slice(0, 200);
+    console.warn(`Zugangsdaten konnten nicht verschlüsselt werden (${lastSealError}) - sie werden vorerst unverschlüsselt gespeichert.`);
+    return { protected: false, value };
+  }
+}
+
+// { protected, value } -> Text. Wirft, wenn sich ein verschlüsselter Wert nicht entschlüsseln lässt.
+export function openSecret(rec) {
+  if (!rec) return '';
+  return rec.protected ? unprotect(rec.value) : String(rec.value ?? '');
+}
+
+// Enthält ein gespeicherter Datensatz (oder eine Sammlung davon, z. B. je Plattform) Klartext?
+export function hasPlaintext(data) {
+  if (!data || typeof data !== 'object') return false;
+  if ('protected' in data && 'value' in data) return data.protected !== true && data.value !== '';
+  return Object.values(data).some((v) => hasPlaintext(v));
+}

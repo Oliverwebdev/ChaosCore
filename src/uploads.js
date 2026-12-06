@@ -21,7 +21,8 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { DATA } from './config.js';
 import { product } from './product.js';
-import { protect, unprotect, cryptoAvailable } from './secret-store.js';
+import { sealSecret, openSecret } from './secret-store.js';
+import { writeFileAtomic } from './atomic-file.js';
 import { TIME_SCALE } from './util.js';
 
 const real = (ms) => ms * TIME_SCALE;
@@ -63,19 +64,12 @@ const appsFile = () => path.join(DATA, 'upload-apps.json');
 const tokensFile = () => path.join(DATA, 'upload-tokens.json');
 
 function readJson(file, d) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return d; } }
-function seal(obj) {
-  const text = JSON.stringify(obj);
-  if (cryptoAvailable()) { try { return { protected: true, value: protect(text) }; } catch { /* dann unverschlüsselt, nur lokal */ } }
-  return { protected: false, value: text };
-}
+function seal(obj) { return sealSecret(JSON.stringify(obj)); }
 function unseal(rec) {
   if (!rec) return null;
-  try { return JSON.parse(rec.protected ? unprotect(rec.value) : rec.value); } catch { return null; }
+  try { return JSON.parse(openSecret(rec)); } catch { return null; }
 }
-function writePrivate(file, data) {
-  fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(data), { mode: 0o600 });
-}
+function writePrivate(file, data) { writeFileAtomic(file, JSON.stringify(data), { mode: 0o600 }); }
 
 // Eingebaute App-Daten: product.json -> uploads.youtube { clientId, clientSecret }, uploads.tiktok { clientKey, clientSecret }
 function builtinApp(platform) {

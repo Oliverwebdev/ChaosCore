@@ -6,11 +6,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { product } from './product.js';
-import { validateAction, compile } from './steps.js';
+import { compile } from './steps.js';
 import { actionProblem, actionsFileProblem, ACCESS_LEVELS } from './validate.js';
 import { getProfile, isKnownProfile, profileIds } from './games/index.js';
 import { classifyKey, criticalGroup, CRITICAL_KEY_NAMES } from './keys.js';
 import { cryptoAvailable, protect, unprotect } from './secret-store.js';
+import { writeJsonAtomic, writeFileAtomic, readJsonWithRecovery } from './atomic-file.js';
 import { HIGHLIGHT_DEFAULT, normalizeHighlights, normalizeCustomTitles } from './highlights.js';
 import { STREAM_EVENTS_DEFAULT, normalizeStreamEvents, EVENT_SCOPES } from './stream-events.js';
 import { OBS_DEFAULT, normalizeObs, SYSTEM_DEFAULT, normalizeSystem, checkProgramTarget } from './system-config.js';
@@ -234,9 +235,9 @@ export function loadConfig() {
   ensureData();
   let user = {};
   try {
-    user = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+    user = readJsonWithRecovery(CONFIG_FILE, {}, noteRecovery).value;
   } catch (e) {
-    if (e.code !== 'ENOENT') throw new Error(`data/config.json ist kaputt: ${e.message}`);
+    throw new Error(`data/config.json ist kaputt: ${e.message}`);
   }
   const cfg = merge(structuredClone(DEFAULTS), user);
   ACTIVE_PROFILE = safeId(cfg.game?.profile);
@@ -346,7 +347,7 @@ export function validatePortable(cfg) {
 export function saveConfig(cfg) {
   ensureData();
   ACTIVE_PROFILE = safeId(cfg.game?.profile);
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2));
+  writeJsonAtomic(CONFIG_FILE, cfg);
 }
 
 // Overlay-Einstellungen aus dem Dashboard übernehmen (Farbe, Verlauf/Top an/aus, Anzahl, Modus, Sound).
@@ -578,7 +579,7 @@ export function setOverlayAsset(cfg, kind, { name, mime, dataBase64 }) {
   // alte Datei dieser Art ggf. mit anderer Endung entfernen, bevor die neue geschrieben wird
   const prev = cfg.overlay[kind === 'sound' ? 'customSound' : 'customImage'];
   if (prev?.filename && prev.filename !== filename) { try { fs.unlinkSync(overlayAssetFile(prev.filename)); } catch { /* war schon weg */ } }
-  fs.writeFileSync(overlayAssetFile(filename), buf);
+  writeFileAtomic(overlayAssetFile(filename), buf);
   cfg.overlay[kind === 'sound' ? 'customSound' : 'customImage'] = meta;
   saveConfig(cfg);
   return meta;
@@ -1050,16 +1051,24 @@ export function acknowledgeRisk(cfg) {
 
 function readJson(file, fallback) {
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+    return readJsonWithRecovery(file, fallback, noteRecovery).value;
   } catch (e) {
-    if (e.code === 'ENOENT') return fallback;
     throw new Error(`${path.basename(file)} ist kaputt: ${e.message}`);
   }
 }
 
+// Dateien, die beim Lesen unlesbar waren und aus ihrer Sicherungskopie (.bak) wiederhergestellt wurden.
+// Die Diagnose zeigt sie an, damit der Streamer weiß, dass die letzte Änderung eventuell fehlt.
+export const recoveredFiles = [];
+function noteRecovery(file, brokenFile) {
+  if (recoveredFiles.some((r) => r.file === path.basename(file))) return;
+  recoveredFiles.push({ file: path.basename(file), brokenFile: path.basename(brokenFile || ''), at: new Date().toISOString() });
+  console.warn(`${path.basename(file)} war unlesbar und wurde aus der letzten Sicherungskopie wiederhergestellt (kaputte Datei: ${path.basename(brokenFile || '-')}).`);
+}
+
 function writePrivate(file, obj) {
   ensureData();
-  fs.writeFileSync(file, JSON.stringify(obj, null, 2), { mode: 0o600 });
+  writeJsonAtomic(file, obj, { mode: 0o600, backup: false });
   try { fs.chmodSync(file, 0o600); } catch { /* Windows */ }
 }
 
@@ -1148,7 +1157,7 @@ function syncGameCatalog(raw, defFile, file, locale, kind) {
   const mode = loadConfig().pz?.directionMode || 'points-help';
   if (mode !== 'custom') for (const a of raw.actions) { if (a.custom) continue; const on = presetState(mode, kind, a); if (on !== null) a.enabled = on; }
   raw.catalogVersion = def0.catalogVersion;
-  fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(file, raw);
   return raw;
 }
 
@@ -1180,7 +1189,7 @@ export function applyDirectionPreset(cfg, mode, profileId) {
   for (const [kind, file] of [['points', actionsFile(profileId)], ['bits', bitsFile(profileId)]]) {
     if (kind === 'points') loadActions(profileId);
     else if (profileId === activeProfile()) loadBitsActions();
-    else if (!fs.existsSync(file)) { const d = readJson(bitsDefaultFile(profileId), null); if (d) fs.writeFileSync(file, JSON.stringify(localizeDefaultActions(d, cfg.server.locale), null, 2)); }
+    else if (!fs.existsSync(file)) { const d = readJson(bitsDefaultFile(profileId), null); if (d) writeJsonAtomic(file, localizeDefaultActions(d, cfg.server.locale)); }
     const raw = readJson(file, null);
     if (!raw) continue;
     for (const a of raw.actions) {
@@ -1188,7 +1197,7 @@ export function applyDirectionPreset(cfg, mode, profileId) {
       if (on === null) continue;
       if (!!a.enabled !== on) { a.enabled = on; changed++; }
     }
-    fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+    writeJsonAtomic(file, raw);
   }
   return { changed };
 }
@@ -1221,7 +1230,7 @@ function migrateActions(raw, locale) {
   const pool = new Set([...(raw.curse?.pool || []), ...(def.curse?.pool || [])]);
   raw.curse = { ...(raw.curse || {}), pool: [...pool] };
   raw.schema = def.schema;
-  fs.writeFileSync(actionsFile('cs2'), JSON.stringify(raw, null, 2));
+  writeJsonAtomic(actionsFile('cs2'), raw);
   return raw;
 }
 
@@ -1245,7 +1254,7 @@ export function loadActions(profileId = 'cs2') {
   const locale = cfg.server.locale; // nur für die Erstanlage/Migration unten (siehe Kommentar oben)
   if (!fs.existsSync(file)) {
     const def = readJson(actionsDefaultFile(profileId), null);
-    fs.writeFileSync(file, JSON.stringify(localizeDefaultActions(def, locale), null, 2));
+    writeJsonAtomic(file, localizeDefaultActions(def, locale));
   }
   let raw = readJson(file, null);
   if (!raw || !Array.isArray(raw.actions) || !raw.categories) throw new Error(`${path.basename(file)} hat ein ungültiges Format.`);
@@ -1284,7 +1293,7 @@ export function setActionAccess(id, access, profileId = 'cs2') {
   const a = raw.actions.find((x) => x.id === id);
   if (!a) throw new Error(`Unbekannte Aktion: ${id}`);
   a.access = normalizeAccess(access);
-  fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(file, raw);
 }
 
 // Aktion in der Aktionen-Datei des aktiven Profils an- oder ausschalten (Dashboard)
@@ -1295,7 +1304,7 @@ export function setActionEnabled(id, enabled, profileId = 'cs2') {
   const a = raw.actions.find((x) => x.id === id);
   if (!a) throw new Error(`Unbekannte Aktion: ${id}`);
   a.enabled = !!enabled;
-  fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(file, raw);
 }
 
 // Punktepreis einer bestehenden Aktion ändern (Dashboard) — auch bei mitgelieferten Effekten.
@@ -1308,7 +1317,7 @@ export function setActionCost(id, cost, profileId = 'cs2') {
   cost = Math.round(Number(cost));
   if (!Number.isInteger(cost) || cost < 1 || cost > 1000000) throw new Error('Punkte müssen eine Zahl zwischen 1 und 1.000.000 sein.');
   a.cost = cost;
-  fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(file, raw);
 }
 
 // Neue, eigene Belohnung anlegen (Dashboard). Drei Wege zum Effekt, geprüft in dieser Reihenfolge:
@@ -1341,7 +1350,7 @@ export function addAction({ title, cost, category, prompt, templateId, builtEffe
   const id = 'custom_' + crypto.randomBytes(5).toString('hex');
   const action = { id, title, cost, category, enabled: true, custom: true, prompt, flavor: prompt, requires, effect, ...(templateId ? { templateId } : {}), ...(builtEffect?.builder ? { builder: builtEffect.builder } : {}), ...(['help', 'harm'].includes(direction) ? { direction } : {}) };
   raw.actions.push(action);
-  fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(file, raw);
   return action;
 }
 
@@ -1353,7 +1362,7 @@ export function removeAction(id, profileId = 'cs2') {
   if (idx < 0) throw new Error(`Unbekannte Aktion: ${id}`);
   if (!raw.actions[idx].custom) throw new Error('Mitgelieferte Aktionen können nur deaktiviert, nicht gelöscht werden.');
   raw.actions.splice(idx, 1);
-  fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(file, raw);
 }
 
 // ---------- Bits-Belohnungen (eigene, von Kanalpunkten getrennte Liste) ----------
@@ -1366,7 +1375,7 @@ export function loadBitsActions() {
     // siehe localizeDefaultActions()-Kommentar oben an loadActions().
     // Spiele ohne mitgelieferte Bits-Stufen starten mit einer leeren Liste (eigene Stufen im Dashboard).
     const def = readJson(bitsDefaultFile(), null) || { schema: 1, categories: { bits: { cooldownSec: 15, perUser: 100, chaos: 10, color: '#F4B400' } }, actions: [] };
-    fs.writeFileSync(bitsFile(), JSON.stringify(localizeDefaultActions(def, loadConfig().server.locale), null, 2));
+    writeJsonAtomic(bitsFile(), localizeDefaultActions(def, loadConfig().server.locale));
   }
   let raw = readJson(bitsFile(), null);
   if (!raw || !Array.isArray(raw.actions) || !raw.categories) throw new Error(`${path.basename(bitsFile())} hat ein ungültiges Format.`);
@@ -1401,7 +1410,7 @@ function migrateBitsActions(raw, locale) {
   }
   raw.actions = [...added, ...raw.actions];
   raw.schema = def.schema;
-  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
+  writeJsonAtomic(bitsFile(), raw);
   return raw;
 }
 
@@ -1412,7 +1421,7 @@ export function setBitsActionAccess(id, access) {
   const a = raw.actions.find((x) => x.id === id);
   if (!a) throw new Error(`Unbekannte Bits-Aktion: ${id}`);
   a.access = normalizeAccess(access);
-  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
+  writeJsonAtomic(bitsFile(), raw);
 }
 
 export function setBitsActionEnabled(id, enabled) {
@@ -1421,7 +1430,7 @@ export function setBitsActionEnabled(id, enabled) {
   const a = raw.actions.find((x) => x.id === id);
   if (!a) throw new Error(`Unbekannte Bits-Aktion: ${id}`);
   a.enabled = !!enabled;
-  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
+  writeJsonAtomic(bitsFile(), raw);
 }
 
 // Bits-Schwelle einer bestehenden Aktion ändern (Dashboard) - auch bei mitgelieferten Effekten.
@@ -1433,7 +1442,7 @@ export function setBitsActionCost(id, cost) {
   cost = Math.round(Number(cost));
   if (!Number.isInteger(cost) || cost < 1 || cost > 1000000) throw new Error('Bits müssen eine Zahl zwischen 1 und 1.000.000 sein.');
   a.cost = cost;
-  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
+  writeJsonAtomic(bitsFile(), raw);
 }
 
 // Neue, eigene Bits-Stufe anlegen (Dashboard). Gleiche drei Wege zum Effekt wie bei addAction.
@@ -1467,7 +1476,7 @@ export function addBitsAction({ title, cost, prompt, templateId, builtEffect, di
   const id = 'bits_custom_' + crypto.randomBytes(5).toString('hex');
   const action = { id, title, cost, category: 'bits', enabled: true, custom: true, prompt, flavor: prompt, requires, effect, ...(templateId ? { templateId } : {}), ...(builtEffect?.builder ? { builder: builtEffect.builder } : {}), ...(['help', 'harm'].includes(direction) ? { direction } : {}) };
   raw.actions.push(action);
-  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
+  writeJsonAtomic(bitsFile(), raw);
   return action;
 }
 
@@ -1544,7 +1553,7 @@ export function updateAction(kind, id, patch, profileId = 'cs2') {
     a.requires = [...req];
   }
   checkEdited(a, raw, cfg);
-  fs.writeFileSync(t.file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(t.file, raw);
   return a;
 }
 
@@ -1565,7 +1574,7 @@ export function copyAction(kind, id, profileId = 'cs2') {
   delete copy.legacy; delete copy.invalid; delete copy.enabledInFile;
   raw.actions.push(copy);
   if (raw.actions.length > 200) throw new Error('Zu viele Aktionen (höchstens 200).');
-  fs.writeFileSync(t.file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(t.file, raw);
   return copy;
 }
 
@@ -1636,7 +1645,7 @@ export function applyPriceLevel(cfg, { points, bits } = {}, profileId = cfg.game
         taken.add(k(a.cost));
       }
     }
-    fs.writeFileSync(t.file, JSON.stringify(raw, null, 2));
+    writeJsonAtomic(t.file, raw);
   }
   cfg.prices = { ...(cfg.prices || {}), [safeId(profileId)]: next };
   saveConfig(cfg);
@@ -1677,8 +1686,8 @@ export function moveAction(from, id, { cost } = {}, profileId = 'cs2') {
   }
   let removed = false;
   if (a.custom) { sraw.actions.splice(sraw.actions.indexOf(a), 1); removed = true; } else a.enabled = false;
-  fs.writeFileSync(dst.file, JSON.stringify(draw, null, 2));
-  fs.writeFileSync(src.file, JSON.stringify(sraw, null, 2));
+  writeJsonAtomic(dst.file, draw);
+  writeJsonAtomic(src.file, sraw);
   return { from, to, source: a.id, target: target.id, title: target.title, cost: target.cost, created, removed };
 }
 
@@ -1696,7 +1705,7 @@ export function restoreAction(kind, id, profileId = 'cs2') {
   for (const k of ['color', 'cooldownSec', 'onDeath', 'builder', 'customEffect', 'customText']) delete a[k];
   Object.assign(a, { title: ld.title, prompt: ld.prompt, flavor: ld.flavor, category: ld.category, requires: ld.requires, effect: ld.effect });
   if (ld.direction) a.direction = ld.direction; // Spiel-Pakete: Richtung kommt mit zurück
-  fs.writeFileSync(t.file, JSON.stringify(raw, null, 2));
+  writeJsonAtomic(t.file, raw);
   return a;
 }
 
@@ -1745,7 +1754,7 @@ export function importEffect(data, kind, profileId = 'cs2', { commit = false } =
   if (commit) {
     if (raw.actions.length >= 200) throw new Error('Zu viele Aktionen (höchstens 200).');
     raw.actions.push(a);
-    fs.writeFileSync(t.file, JSON.stringify(raw, null, 2));
+    writeJsonAtomic(t.file, raw);
   }
   return a;
 }
@@ -1756,7 +1765,7 @@ export function removeBitsAction(id) {
   if (idx < 0) throw new Error(`Unbekannte Bits-Aktion: ${id}`);
   if (!raw.actions[idx].custom) throw new Error('Mitgelieferte Bits-Stufen können nur deaktiviert, nicht gelöscht werden.');
   raw.actions.splice(idx, 1);
-  fs.writeFileSync(bitsFile(), JSON.stringify(raw, null, 2));
+  writeJsonAtomic(bitsFile(), raw);
 }
 
 // ---------- Profil exportieren/importieren (Dashboard: Personalisierung übertragen/sichern) ----------
@@ -2030,10 +2039,10 @@ export function importProfile(cfg, data, accept) {
   const { candidate, validatedActions, overlayAssetWrites, report } = planImport(cfg, data, accept);
   Object.assign(cfg, candidate);
   saveConfig(cfg);
-  if (validatedActions) fs.writeFileSync(actionsFile(cfg.game.profile), JSON.stringify(validatedActions, null, 2));
+  if (validatedActions) writeJsonAtomic(actionsFile(cfg.game.profile), validatedActions);
   if (overlayAssetWrites.length) {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    for (const w of overlayAssetWrites) fs.writeFileSync(overlayAssetFile(w.filename), w.buf);
+    for (const w of overlayAssetWrites) writeFileAtomic(overlayAssetFile(w.filename), w.buf);
   }
   return { actionsImported: !!validatedActions, report };
 }
