@@ -2710,7 +2710,7 @@ await t('Praxistest 15.11.: "letzte Waffe" läuft über den eigenen Bind lastInv
   for (const steps of [knife(read('config/actions.default.json').actions), knife(read('config/presets/cs2-klassisch.json').actions.actions)]) {
     eq(steps.at(-1), 'press @lastInv'); yes(steps.some((l) => /^block .*@last\b/.test(l)), '@last soll weiterhin gesperrt werden');
   }
-  yes(/'press @lastInv'\]\)/.test(fs.readFileSync(path.join(ROOT, 'src', 'engine.js'), 'utf8')), 'Granatenwurf drückt nicht @lastInv');
+  yes(/'press @lastInv'\]\)/.test(fs.readFileSync(path.join(ROOT, 'src', 'engine-specials.js'), 'utf8')), 'Granatenwurf drückt nicht @lastInv');
   const g = await import('../src/games/index.js');
   eq(g.CS2_PROFILE.keyDefaults.lastInv, 'Numpad6');
   // Kein zweiter interner Bind auf derselben Taste.
