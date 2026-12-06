@@ -24,12 +24,18 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 | M4 | Automatische Sicherungen + Wiederherstellen | erledigt |
 | M5 | Hotkeys Pause / Überspringen | erledigt |
 | M6 | Diagnosezentrum | erledigt |
-| M7 | server.js aufteilen | teilweise: neue Themen in src/routes/, ältere Routen noch in server.js |
+| M7 | server.js aufteilen | erledigt (Roadmap Phase 4): Routen in src/routes/, nur update/channel und update/install bleiben in server.js; config.js und engine.js ebenfalls in Module zerlegt |
 | M8 | Spiel-Pakete, Spiele-Auswahl, Ein-Klick-Wechsel | erledigt (automatisch getestet) |
 | M9 | Project Zomboid | umgesetzt, automatisch getestet; **Test im echten Spiel offen** |
 | M10 | Doku, Abschlussprüfung, Testbuild | erledigt (Testbuild dev.22 lokal gebaut) |
 
 ## Aktueller Stand
+
+- Branch `claude/project-thread-uk4t7c` (PR 2), Stand 06.12.2026: Roadmap Phase 1 bis 5 umgesetzt, `npm test` 195/195
+  (mit Playwright und Lua-Test), Lint grün. Phase 1 Datensicherheit, Phase 2 Tests/CI, Phase 3 Mod 1.4.1 + Ingame-Testplan +
+  Release-Schutz, Phase 4 Module + Einlösungs-Zeitleiste + ARCHITECTURE.md, Phase 5 Szenen, Helfer gegen Chaos,
+  Überlebens-Chronik, Spenderspuren. Alles nur automatisch getestet; Ingame-Prüfung nach `docs/dev/INGAME-TESTPLAN.md`.
+  Offen aus der Roadmap: 2.3 (run-test.js in Suiten aufteilen).
 
 - Letzter Lauf: `npm test` 185/185, Lua-Mod OK (Mod 1.2.0). Effekt-Katalog 3 mit Kern-Effekten, Baukasten (Kombi,
   Zufallstopf, Schutzschild, Stärke, Bedingungen), Stream-Check, Twitch-Plätze, Hardcore (aus, nur Bits, Countdown,
@@ -43,7 +49,6 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 - Zomboid im echten Spiel (Build 42) prüfen: Mod laden, Verbindungstest, jeder Baustein einmal.
 - Viewpoint-Overlay-Position (eigenes Layout-Preset) – noch nicht gemacht.
 - Zwischendateien/Logs nach %LOCALAPPDATA% – bewusst nicht gemacht (Datenordner ist schon %APPDATA%, Umzug riskant).
-- Restliche Routen aus server.js in src/routes/ verschieben (rein technisch).
 - Zomboid-Effekte im Effekt-Editor bearbeiten (Werte ändern): bisher nur Preis/An-Aus und KI-Bauer.
 
 ## Voraussetzungen / Blocker

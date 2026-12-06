@@ -28,7 +28,7 @@ GitHub (Updates) und optional dem KI-/Upload-Anbieter des Streamers.
 | Schicht | Dateien | Aufgabe |
 |---|---|---|
 | Start und HTTP | `server.js`, `routes/*.js`, `web-pages.js` | Prozess, Dashboard-/Overlay-Server, API. Routen nach Thema in `src/routes/`, jede bekommt `{ body, res, json, cfg, rt, logger, p, deps }`. |
-| Kern | `engine.js` + `engine-bits.js`, `engine-goals.js`, `engine-specials.js`, `engine-shared.js` | Einlösungen und Cheers prüfen, Warteschlange, Ausführung, Abschluss, Erstattung, Not-Aus. Die Teildateien sind Methodengruppen derselben Klasse (in `Engine.prototype` eingemischt). |
+| Kern | `engine.js` + `engine-bits.js`, `engine-goals.js`, `engine-specials.js`, `engine-scenes.js`, `engine-factions.js`, `engine-shared.js` | Einlösungen und Cheers prüfen, Warteschlange, Ausführung, Abschluss, Erstattung, Not-Aus. Die Teildateien sind Methodengruppen derselben Klasse (in `Engine.prototype` eingemischt). |
 | Effekt-Sprache und Prüfung | `steps.js`, `keys.js`, `validate.js`, `effect-builder.js` | Mini-Sprache für Tasten-Effekte mit festen Grenzen (`LIMITS`), Tasten-Erlaubnisliste, die eine zentrale Prüfstelle für jede Aktion, Baukasten. |
 | Ausführung | `bridge.js`, `games/adapters/pz.js` | Tasten-Spiele über AutoHotkey (oder Mock), Mod-Spiele über die Datei-Brücke. |
 | Spiele | `games/index.js`, `games/pz-blocks.js`, `games/pz-effects.js`, `games/adapters/cs2-events.js`, `cs2.js`, `gsi.js` | Spiel-Profile, Zomboid-Bausteine und -Effekte, CS2-Ereignisse für die Statistik. |
@@ -57,6 +57,13 @@ GitHub (Updates) und optional dem KI-/Upload-Anbieter des Streamers.
 **Bits** lassen sich bei Twitch nicht erstatten. Darum geht ein bezahlter Bits-Effekt nie
 verloren: Pause, Not-Aus, Tod oder Neustart schreiben die Restzeit als Guthaben gut
 (`bits_credit`), das von Hand oder automatisch fortgesetzt wird.
+
+**Szenen** (`engine-scenes.js`, Feld `scene` einer Aktion): Vorwarnung → Hauptteil → Nachwirkung → Aufräumen.
+Teile sind andere, geprüfte Aktionen derselben Liste (`validate.js: sceneProblem/sceneRefProblem`); keine
+Verschachtelung, keine Sondereffekte mit eigener Logik. Das Aufräumen läuft auch nach Abbruch, nur nicht nach dem Not-Aus.
+
+**Helfer gegen Chaos** (`engine-factions.js`, `cfg.factions`): zählt pro Stream je Richtung einen Punkt pro
+gelaufenem Effekt (Kanalpunkte = Bits) und senkt bei genug Helfer-Punkten die Stärke des nächsten Mod-Chaos-Effekts.
 
 **Zeitleiste:** Jeder Schritt landet mit Zeitpunkt in `redemption_events` (Eingang mit Quelle,
 jeder Statuswechsel mit Grund, Quittung oder Ablehnung der Mod, Erfolg der Twitch-Meldung). Im
