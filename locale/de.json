@@ -2179,6 +2179,8 @@
     "facCost": "Helfer-Punkte fürs Abschwächen",
     "facNow": "Dieser Stream: Helfer {help} · Chaos {chaos} · abgeschwächt {soft}×",
     "facReset": "Konten auf null",
-    "facSave": "Speichern"
+    "facSave": "Speichern",
+    "pzlChronShow": "Chronik im Spiel zeigen",
+    "pzlChronShown": "Im Spiel gezeigt: {text}"
   }
 }

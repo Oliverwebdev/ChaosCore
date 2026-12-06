@@ -41,6 +41,7 @@ import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
 import { PzLink } from './games/adapters/pz.js';
 import { PzStats } from './games/pz-stats.js';
+import { chronicleText } from './games/pz-chronicle.js';
 import { StreamCheck } from './games/stream-check.js';
 import { isModEffect } from './games/pz-effects.js';
 import { itemsOfActions, PZ_BLOCKS } from './games/pz-blocks.js';
@@ -335,7 +336,7 @@ async function main() {
         twitchSync: rt.rewardSync ? rt.rewardSync.state() : null, // großer Twitch-Abgleich (Fortschritt, Bericht)
         hardcoreLive: rt.engine?.hardcoreCountdown ? { abortsLeft: Math.max(0, (cfg.pz.hardcore.abortPerStream ?? 1) - (rt.engine.hardcoreAborts || 0)) } : null,
         lastResult: rt.engine?.lastGameResult || null, // letzte Quittung der Spiel-Mod (was wirklich passiert ist)
-        pzStats: cfg.game.games.includes('pz') || cfg.game.profile === 'pz' ? rt.pzStats?.publicState() || null : null,
+        pzStats: cfg.game.games.includes('pz') || cfg.game.profile === 'pz' ? (rt.pzStats ? { ...rt.pzStats.publicState(), chronicle: chronicleText(rt.pzStats.figure, { locale: cfg.server.locale }) } : null) : null,
         games: cfg.game.games,
         theme: getProfile(cfg.game.profile).theme || 'default',
         profileName: getProfile(cfg.game.profile).name,
@@ -434,6 +435,9 @@ async function main() {
     rt.streamCheck.on('change', () => engine.emitState());
     engine.on('game_result', (r) => rt.pzStats.onEffect(r));
     rt.pzStats.on('change', () => engine.emitState());
+    // Überlebens-Chronik: Text kommt aus der Statistik der aktuellen Figur, gezeigt wird er im Spiel
+    engine.chronicleText = (opts = {}) => chronicleText(rt.pzStats.figure, { locale: cfg.server.locale, ...opts });
+    rt.pzStats.on('day', (d) => engine.showChronicle({ days: d.days, force: true }));
     rt.pzStats.on('moment', (m) => { engine.emit('moment', m); engine.fx('pz_moment', { kind: m.type, user: m.user, effect: m.effect, hours: m.hours }); }); // Highlights + Overlay
     // Spiele mit eigener Mod (Project Zomboid): Verbindung läuft nur, solange das Spiel aktiv ist.
     rt.applyGameLink = () => {

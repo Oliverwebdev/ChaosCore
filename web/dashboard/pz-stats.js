@@ -89,6 +89,7 @@ function pzlPaint(all, h, tile) {
       tile(tr('dash.pzlLevels', 'Stufen'), n('levels'), tr('dash.pzlLevelsD', 'Fähigkeiten aufgestiegen'), 'help')));
   $('pzlInfo').textContent = !all.tracking ? tr('dash.pzlNeedMod', 'Diese Werte zählt die Mod ab Version 1.3.0 – unter Einstellungen → Project Zomboid „Neu installieren“.')
     : tr('dash.pzlInfo', 'Zählt nur, was im Spiel passiert – Wunden, die der Chat schickt, zählen nicht mit. {w} Wunden insgesamt.').replace('{w}', wounds);
+  $('pzlChronText').textContent = all.chronicle ? `📜 ${all.chronicle}` : '';
   const lf = all.lastFigure;
   $('pzlObit').hidden = !lf;
   if (lf) {
@@ -99,6 +100,9 @@ function pzlPaint(all, h, tile) {
       lf.by ? ' ' + tr('dash.pzlObitBy', 'Erwischt hat sie {user}.').replace('{user}', lf.by) : '');
   }
 }
+$('pzlChronShow').onclick = async () => {
+  try { const r = await api('pz/chronicle', {}); showToast(tr('dash.pzlChronShown', 'Im Spiel gezeigt: {text}').replace('{text}', r.text)); } catch (e) { banner(e.message, true); }
+};
 for (const x of document.querySelectorAll('#pzlScope [data-scope]')) x.addEventListener('click', () => { pzlScope = x.dataset.scope; refresh(); });
 
 for (const x of document.querySelectorAll('#pzsScope [data-scope]')) x.addEventListener('click', () => { pzsScope = x.dataset.scope; refresh(); });

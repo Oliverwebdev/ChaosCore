@@ -2179,6 +2179,8 @@
     "facCost": "Helper points to soften",
     "facNow": "This stream: helpers {help} · chaos {chaos} · softened {soft}×",
     "facReset": "Reset accounts",
-    "facSave": "Save"
+    "facSave": "Save",
+    "pzlChronShow": "Show chronicle in game",
+    "pzlChronShown": "Shown in game: {text}"
   }
 }

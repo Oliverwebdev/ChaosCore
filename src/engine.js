@@ -315,6 +315,12 @@ export class Engine extends EventEmitter {
       if (r.ok && this.cfg.chat?.enabled) this.sendChat(CHAT_TEXT.failCounted[chatLocale(this.cfg)](this.stats.totals().fails));
       return;
     }
+    // "!chronik": die Überlebens-Chronik erscheint im Spiel (Zomboid); mit Chat-Antworten auch im Chat
+    if (['!chronik', '!chronicle'].includes(text.toLowerCase().split(/\s+/, 1)[0]) && this.gameLink) {
+      const r = this.showChronicle({ by: ev.chatter_user_name || ev.chatter_user_login || '' });
+      if (r.ok && this.cfg.chat?.enabled) this.sendChat(`📜 ${r.text}`);
+      return;
+    }
     if (!this.cfg.chat?.enabled) return;
     const userName = ev.chatter_user_name || ev.chatter_user_login || 'jemand';
     const userId = ev.chatter_user_id;

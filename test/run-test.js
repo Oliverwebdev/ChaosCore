@@ -4824,6 +4824,22 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq((await st()).state.factions.chaos, 2);
     await api('factions', { enabled: false, reset: true });
     eq((await st()).state.factions, null, 'ausgeschaltet');
+    // Überlebens-Chronik dieser Figur: im Dashboard, auf Knopfdruck im Spiel, per "!chronik" (mit Pause), nach jedem vollen Spieltag
+    const chron = (await st()).game.pzStats.chronicle;
+    yes(/♥ Helfer1 1, Helfer2 1/.test(chron) && /☠ Chaot1 1, Chaot2 1/.test(chron) && chron.length <= 80, chron);
+    const msgs = () => pzm.st.calls.filter((c) => c.cmd === 'message' && /Chronik|Tag \d+ überlebt/.test(c.args.text || ''));
+    const m0 = msgs().length;
+    const cr = (await api('pz/chronicle', {})).json;
+    eq(cr.text, chron);
+    await waitFor(() => msgs().length === m0 + 1, 4000, 'Chronik im Spiel');
+    mock.chat({ text: '!chronik', user: 'chronikfan' });
+    await sleep(600);
+    eq(msgs().length, m0 + 1, '"!chronik" direkt danach: Pause läuft noch');
+    pzm.st.hours = 47;
+    await sleep(1500);
+    pzm.st.hours = 49;
+    await waitFor(() => msgs().some((c) => /^Tag 2 überlebt · ♥ Helfer1/.test(c.args.text)), 5000, 'Tag 2 überlebt');
+    pzm.st.hours = 5;
     {
       const { PzStats } = await import('../src/games/pz-stats.js');
       const ps = new PzStats({ logger: { warn() {}, info() {} } });
@@ -5029,6 +5045,11 @@ await t('Datenbank-Migrationen: alte Datenbanken werden genau einmal nachgerüst
   const dir = fs.mkdtempSync(path.join(tmp, 'db-'));
   const r = await run('test/unit-db.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
   yes(r.out.includes('DB-OK'), r.out.slice(-1500));
+});
+
+await t('Überlebens-Chronik: Kopf, beide Seiten, höchstens 80 Zeichen, keine Steuerzeichen', async () => {
+  const r = await run('test/unit-chronicle.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('CHRONICLE-OK'), r.out.slice(-1500));
 });
 
 await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, keine Verschachtelung, keine Sondereffekte', async () => {

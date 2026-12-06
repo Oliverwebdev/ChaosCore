@@ -165,4 +165,19 @@ export class EngineSpecials {
     this.emitState();
     return this.runBody(item, win);
   }
+
+  // Überlebens-Chronik im Spiel (Zomboid): eine Zeile über der Figur - wer geholfen, wer geschadet hat.
+  // Anlässe: voller Spieltag geschafft (force), Knopf im Dashboard (force), "!chronik" im Chat (60 s Pause).
+  showChronicle({ by = '', days = null, force = false } = {}) {
+    const loc = chatLocale(this.cfg);
+    if (!this.gameLink || !this.chronicleText) return { ok: false, reason: loc === 'en' ? 'The game mod is not connected' : 'Die Spiel-Mod ist nicht verbunden' };
+    const st = this.gameLink.status?.() || {};
+    if (!st.connected || !st.alive) return { ok: false, reason: loc === 'en' ? 'No living character in the game' : 'Keine lebende Figur im Spiel' };
+    if (!force && Date.now() < (this.chronicleAt || 0)) return { ok: false, reason: 'cooldown' };
+    this.chronicleAt = Date.now() + real(60000);
+    const text = this.chronicleText({ days });
+    this.gameLink.run('message', { text, good: true }, by || 'ChaosCore', { timeoutMs: 5000 }).catch(() => {});
+    logger.info(`Chronik im Spiel: ${text}`);
+    return { ok: true, text };
+  }
 }

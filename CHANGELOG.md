@@ -8,6 +8,10 @@ beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`
 Reliability groundwork.
 
 ### Added
+- **Survival chronicle (Project Zomboid):** ChaosCore remembers per character who helped and who caused chaos.
+  One line ("Day 2 survived · ♥ Anna 3, Ben 2 · ☠ Kai 2") appears above the character inside the game after
+  every full in-game day, on a dashboard button, or when a viewer types `!chronik` (once per minute). A new
+  character starts a new chronicle.
 - **Helpers vs. chaos** (off by default, Community → goal): two community accounts per stream. Every help
   effect that ran counts one point for the helpers, every chaos effect one for chaos; channel points and Bits
   count the same. Once the helpers have saved enough points, they soften the next chaos effect by one level
