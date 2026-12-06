@@ -8,6 +8,51 @@ const SESSION_GAP_MS = 6 * 3600 * 1000;
 // KI-Vorschlag eines Highlights (JSON in der Spalte ai)
 function parseAi(v) { if (!v) return null; try { return JSON.parse(v); } catch { return null; } }
 
+// Mehrere Schreibschritte als eine Einheit: entweder alle oder keiner (z. B. Zuschauer löschen, Season wechseln).
+// (Eigene Merkliste statt db.isTransaction: das gibt es erst ab Node 22.16, ChaosCore läuft ab 22.13.)
+const openTx = new WeakSet();
+export function transaction(db, fn) {
+  if (openTx.has(db)) return fn(); // schon in einer Transaktion: einfach mitlaufen
+  db.exec('BEGIN IMMEDIATE');
+  openTx.add(db);
+  try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) {
+    try { db.exec('ROLLBACK'); } catch { /* schon zurückgerollt */ }
+    throw e;
+  } finally { openTx.delete(db); }
+}
+
+// Schema-Änderungen nach dem Anlegen der Tabellen, nummeriert und genau einmal ausgeführt.
+// Der erreichte Stand steht in PRAGMA user_version. Neue Änderungen NUR hinten anhängen, nie umsortieren.
+// Ältere Datenbanken (vor diesem System, user_version 0) haben einen Teil der Spalten schon - darum
+// prüft jeder Schritt erst, ob die Spalte fehlt.
+const MIGRATIONS = [
+  // 1: Highlights - Hochkant-Datei
+  (db) => addColumn(db, 'highlights', 'short_file', 'TEXT'),
+  // 2: Highlights - KI-Vorschlag als JSON
+  (db) => addColumn(db, 'highlights', 'ai', 'TEXT'),
+  // 3: Bits-Guthaben - Abrechnungsart (minute: remaining_ms = Millisekunden; round/once: remaining_ms = Einheiten)
+  (db) => addColumn(db, 'bits_credit', 'unit', "TEXT DEFAULT 'minute'"),
+];
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
+function addColumn(db, table, column, type) {
+  const has = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+  if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+}
+
+function migrate(db) {
+  const current = Number(db.prepare('PRAGMA user_version').get().user_version) || 0;
+  if (current > MIGRATIONS.length) {
+    throw new Error(`Die Datenbank stammt aus einer neueren ChaosCore-Version (Schema ${current}, diese Version kennt ${MIGRATIONS.length}). Bitte die neuere Version verwenden oder eine Sicherung wiederherstellen.`);
+  }
+  for (let v = current; v < MIGRATIONS.length; v++) {
+    transaction(db, () => {
+      MIGRATIONS.at(v)(db);
+      db.exec(`PRAGMA user_version = ${v + 1}`);
+    });
+  }
+}
+
 export function openDb(file) {
   ensureData();
   const db = new DatabaseSync(file || path.join(DATA, 'ucc.db'));
@@ -33,10 +78,7 @@ export function openDb(file) {
   // Highlights (Marker/Clips) - für die Liste nach dem Stream und den Videoschnitt.
   db.exec(`CREATE TABLE IF NOT EXISTS highlights (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, offset_sec REAL, type TEXT, score INTEGER, title TEXT,
     users TEXT, status TEXT, marker_id TEXT, clip_id TEXT, clip_url TEXT, edit_url TEXT, video_file TEXT)`);
-  try { db.exec('ALTER TABLE highlights ADD COLUMN short_file TEXT'); } catch { /* gibt es schon */ }
-  try { db.exec('ALTER TABLE highlights ADD COLUMN ai TEXT'); } catch { /* gibt es schon (KI-Vorschlag als JSON) */ }
-  // Bits-Guthaben: Abrechnungsart (minute: remaining_ms = Millisekunden; round/once: remaining_ms = Einheiten).
-  try { db.exec("ALTER TABLE bits_credit ADD COLUMN unit TEXT DEFAULT 'minute'"); } catch { /* gibt es schon */ }
+  migrate(db);
   const q = {
     lastSession: db.prepare('SELECT id, last_seen FROM sessions ORDER BY id DESC LIMIT 1'),
     newSession: db.prepare('INSERT INTO sessions (started_at, last_seen) VALUES (?, ?)'),
@@ -157,12 +199,18 @@ export function openDb(file) {
     // Beendet die laufende Season (Sieger wird festgehalten) und startet sofort eine neue.
     // Gibt den Sieger zurück ({name, chaos}) oder null, falls niemand teilgenommen hat.
     endSeason() {
-      const id = this.currentSeason();
-      const top = q.seasonTopOne.get(id);
-      q.endSeasonRow.run(Date.now(), top?.name || null, top ? Number(top.chaos) : null, id);
-      seasonId = null;
-      this.currentSeason(); // legt sofort die nächste Season an
-      return top ? { name: top.name, chaos: Number(top.chaos) } : null;
+      // Abschließen und neue Season anlegen als eine Einheit: nie eine beendete Season ohne Nachfolgerin
+      const prev = seasonId;
+      try {
+        return transaction(db, () => {
+          const id = this.currentSeason();
+          const top = q.seasonTopOne.get(id);
+          q.endSeasonRow.run(Date.now(), top?.name || null, top ? Number(top.chaos) : null, id);
+          seasonId = null;
+          this.currentSeason(); // legt sofort die nächste Season an
+          return top ? { name: top.name, chaos: Number(top.chaos) } : null;
+        });
+      } catch (e) { seasonId = prev; throw e; }
     },
     addSeasonViewer(userId, name, chaos) { q.seasonViewerUpsert.run(this.currentSeason(), userId, name, Math.round(chaos), Date.now()); },
     seasonHall(n = 5) { return q.seasonHallStmt.all(this.currentSeason(), n).map((r) => ({ name: r.name, total: Number(r.total), chaos: Number(r.chaos) })); },
@@ -186,10 +234,14 @@ export function openDb(file) {
     // Zahl erhalten (sonst stimmen K/D und Tode nicht mehr), verlieren aber den Namen.
     deleteViewer(userId) {
       const id = String(userId);
-      let n = 0;
-      for (const sql of ['DELETE FROM redemptions WHERE user_id = ?', 'DELETE FROM viewers WHERE user_id = ?', 'DELETE FROM season_viewers WHERE user_id = ?', 'DELETE FROM bits_credit WHERE user_id = ?']) n += Number(db.prepare(sql).run(id).changes);
-      try { n += Number(db.prepare("UPDATE stat_events SET viewer_id = NULL, viewer_name = NULL WHERE viewer_id = ?").run(id).changes); } catch { /* Session Stats noch nie benutzt */ }
-      return n;
+      // Datenschutz-Löschung: alles oder nichts - nie ein halb gelöschter Zuschauer
+      return transaction(db, () => {
+        let n = 0;
+        for (const sql of ['DELETE FROM redemptions WHERE user_id = ?', 'DELETE FROM viewers WHERE user_id = ?', 'DELETE FROM season_viewers WHERE user_id = ?', 'DELETE FROM bits_credit WHERE user_id = ?']) n += Number(db.prepare(sql).run(id).changes);
+        const hasStats = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'stat_events'").get();
+        if (hasStats) n += Number(db.prepare('UPDATE stat_events SET viewer_id = NULL, viewer_name = NULL WHERE viewer_id = ?').run(id).changes);
+        return n;
+      });
     },
 
     // ----- Bits-Guthaben -----
