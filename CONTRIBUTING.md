@@ -9,6 +9,8 @@ Thanks for wanting to help! *Deutsch weiter unten.*
 - **Send pull requests.** For bigger changes please open an issue first so we can agree on the approach.
 
 ## Development
+- Start with [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md) (German): modules, the life of a redemption,
+  the contract a new game must fulfil and the safety rules that never change.
 - Node.js ≥ 22.13, no npm dependencies. `npm start` runs the server, `npm test` runs the full
   self-test against a simulated Twitch, OBS and Zomboid mod (about 5 minutes). It must stay green.
   Install the Python package `lupa` (`pip install lupa`) so the Lua mod test runs too; in CI it is mandatory.
@@ -36,5 +38,6 @@ By contributing you agree that your work is licensed under the GNU GPL v3.0 or l
   Dashboard bündelt alles Nötige ohne Geheimnisse.
 - **Ideen** für Effekte oder Spiele über die Vorlage „Idee".
 - **Pull Requests** gern; bei größeren Änderungen bitte vorher ein Issue öffnen.
+- Einstieg in den Code: [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md).
 - `npm test` muss grün bleiben, Texte immer in `locale/de.json` und `locale/en.json`.
 - Mit einem Beitrag stimmst du zu, dass er unter der GPL v3.0 oder neuer steht.
