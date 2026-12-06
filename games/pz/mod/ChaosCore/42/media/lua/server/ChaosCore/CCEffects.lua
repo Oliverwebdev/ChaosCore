@@ -609,6 +609,7 @@ B.vehicle = function(a, ctx)
 end
 
 ---------------------------------------------------------------- airdrop: Versorgungsabwurf - Gegenstände liegen ein Stück entfernt
+-- name (ab 1.4.1): Spenderspur - die Gegenstände tragen den Namen des Zuschauers ("{user}s Vorräte")
 B.airdrop = function(a, ctx)
     local p = ctx.player
     local pz = math.floor(p:getZ())
@@ -618,10 +619,14 @@ B.airdrop = function(a, ctx)
         local sq = getCell():getGridSquare(x, y, pz)
         if sq and sq:isFree(false) and sq:isSolidFloor() then
             local placed = {}
+            local label = str(a.name, 60)
+            if label ~= "" then label = string.gsub(label, "{user}", function() return str(ctx.user, 25) end) end
+            local named = 0
             for _, alts in ipairs(list) do
                 local full = C.findItem(alts)
                 if full then
                     local it = sq:AddWorldInventoryItem(full, 0.5, 0.5, 0)
+                    if it and label ~= "" and pcall(function() it:setName(label); it:setCustomName(true) end) then named = named + 1 end
                     if C.protect and it then C.protect.world[#C.protect.world + 1] = { sq = sq, item = it } end
                     placed[#placed + 1] = full
                 end
@@ -629,7 +634,7 @@ B.airdrop = function(a, ctx)
             if #placed == 0 then error("item: keiner der Gegenstände existiert", 0) end
             if a.sound then C.playSoundAt(x, y, pz, a.sound) end
             say(p, str(a.text or "Versorgungsabwurf in der Nähe!", 80), true)
-            return { placed = placed, x = x, y = y }
+            return { placed = placed, x = x, y = y, named = named }
         end
     end
     error("busy: kein freier Platz für den Abwurf", 0)

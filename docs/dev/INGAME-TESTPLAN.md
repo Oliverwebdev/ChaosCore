@@ -62,6 +62,18 @@ Zusätzlich von Hand (der Stream-Check prüft nur, dass die Mod quittiert, nicht
 | 2.29 | ChaosCore während eines Effekts beenden und neu starten | Einlösung wird erledigt oder erstattet, nichts doppelt | |
 | 2.30 | Not-Aus | Laufende Wellen enden, Warteschlange wird erstattet | |
 
+### Momente (Phase 5)
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 2.31 | Szene: Effekt mit 10 s Vorwarnung, Nachwirkung und Aufräumen einlösen | Warnung über der Figur und im Overlay, dann Effekt, Pause, Nachwirkung, Aufräumen; Zeitleiste im Verlauf zeigt alle Schritte | |
+| 2.32 | Szene in der Vorwarnung überspringen | Nichts läuft im Spiel, Kanalpunkte zurück | |
+| 2.33 | Szene: Figur stirbt während des Hauptteils | Aufräumen läuft trotzdem, keine hängenden Effekte | |
+| 2.34 | Helfer gegen Chaos an (Preis 2), zwei Hilfen, dann „Besuch von hinten“ | Meldung „Die Helfer schwächen … ab“ über der Figur, weniger Zombies als sonst | |
+| 2.35 | Chronik: Knopf „Chronik im Spiel zeigen“ und `!chronik` im Chat | Eine Zeile über der Figur mit Helfern (♥) und Chaosstiftern (☠); zweites `!chronik` innerhalb einer Minute ohne Wirkung | |
+| 2.36 | Chronik nach einem vollen Spieltag | „Tag N überlebt …“ erscheint einmal | |
+| 2.37 | Versorgungsabwurf | Gegenstände am Boden heißen „&lt;Name&gt;s Vorräte“ (Rechtsklick/Inventar) | |
+
 ## 3. CS2 (Regression)
 
 | # | Prüfung | Erwartung | Ergebnis |

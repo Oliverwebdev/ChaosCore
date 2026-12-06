@@ -694,6 +694,7 @@
         "game": {
           "cmd": "airdrop",
           "args": {
+            "name": "{user}s Vorräte",
             "items": [
               [
                 "Base.TinnedBeans",

@@ -8,6 +8,8 @@ beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`
 Reliability groundwork.
 
 ### Added
+- **Donor traces (Project Zomboid):** the supply drop now carries the viewer's name like gifts already did
+  ("Anna's supplies"), via the block's `name` field (mod 1.4.1).
 - **Survival chronicle (Project Zomboid):** ChaosCore remembers per character who helped and who caused chaos.
   One line ("Day 2 survived · ♥ Anna 3, Ben 2 · ☠ Kai 2") appears above the character inside the game after
   every full in-game day, on a dashboard button, or when a viewer types `!chronik` (once per minute). A new

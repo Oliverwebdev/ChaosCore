@@ -142,7 +142,8 @@ Perks = { FromString = function(n) return n end }
 xp = {}
 building = { getDef = function() return "def" end }
 sq = { isSolidFloor = function() return true end, isFree = function() return true end, isOutside = function() return outside ~= false end,
-  getBuilding = function() return sqBuilding end, AddWorldInventoryItem = function(_, n) log.ground[#log.ground + 1] = n end }
+  getBuilding = function() return sqBuilding end, AddWorldInventoryItem = function(_, n) log.ground[#log.ground + 1] = n
+    local it = { full = n }; function it:setName(x) log.groundNames = log.groundNames or {}; log.groundNames[#log.groundNames + 1] = x end; function it:setCustomName() end; return it end }
 objs = {}
 vehicles = {}
 sq.getObjects = function() return list(objs) end
@@ -467,6 +468,9 @@ check(r["ok"] and L.eval("log.fuel") == 25, f"Fluchtwagen mit halbem Tank: {r}")
 check(run("vehicle", {"cars": ["Base.NoCar"]})["err"] == "item", "unbekanntes Auto")
 r = run("airdrop", {"items": [["Base.Nope", "Base.Bandage"], ["Base.Axe"]], "dist": 6})
 check(r["ok"] and list(L.eval("log.ground").values()) == ["Base.Bandage", "Base.Axe"], f"Versorgungsabwurf: {r}")
+check(r["info"]["named"] == 0 and L.eval("log.groundNames") is None, f"ohne Namen keine Spenderspur: {r}")
+r = run("airdrop", {"items": [["Base.Axe"]], "dist": 6, "name": "{user}s Vorräte"})
+check(r["ok"] and r["info"]["named"] == 1 and list(L.eval("log.groundNames").values()) == ["Fans Vorräte"], f"Spenderspur am Abwurf: {r} {L.eval('log.groundNames')}")
 L.execute("for _, z in ipairs(zombies) do z.dead = true end")
 r = run("zombies", {"count": 4, "maxActive": 40, "form": "two_sides", "crawler": True})
 check(r["ok"] and r["info"]["spawned"] == 4 and L.eval("log.lastCrawler") is True, f"Zwei Seiten, Kriecher: {r}")

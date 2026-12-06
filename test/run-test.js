@@ -4840,6 +4840,9 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     pzm.st.hours = 49;
     await waitFor(() => msgs().some((c) => /^Tag 2 überlebt · ♥ Helfer1/.test(c.args.text)), 5000, 'Tag 2 überlebt');
     pzm.st.hours = 5;
+    // Spenderspur: der Versorgungsabwurf trägt den Namen des Zuschauers (Baustein-Feld "name", geprüft wie bei Geschenken)
+    eq((await st()).actions.find((a) => a.id === 'pz_airdrop').game.args.name, '{user}s Vorräte');
+    eq((await api('action/update', { id: 'pz_airdrop', game: { cmd: 'airdrop', args: { items: [['Base.Axe']], name: 'x'.repeat(61) } } })).status, 400, 'Name über 60 Zeichen');
     {
       const { PzStats } = await import('../src/games/pz-stats.js');
       const ps = new PzStats({ logger: { warn() {}, info() {} } });
