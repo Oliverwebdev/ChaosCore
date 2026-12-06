@@ -14,9 +14,13 @@ on:
         type: boolean
         default: true
       replace:
-        description: "Replace an existing release with the same tag"
+        description: "Replace an existing release with the same tag (deletes it first!)"
         type: boolean
         default: false
+      confirm_replace:
+        description: "Only with replace: type the full tag (e.g. v2.2.0-beta.1) to confirm deleting that release"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -36,6 +40,25 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q gcc-mingw-w64-x86-64-win32 binutils-mingw-w64-x86-64 nsis unzip zip python3-pil
+      # Ein veröffentlichtes Release darf nicht durch einen Fehlklick verschwinden: Ersetzen nur, wenn der
+      # Tag zur Bestätigung ausgeschrieben wurde. Geprüft vor dem Bauen, damit kein Lauf umsonst ist.
+      - name: Check replace confirmation
+        if: ${{ inputs.replace }}
+        env:
+          CONFIRM: ${{ inputs.confirm_replace }}
+          LABEL: ${{ inputs.label }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}-${LABEL}"
+          if [ "$CONFIRM" != "$TAG" ]; then
+            echo "::error::replace is on, but confirm_replace is '$CONFIRM' instead of '$TAG'. Nothing was deleted."
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install lupa for the Zomboid mod test
+        run: pip install lupa
       - name: Self-test
         run: npm test
       - name: Build Windows installer and portable zip
