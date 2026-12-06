@@ -18,6 +18,11 @@ Reliability groundwork, no new features.
   (`PRAGMA user_version`); a database from a newer ChaosCore is refused with a clear message.
   Deleting a viewer's data and ending a season are now all-or-nothing.
 
+- **Zomboid mod 1.4.1:** "Sneezing fit" no longer makes the character sneeze forever (without a cold the game
+  never ends the sneeze; it now stops after a few seconds, and a sneeze stuck in an old save is ended
+  automatically). "Doors open" only counts doors and windows that really opened: the game silently refused
+  doors with a key lock, so the effect reported success while nothing happened.
+
 ### Development
 - The Lua test of the Zomboid mod is mandatory in CI (a missing `lupa` fails the run instead of skipping).
 - `npm run lint`: ESLint for real error sources only, as a separate CI job; four unused imports removed.
