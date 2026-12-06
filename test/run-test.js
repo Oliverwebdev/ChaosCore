@@ -2900,7 +2900,7 @@ await t('Dashboard-Bereich und Overlay-Panel "Session Stats" - Texte de/en volls
   for (const k of used) { yes(de[k], `de fehlt: ${k}`); yes(en[k], `en fehlt: ${k}`); }
   eq(stringsFor('en')['dash.stTortureHeading'], 'Torture leaderboard');
   yes(/data-section="session"/.test(dash) && /data-nav="stats"/.test(dash), 'Bereich und Navigation');
-  for (const src of [dash, ovl, fs.readFileSync(path.join(ROOT, 'src', 'config.js'), 'utf8')]) yes(/LAYOUT_(?:EDITOR_DEFAULTS|PANELS)[^\n]*stats/.test(src), 'Panel "stats" im Layout');
+  for (const src of [dash, ovl, fs.readFileSync(path.join(ROOT, 'src', 'config-overlay.js'), 'utf8')]) yes(/LAYOUT_(?:EDITOR_DEFAULTS|PANELS)[^\n]*stats/.test(src), 'Panel "stats" im Layout');
   // Blitzschutz: im Stats-Teil des Overlays keine Endlos-/Stufen-Animation, nur sanfte Übergänge.
   const statsCss = ovl.slice(ovl.indexOf('/* ---- Session Stats'), ovl.indexOf('#conn {'));
   yes(statsCss.length > 500 && !/animation\s*:/.test(statsCss) && /prefers-reduced-motion/.test(statsCss), 'Overlay-Stats ohne Blitz-Animation');

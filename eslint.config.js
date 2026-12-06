@@ -17,6 +17,8 @@ export default [
       'no-empty': ['error', { allowEmptyCatch: true }],
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
       'no-control-regex': 'off', // gewollt: Steuerzeichen werden aus Namen und Texten gefiltert
+      // Das globale "crypto" ist WebCrypto (ohne randomBytes); in Node immer node:crypto importieren.
+      'no-restricted-globals': ['error', { name: 'crypto', message: "import crypto from 'node:crypto'" }],
     },
   },
   // Die Tests steuern das Dashboard im Browser (Playwright): dort laufen Teile im Seitenkontext
