@@ -501,8 +501,13 @@ export class Engine extends EventEmitter {
   }
 
   async setStatus(item, status) {
-    try { await this.twitch.setRedemption(item.redemptionId, item.rewardId, status); }
-    catch (e) { logger.error(`Twitch-Status ${status} für ${item.user} fehlgeschlagen: ${e.message}`); }
+    try {
+      await this.twitch.setRedemption(item.redemptionId, item.rewardId, status);
+      this.db.event(item.dbId, 'twitch', status);
+    } catch (e) {
+      logger.error(`Twitch-Status ${status} für ${item.user} fehlgeschlagen: ${e.message}`);
+      this.db.event(item.dbId, 'twitch_failed', `${status}: ${e.message}`);
+    }
   }
 
   // Nach einem Absturz liegen gebliebene Einlösungen erstatten (nur eigene Rewards).
@@ -887,6 +892,7 @@ export class Engine extends EventEmitter {
         logger.warn(`${item.action.title}, Schritt ${i + 1}: ${why}`); continue;
       }
       const r = await this.gameLink.run(g.cmd, args, item.user, { meta: { redemptionId: item.redemptionId, user: item.user, title: item.action.title } });
+      this.db.event(item.dbId, r.ok ? 'game_ok' : 'game_failed', `${g.cmd}${steps.length > 1 ? ` (${i + 1}/${steps.length})` : ''}${r.ok ? (r.info && Object.keys(r.info).length ? ` ${JSON.stringify(r.info)}` : '') : `: ${r.err || r.msg || '?'}`}`);
       // für die Statistik (Simulationen zählen dort nicht)
       this.emit('game_result', { user: item.user, action: item.action, step: g, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, test: !!item.test, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
       if (!r.ok) {

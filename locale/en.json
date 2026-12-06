@@ -2128,6 +2128,25 @@
     "owKBites": "Bites",
     "owKHpLost": "Damage taken",
     "owKSlept": "Hours slept",
-    "owKXp": "Experience"
+    "owKXp": "Experience",
+    "tl": {
+      "hint": "Click a row: every step of this redemption",
+      "title": "Timeline",
+      "received": "Received",
+      "queued": "Queued",
+      "running": "Running",
+      "done": "Done",
+      "refunded": "Refunded",
+      "failed": "Failed",
+      "twitch": "Twitch confirmed",
+      "twitch_failed": "Twitch update failed",
+      "game_ok": "Game confirmed",
+      "game_failed": "Game rejected",
+      "none": "No steps stored for this redemption (older than 30 days or from before this update).",
+      "src_twitch": "Channel points",
+      "src_bits": "Bits",
+      "src_pot": "Community pot",
+      "src_credit": "Bits credit"
+    }
   }
 }

@@ -25,6 +25,14 @@ export function transaction(db, fn) {
 // Der erreichte Stand steht in PRAGMA user_version. Neue Änderungen NUR hinten anhängen, nie umsortieren.
 // Ältere Datenbanken (vor diesem System, user_version 0) haben einen Teil der Spalten schon - darum
 // prüft jeder Schritt erst, ob die Spalte fehlt.
+const EVENT_KEEP_MS = 30 * 86400000;
+
+// Woher eine Einlösung kam - steckt in der Kennung (Twitch-Einlösungen tragen die Twitch-ID).
+export function redemptionSource(rid) {
+  const m = /^(bits|pot|credit|sim|test)_/.exec(String(rid || ''));
+  return m ? m[1] : 'twitch';
+}
+
 const MIGRATIONS = [
   // 1: Highlights - Hochkant-Datei
   (db) => addColumn(db, 'highlights', 'short_file', 'TEXT'),
@@ -32,6 +40,10 @@ const MIGRATIONS = [
   (db) => addColumn(db, 'highlights', 'ai', 'TEXT'),
   // 3: Bits-Guthaben - Abrechnungsart (minute: remaining_ms = Millisekunden; round/once: remaining_ms = Einheiten)
   (db) => addColumn(db, 'bits_credit', 'unit', "TEXT DEFAULT 'minute'"),
+  // 4: Zeitleiste je Einlösung - jeder Schritt (Twitch, Warteschlange, Spiel, Erstattung) mit Zeitpunkt
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS redemption_events (id INTEGER PRIMARY KEY AUTOINCREMENT,
+    red_id INTEGER NOT NULL, ts INTEGER NOT NULL, step TEXT NOT NULL, detail TEXT);
+    CREATE INDEX IF NOT EXISTS idx_red_events ON redemption_events(red_id, id);`),
 ];
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
@@ -99,7 +111,12 @@ export function openDb(file) {
     perAction: db.prepare(`SELECT action_id, COUNT(*) AS n, SUM(status = 'done') AS done, SUM(status = 'refunded') AS refunded,
       SUM(status = 'failed') AS failed, MAX(ts) AS last FROM redemptions GROUP BY action_id`),
     waits: db.prepare(`SELECT AVG(started_at - queued_at) AS avg FROM redemptions WHERE status = 'done' AND started_at IS NOT NULL AND queued_at IS NOT NULL AND ts > ?`),
-    recent: db.prepare('SELECT ts, user_name, action_id, cost, status, reason FROM redemptions ORDER BY id DESC LIMIT ?'),
+    recent: db.prepare('SELECT id, ts, user_name, action_id, cost, status, reason FROM redemptions ORDER BY id DESC LIMIT ?'),
+    evAdd: db.prepare('INSERT INTO redemption_events (red_id, ts, step, detail) VALUES (?, ?, ?, ?)'),
+    evList: db.prepare('SELECT ts, step, detail FROM redemption_events WHERE red_id = ? ORDER BY id ASC LIMIT 200'),
+    evPrune: db.prepare('DELETE FROM redemption_events WHERE ts < ?'),
+    redById: db.prepare(`SELECT id, redemption_id, ts, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at
+      FROM redemptions WHERE id = ?`),
     // Zuschauer-Statistik für den eingebauten Chat-Befehl - Daten, die
     // ChaosCore ohnehin schon sammelt (kein anderer Chatbot kann das wissen).
     favoriteAction: db.prepare(`SELECT action_id, COUNT(*) AS n FROM redemptions
@@ -134,6 +151,12 @@ export function openDb(file) {
   };
   let sessionId = null;
   let seasonId = null;
+  // Zeitleisten älter als 30 Tage braucht niemand mehr zur Fehlersuche - die Einlösung selbst bleibt.
+  q.evPrune.run(Date.now() - EVENT_KEEP_MS);
+  const event = (id, step, detail = null) => {
+    if (!id) return;
+    try { q.evAdd.run(id, Date.now(), String(step).slice(0, 40), detail == null ? null : String(detail).slice(0, 300)); } catch { /* Zeitleiste ist nur Zusatz */ }
+  };
 
   return {
     raw: db,
@@ -154,10 +177,27 @@ export function openDb(file) {
       const now = Date.now();
       const res = q.insert.run(r.redemptionId, this.session(), now, r.userId, r.userName, r.rewardId || null, r.actionId, r.category, r.cost, now);
       if (!res.changes) return null;
-      return Number(res.lastInsertRowid);
+      const id = Number(res.lastInsertRowid);
+      event(id, 'received', `${redemptionSource(r.redemptionId)}${r.cost ? ` · ${r.cost}` : ''}`);
+      return id;
     },
     set(id, status, { reason, started, finished, detail } = {}) {
       q.update.run(status, reason ?? null, started ?? null, finished ?? null, detail ?? null, id);
+      event(id, status, reason ?? null);
+    },
+    // Zusätzlicher Schritt in der Zeitleiste (z. B. Twitch-Rückmeldung, Quittung der Spiel-Mod)
+    event,
+    // Eine Einlösung mit allen Schritten, für die Fehlersuche im Dashboard
+    timeline(id) {
+      const r = q.redById.get(Number(id));
+      if (!r) return null;
+      const num = (v) => (v == null ? null : Number(v));
+      return {
+        id: Number(r.id), redemptionId: r.redemption_id, source: redemptionSource(r.redemption_id), ts: num(r.ts), user: r.user_name,
+        actionId: r.action_id, category: r.category, cost: num(r.cost), status: r.status, reason: r.reason,
+        queuedAt: num(r.queued_at), startedAt: num(r.started_at), finishedAt: num(r.finished_at),
+        events: q.evList.all(Number(id)).map((e) => ({ ts: Number(e.ts), step: e.step, detail: e.detail })),
+      };
     },
     userCount: (userId, category) => Number(q.countUser.get(db_session(), userId, category).n),
     distinctViewers: () => Number(q.viewers.get(db_session()).n),
@@ -237,6 +277,8 @@ export function openDb(file) {
       // Datenschutz-Löschung: alles oder nichts - nie ein halb gelöschter Zuschauer
       return transaction(db, () => {
         let n = 0;
+        // Zeitleisten zuerst (sie hängen an den Einlösungen und können Spielernamen in der Mod-Quittung enthalten)
+        db.prepare('DELETE FROM redemption_events WHERE red_id IN (SELECT id FROM redemptions WHERE user_id = ?)').run(id);
         for (const sql of ['DELETE FROM redemptions WHERE user_id = ?', 'DELETE FROM viewers WHERE user_id = ?', 'DELETE FROM season_viewers WHERE user_id = ?', 'DELETE FROM bits_credit WHERE user_id = ?']) n += Number(db.prepare(sql).run(id).changes);
         const hasStats = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'stat_events'").get();
         if (hasStats) n += Number(db.prepare('UPDATE stat_events SET viewer_id = NULL, viewer_name = NULL WHERE viewer_id = ?').run(id).changes);

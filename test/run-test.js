@@ -836,6 +836,20 @@ await t('Cooldown: zweite starke Aktion direkt danach wird erstattet', async () 
   const id = redeem('Routenwechsel', 'carol'); await done(id, 'CANCELED');
   eq(await reasonOf('route_change'), 'Cooldown läuft noch');
 });
+await t('Zeitleiste je Einlösung: erledigt und erstattet lassen sich Schritt für Schritt nachvollziehen (Dashboard-API)', async () => {
+  const rows = (await st()).recent;
+  const steps = async (r) => (await api('redemption/timeline', { id: r.id })).json.events.map((e) => e.step);
+  const ok = rows.find((r) => r.action_id === 'route_change' && r.status === 'done');
+  const no = rows.find((r) => r.action_id === 'route_change' && r.status === 'refunded');
+  yes(ok && no, 'beide Einlösungen im Verlauf');
+  const a = await steps(ok);
+  eq(a[0], 'received'); yes(a.includes('queued') && a.includes('running') && a.includes('done'), `Schritte: ${a}`);
+  yes(a.indexOf('done') < a.lastIndexOf('twitch'), `Twitch-Bestätigung nach "done": ${a}`);
+  const b = (await api('redemption/timeline', { id: no.id })).json;
+  eq(b.source, 'twitch'); eq(b.events.at(-2).step, 'refunded'); eq(b.events.at(-2).detail, 'Cooldown läuft noch');
+  eq(b.events.at(-1).step, 'twitch'); eq(b.events.at(-1).detail, 'CANCELED');
+  eq((await api('redemption/timeline', { id: 999999 })).status, 404);
+});
 await t('Ohne CS2-Verbindung: Utility-Steuer wird erstattet statt blind zu feuern', async () => {
   await done(redeem('Utility-Steuer', 'dora'), 'CANCELED');
   eq(await reasonOf('utility_tax'), 'Braucht die CS2-Verbindung (GSI)');

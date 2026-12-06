@@ -352,7 +352,8 @@ function paint(s) {
     applyBitsDir();
   }
 
-  $('recent').replaceChildren(...s.recent.map((r) => el('tr', {}, el('td', {}, fmtTime(r.ts)), el('td', {}, r.user_name || ''), el('td', {}, r.action_id), el('td', { class: 'st-' + r.status }, r.status), el('td', { class: 'muted' }, r.reason || ''))));
+  recentRows = s.recent;
+  renderRecent();
   $('wait').textContent = s.avgWaitMs ? tr('dash.avgWait', 'Ø Wartezeit in der Queue (14 Tage): {s} s').replace('{s}', (s.avgWaitMs / 1000).toFixed(1)) : '';
   const log = $('log'); const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
   log.textContent = s.log.join('\n'); if (atEnd) log.scrollTop = log.scrollHeight;
@@ -436,3 +437,36 @@ for (const b of $('fxFilter').querySelectorAll('[data-f]')) b.onclick = () => {
   for (const x of $('fxFilter').querySelectorAll('[data-f]')) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }
   applyFxFilter();
 };
+
+// Verlauf: ein Klick auf eine Einlösung zeigt ihre Zeitleiste (Twitch -> Warteschlange -> Spiel -> Ende/Erstattung).
+// Die Tabelle wird bei jedem Status neu gebaut - darum merkt sich tlOpen, welche Zeile offen ist.
+let recentRows = [];
+let tlOpen = null;
+let tlData = null;
+function tlLabel(step) { return tr('dash.tl.' + step, step); }
+function tlRow() {
+  const evs = tlData?.events || [];
+  const t0 = evs[0]?.ts || tlData?.ts || 0;
+  const src = tlData ? tr('dash.tl.src_' + tlData.source, tlData.source) : '';
+  const body = evs.length
+    ? el('ol', { class: 'tl' }, ...evs.map((e) => el('li', { class: 'st-' + e.step.replace(/_ok$/, '') },
+      el('b', {}, tlLabel(e.step)), ' ', el('span', { class: 'muted' }, `+${((e.ts - t0) / 1000).toFixed(1)} s`), e.detail ? ` · ${e.detail}` : '')))
+    : el('p', { class: 'muted' }, tr('dash.tl.none', 'Keine Schritte gespeichert.'));
+  return el('tr', { class: 'tl-row' }, el('td', { colspan: '5' }, el('small', { class: 'muted' }, `${tr('dash.tl.title', 'Zeitleiste')} #${tlOpen} · ${src}`), body));
+}
+function renderRecent() {
+  const rows = [];
+  for (const r of recentRows) {
+    rows.push(el('tr', { class: 'tl-click' + (tlOpen === r.id ? ' open' : ''), title: tr('dash.tl.hint', 'Zeile anklicken: alle Schritte dieser Einlösung'), onclick: () => toggleTimeline(r.id) },
+      el('td', {}, fmtTime(r.ts)), el('td', {}, r.user_name || ''), el('td', {}, r.action_id), el('td', { class: 'st-' + r.status }, r.status), el('td', { class: 'muted' }, r.reason || '')));
+    if (tlOpen === r.id && tlData) rows.push(tlRow());
+  }
+  $('recent').replaceChildren(...rows);
+}
+async function toggleTimeline(id) {
+  if (!id) return;
+  if (tlOpen === id) { tlOpen = null; tlData = null; renderRecent(); return; }
+  tlOpen = id; tlData = null;
+  try { tlData = await api('redemption/timeline', { id }); } catch (e) { tlData = { events: [], source: '', error: e.message }; }
+  renderRecent();
+}

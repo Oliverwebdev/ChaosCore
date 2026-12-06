@@ -3,6 +3,12 @@
 import { applyAutoIdle, applyBitsCredit, applyBitsMenu, applyCommunityGoal, applyCriticalKeys, applyModeLock, applyQueuePolicy, loadActions, loadBitsActions } from '../config.js';
 
 export const post = {
+  // Zeitleiste einer Einlösung: Twitch -> Warteschlange -> Spiel -> Abschluss oder Erstattung
+  '/api/redemption/timeline': async ({ body, res, json, rt }) => {
+    const id = Number(body.id);
+    const tl = Number.isInteger(id) && id > 0 ? rt.db.timeline(id) : null;
+    return json(res, tl ? 200 : 404, tl || { error: 'Diese Einlösung gibt es nicht (mehr).' });
+  },
   '/api/panic': async ({ res, json, rt }) => {
     const { engine } = rt;
     await engine.panic('Not-Aus (Dashboard)'); return json(res, 200, { ok: true });

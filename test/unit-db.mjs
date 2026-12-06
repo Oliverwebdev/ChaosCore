@@ -23,6 +23,7 @@ let db = openDb(oldFile);
 assert.equal(ver(db.raw), SCHEMA_VERSION);
 assert.ok(cols(db.raw, 'highlights').includes('short_file') && cols(db.raw, 'highlights').includes('ai'));
 assert.ok(cols(db.raw, 'bits_credit').includes('unit'));
+assert.ok(cols(db.raw, 'redemption_events').includes('step'), 'Zeitleisten-Tabelle nachgerüstet');
 assert.equal(db.raw.prepare('SELECT unit FROM bits_credit').get().unit, 'minute', 'alte Guthaben bekommen den Standard');
 db.raw.close();
 
@@ -42,10 +43,30 @@ db = openDb(path.join(DATA, 'neu.db'));
 db.raw.exec("CREATE TABLE probe (v TEXT)");
 assert.throws(() => transaction(db.raw, () => { db.raw.exec("INSERT INTO probe VALUES ('a')"); throw new Error('Abbruch'); }), /Abbruch/);
 assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM probe').get().n, 0, 'zurückgerollt');
+// Zeitleiste: jede Einlösung bekommt ihre Schritte in Reihenfolge, und die Datenschutz-Löschung nimmt sie mit
+const rid = db.record({ redemptionId: 'tw-1', userId: 'u1', userName: 'Anna', rewardId: 'r1', actionId: 'a1', category: 'c', cost: 500 });
+assert.equal(db.record({ redemptionId: 'tw-1', userId: 'u1', userName: 'Anna', rewardId: 'r1', actionId: 'a1', category: 'c', cost: 500 }), null, 'doppelt');
+db.set(rid, 'queued');
+db.set(rid, 'running', { started: Date.now() });
+db.event(rid, 'game_ok', 'spawn_zombies {"n":3}');
+db.set(rid, 'refunded', { reason: 'Cooldown läuft noch' });
+db.event(rid, 'twitch', 'CANCELED');
+const tl = db.timeline(rid);
+assert.equal(tl.source, 'twitch');
+assert.equal(tl.status, 'refunded');
+assert.deepEqual(tl.events.map((e) => e.step), ['received', 'queued', 'running', 'game_ok', 'refunded', 'twitch']);
+assert.equal(tl.events[0].detail, 'twitch · 500');
+assert.equal(tl.events[4].detail, 'Cooldown läuft noch');
+assert.equal(db.timeline(rid + 999), null);
+const bid = db.record({ redemptionId: 'bits_u9_1_100', userId: 'u9', userName: 'Bo', rewardId: null, actionId: 'b1', category: 'bits', cost: 100 });
+assert.equal(db.timeline(bid).source, 'bits');
+assert.equal(db.recent(5)[0].id, bid, 'Verlauf liefert die ID für die Zeitleiste');
 db.addViewer('u1', 'Anna', 2);
 db.addSeasonViewer('u1', 'Anna', 2);
 assert.ok(db.deleteViewer('u1') >= 2);
 assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM season_viewers WHERE user_id = 'u1'").get().n, 0);
+assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM redemption_events WHERE red_id = ?').get(rid).n, 0, 'Zeitleiste mitgelöscht');
+assert.ok(db.timeline(bid).events.length > 0, 'andere Zuschauer bleiben');
 
 // 6. Season wechseln: alte beendet, neue offen
 const s1 = db.currentSeason();

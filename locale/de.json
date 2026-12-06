@@ -2128,6 +2128,25 @@
     "owKBites": "Bisse",
     "owKHpLost": "Schaden eingesteckt",
     "owKSlept": "Stunden geschlafen",
-    "owKXp": "Erfahrung"
+    "owKXp": "Erfahrung",
+    "tl": {
+      "hint": "Zeile anklicken: alle Schritte dieser Einlösung",
+      "title": "Zeitleiste",
+      "received": "Eingegangen",
+      "queued": "In der Warteschlange",
+      "running": "Läuft",
+      "done": "Fertig",
+      "refunded": "Erstattet",
+      "failed": "Fehlgeschlagen",
+      "twitch": "Twitch bestätigt",
+      "twitch_failed": "Twitch-Meldung fehlgeschlagen",
+      "game_ok": "Spiel bestätigt",
+      "game_failed": "Spiel hat abgelehnt",
+      "none": "Für diese Einlösung sind keine Schritte gespeichert (älter als 30 Tage oder vor diesem Update).",
+      "src_twitch": "Kanalpunkte",
+      "src_bits": "Bits",
+      "src_pot": "Gemeinschaftstopf",
+      "src_credit": "Bits-Guthaben"
+    }
   }
 }

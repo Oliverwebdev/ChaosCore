@@ -157,6 +157,9 @@ tr.off td { opacity: .5; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .scroll { overflow-x: auto; max-width: 100%; }
 .log { font: 12px/1.55 "Cascadia Mono", Consolas, monospace; color: var(--dim); max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; background: var(--input-bg); padding: 12px; border-radius: 10px; border: 1px solid var(--line); }
+tr.tl-click { cursor: pointer; } tr.tl-click:hover, tr.tl-click.open { background: rgba(127,127,127,.12); }
+ol.tl { margin: 4px 0 6px; padding-left: 20px; } ol.tl li { margin: 2px 0; }
+.st-done, .st-game, .st-twitch { color: var(--ok); } .st-game_failed, .st-twitch_failed { color: var(--bad-text); }
 .st-done { color: var(--ok); } .st-refunded, .st-failed { color: var(--bad-text); } .st-queued, .st-running { color: var(--warn-text); }
 ul.plain { margin: 0; padding-left: 18px; }
 .row-tools { display: flex; gap: 6px; flex-wrap: wrap; }

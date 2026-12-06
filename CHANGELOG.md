@@ -5,7 +5,13 @@ beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`
 
 ## Unreleased
 
-Reliability groundwork, no new features.
+Reliability groundwork.
+
+### Added
+- **Timeline per redemption:** in "History & log", click a redemption to see every step with its time:
+  received (channel points, Bits, community pot or Bits credit), queued, running, what the game mod
+  confirmed or rejected, done or refunded with the reason, and whether Twitch accepted the status change.
+  Kept for 30 days; deleting a viewer's data removes it too.
 
 ### Fixed
 - **Settings survive a crash while saving:** config, effect and Bits files are written to a temporary file
@@ -27,6 +33,8 @@ Reliability groundwork, no new features.
 - The Lua test of the Zomboid mod is mandatory in CI (a missing `lupa` fails the run instead of skipping).
 - `npm run lint`: ESLint for real error sources only, as a separate CI job; four unused imports removed.
 - Test duration documented consistently (about 5 minutes).
+- `server.js`, `config.js` and `engine.js` are split into topic modules (`src/routes/`, `src/config-*.js`,
+  `src/engine-*.js`); behaviour is unchanged and every existing import keeps working.
 
 ## 2.2.0 (beta)
 
