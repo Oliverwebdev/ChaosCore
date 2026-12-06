@@ -1,6 +1,6 @@
 {
   "name": "chaoscore",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Let your Twitch chat play your game: channel points and Bits trigger live effects in Counter-Strike 2 and Project Zomboid, with OBS overlay, highlights and statistics.",
   "license": "GPL-3.0-or-later",
   "author": "WebDevOli",

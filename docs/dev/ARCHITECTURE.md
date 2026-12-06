@@ -1,6 +1,6 @@
 # ChaosCore – Architektur
 
-Stand: Unreleased (nach 2.2.0). Für Entwickler: wie die Teile zusammenhängen, welche Regeln nie
+Stand: 2.3.0. Für Entwickler: wie die Teile zusammenhängen, welche Regeln nie
 gebrochen werden dürfen und was ein neues Spiel liefern muss.
 
 ## 1. Überblick

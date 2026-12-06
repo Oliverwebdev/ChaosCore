@@ -3,9 +3,11 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
-## Unreleased
+## 2.3.0 (beta)
 
-Reliability groundwork.
+Reliability groundwork and moments instead of single effects. First published release since 2.0.0, so it
+also brings everything from 2.1.0 and 2.2.0 below. The new Zomboid features (scenes, helpers vs. chaos,
+chronicle, donor traces) are tested against a simulated game, not yet in the real game.
 
 ### Added
 - **Donor traces (Project Zomboid):** the supply drop now carries the viewer's name like gifts already did
@@ -52,7 +54,7 @@ Reliability groundwork.
 - `server.js`, `config.js` and `engine.js` are split into topic modules (`src/routes/`, `src/config-*.js`,
   `src/engine-*.js`); behaviour is unchanged and every existing import keeps working.
 
-## 2.2.0 (beta)
+## 2.2.0 (not released separately, included in 2.3.0)
 
 ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 
@@ -156,7 +158,7 @@ ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
 - Project Zomboid has not been tested in the real game yet (tested against a stubbed game API, Build 42.21).
 - Multiplayer servers are not supported for Project Zomboid.
 
-## 2.1.0 (beta)
+## 2.1.0 (not released separately, included in 2.3.0)
 
 Clips that actually happen, and a way to get them onto YouTube and TikTok.
 
