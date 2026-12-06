@@ -60,8 +60,11 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 
 Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 
-> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.2 Beta**). CS2 ist live in CS2 und OBS
-> unter Windows getestet, Project Zomboid im echten Spiel. Rechne mit Ecken und Kanten —
+> **Early Access:** ChaosCore wird aktiv entwickelt. Der Download oben ist das neueste Release, die
+> **2.0 Beta**. Alles ab 2.1, auch **Project Zomboid**, liegt auf `main` und kommt mit dem nächsten Release;
+> bis dahin kannst du es [aus dem Quellcode bauen](#selbst-bauen). CS2 ist live in CS2 und OBS
+> unter Windows getestet, Project Zomboid im echten Spiel. Die neuesten Zomboid-Funktionen (Szenen, Helfer
+> gegen Chaos, Überlebens-Chronik, Spenderspuren) sind bisher nur gegen ein simuliertes Spiel getestet. Rechne mit Ecken und Kanten —
 > [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
 > Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist.
 
@@ -90,12 +93,20 @@ Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt
   Eine Vorgabe entscheidet: *Kanalpunkte helfen, Bits schaden* (oder umgekehrt, oder beides überall).
 - **Passt zu Twitchs Grenzen.** Twitch erlaubt 50 Belohnungen pro Kanal, deshalb schalten die Vorgaben bei
   Kanalpunkten 20 **Kern**-Effekte ein; die Karte **Twitch-Plätze** zeigt, was belegt und was frei ist.
-- **Über 90 Effekte** (Mod 1.4.0), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
+- **Über 90 Effekte** (Mod 1.4.1), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
   *Zombie-Hydra*, *Zombie-Regen*, Sprinter, Spiegelschaden, *Beweg dich oder blute*, Alarmanlage, platter
   Reifen — und zum Helfen *Erstarrt!*, *Zweiter Atem*, ein Schlüsselbund oder ein Lagerfeuer.
 - **Effekt-Baukasten ohne Code.** Einzelne Bausteine, **Kombis** (Lärm, 10 s später Zombies),
   **Zufallstöpfe** für Kanalpunkte, ein **Schutzengel**, der den nächsten Chaos-Effekt abwehrt, Stärke
   sanft/normal/heftig und Bedingungen (nur nachts, nur draußen, Mindest-Leben).
+- **Szenen statt Einzeleffekte.** Jeder Effekt kann zur kurzen Szene werden: Warnung im Overlay, eine
+  Chat-Zeile, eine Nachricht im Spiel, der Effekt selbst und ein Nachspiel, alles mit festen Zeitgrenzen.
+- **Helfer gegen Chaos.** Auf Wunsch sammeln helfende Zuschauer gemeinsam Punkte, und mit genug Punkten
+  trifft der nächste Chaos-Effekt eine Stufe sanfter. Ab Werk aus.
+- **Überlebens-Chronik.** Nach jedem Spieltag (oder mit `!chronik` im Chat) fasst deine Figur im Spiel
+  zusammen, wer geholfen und wer Chaos gestiftet hat.
+- **Spenderspuren.** Versorgungsabwürfe können den Namen des Zuschauers tragen (*„Lenas Vorräte“*), so
+  bleibt das Geschenk in der Welt.
 - **Stream-Check.** Ein Knopf löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt, ob
   jeder wirklich gewirkt hat — bevor du live gehst. Die Figur kann dabei nicht sterben und wird danach
   wiederhergestellt.
@@ -119,6 +130,7 @@ Ausführlich: [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 | **Preise für deinen Kanal** | Eine Preisstufe getrennt für Kanalpunkte und Bits — von *Kanal im Aufbau* (aus einem 5.000-Bits-Effekt werden 500) bis *großer Kanal*. Jeden Effekt mit einem Klick zwischen Kanalpunkten und Bits verschieben. |
 | **Sauberer Twitch-Abgleich** | Ein Knopf löscht alle ChaosCore-Belohnungen auf Twitch (offene Einlösungen erstattet) und legt genau die gewählten neu an — keine Reste anderer Spiele, immer Platz. |
 | **Effekt-Baukasten ohne Code** | Jeden Effekt bearbeiten, kopieren, testen und teilen, auch die mitgelieferten; eine KI baut auf Wunsch aus einer Idee einen Effekt aus geprüften Bausteinen. |
+| **Verlauf jeder Einlösung** | Jede Einlösung zeigt ihren ganzen Weg: empfangen, in der Warteschlange, ans Spiel geschickt, bestätigt oder gescheitert, erstattet — so siehst du genau, warum etwas nicht passiert ist. |
 | **Ausprobieren vor dem Stream** | „Zuschauer simulieren“ löst Belohnungen und Bits wie echt aus, ohne Twitch oder deine Statistik zu berühren; für CS2 gibt es eine Erst-Test-Checkliste, für Zomboid den Stream-Check. |
 | **Highlights & Clips** | Starke Momente werden Stream-Marker, Twitch-Clips und lokale OBS-Clips — auch hochkant mit deinem Logo (ffmpeg per Klick). Optional Upload zu YouTube Shorts und TikTok, optional KI für Titel und Hashtags. |
 | **Raid, Follow, Abo, Hype Train** | Können selbst einen Effekt auslösen — als Begrüßung oder Dankeschön. |
@@ -198,8 +210,9 @@ Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funk
 
 - [x] 1.x: CS2-Effekte, Bits-Stufen, Overlay, Dashboard, Presets, Seasons, Session Stats, Effekt-Editor, Highlights, OBS- & System-Aktionen, signierte Updates
 - [x] 2.0: neues Dashboard für jede Bildschirmgröße, Overlay-Bühne mit Spielanzeigen, Bits-Leiter ohne Zufall, Erst-Test-Checkliste
-- [x] 2.1: Uploads zu YouTube Shorts & TikTok, Belohnung „Clip das!“, KI-Assistent, Clip-Bereitschaft
-- [x] 2.2 (Beta): mehrere Spiele, **Project Zomboid** (Mod, 95 Effekte, Hilfe & Chaos, Baukasten, geschützter Stream-Check, Hardcore, Statistik), Preisstufen für kleine Kanäle, sauberer Twitch-Abgleich, Effekt-Banner und OBS-Layout-Schnittstelle, Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
+- [x] 2.1 (auf `main`, noch nicht veröffentlicht): Uploads zu YouTube Shorts & TikTok, Belohnung „Clip das!“, KI-Assistent, Clip-Bereitschaft
+- [x] 2.2 (auf `main`, noch nicht veröffentlicht): mehrere Spiele, **Project Zomboid** (Mod, 95 Effekte, Hilfe & Chaos, Baukasten, geschützter Stream-Check, Hardcore, Statistik), Preisstufen für kleine Kanäle, sauberer Twitch-Abgleich, Effekt-Banner und OBS-Layout-Schnittstelle, Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
+- [ ] 2.3 (auf `main`, im Test): Zuverlässigkeit (Erstattungen, Twitch-Ausfälle, Mod-Neustarts), Verlauf jeder Einlösung, Zomboid-Szenen, Helfer gegen Chaos, Überlebens-Chronik, Spenderspuren
 - [ ] Weitere Spiele
 - [ ] Signierter Installer
 
