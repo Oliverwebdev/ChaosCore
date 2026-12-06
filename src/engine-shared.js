@@ -88,6 +88,7 @@ export function pickBitsTier(list, bits, message = '', mode = 'points-help') {
 
 export function isOverlayOnly(action) {
   const eff = action.effect || {};
+  if (action.scene) return false; // Szenen brauchen die Warteschlange (Vorwarnung, Nachwirkung, Aufräumen)
   return !(eff.steps?.length || eff.variants?.length) && !eff.dynamic && !isModEffect(eff); // Spiel-Mod: läuft durch die Warteschlange
 }
 

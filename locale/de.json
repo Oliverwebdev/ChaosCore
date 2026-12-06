@@ -146,7 +146,10 @@
     "pzBites": "Bisse",
     "pzHpLost": "Schaden",
     "pzSlept": "Std. Schlaf",
-    "pzXp": "XP"
+    "pzXp": "XP",
+    "sceneWarn": "Achtung",
+    "sceneBy": "von {user} · in {s} s",
+    "sceneAfter": "Nachwirkung"
   },
   "setup": {
     "pageTitle": "ChaosCore · Einrichtung",
@@ -2146,7 +2149,26 @@
       "src_twitch": "Kanalpunkte",
       "src_bits": "Bits",
       "src_pot": "Gemeinschaftstopf",
-      "src_credit": "Bits-Guthaben"
-    }
+      "src_credit": "Bits-Guthaben",
+      "scene_warn": "Vorwarnung",
+      "scene_aborted": "In der Vorwarnung abgebrochen",
+      "scene_after": "Nachwirkung",
+      "scene_after_failed": "Nachwirkung lief nicht",
+      "scene_cleanup": "Aufräumen",
+      "scene_cleanup_failed": "Aufräumen lief nicht"
+    },
+    "fxScene": "Szene: Vorwarnung, Nachwirkung, Aufräumen",
+    "fxSceneNote": "Aus dem Effekt wird ein Moment: erst eine Warnung mit Countdown (Overlay, Chat, bei Zomboid im Spiel), dann der Effekt, danach eine Nachwirkung. Das Aufräumen läuft immer – auch nach Überspringen, Tod oder Fehler, nur nicht nach dem Not-Aus. Überspringst du in der Warnung, bekommt der Zuschauer seine Punkte zurück.",
+    "fxSceneWarn": "Vorwarnung (Sek., 0 = keine)",
+    "fxSceneText": "Warntext (leer = Name und Sekunden)",
+    "fxSceneAfter": "Nachwirkung",
+    "fxSceneDelay": "Pause davor (Sek.)",
+    "fxSceneCleanup": "Aufräumen (läuft immer)",
+    "fxSceneNone": "– keine –",
+    "fxSceneMain": "Effekt",
+    "fxSceneLWarn": "⚠ Warnung, {s} s Countdown",
+    "fxSceneLWait": "{s} s Pause",
+    "fxSceneLAfter": "Nachwirkung: {name}",
+    "fxSceneLCleanup": "Aufräumen: {name}"
   }
 }

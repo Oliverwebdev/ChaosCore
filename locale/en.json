@@ -146,7 +146,10 @@
     "pzBites": "Bites",
     "pzHpLost": "Damage",
     "pzSlept": "h slept",
-    "pzXp": "XP"
+    "pzXp": "XP",
+    "sceneWarn": "Heads up",
+    "sceneBy": "by {user} · in {s} s",
+    "sceneAfter": "Aftermath"
   },
   "setup": {
     "pageTitle": "ChaosCore · Setup",
@@ -2146,7 +2149,26 @@
       "src_twitch": "Channel points",
       "src_bits": "Bits",
       "src_pot": "Community pot",
-      "src_credit": "Bits credit"
-    }
+      "src_credit": "Bits credit",
+      "scene_warn": "Warning",
+      "scene_aborted": "Cancelled during the warning",
+      "scene_after": "Aftermath",
+      "scene_after_failed": "Aftermath did not run",
+      "scene_cleanup": "Cleanup",
+      "scene_cleanup_failed": "Cleanup did not run"
+    },
+    "fxScene": "Scene: warning, aftermath, cleanup",
+    "fxSceneNote": "Turns the effect into a moment: first a warning with a countdown (overlay, chat, in Zomboid inside the game), then the effect, then an aftermath. Cleanup always runs – also after a skip, a death or an error, only not after the panic button. If you skip during the warning, the viewer gets their points back.",
+    "fxSceneWarn": "Warning (sec., 0 = none)",
+    "fxSceneText": "Warning text (empty = name and seconds)",
+    "fxSceneAfter": "Aftermath",
+    "fxSceneDelay": "Pause before (sec.)",
+    "fxSceneCleanup": "Cleanup (always runs)",
+    "fxSceneNone": "– none –",
+    "fxSceneMain": "Effect",
+    "fxSceneLWarn": "⚠ Warning, {s} s countdown",
+    "fxSceneLWait": "{s} s pause",
+    "fxSceneLAfter": "Aftermath: {name}",
+    "fxSceneLCleanup": "Cleanup: {name}"
   }
 }

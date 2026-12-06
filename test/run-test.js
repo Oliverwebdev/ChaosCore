@@ -3263,6 +3263,54 @@ await t('Bits-Vorrang: Bits sind als Nächstes dran, Kanalpunkte-Schutz nach 2 B
   const ovl = fs.readFileSync(path.join(ROOT, 'web', 'overlay.html'), 'utf8');
   yes(/bits-badge/.test(ovl), 'Overlay markiert Bits-Einträge');
 });
+await t('Szenen: Vorwarnung, Hauptteil, Nachwirkung und garantiertes Aufräumen; Abbruch in der Warnung erstattet; nur gültige Teile', async () => {
+  await gsiPost('live');
+  const upd = (id, scene) => api('action/update', { id, scene });
+  // Prüfungen: unbekannter Teil, Sondereffekt, sich selbst, zu lange Warnung
+  eq((await upd('duck_spam', { after: 'gibtsnicht' })).status, 400, 'unbekannter Teil');
+  eq((await upd('duck_spam', { after: 'curse' })).status, 400, 'Sondereffekt als Teil');
+  eq((await upd('duck_spam', { cleanup: 'duck_spam' })).status, 400, 'sich selbst');
+  eq((await upd('duck_spam', { warnSec: 99 })).status, 400, 'Warnung über 30 s');
+  eq((await upd('duck_spam', { warnSec: 3, warnText: 'Gleich wird geduckt!', after: 'jump_spam', afterDelaySec: 1, cleanup: 'scoreboard_block' })).status, 200);
+  eq((await upd('jump_spam', { warnSec: 2 })).status, 400, 'Teil einer Szene kann selbst keine Szene werden');
+  const info = (await st()).actions.find((a) => a.id === 'duck_spam');
+  eq(JSON.stringify(info.scene), JSON.stringify({ warnSec: 3, warnText: 'Gleich wird geduckt!', after: 'jump_spam', afterDelaySec: 1, cleanup: 'scoreboard_block' }));
+  yes(/Szene: 3 s Vorwarnung, Nachwirkung, Aufräumen/.test(info.describe), info.describe);
+
+  // Ganzer Ablauf
+  const from = events.length;
+  const id = await redeemFree('Ducken-Spam', 'SzeneA');
+  await done(id);
+  const fx = events.slice(from).filter((e) => e.type === 'fx').map((e) => e.fx);
+  const warn = fx.find((f) => f.type === 'scene_warn');
+  yes(warn && warn.text === 'Gleich wird geduckt!' && warn.seconds === 3 && warn.user === 'SzeneA', 'Vorwarnung im Overlay');
+  yes(fx.some((f) => f.type === 'scene_after' && f.part === 'Sprung-Spam'), 'Nachwirkung im Overlay');
+  const row = (await st()).recent.find((r) => r.user_name === 'SzeneA' && r.action_id === 'duck_spam');
+  const steps = (await api('redemption/timeline', { id: row.id })).json.events.map((e) => e.step);
+  const order = ['scene_warn', 'running', 'scene_after', 'scene_cleanup', 'done'];
+  yes(order.every((k) => steps.includes(k)), `Schritte: ${steps}`);
+  yes(steps.indexOf('scene_warn') < steps.indexOf('scene_after') && steps.indexOf('scene_after') < steps.indexOf('scene_cleanup') && steps.indexOf('scene_cleanup') < steps.indexOf('done'), `Reihenfolge: ${steps}`);
+
+  // Überspringen in der Vorwarnung: nichts läuft, Punkte zurück; das Aufräumen läuft trotzdem nicht (Hauptteil nie gestartet)
+  eq((await upd('crosshair_hide', { warnSec: 30, cleanup: 'scoreboard_block' })).status, 200);
+  const from2 = events.length;
+  const id2 = await redeemFree('Crosshair unsichtbar', 'SzeneB');
+  await waitFor(() => events.slice(from2).some((e) => e.type === 'fx' && e.fx.type === 'scene_warn' && e.fx.user === 'SzeneB'), 6000, 'Vorwarnung');
+  await api('skip', {});
+  await done(id2, 'CANCELED');
+  eq(await reasonOf('crosshair_hide'), 'Szene in der Vorwarnung abgebrochen');
+
+  // Gelöschter Teil: der Verweis fällt weg, die Szene bleibt
+  const copy = (await api('action/copy', { id: 'scoreboard_block' })).json.id;
+  yes(copy, 'Kopie angelegt');
+  eq((await upd('crosshair_hide', { warnSec: 30, cleanup: copy })).status, 200);
+  eq((await api('action/delete', { id: copy })).status, 200);
+  eq(JSON.stringify((await st()).actions.find((a) => a.id === 'crosshair_hide').scene), JSON.stringify({ warnSec: 30 }));
+
+  // Aufräumen
+  for (const a of ['duck_spam', 'crosshair_hide']) eq((await upd(a, null)).status, 200);
+  eq((await st()).actions.find((a) => a.id === 'duck_spam').scene, null);
+});
 await t('Spielmodus-Sperre: in Competitive laufen keine Effekte, Kanalpunkte zurück, Bits gutgeschrieben; Casual läuft normal', async () => {
   const gsiMode = (mode) => fetch(`${base}/gsi`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
     provider: { steamid: '765' }, auth: { token: cfg.server.gsiToken }, map: { name: 'de_mirage', mode }, round: { phase: 'live' },
@@ -4276,6 +4324,40 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
       await page.click(`[data-nav="${nav}"]`);
       await page.waitForTimeout(250);
     }
+    // Szene im Effekt-Editor: Felder füllen, der Ablauf erscheint als Zeitleiste
+    const duck = (await st()).actions.find((a) => a.id === 'duck_spam');
+    await page.click('[data-nav="effects"]');
+    await page.waitForTimeout(300);
+    // den "Bearbeiten"-Knopf in der Zeile dieses Effekts finden (kleinster Vorfahr mit genau einem solchen Knopf)
+    const opened = await page.evaluate((title) => {
+      for (const b of document.querySelectorAll('button.primary')) {
+        if (!/Bearbeiten|Edit/.test(b.textContent)) continue;
+        let n = b.parentElement;
+        while (n && n.querySelectorAll('button.primary').length === 1 && !n.textContent.includes(title)) n = n.parentElement;
+        if (n && n.textContent.includes(title) && [...n.querySelectorAll('button.primary')].filter((x) => /Bearbeiten|Edit/.test(x.textContent)).length === 1) { b.click(); return true; }
+      }
+      return false;
+    }, duck.title);
+    yes(opened, 'Bearbeiten-Knopf gefunden');
+    await page.waitForSelector('#fxDlg[open]', { timeout: 3000 });
+    await page.evaluate(() => { document.getElementById('fxSceneBox').open = true; });
+    await page.fill('#fxSceneWarn', '5');
+    await page.selectOption('#fxSceneAfter', 'jump_spam');
+    await page.fill('#fxSceneDelay', '2');
+    await page.selectOption('#fxSceneCleanup', 'scoreboard_block');
+    const line = await page.$$eval('#fxSceneLine li', (els) => els.map((e) => e.textContent));
+    eq(line.length, 5, `Szenen-Zeitleiste: ${line}`);
+    yes(/5 s/.test(line[0]) && line[1] === duck.title && /2 s/.test(line[2]) && /Sprung-Spam/.test(line[3]) && /Scoreboard/.test(line[4]), `Szenen-Zeitleiste: ${line}`);
+    const parts = await page.$$eval('#fxSceneAfter option', (els) => els.map((e) => e.value));
+    yes(!parts.includes('duck_spam') && !parts.includes('curse'), 'keine Selbst- oder Sondereffekt-Teile in der Auswahl');
+    if (process.env.UCC_SHOTS) { fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.UCC_SHOTS, 'scene-editor.png'), fullPage: true }); }
+    await page.click('#fxCancel');
+    // Verlauf: Klick auf eine Einlösung zeigt ihre Zeitleiste
+    await page.click('[data-nav="community"]');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { const r = document.querySelector('#recent tr.tl-click'); r.scrollIntoView(); r.click(); });
+    await page.waitForSelector('#recent tr.tl-row ol.tl li, #recent tr.tl-row p', { timeout: 3000, state: 'attached' });
+    yes(await page.$$eval('#recent tr.tl-row li', (els) => els.length) > 0, 'Zeitleiste mit Schritten');
     // Optional: Bildschirmfotos jedes Bereichs in drei Breiten (Design-Prüfung): UCC_SHOTS=<Ordner>
     if (process.env.UCC_SHOTS) {
       fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true });
@@ -4920,6 +5002,11 @@ await t('Datenbank-Migrationen: alte Datenbanken werden genau einmal nachgerüst
   const dir = fs.mkdtempSync(path.join(tmp, 'db-'));
   const r = await run('test/unit-db.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
   yes(r.out.includes('DB-OK'), r.out.slice(-1500));
+});
+
+await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, keine Verschachtelung, keine Sondereffekte', async () => {
+  const r = await run('test/unit-scenes.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('SCENE-OK'), r.out.slice(-1500));
 });
 
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {

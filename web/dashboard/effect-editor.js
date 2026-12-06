@@ -295,11 +295,45 @@ const fx = (() => {
       return btn;
     }));
     msg('');
+    openScene(kind, a);
     if (modGame) openGame(a);
     else { paintBlocks(); schedulePreview(); }
     $('fxDlg').showModal();
     $('fxName').focus();
   }
+  // Szene: Teile sind andere Effekte derselben Liste (keine Szenen, keine Sondereffekte mit eigener Logik)
+  const SCENE_BLOCKED = ['curse', 'parliament', 'goldenKill', 'roundName', 'goldenFrame', 'clip'];
+  function openScene(kind, a) {
+    const list = (kind === 'bits' ? S.bitsActions : S.actions) || [];
+    const parts = list.filter((x) => x.id !== a?.id && !x.scene && !x.invalid && !(x.special && SCENE_BLOCKED.includes(x.dynamic)));
+    const opts = (sel) => [el('option', { value: '' }, tr('dash.fxSceneNone', '– keine –')), ...parts.map((x) => el('option', { value: x.id }, x.title))].map((o) => { if (o.value === (sel || '')) o.selected = true; return o; });
+    const sc = a?.scene || {};
+    $('fxSceneWarn').value = sc.warnSec || ''; $('fxSceneText').value = sc.warnText || '';
+    $('fxSceneAfter').replaceChildren(...opts(sc.after)); $('fxSceneDelay').value = sc.afterDelaySec || '';
+    $('fxSceneCleanup').replaceChildren(...opts(sc.cleanup));
+    $('fxSceneBox').hidden = !!st.special;
+    $('fxSceneBox').open = !!a?.scene;
+    paintScene();
+  }
+  function sceneValue() {
+    const warnSec = Number($('fxSceneWarn').value) || 0, after = $('fxSceneAfter').value, cleanup = $('fxSceneCleanup').value;
+    if (!warnSec && !after && !cleanup) return null;
+    return { warnSec, warnText: $('fxSceneText').value.trim(), after, afterDelaySec: after ? Number($('fxSceneDelay').value) || 0 : 0, cleanup };
+  }
+  // Der Ablauf als Zeitleiste: was in welcher Reihenfolge passiert
+  function paintScene() {
+    const sc = sceneValue();
+    const name = $('fxName').value.trim() || tr('dash.fxSceneMain', 'Effekt');
+    const title = (id) => $(id).selectedOptions[0]?.textContent || '';
+    const steps = [];
+    if (sc?.warnSec) steps.push(['warn', tr('dash.fxSceneLWarn', '⚠ Warnung, {s} s Countdown').replace('{s}', sc.warnSec)]);
+    steps.push(['main', name]);
+    if (sc?.after) { if (sc.afterDelaySec) steps.push(['wait', tr('dash.fxSceneLWait', '{s} s Pause').replace('{s}', sc.afterDelaySec)]); steps.push(['after', tr('dash.fxSceneLAfter', 'Nachwirkung: {name}').replace('{name}', title('fxSceneAfter'))]); }
+    if (sc?.cleanup) steps.push(['cleanup', tr('dash.fxSceneLCleanup', 'Aufräumen: {name}').replace('{name}', title('fxSceneCleanup'))]);
+    $('fxSceneLine').replaceChildren(...(sc ? steps : []).map(([k, t]) => el('li', { class: 'scene-' + k }, t)));
+  }
+  for (const id of ['fxSceneWarn', 'fxSceneText', 'fxSceneAfter', 'fxSceneDelay', 'fxSceneCleanup']) { $(id).addEventListener('input', paintScene); $(id).addEventListener('change', paintScene); }
+
   async function save() {
     const bits = st.kind === 'bits';
     const base = bits ? 'bits/action' : 'action';
@@ -307,6 +341,7 @@ const fx = (() => {
     if (!title || !cost) { msg(tr('dash.fillTitleCost', 'Name und Preis ausfüllen.'), true); return; }
     const extra = { prompt: $('fxPrompt').value.trim(), flavor: $('fxFlavor').value.trim(), phase: $('fxPhase').value, onDeath: $('fxDeath').value,
       color: $('fxColorOn').checked ? $('fxColor').value : '', cooldownSec: $('fxCooldown').value === '' ? null : Number($('fxCooldown').value), access: $('fxAccess').value };
+    if (!st.special) extra.scene = sceneValue();
     const builder = !st.special && !st.mod && st.dirty && st.blocks.length ? specOf() : undefined;
     const game = st.mod ? gamePayload() : null;
     if (game) { delete extra.phase; delete extra.onDeath; } // CS2-Regeln, bei Mod-Spielen ohne Bedeutung

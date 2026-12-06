@@ -14,6 +14,7 @@ import { ACCESS_CACHE_MS, CHAT_TEXT, FAIL_TRIGGER, GOLDEN, VOTE_RE, accessDenied
 import { EngineBits } from './engine-bits.js';
 import { EngineGoals } from './engine-goals.js';
 import { EngineSpecials } from './engine-specials.js';
+import { EngineScenes } from './engine-scenes.js';
 
 export { pickBitsTier } from './engine-shared.js';
 
@@ -815,6 +816,8 @@ export class Engine extends EventEmitter {
     if (eff.dynamic === 'curse') return this.runCurse(item);
     if (eff.dynamic === 'parliament') return this.runParliament(item);
     if (GOLDEN.has(eff.dynamic)) { this.goldenEffect(item); this.current.endsAt = Date.now() + real(3000); this.emitState(); await sleep(3000); return { ok: true }; }
+    // Szene (Vorwarnung, Nachwirkung, Aufräumen) - nicht bei Bits-Menü-Abschnitten, die sonst jede Minute neu warnen würden
+    if (action.scene && !item.bitsMenu) return this.runScene(item, action);
     return this.runBody(item, action);
   }
 
@@ -1063,7 +1066,7 @@ export class Engine extends EventEmitter {
 }
 
 // Methodengruppen aus eigenen Dateien (Getter wie "pot" bleiben Getter).
-for (const part of [EngineBits, EngineGoals, EngineSpecials]) {
+for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes]) {
   for (const [key, desc] of Object.entries(Object.getOwnPropertyDescriptors(part.prototype))) {
     if (key !== 'constructor') Object.defineProperty(Engine.prototype, key, desc);
   }

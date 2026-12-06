@@ -736,3 +736,9 @@ body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
 .ow-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin: 10px 0; }
 .ow-keys label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
 .ow-keys label.na { opacity: .45; }
+
+/* Szene im Effekt-Editor: der Ablauf als Zeitleiste */
+ol.scene-line { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 10px 0 0; }
+ol.scene-line li { padding: 4px 10px; border-radius: 999px; background: rgba(127,127,127,.15); font-size: 12px; }
+ol.scene-line li + li::before { content: '→ '; opacity: .6; }
+ol.scene-line li.scene-warn { color: var(--warn-text); } ol.scene-line li.scene-cleanup { color: var(--ok); }

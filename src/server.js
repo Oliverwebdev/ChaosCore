@@ -272,6 +272,8 @@ async function main() {
     game: a.effect?.game ? { cmd: a.effect.game.cmd, args: a.effect.game.args || {}, durationMs: a.effect.durationMs ?? 3000 } : null, // Baustein-Editor
     mod: isModEffect(a.effect) ? { combo: a.effect.combo || null, pool: a.effect.pool || null, shield: a.effect.shield || null, strength: a.effect.strength || 'normal', when: a.effect.when || null, durationMs: a.effect.durationMs ?? 3000 } : null,
     core: !!a.core, hardcore: !!a.hardcore,
+    dynamic: a.effect?.dynamic || null,
+    scene: a.scene || null, // Szene: Vorwarnung, Nachwirkung, Aufräumen (Verweise auf andere Aktionen)
   });
   // Bauplan aus dem Editor prüfen und in Schritte übersetzen (wirft mit verständlichem Text).
   // self: die gerade bearbeitete Aktion. Enthält sie sich selbst als Baustein ("Vorhandener Effekt"),

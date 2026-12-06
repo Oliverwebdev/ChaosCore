@@ -27,6 +27,7 @@ const ACTION_FIELDS = new Set([
   'color', 'cooldownSec', 'onDeath', 'builder', 'customText', 'since',
   'direction', // Spiel-Pakete: 'help' (hilft dem Streamer) oder 'harm' (Chaos)
   'core', 'hardcore', // Zomboid: Kern-Effekt (Vorgaben schalten ihn ein), Hardcore-Stufe
+  'scene', // Szene: Warnung, Hauptteil, Nachwirkung, Aufräumen (siehe sceneProblem)
 ]);
 const EFFECT_FIELDS = new Set(['steps', 'variants', 'dynamic', 'overlay', 'displayMs', 'options', 'game', 'durationMs', 'combo', 'pool', 'shield', 'strength', 'when']); // game/durationMs: Spiele mit Mod (Project Zomboid)
 export const MAX_VARIANTS = 8;
@@ -43,6 +44,48 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const unknownField = (obj, allowed) => Object.keys(obj).find((k) => !allowed.has(k));
+
+// Szene: aus einem Effekt wird ein Ablauf mit Ankündigung, Hauptteil, Nachwirkung und garantiertem Aufräumen.
+//   scene: { warnSec, warnText, after, afterDelaySec, cleanup }
+//   warnSec        0-30 s Vorwarnung (Overlay, Chat und - bei Mod-Spielen - im Spiel); der Streamer kann
+//                  in dieser Zeit überspringen, der Zuschauer bekommt dann seine Punkte zurück
+//   after          id einer anderen Aktion derselben Datei: läuft nach dem Hauptteil (nur wenn der lief)
+//   afterDelaySec  0-60 s Pause davor
+//   cleanup        id einer anderen Aktion: läuft IMMER am Ende (auch nach Abbruch, Tod oder Fehler),
+//                  nur nicht nach dem Not-Aus - der räumt selbst alles auf
+// Teile verweisen nur auf vorhandene, geprüfte Aktionen - eine Szene bringt keinen eigenen Code mit.
+export const SCENE_LIMITS = Object.freeze({ warnSec: 30, afterDelaySec: 60, warnText: 80 });
+const SCENE_FIELDS = new Set(['warnSec', 'warnText', 'after', 'afterDelaySec', 'cleanup']);
+// Sonderaktionen mit eigener Logik (Abstimmung, Fluchrad, Bits-Auftritte, Clip) taugen nicht als Szene oder Szenen-Teil.
+export const SCENE_BLOCKED_DYNAMIC = ['curse', 'parliament', 'goldenKill', 'roundName', 'goldenFrame', 'clip'];
+
+export function sceneProblem(sc) {
+  if (!isObj(sc)) return '"scene" muss ein Objekt sein';
+  const extra = unknownField(sc, SCENE_FIELDS);
+  if (extra !== undefined) return `"scene" enthält das unbekannte Feld "${extra}"`;
+  if (sc.warnSec !== undefined && !intIn(sc.warnSec, 0, SCENE_LIMITS.warnSec)) return `Die Vorwarnung braucht 0 bis ${SCENE_LIMITS.warnSec} Sekunden`;
+  if (sc.afterDelaySec !== undefined && !intIn(sc.afterDelaySec, 0, SCENE_LIMITS.afterDelaySec)) return `Die Pause vor der Nachwirkung braucht 0 bis ${SCENE_LIMITS.afterDelaySec} Sekunden`;
+  if (sc.warnText !== undefined && (typeof sc.warnText !== 'string' || sc.warnText.length > SCENE_LIMITS.warnText || /[\u0000-\u001f\u007f]/.test(sc.warnText))) return `Der Warntext darf höchstens ${SCENE_LIMITS.warnText} Zeichen haben`;
+  for (const f of ['after', 'cleanup']) if (sc[f] !== undefined && (typeof sc[f] !== 'string' || !ID.test(sc[f]))) return `"scene.${f}" muss die id einer Aktion sein`;
+  if (!sc.warnSec && !sc.after && !sc.cleanup) return 'Eine Szene braucht eine Vorwarnung, eine Nachwirkung oder ein Aufräumen';
+  return null;
+}
+
+// Verweise einer Szene gegen die Aktionen derselben Datei (byId: Map oder Objekt id -> Aktion).
+export function sceneRefProblem(a, byId) {
+  const get = (id) => (byId instanceof Map ? byId.get(id) : byId[id]);
+  for (const [f, label] of [['after', 'Nachwirkung'], ['cleanup', 'Aufräumen']]) {
+    const id = a.scene?.[f];
+    if (id === undefined) continue;
+    if (id === a.id) return `${label}: eine Szene kann nicht sich selbst aufrufen`;
+    const t = get(id);
+    if (!t) return `${label}: die Aktion "${id}" gibt es nicht`;
+    if (t.scene) return `${label}: "${t.title}" ist selbst eine Szene (Szenen lassen sich nicht verschachteln)`;
+    if (SCENE_BLOCKED_DYNAMIC.includes(t.effect?.dynamic)) return `${label}: "${t.title}" ist ein Sondereffekt mit eigener Logik`;
+    if (t.invalid) return `${label}: "${t.title}" ist ungültig`;
+  }
+  return null;
+}
 
 // Prüft EINE Aktion. Gibt einen Fehlertext (ohne Aktionsnamen) zurück oder null.
 //   ctx.categories  Kategorien der Datei (für "Kategorie vorhanden")
@@ -77,6 +120,11 @@ export function actionProblem(a, ctx) {
     if (!Array.isArray(a.requires) || a.requires.length > KNOWN_REQUIRES.length) return '"requires" muss eine kurze Liste sein';
     const bad = a.requires.find((r) => !KNOWN_REQUIRES.includes(r));
     if (bad !== undefined) return `verlangt die unbekannte Bedingung "${bad}" (bekannt: ${KNOWN_REQUIRES.join(', ')})`;
+  }
+  if (a.scene !== undefined) {
+    const sp = sceneProblem(a.scene);
+    if (sp) return sp;
+    if (SCENE_BLOCKED_DYNAMIC.includes(a.effect?.dynamic)) return 'Sondereffekte mit eigener Logik können keine Szene sein';
   }
   const eff = a.effect;
   if (eff === undefined) return null;
@@ -145,6 +193,12 @@ export function actionsFileProblem(raw, ctx) {
     if (err) return `Aktion "${label}": ${err}.`.replace(/\.\.$/, '.');
     if (ids.has(a.id)) return `Die id "${a.id}" kommt mehrfach vor.`;
     ids.add(a.id);
+  }
+  const byId = new Map(raw.actions.map((a) => [a.id, a]));
+  for (const a of raw.actions) {
+    if (a.scene === undefined) continue;
+    const err = sceneRefProblem(a, byId);
+    if (err) return `Aktion "${a.title.slice(0, 45)}": ${err}.`;
   }
   if (raw.curse !== undefined) {
     if (!isObj(raw.curse) || unknownField(raw.curse, new Set(['pool'])) !== undefined || !Array.isArray(raw.curse.pool) || raw.curse.pool.length > MAX_ACTIONS) return 'Das Fluchrad ("curse.pool") ist ungültig.';

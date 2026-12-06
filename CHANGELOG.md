@@ -8,6 +8,12 @@ beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`
 Reliability groundwork.
 
 ### Added
+- **Scenes:** any effect can become a moment with a sequence: a warning with countdown (overlay, chat and,
+  in Project Zomboid, a message inside the game), the effect, an optional aftermath after a pause, and a
+  cleanup that always runs (also after a skip, a death or an error, but not after the panic button).
+  Skipping during the warning refunds the viewer. Aftermath and cleanup are other effects from the same
+  list, picked in the effect editor, which shows the sequence as a timeline. Scenes cannot be nested and
+  special effects with their own logic (curse wheel, vote, clip, golden moments) cannot be parts.
 - **Timeline per redemption:** in "History & log", click a redemption to see every step with its time:
   received (channel points, Bits, community pot or Bits credit), queued, running, what the game mod
   confirmed or rejected, done or refunded with the reason, and whether Twitch accepted the status change.

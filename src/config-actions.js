@@ -4,7 +4,7 @@
 import { writeJsonAtomic } from './atomic-file.js';
 import { gameEffectProblem } from './games/pz-blocks.js';
 import { modEffectProblem } from './games/pz-effects.js';
-import { actionProblem } from './validate.js';
+import { actionProblem, sceneProblem, sceneRefProblem } from './validate.js';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -255,6 +255,34 @@ export function addAction({ title, cost, category, prompt, templateId, builtEffe
 }
 
 // Eigene Belohnung löschen (Dashboard). Nur selbst angelegte ("custom") Aktionen, nicht die mitgelieferten.
+// Szenen verweisen auf andere Aktionen derselben Datei. Verschwindet eine davon, fällt nur der Verweis
+// weg - die Szene selbst bleibt (ohne ihn) nutzbar, statt still ungültig zu werden.
+function dropSceneRefs(raw, id) {
+  for (const a of raw.actions) {
+    if (!a.scene) continue;
+    for (const f of ['after', 'cleanup']) if (a.scene[f] === id) { delete a.scene[f]; if (f === 'after') delete a.scene.afterDelaySec; }
+    if (!a.scene.warnSec && !a.scene.after && !a.scene.cleanup) delete a.scene;
+  }
+}
+
+// Szene einer Aktion setzen (null = keine Szene). Prüft Form und Verweise gegen die eigene Datei.
+function applyScene(a, raw, scene) {
+  if (scene === null || scene === '' || scene === false) { delete a.scene; return; }
+  const sc = {};
+  const n = (v) => (v === '' || v === null || v === undefined ? undefined : Math.round(Number(v)));
+  if (n(scene.warnSec)) sc.warnSec = n(scene.warnSec);
+  const text = String(scene.warnText ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  if (text) sc.warnText = text;
+  if (scene.after) { sc.after = String(scene.after); if (n(scene.afterDelaySec)) sc.afterDelaySec = n(scene.afterDelaySec); }
+  if (scene.cleanup) sc.cleanup = String(scene.cleanup);
+  if (!sc.warnSec && !sc.after && !sc.cleanup) { delete a.scene; return; }
+  const user = raw.actions.find((x) => x !== a && x.scene && (x.scene.after === a.id || x.scene.cleanup === a.id));
+  if (user) throw new Error(`So geht es nicht: "${a.title}" ist schon Teil der Szene "${user.title}" (Szenen lassen sich nicht verschachteln).`);
+  const err = sceneProblem(sc) || sceneRefProblem({ ...a, scene: sc }, new Map(raw.actions.map((x) => [x.id, x])));
+  if (err) throw new Error(`So geht es nicht: ${err}.`);
+  a.scene = sc;
+}
+
 export function removeAction(id, profileId = 'cs2') {
   const file = actionsFile(profileId);
   const raw = readJson(file, null);
@@ -262,6 +290,7 @@ export function removeAction(id, profileId = 'cs2') {
   if (idx < 0) throw new Error(`Unbekannte Aktion: ${id}`);
   if (!raw.actions[idx].custom) throw new Error('Mitgelieferte Aktionen können nur deaktiviert, nicht gelöscht werden.');
   raw.actions.splice(idx, 1);
+  dropSceneRefs(raw, id);
   writeJsonAtomic(file, raw);
 }
 
@@ -447,6 +476,7 @@ export function updateAction(kind, id, patch, profileId = 'cs2') {
     a.builder = p.built.builder;
     a.customEffect = true;
   }
+  if (p.scene !== undefined) applyScene(a, raw, p.scene);
   if (p.phase !== undefined) {
     const req = new Set(a.requires || []);
     if (p.phase === 'any') req.delete('live'); else req.add('live');
@@ -575,6 +605,7 @@ export function moveAction(from, id, { cost } = {}, profileId = 'cs2') {
     if (draw.actions.length >= 200) throw new Error('Zu viele Aktionen (höchstens 200).');
     target = { ...structuredClone(a), id: dst.idPrefix + crypto.randomBytes(5).toString('hex'), custom: true, enabled: true, customEffect: true, customText: true, movedFrom: from };
     delete target.legacy; delete target.invalid; delete target.enabledInFile; delete target.core;
+    delete target.scene; // Szenen-Teile liegen in der anderen Liste
     target.cost = wanted ?? suggestMovedCost(from, a.cost);
     if (to === 'bits') target.category = 'bits';
     else if (!draw.categories?.[target.category]) target.category = Object.keys(draw.categories || {})[0];
@@ -585,7 +616,7 @@ export function moveAction(from, id, { cost } = {}, profileId = 'cs2') {
     created = true;
   }
   let removed = false;
-  if (a.custom) { sraw.actions.splice(sraw.actions.indexOf(a), 1); removed = true; } else a.enabled = false;
+  if (a.custom) { sraw.actions.splice(sraw.actions.indexOf(a), 1); dropSceneRefs(sraw, a.id); removed = true; } else a.enabled = false;
   writeJsonAtomic(dst.file, draw);
   writeJsonAtomic(src.file, sraw);
   return { from, to, source: a.id, target: target.id, title: target.title, cost: target.cost, created, removed };
@@ -602,7 +633,8 @@ export function restoreAction(kind, id, profileId = 'cs2') {
   const d = readJson(t.def, null)?.actions?.find((x) => x.id === id);
   if (!d) throw new Error('Für diese Aktion gibt es keine mitgelieferte Vorlage.');
   const ld = localizeAction(structuredClone(d), loadConfig().server.locale);
-  for (const k of ['color', 'cooldownSec', 'onDeath', 'builder', 'customEffect', 'customText']) delete a[k];
+  for (const k of ['color', 'cooldownSec', 'onDeath', 'builder', 'customEffect', 'customText', 'scene']) delete a[k];
+  if (ld.scene) a.scene = ld.scene;
   Object.assign(a, { title: ld.title, prompt: ld.prompt, flavor: ld.flavor, category: ld.category, requires: ld.requires, effect: ld.effect });
   if (ld.direction) a.direction = ld.direction; // Spiel-Pakete: Richtung kommt mit zurück
   writeJsonAtomic(t.file, raw);
@@ -665,5 +697,6 @@ export function removeBitsAction(id) {
   if (idx < 0) throw new Error(`Unbekannte Bits-Aktion: ${id}`);
   if (!raw.actions[idx].custom) throw new Error('Mitgelieferte Bits-Stufen können nur deaktiviert, nicht gelöscht werden.');
   raw.actions.splice(idx, 1);
+  dropSceneRefs(raw, id);
   writeJsonAtomic(bitsFile(), raw);
 }

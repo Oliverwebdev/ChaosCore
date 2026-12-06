@@ -255,6 +255,15 @@ export function describeSteps(steps, locale = 'de') {
 
 // Klartext für eine ganze Aktion (auch Sondereffekte).
 export function describeAction(a, locale = 'de') {
+  const base = describeEffect(a, locale);
+  const sc = a?.scene;
+  if (!sc || !base) return base;
+  const en = locale === 'en';
+  const parts = [sc.warnSec ? (en ? `${sc.warnSec} s warning` : `${sc.warnSec} s Vorwarnung`) : null, sc.after ? (en ? 'aftermath' : 'Nachwirkung') : null, sc.cleanup ? (en ? 'cleanup' : 'Aufräumen') : null].filter(Boolean);
+  return `${base} ${en ? 'Scene' : 'Szene'}: ${parts.join(', ')}.`;
+}
+
+function describeEffect(a, locale = 'de') {
   const en = locale === 'en';
   const eff = a?.effect || {};
   if (isModEffect(eff)) return describeModEffect(eff, locale); // Spiele mit Mod (Project Zomboid): Baustein, Kombi, Pool, Schutzengel
