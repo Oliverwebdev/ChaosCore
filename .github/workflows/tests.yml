@@ -18,10 +18,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Self-test against simulated Twitch and OBS
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Lua 5.1 (wie das Spiel) für den Test der Zomboid-Mod - in der CI ist er Pflicht (CI=true)
+      - name: Install lupa for the Zomboid mod test
+        run: pip install lupa
+      - name: Self-test against simulated Twitch, OBS and Zomboid mod
         run: npm test
       - name: Platform checks
         run: npm run test:windows
+
+  # Leichte Code-Prüfung (nur Fehlerquellen, keine Formatierung). ESLint wird nur hierfür geholt,
+  # ChaosCore selbst bleibt ohne npm-Abhängigkeiten.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install ESLint (not saved to package.json)
+        run: npm i --no-save --no-audit --no-fund eslint@9 @eslint/js@9 globals@17
+      - name: Lint
+        run: npm run lint
 
   # Was sich nur auf echtem Windows zeigt: DPAPI, Pfade, Zeilenenden, Programmstart-Regeln
   windows:

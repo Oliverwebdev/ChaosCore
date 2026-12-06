@@ -14,7 +14,6 @@
 //   round: true = bis Rundenende statt fester Dauer (nur als letzter Baustein)
 //
 // Ältere Formen bleiben gültig: ein einzelner Baustein { mode, key, ... } und { steps: [...] }.
-import { describeGameEffect } from './games/pz-blocks.js';
 import { describeModEffect, isModEffect } from './games/pz-effects.js';
 import { estimate, expand } from './steps.js';
 

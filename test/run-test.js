@@ -4541,7 +4541,12 @@ await t('Effekt-Clips: vom Start bis zum Ende des Effekts, lokal und als Twitch-
 await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Protokoll, kein Nachholen nach dem Laden, Budget, Gnadenregel, Pause', async () => {
   const py = spawnSync('python3', [path.join(ROOT, 'test', 'pz-mod-lua.py')], { encoding: 'utf8', timeout: 60000 });
   const out = `${py.stdout || ''}${py.stderr || ''}`;
-  if (py.error || /PZ-LUA-SKIP/.test(out)) { console.log('    (übersprungen: Python mit "lupa" fehlt - pip install lupa)'); return; }
+  if (py.error || /PZ-LUA-SKIP/.test(out)) {
+    // In der CI (GitHub setzt CI=true) oder mit UCC_REQUIRE_LUA=1 ist ein übersprungener Lua-Test ein Fehler:
+    // die Zomboid-Mod ist ein Kernteil und darf nicht unbemerkt ungeprüft bleiben.
+    if (process.env.CI === 'true' || process.env.UCC_REQUIRE_LUA === '1') throw new Error('Lua-Test der Zomboid-Mod nicht gelaufen: Python mit "lupa" fehlt (pip install lupa)');
+    console.log('    (übersprungen: Python mit "lupa" fehlt - pip install lupa)'); return;
+  }
   yes(py.status === 0 && /PZ-LUA-OK/.test(out), out.slice(-1500));
   // Katalog: jede Zomboid-Aktion nutzt einen Baustein, den die Mod kennt
   const luaDir = path.join(ROOT, 'games', 'pz', 'mod', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore');
@@ -4882,6 +4887,18 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('games', { games: ['cs2'] });
     await api('bitsmenu', { enabled: bmWas });
   }
+});
+
+await t('Absturzsicheres Speichern: keine halben Dateien, kaputte config.json wird aus der Sicherungskopie geholt, Zugangsdaten-Klartext wird erkannt', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'atomic-'));
+  const r = await run('test/unit-atomic.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
+  yes(r.out.includes('ATOMIC-OK'), r.out.slice(-1500));
+});
+
+await t('Datenbank-Migrationen: alte Datenbanken werden genau einmal nachgerüstet, neuere abgelehnt, Löschen und Season-Wechsel sind atomar', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'db-'));
+  const r = await run('test/unit-db.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
+  yes(r.out.includes('DB-OK'), r.out.slice(-1500));
 });
 
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {

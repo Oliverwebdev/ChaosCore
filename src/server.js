@@ -23,7 +23,7 @@ import { GameState } from './gsi.js';
 import { createBridge } from './bridge.js';
 import { Engine } from './engine.js';
 import { SessionStats } from './session-stats.js';
-import { syncRewards, syncOne, deleteRewardFor, explain } from './rewards.js';
+import { syncOne, deleteRewardFor, explain } from './rewards.js';
 import { makeRewardJob } from './reward-job.js';
 import { validateAction, compile } from './steps.js';
 import { buildEffect, normalizeSpec, describeSpec, describeAction, BUILDER_KEYS, BUILDER_KEY_LABELS, BUILDER_MODES, BUILDER_MAX_STEPS, BUILDER_MAX_TOTAL_MS, BUILDER_MAX_REPEAT } from './effect-builder.js';
@@ -93,7 +93,6 @@ async function releasesList(force = false) {
   lastReleases = { at: Date.now(), result };
   return result;
 }
-const WEB = path.join(ROOT, 'web');
 const PAGES = { '/overlay': 'overlay.html', '/dashboard': 'dashboard.html', '/setup': 'setup.html' };
 const ASSETS = { '/favicon.svg': ['web/favicon.svg', 'image/svg+xml'], '/icon.png': ['assets/icon.png', 'image/png'], '/i18n.js': ['web/i18n.js', 'text/javascript; charset=utf-8'] };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'self'";
