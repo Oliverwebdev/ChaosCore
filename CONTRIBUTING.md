@@ -9,8 +9,16 @@ Thanks for wanting to help! *Deutsch weiter unten.*
 - **Send pull requests.** For bigger changes please open an issue first so we can agree on the approach.
 
 ## Development
+- Start with [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md) (German): modules, the life of a redemption,
+  the contract a new game must fulfil and the safety rules that never change.
 - Node.js ≥ 22.13, no npm dependencies. `npm start` runs the server, `npm test` runs the full
-  self-test against a simulated Twitch (about 4 minutes). It must stay green.
+  self-test against a simulated Twitch, OBS and Zomboid mod (about 5 minutes). It must stay green.
+  Install the Python package `lupa` (`pip install lupa`) so the Lua mod test runs too; in CI it is mandatory.
+- `npm run lint` checks for real error sources (undefined names, unused variables, ...), not formatting.
+  ESLint is not a dependency; fetch it once with `npm i --no-save eslint@9 @eslint/js@9 globals@17`.
+- Settings files are written with `writeJsonAtomic()` from `src/atomic-file.js`, never with a bare
+  `fs.writeFileSync()`: a crash mid-write must not leave a broken file behind.
+- Database schema changes go into the numbered `MIGRATIONS` list in `src/db.js` (append only).
 - Keep changes small and focused. CS2 behavior is protected by a reference test
   (`scripts/cs2-reference.mjs`) — if you change an effect on purpose, regenerate it with
   `node scripts/cs2-reference.mjs --write` and explain why in the PR.
@@ -30,5 +38,6 @@ By contributing you agree that your work is licensed under the GNU GPL v3.0 or l
   Dashboard bündelt alles Nötige ohne Geheimnisse.
 - **Ideen** für Effekte oder Spiele über die Vorlage „Idee".
 - **Pull Requests** gern; bei größeren Änderungen bitte vorher ein Issue öffnen.
+- Einstieg in den Code: [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md).
 - `npm test` muss grün bleiben, Texte immer in `locale/de.json` und `locale/en.json`.
 - Mit einem Beitrag stimmst du zu, dass er unter der GPL v3.0 oder neuer steht.

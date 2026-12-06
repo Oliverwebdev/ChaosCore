@@ -185,6 +185,24 @@ Die Mod zählt dafür im Spiel mit (Datei `CCTrack.lua`); was eine Spielversion 
 **Zurücksetzen nach Belieben:** „Diese Ansicht zurücksetzen“ leert genau die gewählte Ansicht (Figur samt
 Nachruf, dieser Stream oder Season), „Alles zurücksetzen“ alle drei. Gezählt wird danach einfach weiter.
 
+## Momente statt Einzeleffekte
+
+- **Szenen:** Im Effekt-Editor unter „Szene“ bekommt ein Effekt eine **Vorwarnung** (bis 30 s Countdown im
+  Overlay, im Chat und als Nachricht über deiner Figur), danach den Effekt selbst, eine **Nachwirkung** (ein
+  anderer Effekt nach einer Pause) und ein **Aufräumen**, das immer läuft – auch nach Überspringen, Tod oder
+  Fehler, nur nicht nach dem Not-Aus. Überspringst du in der Warnung, gibt es die Punkte zurück.
+- **Helfer gegen Chaos** (Community → Community-Ziel, ab Werk aus): Jeder gelaufene Hilfe-Effekt zählt einen
+  Punkt für die Helfer, jeder Chaos-Effekt einen für das Chaos – Kanalpunkte und Bits zählen gleich. Haben die
+  Helfer genug gesammelt, wird der nächste Chaos-Effekt eine Stufe sanfter (z. B. 3 statt 5 Zombies). Hardcore
+  wird nie abgeschwächt.
+- **Überlebens-Chronik:** ChaosCore merkt sich für jede Figur, wer geholfen und wer geschadet hat. Nach jedem
+  vollen Spieltag erscheint über der Figur eine Zeile wie „Tag 2 überlebt · ♥ Anna 3, Ben 2 · ☠ Kai 2“; dazu
+  auf Knopfdruck (Statistik → Was deine Figur erlebt) und wenn jemand `!chronik` in den Chat schreibt (einmal pro
+  Minute). Eine neue Figur beginnt eine neue Chronik.
+- **Spenderspuren:** Geschenke tragen den Namen des Zuschauers („Annas Verband“), ab Mod 1.4.1 auch der
+  Versorgungsabwurf („Annas Vorräte“). Im Effekt-Editor heißt das Feld „Name“, `{user}` wird durch den
+  Zuschauernamen ersetzt (höchstens 25 Zeichen, ohne Steuerzeichen).
+
 ## Overlay und Clips
 
 - Solange Project Zomboid aktiv ist, wechselt das Overlay in einen eigenen Zomboid-Look.
@@ -218,4 +236,6 @@ Nachruf, dieser Stream oder Season), „Alles zurücksetzen“ alle drei. Gezäh
 Die Mod ist gegen die Spielfunktionen von Build 42.21 geschrieben und automatisch gegen nachgebaute
 Spielfunktionen getestet. Die Bausteine ab Mod 1.2 (Wetter, Uhrzeit, Krankheit, Missgeschicke, Feuer, Fahrzeug,
 Abwurf, Hardcore) und die Sound-Namen sind im echten Spiel noch nicht geprüft – dafür ist der Stream-Check da.
+Szenen, Helfer gegen Chaos, die Chronik und der Name am Versorgungsabwurf sind nur gegen den nachgebauten Spielzustand
+getestet; die Prüfpunkte stehen im Ingame-Testplan.
 Bitte zuerst im Test-Spielstand ausprobieren.

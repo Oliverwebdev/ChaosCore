@@ -26,7 +26,7 @@ export const PZ_BLOCKS = {
   xp: { label: 'Lehrstunde (Erfahrung)', args: { perk: PZ_PERKS, amount: [5, 500], text: 'text80' }, since: '1.2.0' },
   fire: { label: 'Feuer in sicherem Abstand', args: { dist: [8, 25], life: [60, 1000], text: 'text80' }, pressure: true, since: '1.2.0' },
   vehicle: { label: 'Fahrzeug in der Nähe', args: { cars: 'items', fuel: [0, 1], text: 'text80' }, since: '1.2.0' },
-  airdrop: { label: 'Versorgungsabwurf', args: { items: 'items', dist: [3, 20], sound: 'names', text: 'text80' }, since: '1.2.0' },
+  airdrop: { label: 'Versorgungsabwurf', args: { items: 'items', dist: [3, 20], sound: 'names', name: 'text60', text: 'text80' }, since: '1.2.0' }, // name: Spenderspur ("{user}s Vorräte", ab Mod 1.4.1)
   hardcore: { label: 'Hardcore: echter Biss oder Tod', args: { kind: ['bite', 'death'], text: 'text80' }, hardcore: true, since: '1.2.0' },
   // ab Mod 1.4.0 (Ideen teils nach der Chaos Mod von clixff, MIT): Zombies, Figur, Umgebung, Fahrzeug
   zombie_mod: { label: 'Zombies beeinflussen', args: { kind: ['freeze', 'flee', 'one_hp', 'drop_food', 'outfit', 'smell', 'hivemind', 'hydra', 'rain'], seconds: [5, 600], radius: [5, 60], max: [1, 30], count: [1, 15], look: ['Police', 'skeleton', 'naked', 'Clown', 'Fireman', 'Doctor'], text: 'text80' }, pressure: true, since: '1.4.0' },

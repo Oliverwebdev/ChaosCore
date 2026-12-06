@@ -398,13 +398,26 @@ B.world_mod = function(a, ctx)
         say(p, a, false)
         return { kind = kind, windows = n }
     elseif kind == "open_doors" then
+        -- Nur zählen, was danach wirklich offen ist: das Spiel lehnt das Öffnen still ab, z. B. bei Türen mit
+        -- Schlüssel-Schloss, wenn die Figur draußen steht. Abgeschlossenes bleibt zu (dafür gibt es "Türen auf").
         local n = 0
+        local function isOpen(o) local ok, v = pcall(function() return o:IsOpen() end); return ok and v == true end
         forObjects(p, r, function(o)
-            if n >= max then return end
-            if instanceof(o, "IsoDoor") and not o:IsOpen() and not o:isLocked() then o:ToggleDoor(p); n = n + 1
-            elseif instanceof(o, "IsoWindow") and not o:IsOpen() and not o:isLocked() and not o:isDestroyed() then o:ToggleWindow(p); n = n + 1 end
+            if n >= max or isOpen(o) then return end
+            local door = instanceof(o, "IsoDoor") or (instanceof(o, "IsoThumpable") and o:isDoor())
+            if door then
+                if o:isLocked() or (o.isLockedByKey and o:isLockedByKey()) or (o.isBarricaded and o:isBarricaded()) then return end
+                pcall(function() o:ToggleDoor(p) end)
+                if not isOpen(o) and o.ToggleDoorSilent then pcall(function() o:ToggleDoorSilent() end) end
+            elseif instanceof(o, "IsoWindow") then
+                if o:isLocked() or o:isDestroyed() or (o.isPermaLocked and o:isPermaLocked()) or (o.isBarricaded and o:isBarricaded()) then return end
+                pcall(function() o:ToggleWindow(p) end)
+            else
+                return
+            end
+            if isOpen(o) then n = n + 1 end
         end)
-        if n == 0 then error("busy: nichts zu öffnen in der Nähe", 0) end
+        if n == 0 then error("busy: keine unverschlossene Tür und kein Fenster in der Nähe", 0) end
         say(p, a, false)
         return { kind = kind, opened = n }
     elseif kind == "lights_off" then

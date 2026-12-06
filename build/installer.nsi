@@ -87,8 +87,8 @@ LangString FINISH_RUN_TEXT ${LANG_GERMAN} "${APP_NAME} jetzt starten"
 LangString FINISH_RUN_TEXT ${LANG_ENGLISH} "Start ${APP_NAME} now"
 LangString UNINST_KEEPDATA ${LANG_GERMAN} "Auch deine Einstellungen und den gespeicherten Twitch-Login löschen?$\r$\n$\r$\n(Wenn du das Programm später wieder installieren willst, wähle Nein.)"
 LangString UNINST_KEEPDATA ${LANG_ENGLISH} "Also delete your settings and the saved Twitch login?$\r$\n$\r$\n(Choose No if you plan to reinstall the program later.)"
-LangString UNINST_NOTE ${LANG_GERMAN} "Hinweis: Die Belohnungen auf deinem Twitch-Kanal und die CS2-Dateien (unknown_chat_control.cfg) bleiben bestehen. Du kannst sie von Hand löschen."
-LangString UNINST_NOTE ${LANG_ENGLISH} "Note: the rewards on your Twitch channel and the CS2 files (unknown_chat_control.cfg) remain. You can delete them by hand."
+LangString UNINST_NOTE ${LANG_GERMAN} "Hinweis: Folgendes bleibt bestehen und kann von Hand gelöscht werden:$\r$\n- die ChaosCore-Belohnungen auf deinem Twitch-Kanal (Creator-Dashboard > Kanalpunkte), sonst geben Zuschauer weiter Punkte dafür aus$\r$\n- die CS2-Dateien chaoscore.cfg und gamestate_integration_chaoscore.cfg im cfg-Ordner von CS2$\r$\n- die Zomboid-Mod im Ordner Zomboid\mods\ChaosCore in deinem Benutzerordner"
+LangString UNINST_NOTE ${LANG_ENGLISH} "Note: these remain and can be deleted by hand:$\r$\n- the ChaosCore rewards on your Twitch channel (Creator Dashboard > Channel Points), otherwise viewers keep spending points on them$\r$\n- the CS2 files chaoscore.cfg and gamestate_integration_chaoscore.cfg in the CS2 cfg folder$\r$\n- the Zomboid mod in the folder Zomboid\mods\ChaosCore in your user folder"
 
 Function .onInit
   ; Beim stillen Update aus ChaosCore heraus (/S) keine Sprachfrage

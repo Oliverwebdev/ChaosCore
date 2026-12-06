@@ -3,6 +3,12 @@
 import * as media from './media.js';
 import * as safety from './safety.js';
 import * as games from './games.js';
+import * as overlay from './overlay.js';
+import * as actions from './actions.js';
+import * as control from './control.js';
+import * as community from './community.js';
+import * as stream from './stream.js';
+import * as app from './app.js';
 
 const merge = (kind, ...mods) => {
   const out = {};
@@ -13,5 +19,5 @@ const merge = (kind, ...mods) => {
   return out;
 };
 
-export const GET_ROUTES = merge('get', media, safety, games);
-export const POST_ROUTES = merge('post', media, safety, games);
+export const GET_ROUTES = merge('get', media, safety, games, overlay, actions, control, community, stream, app);
+export const POST_ROUTES = merge('post', media, safety, games, overlay, actions, control, community, stream, app);

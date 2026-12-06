@@ -186,6 +186,7 @@
         <div class="muted" id="pzlInfo" style="margin-top:6px"></div>
         <div id="pzlGroups"></div>
         <div class="pzl-obit" id="pzlObit" hidden></div>
+        <div id="pzlChron" class="muted" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="pzlChronText"></span><button type="button" id="pzlChronShow" data-i18n="dash.pzlChronShow">Chronik im Spiel zeigen</button></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="ghostBtn" id="pzlReset" data-i18n="dash.pzlReset">Diese Ansicht zurücksetzen</button><button type="button" class="ghostBtn" id="pzlResetAll" data-i18n="dash.pzlResetAll">Alles zurücksetzen</button></div>
       </div>
       <div data-tab="ranks" class="card" data-only="pz">
@@ -615,6 +616,20 @@
           <button class="primary" id="goalSave" data-i18n="dash.goalSave">Community-Ziel speichern</button>
         </div>
         <span class="muted" id="goalMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <div data-tab="goal" class="card" id="factionsCard">
+        <h2 data-i18n="dash.facHeading">Helfer gegen Chaos</h2>
+        <div class="muted" data-i18n="dash.facExplain">Zwei Gemeinschaftskonten pro Stream: Jeder gelaufene Hilfe-Effekt zählt einen Punkt für die Helfer, jeder Chaos-Effekt einen für das Chaos – Kanalpunkte und Bits zählen gleich. Haben die Helfer genug gesammelt, schwächen sie den nächsten Chaos-Effekt eine Stufe ab (bei Spielen mit Mod, z. B. Zomboid; Hardcore nie). Standard: aus.</div>
+        <div class="row2" style="margin-top:8px">
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="facEnabled"> <span data-i18n="dash.facEnabled">Einschalten</span></label>
+          <div><label class="muted" for="facCost" data-i18n="dash.facCost">Helfer-Punkte fürs Abschwächen</label><input id="facCost" class="ss-input" type="number" min="1" max="20"></div>
+        </div>
+        <div id="facNow" class="muted" style="margin-top:8px" aria-live="polite"></div>
+        <div class="row2" style="margin-top:8px">
+          <button type="button" id="facReset" data-i18n="dash.facReset">Konten auf null</button>
+          <button class="primary" id="facSave" data-i18n="dash.facSave">Speichern</button>
+        </div>
+        <span class="muted" id="facMsg" style="display:block;margin-top:6px"></span>
       </div>
       </section>
       <section class="section" data-section="automation" data-area="settings">
@@ -1318,6 +1333,19 @@
       <div class="fx-row" style="margin-top:8px">
         <div><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="fxColorOn"> <span data-i18n="dash.fxOwnColor">Eigene Farbe</span></label><input id="fxColor" type="color" value="#B026FF" style="margin-top:6px"></div>
       </div>
+    </details>
+    <details class="fx-more" id="fxSceneBox"><summary data-i18n="dash.fxScene">Szene: Vorwarnung, Nachwirkung, Aufräumen</summary>
+      <div class="muted" style="font-size:12px;margin-top:6px" data-i18n="dash.fxSceneNote">Aus dem Effekt wird ein Moment: erst eine Warnung mit Countdown (Overlay, Chat, bei Zomboid im Spiel), dann der Effekt, danach eine Nachwirkung. Das Aufräumen läuft immer – auch nach Überspringen, Tod oder Fehler, nur nicht nach dem Not-Aus. Überspringst du in der Warnung, bekommt der Zuschauer seine Punkte zurück.</div>
+      <div class="fx-row" style="margin-top:8px">
+        <div><label class="muted" for="fxSceneWarn" data-i18n="dash.fxSceneWarn">Vorwarnung (Sek., 0 = keine)</label><input id="fxSceneWarn" class="ss-input" type="number" min="0" max="30"></div>
+        <div style="flex:2"><label class="muted" for="fxSceneText" data-i18n="dash.fxSceneText">Warntext (leer = Name und Sekunden)</label><input id="fxSceneText" class="ss-input" maxlength="80"></div>
+      </div>
+      <div class="fx-row" style="margin-top:8px">
+        <div><label class="muted" for="fxSceneAfter" data-i18n="dash.fxSceneAfter">Nachwirkung</label><select id="fxSceneAfter" class="ss-input"></select></div>
+        <div><label class="muted" for="fxSceneDelay" data-i18n="dash.fxSceneDelay">Pause davor (Sek.)</label><input id="fxSceneDelay" class="ss-input" type="number" min="0" max="60"></div>
+        <div><label class="muted" for="fxSceneCleanup" data-i18n="dash.fxSceneCleanup">Aufräumen (läuft immer)</label><select id="fxSceneCleanup" class="ss-input"></select></div>
+      </div>
+      <ol id="fxSceneLine" class="scene-line" aria-live="polite"></ol>
     </details>
     <div id="fxMsg" class="fx-msg" role="status"></div>
   </div>

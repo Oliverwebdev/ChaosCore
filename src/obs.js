@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { DATA } from './config.js';
-import { protect, unprotect, cryptoAvailable } from './secret-store.js';
+import { sealSecret, openSecret } from './secret-store.js';
+import { writeFileAtomic } from './atomic-file.js';
 import * as logger from './log.js';
 
 export { OBS_DEFAULT, normalizeObs } from './system-config.js';
@@ -24,7 +25,7 @@ export function loadObsPassword() {
   if (cached !== null) return cached;
   try {
     const raw = JSON.parse(fs.readFileSync(secretFile(), 'utf8'));
-    cached = raw.protected ? unprotect(raw.value) : String(raw.value || '');
+    cached = openSecret(raw);
   } catch { cached = ''; }
   return cached;
 }
@@ -33,10 +34,7 @@ export function saveObsPassword(pw) {
   const value = String(pw || '').slice(0, 200);
   cached = value;
   if (!value) { try { fs.unlinkSync(secretFile()); } catch { /* war nicht da */ } return; }
-  let out = { protected: false, value };
-  if (cryptoAvailable()) { try { out = { protected: true, value: protect(value) }; } catch { /* dann unverschlüsselt, nur lokal */ } }
-  fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(secretFile(), JSON.stringify(out), { mode: 0o600 });
+  writeFileAtomic(secretFile(), JSON.stringify(sealSecret(value)), { mode: 0o600 });
 }
 
 const sha256b64 = (s) => crypto.createHash('sha256').update(s).digest('base64');

@@ -287,6 +287,7 @@ let goalActionPool = [];
 // Auto-Lebendig - gleiches Muster wie beim Community-Ziel oben:
 // Bearbeitungsstand lokal, erst beim Speichern an /api/autoidle gesendet.
 let idleLoaded = false;
+let facLoaded = false; // Helfer gegen Chaos: Felder nur beim ersten Status füllen
 let idleWhitelistData = [];
 let idleActionPool = [];
 // Warteschlangen-Politik - gleiches Muster, erst beim Speichern an

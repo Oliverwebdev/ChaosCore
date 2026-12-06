@@ -836,6 +836,20 @@ await t('Cooldown: zweite starke Aktion direkt danach wird erstattet', async () 
   const id = redeem('Routenwechsel', 'carol'); await done(id, 'CANCELED');
   eq(await reasonOf('route_change'), 'Cooldown läuft noch');
 });
+await t('Zeitleiste je Einlösung: erledigt und erstattet lassen sich Schritt für Schritt nachvollziehen (Dashboard-API)', async () => {
+  const rows = (await st()).recent;
+  const steps = async (r) => (await api('redemption/timeline', { id: r.id })).json.events.map((e) => e.step);
+  const ok = rows.find((r) => r.action_id === 'route_change' && r.status === 'done');
+  const no = rows.find((r) => r.action_id === 'route_change' && r.status === 'refunded');
+  yes(ok && no, 'beide Einlösungen im Verlauf');
+  const a = await steps(ok);
+  eq(a[0], 'received'); yes(a.includes('queued') && a.includes('running') && a.includes('done'), `Schritte: ${a}`);
+  yes(a.indexOf('done') < a.lastIndexOf('twitch'), `Twitch-Bestätigung nach "done": ${a}`);
+  const b = (await api('redemption/timeline', { id: no.id })).json;
+  eq(b.source, 'twitch'); eq(b.events.at(-2).step, 'refunded'); eq(b.events.at(-2).detail, 'Cooldown läuft noch');
+  eq(b.events.at(-1).step, 'twitch'); eq(b.events.at(-1).detail, 'CANCELED');
+  eq((await api('redemption/timeline', { id: 999999 })).status, 404);
+});
 await t('Ohne CS2-Verbindung: Utility-Steuer wird erstattet statt blind zu feuern', async () => {
   await done(redeem('Utility-Steuer', 'dora'), 'CANCELED');
   eq(await reasonOf('utility_tax'), 'Braucht die CS2-Verbindung (GSI)');
@@ -2710,7 +2724,7 @@ await t('Praxistest 15.11.: "letzte Waffe" läuft über den eigenen Bind lastInv
   for (const steps of [knife(read('config/actions.default.json').actions), knife(read('config/presets/cs2-klassisch.json').actions.actions)]) {
     eq(steps.at(-1), 'press @lastInv'); yes(steps.some((l) => /^block .*@last\b/.test(l)), '@last soll weiterhin gesperrt werden');
   }
-  yes(/'press @lastInv'\]\)/.test(fs.readFileSync(path.join(ROOT, 'src', 'engine.js'), 'utf8')), 'Granatenwurf drückt nicht @lastInv');
+  yes(/'press @lastInv'\]\)/.test(fs.readFileSync(path.join(ROOT, 'src', 'engine-specials.js'), 'utf8')), 'Granatenwurf drückt nicht @lastInv');
   const g = await import('../src/games/index.js');
   eq(g.CS2_PROFILE.keyDefaults.lastInv, 'Numpad6');
   // Kein zweiter interner Bind auf derselben Taste.
@@ -2900,7 +2914,7 @@ await t('Dashboard-Bereich und Overlay-Panel "Session Stats" - Texte de/en volls
   for (const k of used) { yes(de[k], `de fehlt: ${k}`); yes(en[k], `en fehlt: ${k}`); }
   eq(stringsFor('en')['dash.stTortureHeading'], 'Torture leaderboard');
   yes(/data-section="session"/.test(dash) && /data-nav="stats"/.test(dash), 'Bereich und Navigation');
-  for (const src of [dash, ovl, fs.readFileSync(path.join(ROOT, 'src', 'config.js'), 'utf8')]) yes(/LAYOUT_(?:EDITOR_DEFAULTS|PANELS)[^\n]*stats/.test(src), 'Panel "stats" im Layout');
+  for (const src of [dash, ovl, fs.readFileSync(path.join(ROOT, 'src', 'config-overlay.js'), 'utf8')]) yes(/LAYOUT_(?:EDITOR_DEFAULTS|PANELS)[^\n]*stats/.test(src), 'Panel "stats" im Layout');
   // Blitzschutz: im Stats-Teil des Overlays keine Endlos-/Stufen-Animation, nur sanfte Übergänge.
   const statsCss = ovl.slice(ovl.indexOf('/* ---- Session Stats'), ovl.indexOf('#conn {'));
   yes(statsCss.length > 500 && !/animation\s*:/.test(statsCss) && /prefers-reduced-motion/.test(statsCss), 'Overlay-Stats ohne Blitz-Animation');
@@ -2994,7 +3008,14 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       yes(hi.n > 0 && hi.n <= 20 && /compact/.test(hi.c) && /no-time/.test(hi.c) && (hi.n <= 12 || /dense/.test(hi.c)), `Verlauf kompakt: ${JSON.stringify(hi)}`);
       eq(JSON.stringify(errs), '[]', 'keine Skriptfehler im Overlay');
     } finally { await browser.close(); }
-  } else console.log('    (Browser-Teil übersprungen: kein Playwright)');
+  } else {
+    console.log('    (Browser-Teil übersprungen: kein Playwright)');
+    // Dieselben Fenster-Einstellungen wie im Browser-Teil setzen, damit die Prüfung unten auch ohne
+    // Playwright (z. B. in der CI) denselben Ausgangszustand hat.
+    eq((await api('overlay/window', { id: 'banner', set: { preset: 'spotlight', anim: 'flip' } })).status, 200);
+    eq((await api('overlay/window', { id: 'banner', set: { design: 'ticker', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
+    eq((await api('overlay/window', { id: 'history', set: { count: 20, compact: true, time: false } })).status, 200);
+  }
   // Prüfung der Fenster-Einstellungen
   eq((await api('overlay/window', { id: 'banner', set: { design: 'disco' } })).status, 400, 'unbekanntes Design');
   eq((await api('overlay/window', { id: 'banner', set: { headline: '<b>x</b>' } })).status, 400, 'Überschrift ohne HTML');
@@ -3241,6 +3262,54 @@ await t('Bits-Vorrang: Bits sind als Nächstes dran, Kanalpunkte-Schutz nach 2 B
   await gsiPost('live');
   const ovl = fs.readFileSync(path.join(ROOT, 'web', 'overlay.html'), 'utf8');
   yes(/bits-badge/.test(ovl), 'Overlay markiert Bits-Einträge');
+});
+await t('Szenen: Vorwarnung, Hauptteil, Nachwirkung und garantiertes Aufräumen; Abbruch in der Warnung erstattet; nur gültige Teile', async () => {
+  await gsiPost('live');
+  const upd = (id, scene) => api('action/update', { id, scene });
+  // Prüfungen: unbekannter Teil, Sondereffekt, sich selbst, zu lange Warnung
+  eq((await upd('duck_spam', { after: 'gibtsnicht' })).status, 400, 'unbekannter Teil');
+  eq((await upd('duck_spam', { after: 'curse' })).status, 400, 'Sondereffekt als Teil');
+  eq((await upd('duck_spam', { cleanup: 'duck_spam' })).status, 400, 'sich selbst');
+  eq((await upd('duck_spam', { warnSec: 99 })).status, 400, 'Warnung über 30 s');
+  eq((await upd('duck_spam', { warnSec: 3, warnText: 'Gleich wird geduckt!', after: 'jump_spam', afterDelaySec: 1, cleanup: 'scoreboard_block' })).status, 200);
+  eq((await upd('jump_spam', { warnSec: 2 })).status, 400, 'Teil einer Szene kann selbst keine Szene werden');
+  const info = (await st()).actions.find((a) => a.id === 'duck_spam');
+  eq(JSON.stringify(info.scene), JSON.stringify({ warnSec: 3, warnText: 'Gleich wird geduckt!', after: 'jump_spam', afterDelaySec: 1, cleanup: 'scoreboard_block' }));
+  yes(/Szene: 3 s Vorwarnung, Nachwirkung, Aufräumen/.test(info.describe), info.describe);
+
+  // Ganzer Ablauf
+  const from = events.length;
+  const id = await redeemFree('Ducken-Spam', 'SzeneA');
+  await done(id);
+  const fx = events.slice(from).filter((e) => e.type === 'fx').map((e) => e.fx);
+  const warn = fx.find((f) => f.type === 'scene_warn');
+  yes(warn && warn.text === 'Gleich wird geduckt!' && warn.seconds === 3 && warn.user === 'SzeneA', 'Vorwarnung im Overlay');
+  yes(fx.some((f) => f.type === 'scene_after' && f.part === 'Sprung-Spam'), 'Nachwirkung im Overlay');
+  const row = (await st()).recent.find((r) => r.user_name === 'SzeneA' && r.action_id === 'duck_spam');
+  const steps = (await api('redemption/timeline', { id: row.id })).json.events.map((e) => e.step);
+  const order = ['scene_warn', 'running', 'scene_after', 'scene_cleanup', 'done'];
+  yes(order.every((k) => steps.includes(k)), `Schritte: ${steps}`);
+  yes(steps.indexOf('scene_warn') < steps.indexOf('scene_after') && steps.indexOf('scene_after') < steps.indexOf('scene_cleanup') && steps.indexOf('scene_cleanup') < steps.indexOf('done'), `Reihenfolge: ${steps}`);
+
+  // Überspringen in der Vorwarnung: nichts läuft, Punkte zurück; das Aufräumen läuft trotzdem nicht (Hauptteil nie gestartet)
+  eq((await upd('crosshair_hide', { warnSec: 30, cleanup: 'scoreboard_block' })).status, 200);
+  const from2 = events.length;
+  const id2 = await redeemFree('Crosshair unsichtbar', 'SzeneB');
+  await waitFor(() => events.slice(from2).some((e) => e.type === 'fx' && e.fx.type === 'scene_warn' && e.fx.user === 'SzeneB'), 6000, 'Vorwarnung');
+  await api('skip', {});
+  await done(id2, 'CANCELED');
+  eq(await reasonOf('crosshair_hide'), 'Szene in der Vorwarnung abgebrochen');
+
+  // Gelöschter Teil: der Verweis fällt weg, die Szene bleibt
+  const copy = (await api('action/copy', { id: 'scoreboard_block' })).json.id;
+  yes(copy, 'Kopie angelegt');
+  eq((await upd('crosshair_hide', { warnSec: 30, cleanup: copy })).status, 200);
+  eq((await api('action/delete', { id: copy })).status, 200);
+  eq(JSON.stringify((await st()).actions.find((a) => a.id === 'crosshair_hide').scene), JSON.stringify({ warnSec: 30 }));
+
+  // Aufräumen
+  for (const a of ['duck_spam', 'crosshair_hide']) eq((await upd(a, null)).status, 200);
+  eq((await st()).actions.find((a) => a.id === 'duck_spam').scene, null);
 });
 await t('Spielmodus-Sperre: in Competitive laufen keine Effekte, Kanalpunkte zurück, Bits gutgeschrieben; Casual läuft normal', async () => {
   const gsiMode = (mode) => fetch(`${base}/gsi`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
@@ -4255,6 +4324,40 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
       await page.click(`[data-nav="${nav}"]`);
       await page.waitForTimeout(250);
     }
+    // Szene im Effekt-Editor: Felder füllen, der Ablauf erscheint als Zeitleiste
+    const duck = (await st()).actions.find((a) => a.id === 'duck_spam');
+    await page.click('[data-nav="effects"]');
+    await page.waitForTimeout(300);
+    // den "Bearbeiten"-Knopf in der Zeile dieses Effekts finden (kleinster Vorfahr mit genau einem solchen Knopf)
+    const opened = await page.evaluate((title) => {
+      for (const b of document.querySelectorAll('button.primary')) {
+        if (!/Bearbeiten|Edit/.test(b.textContent)) continue;
+        let n = b.parentElement;
+        while (n && n.querySelectorAll('button.primary').length === 1 && !n.textContent.includes(title)) n = n.parentElement;
+        if (n && n.textContent.includes(title) && [...n.querySelectorAll('button.primary')].filter((x) => /Bearbeiten|Edit/.test(x.textContent)).length === 1) { b.click(); return true; }
+      }
+      return false;
+    }, duck.title);
+    yes(opened, 'Bearbeiten-Knopf gefunden');
+    await page.waitForSelector('#fxDlg[open]', { timeout: 3000 });
+    await page.evaluate(() => { document.getElementById('fxSceneBox').open = true; });
+    await page.fill('#fxSceneWarn', '5');
+    await page.selectOption('#fxSceneAfter', 'jump_spam');
+    await page.fill('#fxSceneDelay', '2');
+    await page.selectOption('#fxSceneCleanup', 'scoreboard_block');
+    const line = await page.$$eval('#fxSceneLine li', (els) => els.map((e) => e.textContent));
+    eq(line.length, 5, `Szenen-Zeitleiste: ${line}`);
+    yes(/5 s/.test(line[0]) && line[1] === duck.title && /2 s/.test(line[2]) && /Sprung-Spam/.test(line[3]) && /Scoreboard/.test(line[4]), `Szenen-Zeitleiste: ${line}`);
+    const parts = await page.$$eval('#fxSceneAfter option', (els) => els.map((e) => e.value));
+    yes(!parts.includes('duck_spam') && !parts.includes('curse'), 'keine Selbst- oder Sondereffekt-Teile in der Auswahl');
+    if (process.env.UCC_SHOTS) { fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.UCC_SHOTS, 'scene-editor.png'), fullPage: true }); }
+    await page.click('#fxCancel');
+    // Verlauf: Klick auf eine Einlösung zeigt ihre Zeitleiste
+    await page.click('[data-nav="community"]');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { const r = document.querySelector('#recent tr.tl-click'); r.scrollIntoView(); r.click(); });
+    await page.waitForSelector('#recent tr.tl-row ol.tl li, #recent tr.tl-row p', { timeout: 3000, state: 'attached' });
+    yes(await page.$$eval('#recent tr.tl-row li', (els) => els.length) > 0, 'Zeitleiste mit Schritten');
     // Optional: Bildschirmfotos jedes Bereichs in drei Breiten (Design-Prüfung): UCC_SHOTS=<Ordner>
     if (process.env.UCC_SHOTS) {
       fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true });
@@ -4541,7 +4644,12 @@ await t('Effekt-Clips: vom Start bis zum Ende des Effekts, lokal und als Twitch-
 await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Protokoll, kein Nachholen nach dem Laden, Budget, Gnadenregel, Pause', async () => {
   const py = spawnSync('python3', [path.join(ROOT, 'test', 'pz-mod-lua.py')], { encoding: 'utf8', timeout: 60000 });
   const out = `${py.stdout || ''}${py.stderr || ''}`;
-  if (py.error || /PZ-LUA-SKIP/.test(out)) { console.log('    (übersprungen: Python mit "lupa" fehlt - pip install lupa)'); return; }
+  if (py.error || /PZ-LUA-SKIP/.test(out)) {
+    // In der CI (GitHub setzt CI=true) oder mit UCC_REQUIRE_LUA=1 ist ein übersprungener Lua-Test ein Fehler:
+    // die Zomboid-Mod ist ein Kernteil und darf nicht unbemerkt ungeprüft bleiben.
+    if (process.env.CI === 'true' || process.env.UCC_REQUIRE_LUA === '1') throw new Error('Lua-Test der Zomboid-Mod nicht gelaufen: Python mit "lupa" fehlt (pip install lupa)');
+    console.log('    (übersprungen: Python mit "lupa" fehlt - pip install lupa)'); return;
+  }
   yes(py.status === 0 && /PZ-LUA-OK/.test(out), out.slice(-1500));
   // Katalog: jede Zomboid-Aktion nutzt einen Baustein, den die Mod kennt
   const luaDir = path.join(ROOT, 'games', 'pz', 'mod', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore');
@@ -4689,6 +4797,52 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes(!(await st()).game.pzStats.session.harmers.some((h) => h.user === 'SimFan'), 'Simulation zählt nicht in der Statistik');
     eq((await api('pz/stats/reset', { scope: 'session' })).json.stats.session.help, 0, 'Stream-Werte zurückgesetzt');
     yes((await st()).game.pzStats.season.help >= 2, 'Season bleibt');
+    // Helfer gegen Chaos: zwei Gemeinschaftskonten, Kanalpunkte und Bits zählen gleich, Helfer schwächen Chaos ab
+    eq((await api('factions', { softenCost: 0 })).status, 400, 'Preis 0 abgelehnt');
+    let fa = (await api('factions', { enabled: true, softenCost: 2, reset: true })).json;
+    eq(JSON.stringify(fa.state), '{"help":0,"chaos":0,"softened":0,"softenCost":2}');
+    await done(await redeemFree('Verband vom Chat', 'Helfer1'));
+    await done(await redeemFree('Kaffee vom Chat', 'Helfer2'));
+    eq((await st()).state.factions.help, 2, 'zwei Hilfen gezählt');
+    const nzF = pzm.st.calls.filter((c) => c.cmd === 'zombies').length;
+    const fxF = events.length;
+    const idF = await redeemFree('Besuch von hinten', 'Chaot1');
+    await done(idF);
+    const cF = pzm.st.calls.filter((c) => c.cmd === 'zombies');
+    yes(cF.length > nzF, 'Chaos-Effekt lief');
+    eq(cF.at(-1).args.count, 2, 'abgeschwächt: 3 Zombies x 0,6 = 2');
+    fa = (await st()).state.factions;
+    eq(JSON.stringify([fa.help, fa.chaos, fa.softened]), '[0,1,1]', 'Helfer-Punkte ausgegeben, Chaos gezählt');
+    yes(events.slice(fxF).some((e) => e.type === 'fx' && e.fx.type === 'helpers_soften' && e.fx.title === 'Besuch von hinten'), 'Overlay-Meldung');
+    yes(pzm.st.calls.some((c) => c.cmd === 'message' && /Helfer schwächen/.test(c.args.text || '')), 'Meldung im Spiel');
+    const rowF = (await st()).recent.find((r) => r.user_name === 'Chaot1');
+    yes((await api('redemption/timeline', { id: rowF.id })).json.events.some((e) => e.step === 'softened'), 'in der Zeitleiste');
+    // ohne Helfer-Punkte: volle Stärke
+    const idF2 = await redeemFree('Besuch von hinten', 'Chaot2');
+    await done(idF2);
+    eq(pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1).args.count, 3, 'ohne Helfer-Vorrat volle Stärke');
+    eq((await st()).state.factions.chaos, 2);
+    await api('factions', { enabled: false, reset: true });
+    eq((await st()).state.factions, null, 'ausgeschaltet');
+    // Überlebens-Chronik dieser Figur: im Dashboard, auf Knopfdruck im Spiel, per "!chronik" (mit Pause), nach jedem vollen Spieltag
+    const chron = (await st()).game.pzStats.chronicle;
+    yes(/♥ Helfer1 1, Helfer2 1/.test(chron) && /☠ Chaot1 1, Chaot2 1/.test(chron) && chron.length <= 80, chron);
+    const msgs = () => pzm.st.calls.filter((c) => c.cmd === 'message' && /Chronik|Tag \d+ überlebt/.test(c.args.text || ''));
+    const m0 = msgs().length;
+    const cr = (await api('pz/chronicle', {})).json;
+    eq(cr.text, chron);
+    await waitFor(() => msgs().length === m0 + 1, 4000, 'Chronik im Spiel');
+    mock.chat({ text: '!chronik', user: 'chronikfan' });
+    await sleep(600);
+    eq(msgs().length, m0 + 1, '"!chronik" direkt danach: Pause läuft noch');
+    pzm.st.hours = 47;
+    await sleep(1500);
+    pzm.st.hours = 49;
+    await waitFor(() => msgs().some((c) => /^Tag 2 überlebt · ♥ Helfer1/.test(c.args.text)), 5000, 'Tag 2 überlebt');
+    pzm.st.hours = 5;
+    // Spenderspur: der Versorgungsabwurf trägt den Namen des Zuschauers (Baustein-Feld "name", geprüft wie bei Geschenken)
+    eq((await st()).actions.find((a) => a.id === 'pz_airdrop').game.args.name, '{user}s Vorräte');
+    eq((await api('action/update', { id: 'pz_airdrop', game: { cmd: 'airdrop', args: { items: [['Base.Axe']], name: 'x'.repeat(61) } } })).status, 400, 'Name über 60 Zeichen');
     {
       const { PzStats } = await import('../src/games/pz-stats.js');
       const ps = new PzStats({ logger: { warn() {}, info() {} } });
@@ -4866,7 +5020,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.4.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.4.1' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;
@@ -4882,6 +5036,28 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('games', { games: ['cs2'] });
     await api('bitsmenu', { enabled: bmWas });
   }
+});
+
+await t('Absturzsicheres Speichern: keine halben Dateien, kaputte config.json wird aus der Sicherungskopie geholt, Zugangsdaten-Klartext wird erkannt', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'atomic-'));
+  const r = await run('test/unit-atomic.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
+  yes(r.out.includes('ATOMIC-OK'), r.out.slice(-1500));
+});
+
+await t('Datenbank-Migrationen: alte Datenbanken werden genau einmal nachgerüstet, neuere abgelehnt, Löschen und Season-Wechsel sind atomar', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'db-'));
+  const r = await run('test/unit-db.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
+  yes(r.out.includes('DB-OK'), r.out.slice(-1500));
+});
+
+await t('Überlebens-Chronik: Kopf, beide Seiten, höchstens 80 Zeichen, keine Steuerzeichen', async () => {
+  const r = await run('test/unit-chronicle.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('CHRONICLE-OK'), r.out.slice(-1500));
+});
+
+await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, keine Verschachtelung, keine Sondereffekte', async () => {
+  const r = await run('test/unit-scenes.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('SCENE-OK'), r.out.slice(-1500));
 });
 
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {

@@ -3,6 +3,55 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
+## Unreleased
+
+Reliability groundwork.
+
+### Added
+- **Donor traces (Project Zomboid):** the supply drop now carries the viewer's name like gifts already did
+  ("Anna's supplies"), via the block's `name` field (mod 1.4.1).
+- **Survival chronicle (Project Zomboid):** ChaosCore remembers per character who helped and who caused chaos.
+  One line ("Day 2 survived · ♥ Anna 3, Ben 2 · ☠ Kai 2") appears above the character inside the game after
+  every full in-game day, on a dashboard button, or when a viewer types `!chronik` (once per minute). A new
+  character starts a new chronicle.
+- **Helpers vs. chaos** (off by default, Community → goal): two community accounts per stream. Every help
+  effect that ran counts one point for the helpers, every chaos effect one for chaos; channel points and Bits
+  count the same. Once the helpers have saved enough points, they soften the next chaos effect by one level
+  (games with a mod such as Project Zomboid; never Hardcore), shown in overlay, chat and inside the game.
+- **Scenes:** any effect can become a moment with a sequence: a warning with countdown (overlay, chat and,
+  in Project Zomboid, a message inside the game), the effect, an optional aftermath after a pause, and a
+  cleanup that always runs (also after a skip, a death or an error, but not after the panic button).
+  Skipping during the warning refunds the viewer. Aftermath and cleanup are other effects from the same
+  list, picked in the effect editor, which shows the sequence as a timeline. Scenes cannot be nested and
+  special effects with their own logic (curse wheel, vote, clip, golden moments) cannot be parts.
+- **Timeline per redemption:** in "History & log", click a redemption to see every step with its time:
+  received (channel points, Bits, community pot or Bits credit), queued, running, what the game mod
+  confirmed or rejected, done or refunded with the reason, and whether Twitch accepted the status change.
+  Kept for 30 days; deleting a viewer's data removes it too.
+
+### Fixed
+- **Settings survive a crash while saving:** config, effect and Bits files are written to a temporary file
+  and swapped in, so a crash, power cut or killed process can no longer leave a half-written file behind.
+- **ChaosCore starts even if a settings file is broken:** the last good copy (`<file>.bak`) is restored
+  automatically, the broken file is kept as `<file>.broken-<time>` and the diagnosis shows a warning.
+- **No silent plain-text credentials:** OBS password, AI key and upload accounts share one storage path.
+  If Windows encryption fails, the error is logged and the diagnosis lists every unencrypted credential.
+- **Database updates are versioned:** schema changes run once, in order, inside a transaction
+  (`PRAGMA user_version`); a database from a newer ChaosCore is refused with a clear message.
+  Deleting a viewer's data and ending a season are now all-or-nothing.
+
+- **Zomboid mod 1.4.1:** "Sneezing fit" no longer makes the character sneeze forever (without a cold the game
+  never ends the sneeze; it now stops after a few seconds, and a sneeze stuck in an old save is ended
+  automatically). "Doors open" only counts doors and windows that really opened: the game silently refused
+  doors with a key lock, so the effect reported success while nothing happened.
+
+### Development
+- The Lua test of the Zomboid mod is mandatory in CI (a missing `lupa` fails the run instead of skipping).
+- `npm run lint`: ESLint for real error sources only, as a separate CI job; four unused imports removed.
+- Test duration documented consistently (about 5 minutes).
+- `server.js`, `config.js` and `engine.js` are split into topic modules (`src/routes/`, `src/config-*.js`,
+  `src/engine-*.js`); behaviour is unchanged and every existing import keeps working.
+
 ## 2.2.0 (beta)
 
 ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.

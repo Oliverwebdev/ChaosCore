@@ -61,7 +61,8 @@ No Git, no commands — just click the big download button at the top.
 Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 
 > **Early access:** ChaosCore is in active development (current: **2.2 beta**). CS2 has been tested live in
-> CS2 and OBS on Windows; Project Zomboid has been tested in the real game.
+> CS2 and OBS on Windows; Project Zomboid has been tested in the real game. The newest Zomboid features
+> (scenes, helpers vs. chaos, survival chronicle, donor traces) are tested against a simulated game so far.
 > Expect rough edges — [bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) are very
 > welcome. Windows SmartScreen may warn because the installer isn't code-signed yet.
 
@@ -90,12 +91,19 @@ ChaosCore removes the old game's rewards on Twitch and creates the new game's.
   *channel points help, Bits hurt* (or the other way round, or both everywhere).
 - **Built for Twitch's limits.** Twitch allows 50 rewards per channel, so presets switch on 20 **core**
   effects for channel points; the **Twitch slots** card shows what's used and what's free.
-- **Over 90 effects** (mod 1.4.0), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
+- **Over 90 effects** (mod 1.4.1), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
   *Zombie Rain*, sprinters, mirror damage, *Move or Bleed*, house alarm, flat tire — and on the helpful side
   *Freeze!*, *Second Wind*, a key ring or a campfire.
 - **Effect builder without code.** Single blocks, **combos** (noise, then zombies 10 s later), **random pools**
   for channel points, a **guardian angel** that deflects the next chaos effect, strength gentle/normal/hard and
   conditions (only at night, only outside, minimum health).
+- **Scenes instead of single effects.** Any effect can become a short scene: a warning in the overlay,
+  a chat line, a message in the game, the effect itself and an aftermath, all with fixed time limits.
+- **Helpers vs. chaos.** Optional: viewers who help collect points as a team, and with enough points the next
+  chaos effect hits one level softer. Off by default.
+- **Survival chronicle.** After every in-game day (or with `!chronik` in chat) your character sums up who
+  helped and who caused trouble, right in the game.
+- **Donor traces.** Supply drops can carry the viewer's name (*"Lena's supplies"*), so the gift stays in the world.
 - **Stream check.** One button triggers every enabled effect in the game in turn and shows whether each one
   really worked — before you go live. Your character can't die during the check and is restored afterwards.
 - **Hardcore — opt-in only.** A real infected bite or a death sentence, Bits only, with a minimum price (5,000 Bits by default),
@@ -116,6 +124,7 @@ Full guide (German): [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 | **Prices for your channel** | A price level for channel points and Bits separately — from *growing channel* (a 5,000-Bits effect becomes 500) to *big channel*. Move any effect between channel points and Bits with one click. |
 | **Clean Twitch sync** | One button removes every ChaosCore reward on Twitch (open redemptions refunded) and recreates exactly the ones you selected — no leftovers from another game, always room. |
 | **No-code effect builder** | Edit, copy, test and share any effect, including the built-in ones; an optional AI turns an idea into an effect from vetted blocks. |
+| **Redemption history** | Every redemption shows its full path: received, queued, sent to the game, confirmed or failed, refunded — so you can see exactly why something didn't happen. |
 | **Try before you stream** | "Simulate a viewer" triggers rewards and Bits like the real thing without touching Twitch or your stats; CS2 has a first-test checklist, Zomboid a one-click stream check. |
 | **Highlights & clips** | Strong moments become stream markers, Twitch clips and local OBS clips — including a vertical version with your logo (ffmpeg installs with one click). Optional uploads to YouTube Shorts and TikTok, optional AI for titles and hashtags. |
 | **Raid, follow, sub, Hype Train** | Can trigger an effect on their own — as a welcome or a thank-you. |
@@ -180,8 +189,9 @@ git clone https://github.com/Oliverwebdev/ChaosCore.git
 cd ChaosCore
 npm run setup     # guided setup in the terminal
 npm start         # start the server
-npm test          # full self-test against a simulated Twitch, OBS and Zomboid mod (~15 min)
-python3 test/pz-mod-lua.py   # the real Zomboid mod (Lua 5.1) against stubbed game functions (needs lupa)
+npm test          # full self-test against a simulated Twitch, OBS and Zomboid mod (~5 min; includes the Lua mod test if lupa is installed)
+python3 test/pz-mod-lua.py   # only the real Zomboid mod (Lua 5.1) against stubbed game functions (needs pip install lupa)
+npm i --no-save eslint@9 @eslint/js@9 globals@17 && npm run lint   # code check (ESLint is fetched only for this)
 ```
 
 The Windows installer is built on Linux/WSL with `npm run build:win`
@@ -196,6 +206,7 @@ Guides (German): quick start in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), every 
 - [x] 2.0: new dashboard for every screen size, overlay stage with HUD zones, Bits ladder without randomness, first-test checklist
 - [x] 2.1: uploads to YouTube Shorts & TikTok, "Clip that!" reward, AI assistant, clip readiness checklist
 - [x] 2.2 (beta): several games, **Project Zomboid** (mod, 95 effects, help & chaos, effect builder, protected stream check, Hardcore, statistics), price levels for small channels, clean Twitch sync, effect banner and OBS layout API, effect clips, backups, diagnostics, dashboard tabs with OBS and *ChaosCore & PC* areas
+- [ ] 2.3 (in testing): reliability work (refunds, Twitch outages, mod restarts), redemption history, Zomboid scenes, helpers vs. chaos, survival chronicle, donor traces
 - [ ] More games
 - [ ] Code-signed installer
 

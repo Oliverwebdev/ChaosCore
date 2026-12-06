@@ -14,7 +14,7 @@ const TOP = 10;
 // Strecken in Metern, slept in Spielstunden. Wunden ohne die, die ChaosCore selbst zufügt.
 export const TRACK = ['walked', 'driven', 'shots', 'swings', 'hits', 'scratches', 'cuts', 'bites', 'bullets', 'fractures', 'burns', 'hpLost', 'xp', 'levels', 'slept'];
 const blankTrack = () => Object.fromEntries(TRACK.map((k) => [k, 0]));
-const blankFigure = () => ({ since: Date.now(), kills: 0, hours: 0, track: blankTrack() });
+const blankFigure = () => ({ since: Date.now(), kills: 0, hours: 0, track: blankTrack(), users: {} }); // users: Chronik (wer half, wer schadete)
 
 const blank = () => ({
   since: Date.now(), help: 0, harm: 0, gifts: 0, zombiesSent: 0, zombiesDown: 0, kills: 0,
@@ -84,6 +84,11 @@ export class PzStats extends EventEmitter {
       if (cmd === 'zombies') { const n = Number(info.spawned) || 0; b.zombiesSent += n; addUser(b, r.user, 'zombies', n); }
       if (cmd === 'last_chance') { const n = (Number(info.waves) || 0) * (Number(info.perWave) || 0); b.zombiesSent += n; addUser(b, r.user, 'zombies', n); }
     });
+    if (r.user) { // Chronik der Figur
+      const fu = this.figure.users || (this.figure.users = {});
+      const u = fu[r.user] || (fu[r.user] = { help: 0, harm: 0 });
+      u[dir]++;
+    }
     if (dir === 'harm') this.lastHarm = { user: r.user, title: a.title, at: Date.now() };
     if (cmd === 'last_chance') this.lastChance = { user: r.user, at: Date.now() };
     this.changed();
@@ -97,6 +102,11 @@ export class PzStats extends EventEmitter {
     if (st.alive) { this.hours = Number(st.hours) || 0; this.figure.hours = this.hours; }
     this.both((b) => { if (this.hours > b.bestHours) b.bestHours = this.hours; });
     if (!p || p.boot !== st.boot) return; // erster Herzschlag oder Mod neu gestartet: Zähler beginnen neu
+    // Ein voller Spieltag geschafft (dieselbe Figur): Anlass für die Chronik im Spiel
+    if (p.alive && st.alive) {
+      const day = Math.floor((Number(st.hours) || 0) / 24);
+      if (day >= 1 && day > Math.floor((Number(p.hours) || 0) / 24)) this.emit('day', { days: day });
+    }
     const d = (k) => Math.max(0, (Number(st[k]) || 0) - (Number(p[k]) || 0));
     let dirty = false;
     // Kills: nur solange dieselbe Figur lebt (nach dem Tod beginnt der Zähler der neuen Figur bei 0)

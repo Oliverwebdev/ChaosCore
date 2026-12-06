@@ -66,6 +66,11 @@ export const get = {
 };
 
 export const post = {
+  // Überlebens-Chronik sofort im Spiel zeigen (Dashboard-Knopf)
+  '/api/pz/chronicle': async ({ res, json, rt }) => {
+    const r = rt.engine.showChronicle({ force: true });
+    return json(res, r.ok ? 200 : 409, r.ok ? r : { error: r.reason });
+  },
   '/api/pz': async ({ body, res, json, cfg, rt }) => {
     try { applyPz(cfg, body); } catch (e) { return json(res, 400, { error: e.message }); }
     rt.applyGameLink?.();

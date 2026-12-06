@@ -18,7 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { DATA } from './config.js';
-import { protect, unprotect, cryptoAvailable } from './secret-store.js';
+import { sealSecret, openSecret } from './secret-store.js';
+import { writeFileAtomic } from './atomic-file.js';
 import { PROVIDERS, makeProvider, pickModel, checkBaseUrl, PROBE_JPEG } from './ai-providers.js';
 import { clipMaterial } from './ai-media.js';
 
@@ -55,17 +56,14 @@ export class Ai extends EventEmitter {
   loadKey() {
     try {
       const rec = JSON.parse(fs.readFileSync(keyFile(), 'utf8'));
-      this.key = rec.protected ? unprotect(rec.value) : rec.value;
+      this.key = openSecret(rec);
       // Erster 2.1-Testbuild kannte nur Gemini (ohne Anbieter in den Einstellungen)
       if (this.key && !this.cfg.ai.provider) { this.cfg.ai.provider = 'gemini'; this.cfg.ai.sees = 'video'; this.saveCfg(); }
     } catch { this.key = ''; }
   }
   saveKey(key) {
-    fs.mkdirSync(DATA, { recursive: true });
     if (!key) { fs.rmSync(keyFile(), { force: true }); this.key = ''; return; }
-    let rec = { protected: false, value: key };
-    if (cryptoAvailable()) { try { rec = { protected: true, value: protect(key) }; } catch { /* unverschlüsselt, nur lokal */ } }
-    fs.writeFileSync(keyFile(), JSON.stringify(rec), { mode: 0o600 });
+    writeFileAtomic(keyFile(), JSON.stringify(sealSecret(key)), { mode: 0o600 });
     this.key = key;
   }
 
