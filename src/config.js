@@ -19,7 +19,7 @@ import { AI_DEFAULT, normalizeAi } from './ai-settings.js';
 import { HARDCORE_DEFAULT, normalizeHardcore } from './games/pz-effects.js';
 import { DIRECTION_MODES } from './config-actions.js';
 import { OPT_IN_PANELS, normalizeHidden, normalizeStyles } from './config-overlay.js';
-import { normalizeBitsPriority, normalizeGames, normalizeModeLock, normalizeStats, validateKeys } from './config-settings.js';
+import { FACTIONS_DEFAULT, normalizeBitsPriority, normalizeFactions, normalizeGames, normalizeModeLock, normalizeStats, validateKeys } from './config-settings.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA = process.env.UCC_DATA_DIR ? path.resolve(process.env.UCC_DATA_DIR) : path.join(ROOT, 'data');
@@ -169,6 +169,8 @@ export const DEFAULTS = {
   // leerer Whitelist, damit ein bestehender Nutzer beim Update ohne jede Verhaltensänderung
   // weiterläuft. idleSec: Sekunden ohne echte Einlösung, bis ausgelöst wird.
   autoIdle: { enabled: false, idleSec: 300, whitelist: [] },
+  // Helfer gegen Chaos (siehe config-settings.js: normalizeFactions) - ab Werk aus
+  factions: { enabled: false, softenCost: 3 },
   // ChaosCore meldet sich selbst im Chat (ausgelöster Effekt, Season
   // endet in Kürze, neuer Season-Sieger) und beantwortet eigene, statische Befehle - bewusst KEIN
   // Nachbau von Nightbot/StreamElements (keine Moderation, keine Verlosungen). Standardmäßig AUS
@@ -258,6 +260,7 @@ export function loadConfig() {
   cfg.bitsCredit = { autoResume: cfg.bitsCredit?.autoResume !== false, announce: cfg.bitsCredit?.announce !== false };
   try { cfg.bitsPriority = normalizeBitsPriority(cfg.bitsPriority); } catch { cfg.bitsPriority = structuredClone(DEFAULTS.bitsPriority); }
   try { cfg.modeLock = normalizeModeLock(cfg.modeLock); } catch { cfg.modeLock = structuredClone(DEFAULTS.modeLock); }
+  try { cfg.factions = normalizeFactions(cfg.factions); } catch { cfg.factions = { ...FACTIONS_DEFAULT }; }
   cfg.highlights = normalizeHighlights(cfg.highlights);
   cfg.events = normalizeStreamEvents(cfg.events);
   // 2.0: Fortnite-Profil entfernt - frühere Fortnite-Einstellung wird wieder CS2.

@@ -4797,6 +4797,33 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes(!(await st()).game.pzStats.session.harmers.some((h) => h.user === 'SimFan'), 'Simulation zählt nicht in der Statistik');
     eq((await api('pz/stats/reset', { scope: 'session' })).json.stats.session.help, 0, 'Stream-Werte zurückgesetzt');
     yes((await st()).game.pzStats.season.help >= 2, 'Season bleibt');
+    // Helfer gegen Chaos: zwei Gemeinschaftskonten, Kanalpunkte und Bits zählen gleich, Helfer schwächen Chaos ab
+    eq((await api('factions', { softenCost: 0 })).status, 400, 'Preis 0 abgelehnt');
+    let fa = (await api('factions', { enabled: true, softenCost: 2, reset: true })).json;
+    eq(JSON.stringify(fa.state), '{"help":0,"chaos":0,"softened":0,"softenCost":2}');
+    await done(await redeemFree('Verband vom Chat', 'Helfer1'));
+    await done(await redeemFree('Kaffee vom Chat', 'Helfer2'));
+    eq((await st()).state.factions.help, 2, 'zwei Hilfen gezählt');
+    const nzF = pzm.st.calls.filter((c) => c.cmd === 'zombies').length;
+    const fxF = events.length;
+    const idF = await redeemFree('Besuch von hinten', 'Chaot1');
+    await done(idF);
+    const cF = pzm.st.calls.filter((c) => c.cmd === 'zombies');
+    yes(cF.length > nzF, 'Chaos-Effekt lief');
+    eq(cF.at(-1).args.count, 2, 'abgeschwächt: 3 Zombies x 0,6 = 2');
+    fa = (await st()).state.factions;
+    eq(JSON.stringify([fa.help, fa.chaos, fa.softened]), '[0,1,1]', 'Helfer-Punkte ausgegeben, Chaos gezählt');
+    yes(events.slice(fxF).some((e) => e.type === 'fx' && e.fx.type === 'helpers_soften' && e.fx.title === 'Besuch von hinten'), 'Overlay-Meldung');
+    yes(pzm.st.calls.some((c) => c.cmd === 'message' && /Helfer schwächen/.test(c.args.text || '')), 'Meldung im Spiel');
+    const rowF = (await st()).recent.find((r) => r.user_name === 'Chaot1');
+    yes((await api('redemption/timeline', { id: rowF.id })).json.events.some((e) => e.step === 'softened'), 'in der Zeitleiste');
+    // ohne Helfer-Punkte: volle Stärke
+    const idF2 = await redeemFree('Besuch von hinten', 'Chaot2');
+    await done(idF2);
+    eq(pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1).args.count, 3, 'ohne Helfer-Vorrat volle Stärke');
+    eq((await st()).state.factions.chaos, 2);
+    await api('factions', { enabled: false, reset: true });
+    eq((await st()).state.factions, null, 'ausgeschaltet');
     {
       const { PzStats } = await import('../src/games/pz-stats.js');
       const ps = new PzStats({ logger: { warn() {}, info() {} } });

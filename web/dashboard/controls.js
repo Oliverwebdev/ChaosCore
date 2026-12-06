@@ -312,6 +312,15 @@ $('idleModeAuto').onchange = syncIdleManualVisibility;
 $('idleModeManual').onchange = syncIdleManualVisibility;
 $('idleAll').onclick = () => { idleWhitelistData = idleActionPool.map((a) => a.id); paintIdleWhitelist(); };
 $('idleNone').onclick = () => { idleWhitelistData = []; paintIdleWhitelist(); };
+const saveFactions = async (reset) => {
+  try {
+    await api('factions', { enabled: $('facEnabled').checked, softenCost: Number($('facCost').value), ...(reset ? { reset: true } : {}) });
+    $('facMsg').textContent = tr('dash.idleSaved', 'Gespeichert.');
+    facLoaded = false; refresh();
+  } catch (e) { $('facMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
+};
+$('facSave').onclick = () => saveFactions(false);
+$('facReset').onclick = () => saveFactions(true);
 $('idleSave').onclick = async () => {
   $('idleSave').disabled = true;
   try {

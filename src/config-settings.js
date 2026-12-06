@@ -220,6 +220,23 @@ export function setViewerBlocked(cfg, { id, name, blocked }) {
   return cfg.viewers.blocked;
 }
 
+// Helfer gegen Chaos: zwei Gemeinschaftskonten. Jeder gelaufene Effekt mit Richtung zählt einen Punkt für
+// seine Seite - Kanalpunkte und Bits zählen gleich (Geld kauft hier keinen Vorsprung). Haben die Helfer
+// genug gesammelt, schwächen sie den nächsten Chaos-Effekt ab (Stärke "sanft") und geben die Punkte aus.
+// Ab Werk aus, damit sich für bestehende Streams nichts ändert.
+export const FACTIONS_DEFAULT = Object.freeze({ enabled: false, softenCost: 3 });
+export function normalizeFactions(f) {
+  const enabled = !!f?.enabled;
+  const softenCost = Math.round(Number(f?.softenCost ?? FACTIONS_DEFAULT.softenCost));
+  if (!(softenCost >= 1 && softenCost <= 20)) throw new Error('Die Helfer brauchen 1 bis 20 Punkte, um einen Chaos-Effekt abzuschwächen.');
+  return { enabled, softenCost };
+}
+export function applyFactions(cfg, patch) {
+  cfg.factions = normalizeFactions({ ...cfg.factions, ...(patch || {}) });
+  saveConfig(cfg);
+  return cfg.factions;
+}
+
 export function normalizeBitsPriority(p) {
   const v = { ...DEFAULTS.bitsPriority, ...(p && typeof p === 'object' ? p : {}) };
   const maxInRow = Math.round(Number(v.maxInRow));

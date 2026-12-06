@@ -8,6 +8,10 @@ beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`
 Reliability groundwork.
 
 ### Added
+- **Helpers vs. chaos** (off by default, Community → goal): two community accounts per stream. Every help
+  effect that ran counts one point for the helpers, every chaos effect one for chaos; channel points and Bits
+  count the same. Once the helpers have saved enough points, they soften the next chaos effect by one level
+  (games with a mod such as Project Zomboid; never Hardcore), shown in overlay, chat and inside the game.
 - **Scenes:** any effect can become a moment with a sequence: a warning with countdown (overlay, chat and,
   in Project Zomboid, a message inside the game), the effect, an optional aftermath after a pause, and a
   cleanup that always runs (also after a skip, a death or an error, but not after the panic button).

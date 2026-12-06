@@ -1105,6 +1105,7 @@
         center(tr('overlay.seasonOver', 'Season beendet'), f.winner || tr('overlay.seasonNobody', 'Niemand hat teilgenommen'), f.winner ? tr('overlay.seasonWinnerChaos', '{n} Chaos-Score · neue Season gestartet').replace('{n}', f.chaos) : tr('overlay.seasonFreshStart', 'Neue Season gestartet.'), { ms: 5600, land: true });
         beep([[392, .1], [523, .1], [659, .1], [784, .25]]); break;
       case 'panic': center(tr('overlay.panicStop', 'Not-Aus'), tr('overlay.everythingStopped', 'ALLES GESTOPPT'), tr('overlay.chatControlPaused', 'ChaosCore wurde pausiert.'), { ms: 3500, bad: true }); beep([[160, .3, 'sawtooth', .08]]); break;
+      case 'helpers_soften': center(tr('overlay.helpersHead', 'Die Helfer greifen ein'), f.title, tr('overlay.helpersSub', 'wird abgeschwächt'), { ms: 3500 }); break;
       case 'scene_warn': center(tr('overlay.sceneWarn', 'Achtung'), f.text, tr('overlay.sceneBy', 'von {user} · in {s} s').replace('{user}', f.user).replace('{s}', f.seconds), { ms: Math.max(2500, f.seconds * 1000), bad: f.dir !== 'help' }); break;
       case 'scene_after': center(tr('overlay.sceneAfter', 'Nachwirkung'), f.part, f.title, { ms: 3000 }); break;
       case 'countdown': center(tr('overlay.testRun', 'Testlauf'), tr('overlay.startIn', 'Start in') + ' ' + f.seconds + ' s', tr('overlay.switchToGame', 'Wechsle jetzt ins Spiel.'), { ms: 4500 }); break;

@@ -15,6 +15,7 @@ import { EngineBits } from './engine-bits.js';
 import { EngineGoals } from './engine-goals.js';
 import { EngineSpecials } from './engine-specials.js';
 import { EngineScenes } from './engine-scenes.js';
+import { EngineFactions } from './engine-factions.js';
 
 export { pickBitsTier } from './engine-shared.js';
 
@@ -114,6 +115,7 @@ export class Engine extends EventEmitter {
       // ohne eigenen Namen zeigt das Overlay weiter seinen bisherigen Standardtext.
       communityGoal: { name: this.cfg.communityGoal?.name || null, basis: this.cfg.communityGoal?.basis || 'both' },
       // fürs Dashboard - an/aus, Ruhezeit, Whitelist (Overlay braucht das nicht).
+      factions: this.factionsPublic(),
       autoIdle: { enabled: !!this.cfg.autoIdle?.enabled, idleSec: this.cfg.autoIdle?.idleSec ?? 300, whitelist: this.cfg.autoIdle?.whitelist || [] },
       current: c && {
         title: c.title, user: c.user, color: c.color, flavor: c.flavor,
@@ -695,6 +697,7 @@ export class Engine extends EventEmitter {
     // ChaosCore-eigenen Effekten, und bei mehrteiligen Bits-Käufen nur am ersten Abschnitt.
     if (!item.test && !item.system && !(bm?.part > 0)) this.emit('started', { actionId: bm ? bm.id : action.id, user: item.user, title: action.title });
     this.emitState();
+    if (!(bm?.part > 0)) this.factionSoften(item); // Helfer gegen Chaos: Chaos-Effekt eine Stufe sanfter
     if (item.test && !item.test.dry) { // echter Test: Zeit zum Wechseln ins Spiel
       this.fx('countdown', { seconds: 5 });
       await sleep(5000);
@@ -785,6 +788,7 @@ export class Engine extends EventEmitter {
     }
     if (item.creditId) { this.db.creditDelete(item.creditId); item.creditId = null; this.refreshCredits(); }
     this.db.set(item.dbId, 'done', { finished: Date.now() });
+    this.factionCount(item);
     this.checkMilestone(action);
     if (item.userId) { // anonyme Cheers und der Gemeinschaftstopf haben keinen Zuschauer
       this.db.addViewer(item.userId, item.user, cat.chaos * weight);
@@ -873,7 +877,7 @@ export class Engine extends EventEmitter {
       if (stop || cur.aborted) break;
       const g = stp.game;
       if (i > 0 && stp.waitMs) { const until = Date.now() + real(stp.waitMs); while (Date.now() < until && !stop && !cur.aborted) await sleep(100); if (stop || cur.aborted) break; }
-      let args = withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance, { mercy: this.cfg.pz?.mercy !== false });
+      let args = withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, this.effStrength(item, eff)), this.cfg.pz?.balance, { mercy: this.cfg.pz?.mercy !== false });
       if (PZ_BLOCKS[g.cmd]?.hardcore) {
         const hc = this.cfg.pz?.hardcore || {};
         if (!hc.enabled) return { ok: false, reason: 'Hardcore ist ausgeschaltet' };
@@ -1066,7 +1070,7 @@ export class Engine extends EventEmitter {
 }
 
 // Methodengruppen aus eigenen Dateien (Getter wie "pot" bleiben Getter).
-for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes]) {
+for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes, EngineFactions]) {
   for (const [key, desc] of Object.entries(Object.getOwnPropertyDescriptors(part.prototype))) {
     if (key !== 'constructor') Object.defineProperty(Engine.prototype, key, desc);
   }

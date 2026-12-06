@@ -1,6 +1,6 @@
 // Routen - Live-Steuerung: Not-Aus, Pause, Warteschlange, Bits-Guthaben und -Menü, Ziele, Regeln, Twitch-Abgleich.
 // Aus server.js ausgelagert. Jede Route bekommt { body, res, json, cfg, rt, logger, p, deps } (siehe server.js: routeCtx).
-import { applyAutoIdle, applyBitsCredit, applyBitsMenu, applyCommunityGoal, applyCriticalKeys, applyModeLock, applyQueuePolicy, loadActions, loadBitsActions } from '../config.js';
+import { applyFactions, applyAutoIdle, applyBitsCredit, applyBitsMenu, applyCommunityGoal, applyCriticalKeys, applyModeLock, applyQueuePolicy, loadActions, loadBitsActions } from '../config.js';
 
 export const post = {
   // Zeitleiste einer Einlösung: Twitch -> Warteschlange -> Spiel -> Abschluss oder Erstattung
@@ -72,6 +72,15 @@ export const post = {
     catch (e) { return json(res, 400, { error: e.message }); }
     engine.emitState();
     return json(res, 200, { ok: true, communityGoal: next });
+  },
+  // Helfer gegen Chaos: an/aus, Preis fürs Abschwächen, Konten zurücksetzen
+  '/api/factions': async ({ body, res, json, cfg, rt }) => {
+    let next;
+    try { next = applyFactions(cfg, { enabled: body.enabled ?? cfg.factions.enabled, softenCost: body.softenCost ?? cfg.factions.softenCost }); }
+    catch (e) { return json(res, 400, { error: e.message }); }
+    if (body.reset === true) rt.engine.resetFactions();
+    rt.engine.emitState();
+    return json(res, 200, { ok: true, factions: next, state: rt.engine.factionsPublic() });
   },
   '/api/autoidle': async ({ body, res, json, cfg, rt }) => {
     const { engine } = rt;

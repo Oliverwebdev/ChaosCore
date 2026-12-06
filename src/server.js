@@ -308,6 +308,7 @@ async function main() {
         sources: [...rt.actions.list, ...rt.bitsActions.list].filter((a) => a.effect?.steps?.length).map((a) => ({ id: a.id, title: a.title })) },
       communityGoal: cfg.communityGoal,
       autoIdle: cfg.autoIdle,
+      factions: cfg.factions,
       queuePolicy: { maxQueue: cfg.engine.maxQueue, queueWaitSec: cfg.engine.queueWaitSec, bitsPriority: cfg.bitsPriority },
       chat: cfg.chat,
       gsiRecording: gsiRecorder.status(),

@@ -149,7 +149,9 @@
     "pzXp": "XP",
     "sceneWarn": "Achtung",
     "sceneBy": "von {user} · in {s} s",
-    "sceneAfter": "Nachwirkung"
+    "sceneAfter": "Nachwirkung",
+    "helpersHead": "Die Helfer greifen ein",
+    "helpersSub": "wird abgeschwächt"
   },
   "setup": {
     "pageTitle": "ChaosCore · Einrichtung",
@@ -2155,7 +2157,8 @@
       "scene_after": "Nachwirkung",
       "scene_after_failed": "Nachwirkung lief nicht",
       "scene_cleanup": "Aufräumen",
-      "scene_cleanup_failed": "Aufräumen lief nicht"
+      "scene_cleanup_failed": "Aufräumen lief nicht",
+      "softened": "Von den Helfern abgeschwächt"
     },
     "fxScene": "Szene: Vorwarnung, Nachwirkung, Aufräumen",
     "fxSceneNote": "Aus dem Effekt wird ein Moment: erst eine Warnung mit Countdown (Overlay, Chat, bei Zomboid im Spiel), dann der Effekt, danach eine Nachwirkung. Das Aufräumen läuft immer – auch nach Überspringen, Tod oder Fehler, nur nicht nach dem Not-Aus. Überspringst du in der Warnung, bekommt der Zuschauer seine Punkte zurück.",
@@ -2169,6 +2172,13 @@
     "fxSceneLWarn": "⚠ Warnung, {s} s Countdown",
     "fxSceneLWait": "{s} s Pause",
     "fxSceneLAfter": "Nachwirkung: {name}",
-    "fxSceneLCleanup": "Aufräumen: {name}"
+    "fxSceneLCleanup": "Aufräumen: {name}",
+    "facHeading": "Helfer gegen Chaos",
+    "facExplain": "Zwei Gemeinschaftskonten pro Stream: Jeder gelaufene Hilfe-Effekt zählt einen Punkt für die Helfer, jeder Chaos-Effekt einen für das Chaos – Kanalpunkte und Bits zählen gleich. Haben die Helfer genug gesammelt, schwächen sie den nächsten Chaos-Effekt eine Stufe ab (bei Spielen mit Mod, z. B. Zomboid; Hardcore nie). Standard: aus.",
+    "facEnabled": "Einschalten",
+    "facCost": "Helfer-Punkte fürs Abschwächen",
+    "facNow": "Dieser Stream: Helfer {help} · Chaos {chaos} · abgeschwächt {soft}×",
+    "facReset": "Konten auf null",
+    "facSave": "Speichern"
   }
 }

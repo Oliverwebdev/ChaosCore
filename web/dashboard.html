@@ -616,6 +616,20 @@
         </div>
         <span class="muted" id="goalMsg" style="display:block;margin-top:6px"></span>
       </div>
+      <div data-tab="goal" class="card" id="factionsCard">
+        <h2 data-i18n="dash.facHeading">Helfer gegen Chaos</h2>
+        <div class="muted" data-i18n="dash.facExplain">Zwei Gemeinschaftskonten pro Stream: Jeder gelaufene Hilfe-Effekt zählt einen Punkt für die Helfer, jeder Chaos-Effekt einen für das Chaos – Kanalpunkte und Bits zählen gleich. Haben die Helfer genug gesammelt, schwächen sie den nächsten Chaos-Effekt eine Stufe ab (bei Spielen mit Mod, z. B. Zomboid; Hardcore nie). Standard: aus.</div>
+        <div class="row2" style="margin-top:8px">
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="facEnabled"> <span data-i18n="dash.facEnabled">Einschalten</span></label>
+          <div><label class="muted" for="facCost" data-i18n="dash.facCost">Helfer-Punkte fürs Abschwächen</label><input id="facCost" class="ss-input" type="number" min="1" max="20"></div>
+        </div>
+        <div id="facNow" class="muted" style="margin-top:8px" aria-live="polite"></div>
+        <div class="row2" style="margin-top:8px">
+          <button type="button" id="facReset" data-i18n="dash.facReset">Konten auf null</button>
+          <button class="primary" id="facSave" data-i18n="dash.facSave">Speichern</button>
+        </div>
+        <span class="muted" id="facMsg" style="display:block;margin-top:6px"></span>
+      </div>
       </section>
       <section class="section" data-section="automation" data-area="settings">
       <!-- Erst-Test in echtem CS2: Schritt für Schritt vom Offline-Spiel bis zum offiziellen Casual-Server. -->

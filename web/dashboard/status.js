@@ -40,6 +40,11 @@ function paint(s) {
     goalThresholdsData = (s.communityGoal.thresholds || []).map((t) => ({ ...t }));
     paintGoalThresholds();
   }
+  if (s.factions) {
+    if (!facLoaded) { facLoaded = true; $('facEnabled').checked = !!s.factions.enabled; $('facCost').value = s.factions.softenCost ?? 3; }
+    const f = s.state?.factions;
+    $('facNow').textContent = f ? tr('dash.facNow', 'Dieser Stream: Helfer {help} · Chaos {chaos} · abgeschwächt {soft}×').replace('{help}', f.help).replace('{chaos}', f.chaos).replace('{soft}', f.softened) : '';
+  }
   if (!idleLoaded && s.autoIdle) {
     idleLoaded = true;
     idleActionPool = [
