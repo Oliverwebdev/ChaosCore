@@ -60,9 +60,7 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 
 Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 
-> **Early Access:** ChaosCore wird aktiv entwickelt. Der Download oben ist das neueste Release, die
-> **2.0 Beta**. Alles ab 2.1, auch **Project Zomboid**, liegt auf `main` und kommt mit dem nächsten Release;
-> bis dahin kannst du es [aus dem Quellcode bauen](#selbst-bauen). CS2 ist live in CS2 und OBS
+> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.3 Beta**). CS2 ist live in CS2 und OBS
 > unter Windows getestet, Project Zomboid im echten Spiel. Die neuesten Zomboid-Funktionen (Szenen, Helfer
 > gegen Chaos, Überlebens-Chronik, Spenderspuren) sind bisher nur gegen ein simuliertes Spiel getestet. Rechne mit Ecken und Kanten —
 > [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
@@ -210,9 +208,9 @@ Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funk
 
 - [x] 1.x: CS2-Effekte, Bits-Stufen, Overlay, Dashboard, Presets, Seasons, Session Stats, Effekt-Editor, Highlights, OBS- & System-Aktionen, signierte Updates
 - [x] 2.0: neues Dashboard für jede Bildschirmgröße, Overlay-Bühne mit Spielanzeigen, Bits-Leiter ohne Zufall, Erst-Test-Checkliste
-- [x] 2.1 (auf `main`, noch nicht veröffentlicht): Uploads zu YouTube Shorts & TikTok, Belohnung „Clip das!“, KI-Assistent, Clip-Bereitschaft
-- [x] 2.2 (auf `main`, noch nicht veröffentlicht): mehrere Spiele, **Project Zomboid** (Mod, 95 Effekte, Hilfe & Chaos, Baukasten, geschützter Stream-Check, Hardcore, Statistik), Preisstufen für kleine Kanäle, sauberer Twitch-Abgleich, Effekt-Banner und OBS-Layout-Schnittstelle, Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
-- [ ] 2.3 (auf `main`, im Test): Zuverlässigkeit (Erstattungen, Twitch-Ausfälle, Mod-Neustarts), Verlauf jeder Einlösung, Zomboid-Szenen, Helfer gegen Chaos, Überlebens-Chronik, Spenderspuren
+- [x] 2.1: Uploads zu YouTube Shorts & TikTok, Belohnung „Clip das!“, KI-Assistent, Clip-Bereitschaft
+- [x] 2.2: mehrere Spiele, **Project Zomboid** (Mod, 95 Effekte, Hilfe & Chaos, Baukasten, geschützter Stream-Check, Hardcore, Statistik), Preisstufen für kleine Kanäle, sauberer Twitch-Abgleich, Effekt-Banner und OBS-Layout-Schnittstelle, Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
+- [x] 2.3 (Beta, erstes Release seit 2.0, enthält 2.1 und 2.2): Zuverlässigkeit (Erstattungen, Twitch-Ausfälle, Mod-Neustarts), Verlauf jeder Einlösung, Zomboid-Szenen, Helfer gegen Chaos, Überlebens-Chronik, Spenderspuren
 - [ ] Weitere Spiele
 - [ ] Signierter Installer
 

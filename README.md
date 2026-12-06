@@ -60,9 +60,7 @@ No Git, no commands — just click the big download button at the top.
 
 Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 
-> **Early access:** ChaosCore is in active development. The download above is the latest release,
-> **2.0 beta**. Everything from 2.1 on, including **Project Zomboid**, is on `main` and comes with the next
-> release; until then you can [build it from source](#building-from-source). CS2 has been tested live in
+> **Early access:** ChaosCore is in active development (current: **2.3 beta**). CS2 has been tested live in
 > CS2 and OBS on Windows; Project Zomboid has been tested in the real game. The newest Zomboid features
 > (scenes, helpers vs. chaos, survival chronicle, donor traces) are tested against a simulated game so far.
 > Expect rough edges — [bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) are very
@@ -206,9 +204,9 @@ Guides (German): quick start in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), every 
 
 - [x] 1.x: CS2 effects, Bits tiers, overlay, dashboard, presets, seasons, session stats, effect editor, highlights, OBS & system actions, signed updates
 - [x] 2.0: new dashboard for every screen size, overlay stage with HUD zones, Bits ladder without randomness, first-test checklist
-- [x] 2.1 (on `main`, not released yet): uploads to YouTube Shorts & TikTok, "Clip that!" reward, AI assistant, clip readiness checklist
-- [x] 2.2 (on `main`, not released yet): several games, **Project Zomboid** (mod, 95 effects, help & chaos, effect builder, protected stream check, Hardcore, statistics), price levels for small channels, clean Twitch sync, effect banner and OBS layout API, effect clips, backups, diagnostics, dashboard tabs with OBS and *ChaosCore & PC* areas
-- [ ] 2.3 (on `main`, in testing): reliability work (refunds, Twitch outages, mod restarts), redemption history, Zomboid scenes, helpers vs. chaos, survival chronicle, donor traces
+- [x] 2.1: uploads to YouTube Shorts & TikTok, "Clip that!" reward, AI assistant, clip readiness checklist
+- [x] 2.2: several games, **Project Zomboid** (mod, 95 effects, help & chaos, effect builder, protected stream check, Hardcore, statistics), price levels for small channels, clean Twitch sync, effect banner and OBS layout API, effect clips, backups, diagnostics, dashboard tabs with OBS and *ChaosCore & PC* areas
+- [x] 2.3 (beta, first release since 2.0, includes 2.1 and 2.2): reliability work (refunds, Twitch outages, mod restarts), redemption history, Zomboid scenes, helpers vs. chaos, survival chronicle, donor traces
 - [ ] More games
 - [ ] Code-signed installer
 
