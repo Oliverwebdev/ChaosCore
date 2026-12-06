@@ -2994,7 +2994,14 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       yes(hi.n > 0 && hi.n <= 20 && /compact/.test(hi.c) && /no-time/.test(hi.c) && (hi.n <= 12 || /dense/.test(hi.c)), `Verlauf kompakt: ${JSON.stringify(hi)}`);
       eq(JSON.stringify(errs), '[]', 'keine Skriptfehler im Overlay');
     } finally { await browser.close(); }
-  } else console.log('    (Browser-Teil übersprungen: kein Playwright)');
+  } else {
+    console.log('    (Browser-Teil übersprungen: kein Playwright)');
+    // Dieselben Fenster-Einstellungen wie im Browser-Teil setzen, damit die Prüfung unten auch ohne
+    // Playwright (z. B. in der CI) denselben Ausgangszustand hat.
+    eq((await api('overlay/window', { id: 'banner', set: { preset: 'spotlight', anim: 'flip' } })).status, 200);
+    eq((await api('overlay/window', { id: 'banner', set: { design: 'ticker', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
+    eq((await api('overlay/window', { id: 'history', set: { count: 20, compact: true, time: false } })).status, 200);
+  }
   // Prüfung der Fenster-Einstellungen
   eq((await api('overlay/window', { id: 'banner', set: { design: 'disco' } })).status, 400, 'unbekanntes Design');
   eq((await api('overlay/window', { id: 'banner', set: { headline: '<b>x</b>' } })).status, 400, 'Überschrift ohne HTML');
