@@ -10,7 +10,8 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 - Merge nach `main` erst nach Olivers Test.
 - Commits als `WebDevOli`, englische Commit-Texte, keine Tool-/KI-Hinweise im Repo.
 - Kein Release, keine Signatur ohne Olivers ausdrückliche Freigabe.
-- Tests: `npm test` (~5 min), `npm run test:windows`, `python3 test/pz-mod-lua.py` (braucht `pip install lupa`). Nach jedem Lauf `rm -rf data`.
+- Tests: `npm test` (~5 min, enthält den Lua-Test, wenn `lupa` installiert ist; in der CI Pflicht), `npm run test:windows`, `npm run lint` (ESLint vorher mit `npm i --no-save eslint@9 @eslint/js@9 globals@17` holen). Nach jedem Lauf `rm -rf data`.
+- Roadmap (Stand 06.12.2026): Phase 0 Aufräumen, 1 Datensicherheit, 2 Testsystem, 3 Ingame-Nachweis und Release 2.3, danach Architektur und Szenen. Die Branches 2.3-leibwaechter, 2.4-statistik und zomboid-neon-overlay sind verworfen.
 
 ## Meilensteine
 

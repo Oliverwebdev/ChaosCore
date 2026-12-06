@@ -180,8 +180,9 @@ git clone https://github.com/Oliverwebdev/ChaosCore.git
 cd ChaosCore
 npm run setup     # guided setup in the terminal
 npm start         # start the server
-npm test          # full self-test against a simulated Twitch, OBS and Zomboid mod (~15 min)
-python3 test/pz-mod-lua.py   # the real Zomboid mod (Lua 5.1) against stubbed game functions (needs lupa)
+npm test          # full self-test against a simulated Twitch, OBS and Zomboid mod (~5 min; includes the Lua mod test if lupa is installed)
+python3 test/pz-mod-lua.py   # only the real Zomboid mod (Lua 5.1) against stubbed game functions (needs pip install lupa)
+npm i --no-save eslint@9 @eslint/js@9 globals@17 && npm run lint   # code check (ESLint is fetched only for this)
 ```
 
 The Windows installer is built on Linux/WSL with `npm run build:win`

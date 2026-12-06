@@ -3,6 +3,26 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
+## Unreleased
+
+Reliability groundwork, no new features.
+
+### Fixed
+- **Settings survive a crash while saving:** config, effect and Bits files are written to a temporary file
+  and swapped in, so a crash, power cut or killed process can no longer leave a half-written file behind.
+- **ChaosCore starts even if a settings file is broken:** the last good copy (`<file>.bak`) is restored
+  automatically, the broken file is kept as `<file>.broken-<time>` and the diagnosis shows a warning.
+- **No silent plain-text credentials:** OBS password, AI key and upload accounts share one storage path.
+  If Windows encryption fails, the error is logged and the diagnosis lists every unencrypted credential.
+- **Database updates are versioned:** schema changes run once, in order, inside a transaction
+  (`PRAGMA user_version`); a database from a newer ChaosCore is refused with a clear message.
+  Deleting a viewer's data and ending a season are now all-or-nothing.
+
+### Development
+- The Lua test of the Zomboid mod is mandatory in CI (a missing `lupa` fails the run instead of skipping).
+- `npm run lint`: ESLint for real error sources only, as a separate CI job; four unused imports removed.
+- Test duration documented consistently (about 5 minutes).
+
 ## 2.2.0 (beta)
 
 ChaosCore becomes multi-game: Project Zomboid joins CS2, switching is one click.
