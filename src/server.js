@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, SCOPES, loadBitsActions, readOverlayAsset, ACCESS_LEVELS, safeConfigSnapshot, keyPolicy, pendingCriticalKeys, applyUpdateChannel, CS2_MODES, defaultAction, overlayAssetFile, applyGames, priceLevels } from './config.js';
+import { ROOT, DATA, configExists, preUxConfig, loadConfig, saveConfig, loadActions, loadRewardMap, SCOPES, loadBitsActions, readOverlayAsset, ACCESS_LEVELS, safeConfigSnapshot, keyPolicy, pendingCriticalKeys, applyUpdateChannel, CS2_MODES, defaultAction, overlayAssetFile, applyGames, priceLevels } from './config.js';
 import { describeOverlay } from './overlay-describe.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs } from './obs.js';
@@ -47,6 +47,8 @@ import { chatForOverlay } from './overlay-extras.js';
 import { PzStats } from './games/pz-stats.js';
 import { chronicleText } from './games/pz-chronicle.js';
 import { StreamCheck } from './games/stream-check.js';
+import { Resources } from './resources.js';
+import { Chatters } from './chatters.js';
 import { isModEffect } from './games/pz-effects.js';
 import { itemsOfActions, PZ_BLOCKS } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
@@ -304,6 +306,8 @@ async function main() {
     return {
       state: rt.engine.publicState(),
       twitch: { status: rt.twitch.status, login: cfg.twitch.login, clientType: cfg.twitch.clientType || null },
+      live: { stream: !!rt.stats?.streamLive, since: rt.highlights?.streamStart ?? null },
+      resources: rt.resources ? rt.resources.publicState({ overlays: clients.size }) : null,
       bridge: { kind: rt.bridge.kind, note: rt.bridge.note, panicHotkey: cfg.bridge.panicHotkey, failHotkey: cfg.bridge.failHotkey, pauseHotkey: cfg.bridge.pauseHotkey, skipHotkey: cfg.bridge.skipHotkey },
       gsi: gsi.get(),
       actions: rt.actions.list.map((a) => ({ ...editInfo(a), category: a.category, legacy: !!a.legacy, linked: reverse.has(a.id), untilStop: false })),
@@ -407,6 +411,8 @@ async function main() {
       } catch (e) { logger.warn(`Sicherung (${reason}) nicht angelegt: ${e.message}`); return null; }
     };
     rt.safetyBackup('start', { minAgeMs: 20 * 3600 * 1000 });
+    // Vor dem ersten Start mit den neuen Bereichen (Overlay-/UX-Umbau): eigener Wiederherstellungspunkt
+    if (preUxConfig()) { const b = rt.safetyBackup('migrate', { note: 'vor dem Overlay-/UX-Umbau' }); if (b) logger.info('Sicherung vor dem Umbau angelegt (ChaosCore & PC → Sicherungen).'); }
     const bridge = createBridge(cfg);
     const rewardMap = loadRewardMap();
     const engine = new Engine({ cfg, twitch, bridge, gsi, db, actions: actions0, rewardMap, bitsActions: bitsActions0 });
@@ -435,7 +441,8 @@ async function main() {
     const setLiveAll = (live) => { if (live) engine.resetStreamLimits(); highlights.setLive(live); uploads.setLive(live); ai.setLive(live); if (!live) localClips.flushPendingShorts(); };
     // Zomboid-Statistik (Season in data/pz-stats.json); starke Momente gehen in die Highlights
     rt.pzStats = new PzStats({ file: path.join(DATA, 'pz-stats.json'), logger });
-    rt.streamCheck = new StreamCheck({ engine, logger });
+    rt.streamCheck = new StreamCheck({ engine, logger, db, twitch });
+    rt.resources ??= new Resources();
     rt.streamCheck.on('change', () => engine.emitState());
     engine.on('game_result', (r) => rt.pzStats.onEffect(r));
     rt.pzStats.on('change', () => engine.emitState());
@@ -448,7 +455,11 @@ async function main() {
     // nach einem Neustart von ChaosCore ist er immer aus (kein erfundenes Spiel aus Versehen im Stream).
     rt.sim = false;
     let hudPushAt = 0;
-    const onHud = (h) => { const now = Date.now(); if (h && now - hudPushAt < 900) return; hudPushAt = now; push({ type: 'hud', hud: h }); };
+    let fitSig = '';
+    const onHud = (h) => {
+      const now = Date.now(); if (h && now - hudPushAt < 900) return; hudPushAt = now; push({ type: 'hud', hud: h });
+      const sig = engine.fitSignature(); if (sig !== fitSig) { fitSig = sig; engine.emitState(); } // "Passt gerade" im Schaufenster
+    };
     rt.applyGameLink = () => {
       const want = getProfile(cfg.game.profile).kind === 'mod';
       const sim = want && rt.sim;
@@ -512,6 +523,11 @@ async function main() {
       const m = chatForOverlay(ev, cfg.overlay.chatBox, cfg.viewers.blocked);
       if (m) push({ type: 'chat', msg: m });
     });
+    // Live-Cockpit: wer ist gerade aktiv (Chat, Einlösung, Bits) - nur im Speicher
+    rt.chatters ??= new Chatters();
+    twitch.on('chatMessage', (ev) => rt.chatters.touch(ev.chatter_user_id, ev.chatter_user_name || ev.chatter_user_login, 'msg', (ev.badges || []).map((b) => b.set_id)));
+    twitch.on('redemption', (ev) => rt.chatters.touch(ev.user_id, ev.user_name || ev.user_login, 'redeem'));
+    twitch.on('cheer', (ev) => { if (!ev.is_anonymous) rt.chatters.touch(ev.user_id, ev.user_name || ev.user_login, 'bits'); });
     twitch.on('chatDelete', (ev) => push({ type: 'chat_delete', id: String(ev.message_id || '') }));
     twitch.on('chatClearUser', (ev) => push({ type: 'chat_delete', uid: String(ev.target_user_id || '') }));
     twitch.on('chatClear', () => push({ type: 'chat_clear' }));
@@ -937,7 +953,7 @@ ${line}
     if (rt.ready) {
       try { await rt.engine.panic('Programm beendet'); } catch { /* egal */ }
       if (rt.bridge.kind === 'ahk') await new Promise((r) => setTimeout(r, 1200)); // Maustasten/Crosshair im Spiel wiederherstellen
-      rt.engine.close(); rt.autoPause?.close(); rt.gameLink?.close(); rt.pzStats?.close(); rt.highlights?.close(); rt.uploads?.close(); rt.ai?.close(); rt.system?.close(); rt.obs?.stop(); rt.stats?.close(); rt.twitch.close(); rt.bridge.close(); rt.db.close();
+      rt.engine.close(); rt.resources?.close(); rt.autoPause?.close(); rt.gameLink?.close(); rt.pzStats?.close(); rt.highlights?.close(); rt.uploads?.close(); rt.ai?.close(); rt.system?.close(); rt.obs?.stop(); rt.stats?.close(); rt.twitch.close(); rt.bridge.close(); rt.db.close();
     }
     server.close();
     setTimeout(() => process.exit(0), 300).unref();

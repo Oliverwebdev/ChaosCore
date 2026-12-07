@@ -68,7 +68,9 @@ export class AutoPause extends EventEmitter {
     try {
       const map = loadRewardMap();
       const enabled = new Set((this.rt.actions?.list || []).filter((a) => a.enabled).map((a) => a.id));
-      const ids = Object.entries(map).filter(([, aid]) => enabled.has(aid)).map(([rid]) => rid);
+      // Effekte, die nach einem fehlgeschlagenen Test pausiert sind, bleiben pausiert
+      const held = this.rt.engine?.held;
+      const ids = Object.entries(map).filter(([, aid]) => enabled.has(aid) && !(pause === false && held?.has(`points:${aid}`))).map(([rid]) => rid);
       let n = 0;
       await exclusive(async () => {
         for (const rid of ids) {

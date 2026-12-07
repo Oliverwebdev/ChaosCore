@@ -9,9 +9,9 @@ import { PZ_STAT_KEYS, BANNER_DESIGNS, BANNER_ANIMS, BANNER_SORTS, BANNER_DIRS, 
 export const CANVAS = { width: 1920, height: 1080 };
 
 // Ungefähre Größe in Pixeln bei 1920 x 1080 (gleich wie PANEL_SIZE im Dashboard)
-export const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 48] };
+export const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 48], hud: [300, 230], chatbox: [360, 200] };
 
-export const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 } };
+export const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
 export const PZ_DEFAULT_LAYOUT = { ...DEFAULT_LAYOUT, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 }, banner: { x: 21.9, y: 86 } };
 
 const PANEL_INFO = {
@@ -23,6 +23,8 @@ const PANEL_INFO = {
   season: { de: ['Season-Ranking', 'Bestenliste der Season. Nur mit laufender Season.'], en: ['Season ranking', 'Season leaderboard. Only with a running season.'], when: 'season' },
   stats: { de: ['Statistik', 'CS2: Kills, Tode, Chaos-Tode. Zomboid: Überlebt, Zombies, Geschenke, Letzte Chance. Als Zeile oder Spalte.'], en: ['Stats', 'CS2: kills, deaths, chaos deaths. Zomboid: survived, zombies, gifts, last chance. As a row or a column.'], when: 'stats on' },
   bits: { de: ['Bits-Bühne', 'Bits-Momente, Topf, Mutprobe in Gold. Nur wenn jemand Bits gibt.'], en: ['Bits stage', 'Bits moments, pot, dare in gold. Only when someone cheers.'], when: 'bits' },
+  hud: { de: ['Spieler-HUD', 'Live-Werte der Figur aus Project Zomboid: Leben, Waffe, Zustände, Wunden, Infektion. Wenig dauerhaft, viel bei Bedarf. Muss eingeschaltet werden.'], en: ['Player HUD', 'Live values of the Project Zomboid character: health, weapon, moodles, wounds, infection. Little permanent, more on demand. Off until turned on.'], when: 'Zomboid (when on)' },
+  chatbox: { de: ['Chat', 'Die letzten Chatnachrichten; Befehle und Bots ausgeblendet, gelöschte verschwinden auch hier. Muss eingeschaltet werden.'], en: ['Chat', 'The latest chat messages; commands and bots hidden, deleted ones vanish here too. Off until turned on.'], when: 'chat (when on)' },
   banner: { de: ['Effekt-Banner', 'Laufband mit den einlösbaren Effekten und Preisen (Kanalpunkte und Bits). Muss eingeschaltet werden.'], en: ['Effect banner', 'Ticker with the redeemable effects and prices (channel points and Bits). Off until turned on.'], when: 'always (when on)' },
 };
 

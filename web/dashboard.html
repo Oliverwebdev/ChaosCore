@@ -44,12 +44,6 @@
     <div class="brand"><i></i><span id="brand">CHAOSCORE</span></div>
     <div class="chips" id="chips" aria-live="polite"></div>
     <button type="button" id="updateBadge" class="ghostBtn" style="display:none;border-color:var(--accent);color:var(--accent)"></button>
-    <div class="themeSwitch" role="group" aria-label="Design">
-      <button type="button" class="themeBtn t-dark" data-theme-btn="dark" aria-pressed="false" data-i18n="dash.themeDark">Dunkel</button>
-      <button type="button" class="themeBtn t-unknown" data-theme-btn="unknown" aria-pressed="false" data-i18n="dash.themeUnknown">Unknown</button>
-      <button type="button" class="themeBtn t-light" data-theme-btn="light" aria-pressed="false" data-i18n="dash.themeLight">Hell</button>
-      <button type="button" class="themeBtn t-zomboid" data-theme-btn="zomboid" aria-pressed="false" data-i18n="dash.themeZomboid" title="Project Zomboid">Zomboid</button>
-    </div>
     <button type="button" id="miniToggle" class="ghostBtn" data-i18n="dash.miniToggle" data-i18n-title="dash.miniToggleTitle" title="Wechselt in eine kleine Ansicht mit Warteliste und den wichtigsten Knöpfen">Mini-Ansicht</button>
     <select id="gameProfile" aria-label="Spiel-Profil" data-i18n-aria="dash.gameProfileAria" hidden></select>
     <button type="button" id="openSetup" class="ghostBtn" data-i18n="dash.openSetup">⚙ Einrichtung</button>
@@ -153,6 +147,28 @@
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><h2 style="margin:0;flex:1" data-i18n="dash.lvLastHl">Letzte Highlights</h2><button type="button" class="ghostBtn" id="lvAllHl" data-i18n="dash.lvAllHl">Alle ansehen</button></div>
         <div class="hlmini" id="lvHl"></div>
       </div>
+    <div class="card" id="readyCard">
+      <h2 data-i18n="dash.readyHeading">Bereit für den Stream?</h2>
+      <ul class="ready-list" id="readyList"><li class="muted" data-i18n="dash.checking">Prüfe …</li></ul>
+      <button type="button" class="ghostBtn" id="cockpitToggle" style="margin-top:8px" data-i18n="dash.cockpitOn">Cockpit-Ansicht (zweiter Monitor)</button>
+    </div>
+    <div class="card full" id="streamInfoCard">
+        <h2 data-i18n="dash.siHeading">Stream-Infos</h2>
+        <div class="muted" data-i18n="dash.siExplain">Titel, Kategorie und Tags direkt bei Twitch ändern - ohne die Twitch-Seite zu öffnen.</div>
+        <label class="muted" for="siTitle" style="display:block;margin-top:8px" data-i18n="dash.siTitle">Titel</label><input id="siTitle" class="ss-input" maxlength="140">
+        <div class="row2" style="margin-top:8px">
+          <div><label class="muted" for="siCat" data-i18n="dash.siCat">Kategorie</label><input id="siCat" class="ss-input" list="siCatList" maxlength="60"><datalist id="siCatList"></datalist></div>
+          <div><label class="muted" for="siTags" data-i18n="dash.siTags">Tags (mit Komma getrennt)</label><input id="siTags" class="ss-input" maxlength="300"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="primary" id="siSave" data-i18n="dash.siSave">Bei Twitch speichern</button><button type="button" id="siAi" hidden data-i18n="dash.siAi">✨ KI-Vorschlag</button></div>
+        <span class="muted" id="siMsg" style="display:block;margin-top:6px"></span>
+      </div>
+    <div class="card" id="chattersCard">
+      <h2 data-i18n="dash.chattersHeading">Gerade im Chat aktiv</h2>
+      <div class="muted" id="chattersSum" style="font-size:12px"></div>
+      <ol class="chatters" id="chattersList"></ol>
+      <div class="muted" data-i18n="dash.chattersNote" style="font-size:12px;margin-top:6px">Nur hier im Dashboard, nie im Overlay. Gezählt wird, wer schreibt, einlöst oder Bits gibt (letzte Stunde).</div>
+    </div>
     <details class="card full" id="onboarding" open>
       <summary style="cursor:pointer;font-weight:700;font-size:16px" data-i18n="dash.onboardingSummary">Erste Schritte &amp; was ChaosCore alles kann</summary>
       <div style="margin-top:12px">
@@ -387,17 +403,6 @@
         <h3 style="margin:12px 0 4px" data-i18n="dash.upQueue">Upload-Liste</h3>
         <div id="upQueue" class="up-queue"></div>
         <span class="muted" id="upMsg" style="display:block;margin-top:6px"></span>
-      </div>
-      <div data-tab="info" class="card">
-        <h2 data-i18n="dash.siHeading">Stream-Infos</h2>
-        <div class="muted" data-i18n="dash.siExplain">Titel, Kategorie und Tags direkt bei Twitch ändern - ohne die Twitch-Seite zu öffnen.</div>
-        <label class="muted" for="siTitle" style="display:block;margin-top:8px" data-i18n="dash.siTitle">Titel</label><input id="siTitle" class="ss-input" maxlength="140">
-        <div class="row2" style="margin-top:8px">
-          <div><label class="muted" for="siCat" data-i18n="dash.siCat">Kategorie</label><input id="siCat" class="ss-input" list="siCatList" maxlength="60"><datalist id="siCatList"></datalist></div>
-          <div><label class="muted" for="siTags" data-i18n="dash.siTags">Tags (mit Komma getrennt)</label><input id="siTags" class="ss-input" maxlength="300"></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="primary" id="siSave" data-i18n="dash.siSave">Bei Twitch speichern</button><button type="button" id="siAi" hidden data-i18n="dash.siAi">✨ KI-Vorschlag</button></div>
-        <span class="muted" id="siMsg" style="display:block;margin-top:6px"></span>
       </div>
       </section>
       <section class="section" data-section="season" data-area="stats">
@@ -675,6 +680,18 @@
             </select>
           </div>
         </div>
+        <div class="row2" style="margin-top:8px">
+          <div><label class="muted" for="goalKind" data-i18n="dash.goalKind">Art des Ziels</label>
+            <select id="goalKind" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px">
+              <option value="chaos" data-i18n="dash.goalKindChaos">Chaos sammeln (Punkte der Stufen)</option>
+              <option value="together" data-i18n="dash.goalKindTogether">Gemeinsam (so viele verschiedene Zuschauer)</option>
+              <option value="sprint" data-i18n="dash.goalKindSprint">Sprint (so viele Effekte in kurzer Zeit)</option>
+              <option value="tug" data-i18n="dash.goalKindTug">Tauziehen (Hilfe gegen Chaos)</option>
+            </select>
+          </div>
+          <div id="goalWindowBox" hidden><label class="muted" for="goalWindow" data-i18n="dash.goalWindow">Zeitfenster (Minuten)</label><input id="goalWindow" type="number" min="1" max="120" value="10" class="ss-input"></div>
+        </div>
+        <div class="muted" id="goalKindHint" style="font-size:12px;margin-top:4px"></div>
         <div id="goalThresholds" class="stack" style="margin-top:8px"></div>
         <div class="row2" style="margin-top:8px">
           <button type="button" id="goalAddThreshold" data-i18n="dash.goalAddThreshold">+ Schwelle hinzufügen</button>
@@ -699,6 +716,19 @@
       </section>
       <section class="section" data-section="automation" data-area="settings">
       <!-- Bereiche einzeln abschalten (features.js) -->
+      <div data-tab="look" class="card full" id="lookCard">
+        <h3 class="q" data-i18n="dash.q.look">Wie soll ChaosCore aussehen?</h3>
+        <h2 data-i18n="dash.lookHeading">Aussehen</h2>
+        <div class="muted" data-i18n="dash.lookExplain">Das Design des Dashboards. Das Aussehen des Overlays (ruhig oder Zomboid) stellst du unter Overlay → Spieler-HUD ein.</div>
+        <div style="margin-top:10px">
+          <div class="themeSwitch" role="group" aria-label="Design">
+      <button type="button" class="themeBtn t-dark" data-theme-btn="dark" aria-pressed="false" data-i18n="dash.themeDark">Dunkel</button>
+      <button type="button" class="themeBtn t-unknown" data-theme-btn="unknown" aria-pressed="false" data-i18n="dash.themeUnknown">Unknown</button>
+      <button type="button" class="themeBtn t-light" data-theme-btn="light" aria-pressed="false" data-i18n="dash.themeLight">Hell</button>
+      <button type="button" class="themeBtn t-zomboid" data-theme-btn="zomboid" aria-pressed="false" data-i18n="dash.themeZomboid" title="Project Zomboid">Zomboid</button>
+    </div>
+        </div>
+      </div>
       <div data-tab="areas" class="card full" id="featCard">
         <h2 data-i18n="dash.featHeading">Bereiche an und aus</h2>
         <div class="muted" data-i18n="dash.featIntro">Jeder neue Bereich lässt sich einzeln abschalten. Macht einer Ärger, schaltest du nur ihn aus und der Rest läuft weiter.</div>
@@ -849,6 +879,24 @@
         <h3 class="q" data-i18n="dash.q.check">Funktioniert vor dem Stream alles?</h3>
         <h2 data-i18n="dash.chkHeading">Stream-Check</h2>
         <div class="muted" data-i18n="dash.chkExplain">Löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt bei jedem, ob er wirklich gewirkt hat. Deine Figur ist dabei unverwundbar; Zombies eines Schritts verschwinden nach ein paar Sekunden, und am Ende räumt ChaosCore alles weg, was der Check geschickt hat, und setzt Werte, Uhrzeit und Leben zurück. Zählt nicht in die Statistik und ändert nichts auf Twitch; Hardcore-Effekte werden nie mitgeprüft.</div>
+        <div class="row2" style="margin-top:10px;align-items:center;flex-wrap:wrap;gap:8px">
+          <span data-i18n="dash.chkWhere">Wo prüfen?</span>
+          <div class="seg" role="group" id="chkWorld">
+            <button type="button" data-world="test" data-i18n="dash.chkWorldTest">Eigene Testwelt</button>
+            <button type="button" data-world="existing" class="on" data-i18n="dash.chkWorldExisting">Bestehender Spielstand</button>
+          </div>
+          <span data-i18n="dash.chkWhich">Was?</span>
+          <div class="seg" role="group" id="chkOnly">
+            <button type="button" data-only="open" class="on" data-i18n="dash.chkOnlyOpen">Nur offene</button>
+            <button type="button" data-only="failed" data-i18n="dash.chkOnlyFailed">Nur fehlerhafte</button>
+            <button type="button" data-only="all" data-i18n="dash.chkOnlyAll">Alle</button>
+          </div>
+        </div>
+        <div class="muted" id="chkWorldInfo" style="margin-top:6px"></div>
+        <div class="row2" id="chkWorldBtns" style="margin-top:4px;gap:6px" hidden>
+          <button type="button" class="ghostBtn" id="chkWorldRemember" data-i18n="dash.chkWorldRemember">Geladenen Spielstand als Testwelt merken</button>
+          <button type="button" class="ghostBtn" id="chkWorldForget" data-i18n="dash.chkWorldForget">Testwelt vergessen</button>
+        </div>
         <div class="sim-row" style="margin-top:10px">
           <label class="chk"><input type="checkbox" id="chkPoints" checked> <span data-i18n="dash.chkPoints">Kanalpunkte</span></label>
           <label class="chk"><input type="checkbox" id="chkBits" checked> <span data-i18n="dash.chkBits">Bits</span></label>
@@ -858,6 +906,23 @@
         <div class="chk-sum" id="chkSum"></div>
         <div class="muted" id="chkProtect" hidden></div>
         <ol class="chk-list" id="chkList"></ol>
+        <details id="testsBox" style="margin-top:12px">
+          <summary><b data-i18n="dash.testsHeading">Teststand aller Effekte</b> <span class="muted" id="testsSum"></span></summary>
+          <div class="muted" data-i18n="dash.testsExplain" style="margin-top:6px">Gemerkt für jeden Effekt, auch über Neustarts. Ändert sich ein Effekt, gilt er wieder als offen. Siehst du im Spiel selbst, dass etwas wirkt oder nicht, markiere es von Hand. Pausierte Effekte lehnt ChaosCore ab; Kanalpunkte-Belohnungen sind dann auf Twitch pausiert (sichtbar, aber nicht einlösbar).</div>
+          <div class="row2" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+            <input id="testsFilter" class="ss-input" type="search" data-i18n-ph="dash.testsFilter" placeholder="Effekt suchen …" style="max-width:220px">
+            <div class="seg" role="group" id="testsShow">
+              <button type="button" data-show="all" class="on" data-i18n="dash.testsShowAll">Alle</button>
+              <button type="button" data-show="open" data-i18n="dash.testsShowOpen">Offen</button>
+              <button type="button" data-show="fail" data-i18n="dash.testsShowFail">Fehler</button>
+              <button type="button" data-show="held" data-i18n="dash.testsShowHeld">Pausiert</button>
+            </div>
+            <button type="button" id="testsHoldFailed" data-i18n="dash.testsHoldFailed">Fehlerhafte pausieren</button>
+            <button type="button" class="ghostBtn" id="testsReleaseAll" data-i18n="dash.testsReleaseAll">Alle wieder freigeben</button>
+          </div>
+          <ol class="chk-list tests-list" id="testsList"></ol>
+          <span class="muted" id="testsMsg" style="display:block;margin-top:6px"></span>
+        </details>
       </div>
       <div data-tab="prep" class="card full" id="slotsCard" data-only="pz">
         <h3 class="q" data-i18n="dash.q.slots">Wie viele Belohnungen passen noch auf Twitch?</h3>
@@ -894,6 +959,53 @@
         </div>
         <span class="muted" id="dirMsg" style="display:block;margin-top:6px"></span>
         <span class="muted" id="dirSync" style="display:block;margin-top:4px"></span>
+      </div>
+      <!-- Regeln: Alle → Gruppe → Effekt, Sammeländerung mit Vorschau und Rückgängig -->
+      <div data-tab="rules" class="card full" id="rulesCard">
+        <h3 class="q" data-i18n="dash.q.rules">Wie oft darf was – ohne 50 Effekte einzeln einzustellen?</h3>
+        <h2 data-i18n="dash.rulesHeading">Regeln</h2>
+        <div class="muted" data-i18n="dash.rulesExplain">Drei Ebenen: Eine Gruppe gibt Cooldown und Limit pro Zuschauer für alle ihre Effekte vor. Ein Effekt mit eigenem Cooldown (im Effekt bearbeiten) überschreibt die Gruppe. Mit der Sammeländerung stellst du viele Effekte auf einmal um – erst Vorschau, dann anwenden, jederzeit rückgängig. Cooldown und Limit sind echte Twitch-Felder, die Zuschauer sehen sie dort.</div>
+        <h3 style="margin-top:12px" data-i18n="dash.rulesGroups">Gruppen</h3>
+        <table class="rules-groups"><thead><tr><th data-i18n="dash.rulesGroup">Gruppe</th><th data-i18n="dash.rulesCooldown">Cooldown (s)</th><th data-i18n="dash.rulesPerUser">pro Zuschauer &amp; Stream</th><th data-i18n="dash.rulesInherit">erben</th><th></th></tr></thead><tbody id="rulesGroups"></tbody></table>
+        <h3 style="margin-top:14px" data-i18n="dash.rulesBulk">Sammeländerung</h3>
+        <div class="row2" style="gap:8px;flex-wrap:wrap;align-items:end">
+          <div><label class="muted" for="rbScope" data-i18n="dash.rbWhich">Welche Effekte?</label><select id="rbScope" class="ss-input"></select></div>
+          <div><label class="muted" for="rbCost" data-i18n="dash.rbCost">Preis</label>
+            <select id="rbCost" class="ss-input"><option value="" data-i18n="dash.rbSame">unverändert</option><option value="0.5">× 0,5</option><option value="0.75">× 0,75</option><option value="0.9">× 0,9</option><option value="1.1">× 1,1</option><option value="1.25">× 1,25</option><option value="1.5">× 1,5</option><option value="2">× 2</option></select></div>
+          <div><label class="muted" for="rbCool" data-i18n="dash.rbCool">Cooldown</label>
+            <select id="rbCool" class="ss-input"><option value="" data-i18n="dash.rbSame">unverändert</option><option value="group" data-i18n="dash.rbCoolGroup">von der Gruppe</option><option value="60">60 s</option><option value="120">2 min</option><option value="300">5 min</option><option value="600">10 min</option><option value="900">15 min</option></select></div>
+          <label class="chk"><input type="checkbox" id="rbOnlyOn" checked> <span data-i18n="dash.rbOnlyOn">nur eingeschaltete</span></label>
+          <button type="button" id="rbPreview" data-i18n="dash.rbPreview">Vorschau</button>
+          <button type="button" id="rbUndo" class="ghostBtn" data-i18n="dash.rbUndo">Rückgängig</button>
+        </div>
+        <div id="rbResult" class="lu-preview" hidden></div>
+        <span class="muted" id="rulesMsg" style="display:block;margin-top:6px"></span>
+      </div>
+      <!-- Bibliothek (Zomboid): Landkarte aller Effekte, Aufstellungen mit Rotation, Tauschvorschlag -->
+      <div data-tab="library" class="card full" id="libCard" data-only="pz">
+        <h3 class="q" data-i18n="dash.q.library">Welche Effekte sollen heute dabei sein?</h3>
+        <h2 data-i18n="dash.libHeading">Bibliothek</h2>
+        <div class="muted" data-i18n="dash.libExplain">Alle Effekte auf einer Karte: Zeilen sind die Wirkung, Spalten der Preis. Eine Zelle öffnet nur ihre Effekte. Twitch erlaubt 50 Kanalpunkte-Belohnungen – Aufstellungen wechseln viele auf einmal, am besten vor dem Stream.</div>
+        <div class="lib-sum" id="libSum"></div>
+        <div class="lib-map" id="libMap" role="grid"></div>
+        <div id="libCell" hidden>
+          <div class="row2" style="align-items:center;margin-top:10px"><b id="libCellTitle"></b><button type="button" class="ghostBtn mini" id="libCellClose" data-i18n="dash.close">Schließen</button></div>
+          <div class="muted" data-i18n="dash.libPoolHint" style="font-size:12px">↻ markiert einen Effekt für den wechselnden Vorrat einer Aufstellung.</div>
+          <ol class="chk-list lib-list" id="libList"></ol>
+        </div>
+        <h3 style="margin-top:16px" data-i18n="dash.libLineups">Aufstellungen</h3>
+        <div class="row2" style="gap:6px;flex-wrap:wrap;align-items:end">
+          <div><label class="muted" for="luName" data-i18n="dash.luName">Name</label><input id="luName" class="ss-input" maxlength="40" data-i18n-ph="dash.luNamePh" placeholder="z. B. Gemütlicher Abend"></div>
+          <div><label class="muted" for="luRotate" data-i18n="dash.luRotate">Wechselnde Plätze</label><input id="luRotate" class="ss-input" type="number" min="0" max="50" value="0" style="width:90px"></div>
+          <button type="button" id="luSave" data-i18n="dash.luSave">Aktuelle Auswahl speichern</button>
+        </div>
+        <div class="muted" id="luPoolInfo" style="font-size:12px;margin-top:4px"></div>
+        <ol class="chk-list" id="luList"></ol>
+        <div id="luPreview" class="lu-preview" hidden></div>
+        <h3 style="margin-top:16px" data-i18n="dash.libSwap">Tauschvorschlag</h3>
+        <div class="muted" data-i18n="dash.libSwapExplain" style="font-size:12px">Selten eingelöste Effekte gegen ausgeschaltete mit gleicher Wirkung und ähnlichem Preis.</div>
+        <ol class="chk-list" id="libSwap"></ol>
+        <span class="muted" id="libMsg" style="display:block;margin-top:6px"></span>
       </div>
       <!-- Simulator (Zomboid): erfundenes Spiel zum Einrichten und Testen ohne laufendes Spiel -->
       <div data-tab="try" class="card full" id="pzSimCard" data-only="pz">
@@ -1099,6 +1211,13 @@
       </div>
       </section>
       <section class="section" data-section="obs" data-area="obs">
+      <div data-tab="conn" class="card" id="obsWhyCard">
+        <h3 class="q" data-i18n="dash.q.obsWhy">Wozu überhaupt OBS verbinden?</h3>
+        <h2 data-i18n="dash.obsWhyHeading">Was die Verbindung bringt</h2>
+        <div class="muted" data-i18n="dash.obsWhyIntro">Das Overlay braucht keine Verbindung – es ist nur eine Browserquelle in OBS. Die Verbindung ist für alles, wo ChaosCore OBS etwas sagen muss:</div>
+        <ul class="ready-list" id="obsWhyList"></ul>
+        <div class="muted" data-i18n="dash.obsWhySafe" style="font-size:12px;margin-top:6px">ChaosCore startet nie eine Aufnahme oder einen Stream von selbst. Das Passwort bleibt auf diesem PC.</div>
+      </div>
       <div data-tab="conn" class="card" id="obsCard">
         <h3 class="q" data-i18n="dash.q.obsConn">Ist OBS verbunden?</h3>
         <h2 data-i18n="dash.obsHeading">OBS-Verbindung</h2>
@@ -1486,6 +1605,9 @@
   //@include dashboard/pz-tools.js
   //@include dashboard/hud.js
   //@include dashboard/extras.js
+  //@include dashboard/library.js
+  //@include dashboard/rules.js
+  //@include dashboard/cockpit.js
 })();
 </script>
 </body>

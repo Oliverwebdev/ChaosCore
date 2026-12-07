@@ -239,6 +239,9 @@ export function ensureData() {
   fs.mkdirSync(DATA, { recursive: true });
 }
 
+let PRE_UX_CONFIG = false;
+export const preUxConfig = () => PRE_UX_CONFIG;
+
 export function configExists() {
   return fs.existsSync(CONFIG_FILE);
 }
@@ -251,6 +254,8 @@ export function loadConfig() {
   } catch (e) {
     throw new Error(`data/config.json ist kaputt: ${e.message}`);
   }
+  // Erster Start nach dem Overlay-/UX-Umbau (Bereichs-Schalter fehlen noch): server.js legt eine Sicherung an
+  if (user && Object.keys(user).length && user.features === undefined) PRE_UX_CONFIG = true;
   const cfg = merge(structuredClone(DEFAULTS), user);
   ACTIVE_PROFILE = safeId(cfg.game?.profile);
   let dirty = false;

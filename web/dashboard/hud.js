@@ -85,7 +85,7 @@ let simPaused = false;
 $('simPause').onclick = () => { simPaused = !simPaused; $('simPause').textContent = simPaused ? tr('dash.simResume', 'Weiter') : tr('dash.simPause', 'Anhalten'); api('sim', { on: true, paused: simPaused }).then(paintSim).catch((e) => { $('simMsg').textContent = e.message; }); };
 
 // Bereiche an und aus
-async function paintFeatures() {
+async function paintAreaSwitches() {
   let d;
   try { d = await api('features'); } catch { return; }
   $('featList').replaceChildren(...d.list.map((f) => {
@@ -94,5 +94,5 @@ async function paintFeatures() {
     return el('div', { class: 'row2', style: 'align-items:center' }, el('span', {}, f.label), el('label', { class: 'switch' }, cb, el('span')));
   }));
 }
-document.querySelector('[data-nav="settings"]')?.addEventListener('click', () => setTimeout(paintFeatures, 50));
-paintFeatures();
+document.querySelector('[data-nav="settings"]')?.addEventListener('click', () => setTimeout(paintAreaSwitches, 50));
+paintAreaSwitches();

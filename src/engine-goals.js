@@ -33,7 +33,8 @@ export class EngineGoals {
   // bei der mitgelieferten Standard-Schwelle (value: 100) ist das exakt derselbe Wert wie bisher.
   goalPercent() {
     const target = this.currentGoalThreshold().value || 100;
-    return Math.round(Math.min(100, (this.chaos / target) * 100));
+    const v = this.goalKind() === 'chaos' ? this.chaos : this.goalProgressRaw().value;
+    return Math.round(Math.min(100, (v / target) * 100));
   }
 
   // isBits: kommt der Beitrag aus einem Bits-Cheer (item.bits) oder aus einer Kanalpunkte-
@@ -54,6 +55,83 @@ export class EngineGoals {
       this.triggerGoalEffect(th.actionId);
       this.goalIdx = (idx + 1) % thresholds.length;
     }
+  }
+
+  // ---------- Ziel-Arten ----------
+  // kind (cfg.communityGoal.kind):
+  //   chaos     (Standard) Chaos-Punkte der Stufen sammeln - wie bisher
+  //   together  Gemeinsam: so viele VERSCHIEDENE Zuschauer müssen mitmachen
+  //   sprint    so viele Effekte innerhalb von windowMin Minuten (sonst verfällt der Fortschritt)
+  //   tug       Tauziehen: Hilfe gegen Chaos - wer zuerst die Schwelle erreicht, gewinnt die Belohnung
+  // Belohnung je Schwelle (reward): effect (feste/zufällige Aktion, wie bisher), salvo (bis zu 3 passende
+  // Effekte nacheinander; jeder geht einzeln durch die Gnadenregel der Mod), honor (Ehrung der Beitragenden).
+  goalKind() { return this.cfg.communityGoal?.kind || 'chaos'; }
+
+  goalContribute(item, n, isBits) {
+    const kind = this.goalKind();
+    if (kind === 'chaos') return this.addChaos(n, isBits);
+    const basis = this.cfg.communityGoal?.basis || 'both';
+    if ((basis === 'points' && isBits) || (basis === 'bits' && !isBits)) return;
+    const g = (this.goalRun ||= { users: new Map(), times: [], help: 0, harm: 0 });
+    const who = item.userId || item.user || 'anon';
+    g.users.set(who, { name: item.user, n: (g.users.get(who)?.n || 0) + 1 });
+    if (kind === 'sprint') {
+      const now = Date.now(), win = real((this.cfg.communityGoal?.windowMin || 10) * 60000);
+      g.times = g.times.filter((t) => now - t < win); g.times.push(now);
+    }
+    if (kind === 'tug') { if (item.action?.direction === 'help') g.help++; else if (item.action?.direction === 'harm') g.harm++; }
+    const th = this.currentGoalThreshold();
+    const p = this.goalProgressRaw();
+    if (p.value >= th.value) this.reachGoal(th, p.side);
+  }
+
+  goalProgressRaw() {
+    const g = this.goalRun || { users: new Map(), times: [], help: 0, harm: 0 };
+    const kind = this.goalKind();
+    if (kind === 'together') return { value: g.users.size };
+    if (kind === 'sprint') {
+      const win = real((this.cfg.communityGoal?.windowMin || 10) * 60000);
+      return { value: g.times.filter((t) => Date.now() - t < win).length };
+    }
+    if (kind === 'tug') return { value: Math.max(g.help, g.harm), side: g.help >= g.harm ? 'help' : 'harm', help: g.help, harm: g.harm };
+    return { value: this.chaos };
+  }
+
+  // Für Overlay und Dashboard: Art, Fortschritt, Ziel, bei Tauziehen beide Seiten
+  goalPublic() {
+    const th = this.currentGoalThreshold();
+    const p = this.goalProgressRaw();
+    return { kind: this.goalKind(), stage: th.name, target: th.value, value: Math.min(p.value, th.value), help: p.help ?? null, harm: p.harm ?? null, windowMin: this.cfg.communityGoal?.windowMin || null, reward: th.reward || 'effect' };
+  }
+
+  reachGoal(th, side = null) {
+    const thresholds = this.goalThresholds();
+    const top = [...(this.goalRun?.users?.values() || [])].sort((a, b) => b.n - a.n).slice(0, 3).map((u) => u.name).filter(Boolean);
+    this.goalRun = null; this.chaos = 0;
+    this.fx('overload', { name: th.name, kind: this.goalKind(), side, top });
+    logger.info(`Community-Ziel "${th.name}" erreicht${side ? ` (${side === 'help' ? 'Hilfe' : 'Chaos'} gewinnt)` : ''}.`);
+    const reward = th.reward || 'effect';
+    if (reward === 'salvo') this.triggerSalvo(side || th.salvoDir || null);
+    else if (reward === 'honor') this.fx('goal_honor', { name: th.name, users: top });
+    else this.triggerGoalEffect(th.actionId);
+    this.goalIdx = (thresholds.indexOf(th) + 1) % thresholds.length;
+    this.emitState();
+  }
+
+  // Salve: bis zu 3 eingeschaltete Effekte der passenden Richtung, ohne Wiederholung
+  triggerSalvo(direction) {
+    const pool = [...this.actions.list, ...(this.bitsActions?.list || [])]
+      .filter((a) => a.enabled && hasGameEffect(a) && !a.hardcore && (!direction || a.direction === direction));
+    const picked = [];
+    while (picked.length < 3 && pool.length) picked.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
+    for (const action of picked) {
+      if (this.queue.length >= this.cfg.engine.maxQueue + 2) break;
+      const cat = withOverrides(action, this.actions.categories[action.category] || this.bitsActions?.categories?.[action.category]);
+      if (!cat) continue;
+      this.queue.push({ user: 'Community', action, cat, queuedAt: Date.now(), test: null, system: true, salvo: true });
+    }
+    if (picked.length) { this.fx('goal_salvo', { titles: picked.map((a) => a.title), direction }); this.emitState(); this.kick(); }
+    return picked.length;
   }
 
   // Das Overlay sagt beim Erreichen der Schwelle "ChaosCore übernimmt kurz die Kontrolle" — das soll

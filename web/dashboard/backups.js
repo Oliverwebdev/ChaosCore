@@ -1,6 +1,6 @@
 // Dashboard - Sicherungen: Liste, "Jetzt sichern", Wiederherstellen (mit Neustart). Logik: src/backups.js.
 const BK_REASONS = {
-  manual: ['dash.bkWhyManual', 'von dir angelegt'], start: ['dash.bkWhyStart', 'täglich beim Start'], update: ['dash.bkWhyUpdate', 'vor einem Update'],
+  manual: ['dash.bkWhyManual', 'von dir angelegt'], start: ['dash.bkWhyStart', 'täglich beim Start'], migrate: ['dash.bkWhyMigrate', 'vor dem Umbau der Einstellungen'], update: ['dash.bkWhyUpdate', 'vor einem Update'],
   import: ['dash.bkWhyImport', 'vor einem Import'], preset: ['dash.bkWhyPreset', 'vor einem Preset'], game: ['dash.bkWhyGame', 'vor einem Spielwechsel'],
   restore: ['dash.bkWhyRestore', 'vor dem Wiederherstellen'],
 };

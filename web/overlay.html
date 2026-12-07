@@ -258,6 +258,7 @@
   #banner .bn-i.help { color: #9BD08A; }
   #banner .bn-i.harm { color: #F0A49A; }
   #banner .bn-deal { font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 2px 6px; border-radius: 4px; background: #F4B400; color: #111; text-transform: uppercase; }
+  #banner .bn-fit { background: #3FB950; color: #06210f; text-transform: none; letter-spacing: .02em; }
   /* Laufband: eine endlose Spur */
   #banner[data-design="ticker"] .bn-list { display: block; }
   #banner .bn-track { display: inline-flex; gap: 34px; padding-right: 34px; animation: bnTick var(--tick, 40s) linear infinite; }
@@ -614,6 +615,7 @@
     const t = document.createElement('span'); t.className = 'bn-t'; t.textContent = it.title;
     if (big) d.append(t, e); else d.append(e, t);
     if (it.deal) { const b = document.createElement('span'); b.className = 'bn-deal'; b.textContent = tr('overlay.bnDeal', 'Tipp'); d.appendChild(b); }
+    if (it.fit) { const b = document.createElement('span'); b.className = 'bn-deal bn-fit'; b.textContent = tr('overlay.bnFit', 'Passt gerade') + ': ' + it.fit; d.appendChild(b); }
     return d;
   }
   function bnLabel(kind) {
@@ -1030,7 +1032,13 @@
     const fl = $('flash'); fl.classList.remove('on', 'on-soft'); void fl.offsetWidth;
     fl.classList.add(state?.overlay?.reduceFlash ? 'on-soft' : 'on');
     const title = (f?.name || 'CHAOS OVERLOAD').toUpperCase();
-    center(tr('overlay.systemError', 'Systemfehler'), title, tr('overlay.unknownTakesControl', 'ChaosCore übernimmt kurz die Kontrolle.'), { ms: 4200, bad: true });
+    const top = (f?.top || []).join(', ');
+    if (f?.kind && f.kind !== 'chaos') {
+      // andere Ziel-Arten: Gemeinsam, Sprint, Tauziehen - die Community hat es geschafft
+      const sub = f.kind === 'tug' ? (f.side === 'help' ? tr('overlay.goalTugHelp', 'Die Helfer gewinnen das Tauziehen!') : tr('overlay.goalTugHarm', 'Das Chaos gewinnt das Tauziehen!'))
+        : f.kind === 'together' ? tr('overlay.goalTogether', 'Gemeinsam geschafft!') : tr('overlay.goalSprint', 'Sprint geschafft!');
+      center(tr('overlay.goalReached', 'Community-Ziel'), title, sub + (top ? ' · ' + top : ''), { ms: 4600, bad: f.kind === 'tug' && f.side === 'harm' });
+    } else center(tr('overlay.systemError', 'Systemfehler'), title, tr('overlay.unknownTakesControl', 'ChaosCore übernimmt kurz die Kontrolle.'), { ms: 4200, bad: true });
     beep([[110, .25, 'sawtooth', .08], [90, .3, 'sawtooth', .08], [70, .45, 'sawtooth', .08]]);
   }
 
@@ -1110,6 +1118,8 @@
         center(tr('overlay.newFirstPlace', 'Neuer Platz 1') + ' · ' + (f.scope === 'today' ? tr('overlay.today', 'Heute') : tr('overlay.allTime', 'Gesamt')), f.user, tr('overlay.overtakes', 'überholt') + ' ' + f.prev + ' · ' + f.count + '×', { ms: 5600, land: true });
         beep([[440, .08], [554, .08], [659, .08], [880, .22]]); break;
       case 'overload': overload(f); break;
+      case 'goal_honor': toast([tr('overlay.goalHonor', 'Danke an '), { b: (f.users || []).join(', ') || 'euch alle' }, ' – ' + (f.name || '')]); break;
+      case 'goal_salvo': toast([tr('overlay.goalSalvo', 'Salve: '), { b: (f.titles || []).join(' → ') }]); break;
       case 'contract': center(tr('overlay.contractComplete', 'Contract Complete'), tr('overlay.missionAccomplished', 'MISSION ERFÜLLT'), tr('overlay.communityDidIt', 'Die Community hat den Daily Contract geschafft.'), { ms: 4800, land: true }); beep([[523, .1], [659, .1], [784, .1], [1046, .25]]); break;
       case 'season_end':
         center(tr('overlay.seasonOver', 'Season beendet'), f.winner || tr('overlay.seasonNobody', 'Niemand hat teilgenommen'), f.winner ? tr('overlay.seasonWinnerChaos', '{n} Chaos-Score · neue Season gestartet').replace('{n}', f.chaos) : tr('overlay.seasonFreshStart', 'Neue Season gestartet.'), { ms: 5600, land: true });

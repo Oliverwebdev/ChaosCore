@@ -13,7 +13,43 @@ const simState = (cfg, rt) => ({
   calls: rt.gameLink?.sim ? rt.gameLink.calls.slice(-10).map((c) => ({ cmd: c.cmd, user: c.user, at: c.at })) : [],
 });
 
+// Bereit für den Stream? Kurze Prüfliste aus dem, was ChaosCore ohnehin weiß (keine Twitch-Aufrufe).
+// ok: true = gut, false = bitte ansehen, null = nur zur Info. go: wohin im Dashboard (Bereich/Reiter).
+export function readiness(cfg, rt, overlays = 0, gsi = null) {
+  const out = [];
+  const add = (id, ok, text, go = null) => out.push({ id, ok, text, go });
+  const tw = rt.twitch?.status;
+  add('twitch', tw === 'connected', tw === 'connected' ? 'Twitch verbunden' : 'Twitch nicht verbunden', 'system');
+  const kind = getProfile(cfg.game.profile).kind;
+  if (kind === 'mod') {
+    const st = rt.gameLink?.status?.() || {};
+    if (rt.gameLink?.sim) add('game', false, 'Der Simulator läuft – für den Stream ausschalten', 'effects:try');
+    else add('game', !!(st.connected && st.alive), st.connected ? (st.alive ? 'Project Zomboid verbunden, Figur lebt' : 'Project Zomboid läuft, aber kein Spielstand geladen') : 'Project Zomboid nicht verbunden', 'effects:prep');
+    if (st.missing?.length) add('items', false, `${st.missing.length} Gegenstände fehlen in deiner Spielversion`, 'effects:prep');
+  } else {
+    const g = gsi?.get?.() || {};
+    add('game', !!g.connected, g.connected ? 'Spiel verbunden' : 'Spiel nicht verbunden', 'settings:games');
+  }
+  const on = (rt.actions?.list || []).filter((a) => a.enabled).length;
+  add('effects', on > 0 && on <= 50, on ? `${on} Kanalpunkte-Effekte eingeschaltet` : 'Kein Effekt eingeschaltet', 'effects:library');
+  if (rt.streamCheck && kind === 'mod') {
+    const sm = rt.streamCheck.overview().sum;
+    if (sm.fail) add('tests', false, `${sm.fail} Effekte haben den Test nicht bestanden`, 'effects:prep');
+    else add('tests', sm.open === 0 ? true : null, sm.open ? `${sm.open} Effekte noch nicht geprüft` : 'Alle Effekte geprüft', 'effects:prep');
+  }
+  add('overlay', overlays > 0 ? true : null, overlays > 0 ? `Overlay ist offen (${overlays}×)` : 'Overlay ist nirgends offen – in OBS als Browserquelle hinzufügen', 'overlay:layout');
+  if (kind === 'mod') add('autopause', cfg.features?.autoPause !== false ? true : null, cfg.features?.autoPause !== false ? 'Auto-Pause schützt bei Spielabsturz' : 'Auto-Pause ist aus', 'settings:areas');
+  if (rt.engine?.paused) add('paused', false, 'ChaosCore ist pausiert', 'live');
+  if (rt.resources) { const r = rt.resources.publicState(); add('resources', r.level === 'ok' ? null : false, `ChaosCore braucht ${String(r.cpuPct).replace('.', ',')} % CPU und ${r.rssMb} MB Speicher`, null); }
+  return out;
+}
+
 export const get = {
+  '/api/cockpit': async ({ res, json, cfg, rt, deps }) => json(res, 200, {
+    ready: readiness(cfg, rt, deps.overlayClients?.() || 0, deps.gsi),
+    chatters: rt.chatters ? rt.chatters.list() : { count: 0, newCount: 0, list: [] },
+    live: { stream: !!rt.stats?.streamLive, since: rt.highlights?.streamStart ?? null },
+  }),
   '/api/hud': async ({ res, json, cfg, rt }) => json(res, 200, {
     hud: rt.gameLink?.hud || null, sim: !!rt.gameLink?.sim, on: cfg.features.hud !== false, config: cfg.overlay.hud,
     fields: Object.entries(HUD_FIELDS).map(([id, f]) => ({ id, label: cfg.server.locale === 'en' ? f.labelEn : f.label, def: f.def })),

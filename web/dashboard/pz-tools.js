@@ -46,6 +46,7 @@ function pzToolsPaint(s) {
     $('hcAbort').disabled = !live.abortsLeft;
   }
   if (!slotsLoaded && document.body.dataset.section === 'effects') { slotsLoaded = true; loadSlots(); }
+  testsAfterCheck(!!c.running);
 }
 
 async function loadSlots() {
@@ -67,17 +68,95 @@ async function loadSlots() {
     $('slotsList').replaceChildren(...r.rewards.map((x) => el('tr', { class: `slot-${x.owner}` },
       el('td', {}, x.title), el('td', { class: 'mono', style: 'text-align:right' }, String(x.cost)),
       el('td', {}, x.on ? tr('dash.on', 'an') : tr('dash.off', 'aus')),
-      el('td', { class: 'muted' }, { game: tr('dash.slotsOwnGame', 'dieses Spiel'), other: tr('dash.slotsOwnOther', 'anderes Spiel'), foreign: tr('dash.slotsOwnForeign', 'ohne Zuordnung'), outside: tr('dash.slotsOwnOutside', 'nicht von ChaosCore') }[x.owner]))));
+      el('td', { class: 'muted' }, { game: tr('dash.slotsOwnGame', 'dieses Spiel'), other: tr('dash.slotsOwnOther', 'anderes Spiel'), foreign: tr('dash.slotsOwnForeign', 'ohne Zuordnung'), outside: tr('dash.slotsOwnOutside', 'nicht von ChaosCore') }[x.owner]),
+      el('td', {}, x.owner === 'outside' ? (x.adopted ? el('span', { class: 'muted' }, tr('dash.slotsAdopted', 'übernommen')) : el('button', { type: 'button', class: 'ghostBtn mini', title: tr('dash.slotsAdoptTip', 'Legt einen ChaosCore-Effekt mit gleichem Namen und Preis an (ausgeschaltet).'), onclick: () => adoptReward(x) }, tr('dash.slotsAdopt', 'Übernehmen'))) : ''))));
     $('slotsMsg').textContent = r.free <= 5 ? tr('dash.slotsTight2', 'Fast voll: „Belohnungen mit Twitch abgleichen“ räumt alles von ChaosCore auf; von Hand angelegte Belohnungen im Twitch-Dashboard löschen oder weniger Effekte einschalten.')
       : tr('dash.slotsInfo', 'Eingeschaltet: {p} von {pt} Kanalpunkte-Effekten, {b} von {bt} Bits-Stufen.').replace('{p}', r.effects.pointsOn).replace('{pt}', r.effects.points).replace('{b}', r.effects.bitsOn).replace('{bt}', r.effects.bits);
   } catch (e) { $('slotsMsg').textContent = e.message; }
 }
 
+// ---- Effekt-Tests: Teststand je Effekt, von Hand markieren, Fehlerhafte pausieren, Testwelt ----
+const segVal = (id, attr) => $(id).querySelector('button.on')?.dataset[attr];
+const segInit = (id, onPick) => $(id).addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  onPick?.(b);
+});
+let tests = null;
+const TEST_ICON = { ok: '✔', guard: '⚠', fail: '✖', untested: '·' };
+async function loadTests() {
+  try { tests = await api('pz/tests'); paintTests(); } catch (e) { $('testsMsg').textContent = e.message; }
+}
+function paintWorld() {
+  const tw = tests?.testWorld, save = tests?.save, test = segVal('chkWorld', 'world') === 'test';
+  $('chkWorldBtns').hidden = !test;
+  $('chkWorldForget').hidden = !tw;
+  $('chkWorldInfo').textContent = test
+    ? (tw ? tr('dash.chkWorldIs', 'Testwelt: „{w}“.').replace('{w}', tw) + (save && save !== tw ? ' ' + tr('dash.chkWorldOther', 'Geladen ist gerade „{s}“ – bitte die Testwelt laden.').replace('{s}', save) : '')
+      : tr('dash.chkWorldNone', 'Noch keine Testwelt gemerkt. Neue Welt in Project Zomboid anlegen (z. B. „ChaosCore-Test“), laden und hier merken – oder einfach starten, dann merkt ChaosCore die geladene Welt.'))
+    : tr('dash.chkWorldExplain', 'Dein echter Spielstand: Die Figur ist geschützt, Lärm und Hubschrauber locken keine echten Zombies an, und am Ende wird alles zurückgesetzt (Werte, Wunden, Uhrzeit, Wetter, Waffenzustand, Batterien, Geschenke, Zombies, Fahrzeuge, Feuer).');
+}
+function paintTests() {
+  if (!tests) return;
+  paintWorld();
+  const sm = tests.sum || {};
+  $('testsSum').textContent = tr('dash.testsSum', '· {ok} wirken · {fail} Fehler · {open} offen · {held} pausiert').replace('{ok}', sm.ok || 0).replace('{fail}', sm.fail || 0).replace('{open}', sm.open || 0).replace('{held}', sm.held || 0);
+  const q = $('testsFilter').value.trim().toLowerCase(), show = segVal('testsShow', 'show');
+  const rows = (tests.rows || []).filter((r) => (!q || r.title.toLowerCase().includes(q))
+    && (show === 'all' || (show === 'open' && (r.status === 'untested' || r.stale)) || (show === 'fail' && r.status === 'fail') || (show === 'held' && r.held)));
+  const when = (t) => (t ? new Date(t).toLocaleString(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+  const how = { manual: tr('dash.testsHowManual', 'von Hand'), check: tr('dash.testsHowCheck', 'Check im Spielstand'), 'check-test': tr('dash.testsHowTest', 'Check in der Testwelt') };
+  const btn = (label, title, fn) => el('button', { type: 'button', class: 'ghostBtn mini', title, onclick: fn }, label);
+  $('testsList').replaceChildren(...rows.slice(0, 400).map((r) => el('li', { class: `chk-${r.stale ? 'wait' : r.status === 'untested' ? 'wait' : r.status}${r.held ? ' held' : ''}` },
+    el('span', { class: 'chk-ico' }, r.stale ? '↻' : TEST_ICON[r.status] || '?'),
+    el('div', {},
+      el('b', {}, r.title), el('span', { class: 'muted' }, ` · ${r.kind === 'bits' ? `${r.cost} Bits` : `${r.cost} ${tr('dash.thPoints', 'Punkte')}`}${r.enabled ? '' : ' · ' + tr('dash.off', 'aus')}${r.held ? ' · ⏸ ' + tr('dash.testsHeld', 'pausiert') : ''}`),
+      el('small', {}, r.status === 'untested' ? tr('dash.testsUntested', 'noch nicht geprüft') : `${r.stale ? tr('dash.testsStale', 'geändert seit dem Test') + ' · ' : ''}${how[r.how] || ''} ${when(r.at)}${r.detail && r.detail !== '{}' ? ' · ' + r.detail : ''}`),
+      el('span', { class: 'tests-acts' },
+        btn('✔', tr('dash.testsMarkOk', 'Im Spiel gesehen: wirkt'), () => markTest(r, 'ok')),
+        btn('✖', tr('dash.testsMarkFail', 'Im Spiel gesehen: wirkt nicht'), () => markTest(r, 'fail')),
+        r.status !== 'untested' ? btn('↺', tr('dash.testsMarkReset', 'Teststand vergessen'), () => markTest(r, null)) : '',
+        btn(r.held ? '▶' : '⏸', r.held ? tr('dash.testsRelease', 'Wieder freigeben') : tr('dash.testsHold', 'Pausieren'), () => holdTests([r.key], !r.held)))))));
+  $('testsMsg').textContent = rows.length > 400 ? tr('dash.testsMore', 'Nur die ersten 400 – Suche benutzen.') : '';
+}
+async function markTest(r, status) {
+  try { await api('pz/tests/mark', { kind: r.kind, id: r.id, status }); await loadTests(); } catch (e) { banner(e.message, true); }
+}
+async function holdTests(keys, on) {
+  try {
+    tests = { ...tests, ...(await api('pz/tests/hold', { keys, on })) };
+    paintTests();
+    showToast(on ? tr('dash.testsHeldToast', 'Pausiert.') : tr('dash.testsReleasedToast', 'Wieder freigegeben.'));
+  } catch (e) { banner(e.message, true); }
+}
+segInit('chkWorld', () => paintWorld());
+segInit('chkOnly');
+segInit('testsShow', () => paintTests());
+$('testsFilter').oninput = () => paintTests();
+$('testsBox').addEventListener('toggle', () => { if ($('testsBox').open) loadTests(); });
+$('testsHoldFailed').onclick = () => holdTests([], true);
+$('testsReleaseAll').onclick = () => holdTests([], false);
+$('chkWorldRemember').onclick = async () => { try { await api('pz/tests/world', {}); await loadTests(); } catch (e) { banner(e.message, true); } };
+$('chkWorldForget').onclick = async () => { try { await api('pz/tests/world', { clear: true }); await loadTests(); } catch (e) { banner(e.message, true); } };
+let chkWasRunning = false, testsTried = false;
+function testsAfterCheck(running) {
+  if (chkWasRunning && !running) loadTests();
+  chkWasRunning = running;
+  if (!testsTried && document.body.dataset.section === 'effects') { testsTried = true; loadTests(); }
+}
+
+async function adoptReward(x) {
+  if (!confirm(tr('dash.slotsAdoptQ', '„{t}“ übernehmen? Twitch lässt fremde Belohnungen nur von dem Programm ändern, das sie angelegt hat. ChaosCore legt deshalb einen eigenen Effekt mit gleichem Namen und Preis an – ausgeschaltet. Lösche danach das Original im Twitch-Dashboard und schalte den neuen Effekt ein; seine Wirkung stellst du unter Effekte ein.').replace('{t}', x.title))) return;
+  try { await api('rewards/adopt', { title: x.title, cost: x.cost, prompt: x.prompt }); showToast(tr('dash.slotsAdoptDone', 'Übernommen – jetzt das Original auf Twitch löschen.')); loadSlots(); refresh(); } catch (e) { banner(e.message, true); }
+}
+
 $('chkStart').onclick = async () => {
   const kinds = [$('chkPoints').checked && 'points', $('chkBits').checked && 'bits'].filter(Boolean);
   if (!kinds.length) return;
-  if (!confirm(tr('dash.chkConfirm', 'Alle eingeschalteten Effekte jetzt im Spiel auslösen? Am besten in einem Test-Spielstand – es erscheinen echte Zombies.'))) return;
-  try { await api('pz/check', { kinds }); } catch (e) { banner(e.message, true); }
+  const world = segVal('chkWorld', 'world') || 'existing', only = segVal('chkOnly', 'only') || 'open';
+  if (!confirm(world === 'test' ? tr('dash.chkConfirmTest', 'Effekte jetzt in deiner Testwelt auslösen? Es erscheinen echte Zombies, die Figur ist geschützt.')
+    : tr('dash.chkConfirm2', 'Effekte jetzt in deinem bestehenden Spielstand auslösen? Die Figur ist geschützt, und am Ende setzt ChaosCore alles zurück. Ganz ohne Risiko ist nur eine eigene Testwelt.'))) return;
+  try { await api('pz/check', { kinds, only, world }); } catch (e) { banner(e.message, true); }
   refresh();
 };
 $('chkCancel').onclick = async () => { try { await api('pz/check/cancel', {}); } catch (e) { banner(e.message, true); } refresh(); };

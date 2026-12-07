@@ -3,6 +3,45 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
+## Unreleased (overlay and usability rework, mod 1.5.0)
+
+Everything below is tested against a simulated game and mocked Twitch, not yet in the real game. Every new
+area can be turned off on its own under Settings → Areas. The first start creates a backup "before the settings
+rework" that is never pruned.
+
+### Added
+- **Live game values (Project Zomboid, mod 1.5.0):** the mod reports health, moodles, wounds per body part,
+  infection, hands, load, weather and time in staggered intervals, only while the player HUD is on.
+- **Simulator:** an invented game run (zombies, wounds, panic, storm, infection) to set up overlay, HUD and
+  effects without the game. Real redemptions are refunded while it runs.
+- **Player HUD in the overlay** (calm and Zomboid look): little permanent, more on demand; moments on new
+  wounds or infection; character card (`!figur`) and survival file (`!akte`).
+- **Effect showcase:** the effect banner marks effects that fit right now ("Fits now: low health").
+- **Info banner** "Who is playing here?", **chat in the overlay** (deleted messages vanish too), viewers can
+  restyle the overlay within prepared options (`!look`, `!farbe`).
+- **Built-in chat commands** `!wie`, `!effekte`, `!effekt <name>` and **moderator commands** `!cc` in two levels;
+  the emergency stop is never available via chat.
+- **Auto-pause:** channel point rewards are paused on Twitch while the game is not ready and released again.
+- **Effect tests:** the stream check remembers a result per effect (also across restarts, "changed" after an
+  edit), effects can be marked by hand, failed ones paused (Twitch reward paused, ChaosCore refuses them).
+  The check runs in a remembered test world or in an existing save; the existing save now also gets weapon
+  condition, batteries, dropped items, sleep and weather back, and noise/helicopter no longer attract real
+  zombies during the check.
+- **Library:** all effects on a map (kind × price), saved line-ups with rotation (fixed + rotating pool) and a
+  swap suggestion for rarely used effects.
+- **Rules:** group values (cooldown, per viewer limit) for all effects of a group, bulk changes of price or
+  cooldown with preview and undo; values go to the Twitch reward fields.
+- **Adopt foreign rewards:** a reward created by hand becomes a ChaosCore effect (created turned off).
+- **Live cockpit:** ready-for-stream check, who is active in chat (dashboard only), a large cockpit view for a
+  second monitor, stream info moved here. The top bar shows only Twitch, live and game; everything else as a
+  red dot when there is a problem. ChaosCore measures its own CPU and memory use.
+- **Community goal kinds:** together (different viewers), sprint (effects within a time window), tug of war
+  (help vs. chaos); rewards effect, salvo (3 effects) or shout-out.
+- **OBS tab** explains what the connection is for.
+
+### Changed
+- Design buttons moved from the top bar to Settings → Look.
+
 ## 2.3.0 (beta)
 
 Reliability groundwork and moments instead of single effects. First published release since 2.0.0, so it

@@ -170,7 +170,7 @@ export class PzSim extends EventEmitter {
     const s = this.s;
     return {
       connected: true, sim: true, mod: this.mod, inGame: true, alive: this.alive, paused: this.paused, hp: Math.floor(s.hp), zombiesNear: s.zombiesNear,
-      hour: s.hour, outside: s.outside, blocks: Object.keys(PZ_BLOCKS), hours: this.alive ? s.hours : null, kills: this.alive ? s.kills : null, missing: [], active: [],
+      hour: s.hour, outside: s.outside, blocks: Object.keys(PZ_BLOCKS), hours: this.alive ? s.hours : null, kills: this.alive ? s.kills : null, missing: [], active: [], save: 'Simulator', protect: false,
     };
   }
 

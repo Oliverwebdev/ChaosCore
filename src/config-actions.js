@@ -207,6 +207,63 @@ export function setActionEnabled(id, enabled, profileId = 'cs2') {
   writeJsonAtomic(file, raw);
 }
 
+// Regeln: Werte einer Gruppe (Stufe) ändern - gilt für alle Effekte der Gruppe ohne eigenen Wert.
+export function setCategoryRules(cat, { cooldownSec, perUser } = {}, profileId = 'cs2') {
+  loadActions(profileId);
+  const file = actionsFile(profileId);
+  const raw = readJson(file, null);
+  const c = raw.categories?.[cat];
+  if (!c) throw new Error(`Unbekannte Gruppe: ${cat}`);
+  const before = { cooldownSec: c.cooldownSec, perUser: c.perUser };
+  if (cooldownSec !== undefined) { const v = Math.round(Number(cooldownSec)); if (!(v >= 0 && v <= 86400)) throw new Error('Cooldown muss zwischen 0 und 86400 Sekunden liegen'); c.cooldownSec = v; }
+  if (perUser !== undefined) { const v = Math.round(Number(perUser)); if (!(v >= 1 && v <= 1000)) throw new Error('Limit pro Zuschauer muss zwischen 1 und 1000 liegen'); c.perUser = v; }
+  writeJsonAtomic(file, raw);
+  return before;
+}
+// Regeln: Sammeländerung an Effekten (Preis, eigener Cooldown). patches: { id: { cost?, cooldownSec? (null = Gruppe) } }.
+// Gibt den alten Stand der geänderten Effekte zurück (für Rückgängig).
+export function patchActions(patches, profileId = 'cs2') {
+  loadActions(profileId);
+  const file = actionsFile(profileId);
+  const raw = readJson(file, null);
+  const before = {};
+  for (const a of raw.actions) {
+    const p = patches[a.id];
+    if (!p) continue;
+    before[a.id] = { cost: a.cost, cooldownSec: a.cooldownSec ?? null };
+    if (p.cost !== undefined) { const v = Math.round(Number(p.cost)); if (v >= 1 && v <= 1000000) a.cost = v; }
+    if (p.cooldownSec !== undefined) { if (p.cooldownSec === null) delete a.cooldownSec; else { const v = Math.round(Number(p.cooldownSec)); if (v >= 0 && v <= 86400) a.cooldownSec = v; } }
+  }
+  if (Object.keys(before).length) writeJsonAtomic(file, raw);
+  return before;
+}
+
+// Viele Aktionen auf einmal ein-/ausschalten (Aufstellungen): eine Datei, ein Schreibvorgang.
+// changes: { id: true|false }. Unbekannte Ids werden übergangen. Gibt die tatsächlich geänderten Ids zurück.
+export function setActionsEnabled(changes, profileId = 'cs2') {
+  loadActions(profileId);
+  const file = actionsFile(profileId);
+  const raw = readJson(file, null);
+  const changed = [];
+  for (const a of raw.actions) {
+    if (!(a.id in changes) || !!a.enabled === !!changes[a.id]) continue;
+    a.enabled = !!changes[a.id]; changed.push(a.id);
+  }
+  if (changed.length) writeJsonAtomic(file, raw);
+  return changed;
+}
+export function setBitsActionsEnabled(changes) {
+  loadBitsActions();
+  const raw = readJson(bitsFile(), null);
+  const changed = [];
+  for (const a of raw.actions) {
+    if (!(a.id in changes) || !!a.enabled === !!changes[a.id]) continue;
+    a.enabled = !!changes[a.id]; changed.push(a.id);
+  }
+  if (changed.length) writeJsonAtomic(bitsFile(), raw);
+  return changed;
+}
+
 // Punktepreis einer bestehenden Aktion ändern (Dashboard) — auch bei mitgelieferten Effekten.
 export function setActionCost(id, cost, profileId = 'cs2') {
   loadActions(profileId);

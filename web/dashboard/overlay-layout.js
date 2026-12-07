@@ -44,6 +44,7 @@ const PANEL_SAMPLE = {
   chaos: () => tr('dash.smpChaos', '72 % bis Overload'), queue: () => tr('dash.smpQueue', '1. Kauf-Sperre · Tom'), history: () => tr('dash.smpHistory', 'WASD invertiert · Mia'),
   hall: () => tr('dash.smpHall', '1. Lena · 2. Tom'), effect: () => tr('dash.smpEffect', 'MAUS-DRIFT · Lena · 0:38'), season: () => tr('dash.smpSeason', '1. Lena 1240'),
   stats: () => tr('dash.smpStats', 'K 18 · T 11 · Chaos-Tode 3'), bits: () => tr('dash.smpBits', 'Topf 320 / 500'), banner: () => tr('dash.smpBanner', '300 Kauf-Sperre · 500 Maus-Drift · ◆ 100 Sprung-Spam'),
+  hud: () => tr('dash.smpHud', '♥ 82 · Axt 64 % · Hunger II'), chatbox: () => tr('dash.smpChat', 'Mia: viel Glück! · Tom: hinter dir!'),
 };
 const PANEL_DESC = {
   chaos: ['dash.descChaos', 'Füllt sich mit jedem Effekt. Bei 100 % gibt es den Chaos-Overload für alle.'],

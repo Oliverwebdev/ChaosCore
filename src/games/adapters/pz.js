@@ -187,6 +187,7 @@ export class PzLink extends EventEmitter {
       connected, mod: s?.mod || null, inGame: connected && !!s.inGame, alive: connected && !!s.alive, paused: connected && !!s.paused,
       hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, hour: connected ? s.hour ?? null : null, outside: connected ? s.outside ?? null : null,
       blocks: Array.isArray(s?.blocks) ? s.blocks : null, hours: connected && s.alive ? s.hours ?? null : null, kills: connected && s.alive ? s.kills ?? null : null, missing: s?.missing || [], active: connected ? s.active || [] : [],
+      save: connected && typeof s.save === 'string' ? s.save.slice(0, 120) : null, protect: connected && s.protect === true,
     };
   }
 

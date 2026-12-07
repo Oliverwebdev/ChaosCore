@@ -1,6 +1,6 @@
 // Routen: Spiel-Pakete (derzeit Project Zomboid). GET /api/pz; POST /api/pz, /api/pz/install, /api/pz/test.
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
-import { ROOT, applyPz, addAction, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds } from '../config.js';
+import { ROOT, applyPz, addAction, gameBuilt, setActionsEnabled, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds } from '../config.js';
 import { syncOne, explain } from '../rewards.js';
 import { modState, installMod, pzDirs } from '../games/adapters/pz.js';
 import { PZ_BALANCE, PZ_BLOCKS, gameEffectProblem } from '../games/pz-blocks.js';
@@ -53,7 +53,7 @@ async function rewardSlots(cfg, rt) {
     out.foreign = list.filter((r) => !linked.has(r.id) && !ours.has(r.id)).length; // von ChaosCore verwaltbar, aber keinem Effekt zugeordnet
     out.wouldNeed = acts.filter((a) => a.enabled && !Object.values(loadRewardMap()).includes(a.id)).length; // eingeschaltet, aber noch keine Belohnung
     out.rewards = [...list.map((r) => ({ title: r.title, cost: r.cost, on: !!r.is_enabled, owner: ours.has(r.id) ? 'game' : linked.has(r.id) ? 'other' : 'foreign' })),
-      ...outside.map((r) => ({ title: r.title, cost: r.cost, on: r.is_enabled !== false, owner: 'outside' }))]
+      ...outside.map((r) => ({ title: r.title, cost: r.cost, on: r.is_enabled !== false, owner: 'outside', prompt: String(r.prompt || '').slice(0, 200), adopted: (rt.actions?.list || []).some((a) => a.title.toLowerCase() === String(r.title).toLowerCase()) }))]
       .sort((a, b) => ({ game: 0, other: 1, foreign: 2, outside: 3 }[a.owner] - { game: 0, other: 1, foreign: 2, outside: 3 }[b.owner]) || a.cost - b.cost);
   }
   return out;
@@ -63,6 +63,8 @@ export const get = {
   '/api/pz': async ({ res, json, cfg, rt }) => json(res, 200, pzState(cfg, rt)),
   '/api/twitch/slots': async ({ res, json, cfg, rt }) => json(res, 200, await rewardSlots(cfg, rt)),
   '/api/pz/check': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.status(), plan: rt.streamCheck.state.running ? null : rt.streamCheck.plan().length } : { running: false, items: [] }),
+  // Effekt-Tests: Teststand aller Effekte (an und aus), Testwelt, pausierte
+  '/api/pz/tests': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.overview(), save: rt.gameLink?.status?.().save || null } : { rows: [], sum: {} }),
 };
 
 export const post = {
@@ -104,10 +106,52 @@ export const post = {
   '/api/pz/check': async ({ body, res, json, rt }) => {
     // Stream-Check: alle eingeschalteten Effekte nacheinander im Spiel (Simulation, keine Statistik, kein Twitch)
     const kinds = Array.isArray(body.kinds) ? body.kinds.filter((k) => k === 'points' || k === 'bits') : ['points', 'bits'];
-    try { return json(res, 200, { ok: true, ...rt.streamCheck.start({ kinds: kinds.length ? kinds : ['points', 'bits'] }) }); }
+    const only = Array.isArray(body.only) ? body.only.filter((k) => typeof k === 'string' && /^(points|bits):[\w.-]{1,80}$/.test(k)).slice(0, 400)
+      : ['all', 'open', 'failed'].includes(body.only) ? body.only : 'all';
+    const world = body.world === 'test' ? 'test' : 'existing';
+    try { return json(res, 200, { ok: true, ...rt.streamCheck.start({ kinds: kinds.length ? kinds : ['points', 'bits'], only, world }) }); }
     catch (e) { return json(res, 409, { error: e.message }); }
   },
   '/api/pz/check/cancel': async ({ res, json, rt }) => json(res, 200, { ok: true, ...rt.streamCheck.cancel() }),
+  '/api/rewards/adopt': async ({ body, res, json, cfg, rt, logger }) => {
+    // Fremde Belohnung "übernehmen": Twitch lässt nur das Programm, das sie angelegt hat, sie ändern. Darum legt
+    // ChaosCore einen eigenen Effekt mit gleichem Namen und Preis an - ausgeschaltet, damit kein doppelter Titel
+    // auf Twitch entsteht. Der Streamer löscht das Original im Twitch-Dashboard und schaltet den Effekt ein.
+    const title = String(body.title || '').trim().slice(0, 45);
+    const cost = Math.round(Number(body.cost));
+    const cat = Object.keys(rt.actions?.categories || {})[0];
+    let created;
+    try {
+      const builtEffect = cfg.game.profile === 'pz' ? gameBuilt({ cmd: 'message', args: { text: title.slice(0, 80), good: true } }) : undefined;
+      created = addAction({ title, cost, category: cat, prompt: String(body.prompt || '').slice(0, 200), builtEffect }, cfg.game.profile);
+      setActionsEnabled({ [created.id]: false }, cfg.game.profile);
+    } catch (e) { return json(res, 400, { error: e.message }); }
+    rt.actions = loadActions(cfg.game.profile); rt.engine.setActions(rt.actions);
+    logger.info(`Belohnung „${title}“ als ChaosCore-Effekt übernommen (ausgeschaltet, bis das Original gelöscht ist).`);
+    return json(res, 200, { ok: true, id: created.id });
+  },
+  '/api/pz/tests/mark': async ({ body, res, json, rt }) => {
+    const kind = body.kind === 'bits' ? 'bits' : 'points';
+    const status = body.status === 'ok' || body.status === 'fail' ? body.status : null;
+    try { return json(res, 200, { ok: true, result: rt.streamCheck.mark(kind, String(body.id || ''), status, typeof body.note === 'string' ? body.note.slice(0, 200) : '') }); }
+    catch (e) { return json(res, 400, { error: e.message }); }
+  },
+  '/api/pz/tests/hold': async ({ body, res, json, rt }) => {
+    // Fehlerhafte Effekte pausieren (keys leer = alle fehlerhaften) bzw. wieder freigeben
+    const keys = Array.isArray(body.keys) ? body.keys.filter((k) => typeof k === 'string' && /^(points|bits):[\w.-]{1,80}$/.test(k)).slice(0, 400) : [];
+    if (body.on === false && !keys.length) keys.push(...rt.streamCheck.held);
+    const map = loadRewardMap();
+    const rewardIdsFor = (aid) => Object.entries(map).filter(([, a]) => a === aid).map(([rid]) => rid);
+    const r = await rt.streamCheck.hold(keys, body.on !== false, rewardIdsFor);
+    return json(res, 200, { ok: true, ...r, ...rt.streamCheck.overview() });
+  },
+  '/api/pz/tests/world': async ({ body, res, json, rt }) => {
+    // Testwelt merken: aktuell geladenen Spielstand übernehmen oder vergessen
+    if (body.clear) return json(res, 200, { ok: true, testWorld: rt.streamCheck.setTestWorld(null) });
+    const save = rt.gameLink?.status?.().save;
+    if (!save || rt.gameLink?.sim) return json(res, 409, { error: 'Kein Spielstand geladen – Project Zomboid mit der Testwelt starten.' });
+    return json(res, 200, { ok: true, testWorld: rt.streamCheck.setTestWorld(save) });
+  },
   '/api/pz/hardcore/abort': async ({ res, json, rt, logger }) => {
     const r = rt.engine.abortHardcore();
     if (!r.ok) return json(res, 409, { error: r.error });

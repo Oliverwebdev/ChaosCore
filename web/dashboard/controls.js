@@ -205,9 +205,17 @@ function paintGoalThresholds() {
       ...goalActionPool.map((a) => el('option', { value: a.id }, a.label)));
     select.value = t.actionId || '';
     select.onchange = () => { t.actionId = select.value || null; };
+    // Belohnung: Effekt (wie bisher), Salve (3 passende Effekte), Ehrung der Beitragenden
+    const reward = el('select', { style: 'background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px', title: tr('dash.goalReward', 'Belohnung') },
+      el('option', { value: 'effect' }, tr('dash.goalRewardEffect', 'Belohnung: Effekt')),
+      el('option', { value: 'salvo' }, tr('dash.goalRewardSalvo', 'Belohnung: Salve (3 Effekte)')),
+      el('option', { value: 'honor' }, tr('dash.goalRewardHonor', 'Belohnung: Ehrung')));
+    reward.value = t.reward || 'effect';
+    select.hidden = reward.value !== 'effect';
+    reward.onchange = () => { t.reward = reward.value; select.hidden = reward.value !== 'effect'; };
     const rm = el('button', { type: 'button' }, '×');
     rm.onclick = () => { goalThresholdsData.splice(i, 1); paintGoalThresholds(); };
-    return el('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, nameInput, valueInput, select, rm);
+    return el('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, nameInput, valueInput, reward, select, rm);
   }));
 }
 // // solange noch kein eigener Befehl existiert, Erklärung + Beispiel-Vorbelegung + Vorschau
@@ -284,7 +292,7 @@ $('goalAddThreshold').onclick = () => {
 $('goalSave').onclick = async () => {
   $('goalSave').disabled = true;
   try {
-    await api('goal', { name: $('goalName').value, basis: $('goalBasis').value, thresholds: goalThresholdsData });
+    await api('goal', { name: $('goalName').value, basis: $('goalBasis').value, thresholds: goalThresholdsData, kind: $('goalKind').value, windowMin: Number($('goalWindow').value) || 10 });
     $('goalMsg').textContent = tr('dash.goalSaved', 'Gespeichert.');
     goalLoaded = false; refresh();
   } catch (e) { $('goalMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
@@ -406,3 +414,17 @@ $('assetSoundRemove').onclick = () => removeOverlayAssetUi('sound', 'assetSoundI
 $('assetImageFile').onchange = () => uploadOverlayAsset('image', $('assetImageFile'), 'assetImageInfo');
 $('assetImageRemove').onclick = () => removeOverlayAssetUi('image', 'assetImageInfo');
 $('profileImportBtn').onclick = () => $('profileImportFile').click();
+
+// Ziel-Art: Erklärung und Zeitfenster nur beim Sprint
+const GOAL_KIND_HINT = {
+  chaos: ['dash.goalHintChaos', 'Jeder Effekt bringt die Chaos-Punkte seiner Stufe. Wie bisher.'],
+  together: ['dash.goalHintTogether', 'Die Schwelle ist die Zahl VERSCHIEDENER Zuschauer, die mitmachen – Vielkäufer allein schaffen es nicht.'],
+  sprint: ['dash.goalHintSprint', 'Die Schwelle ist die Zahl der Effekte im Zeitfenster. Wird es zu ruhig, verfällt der Fortschritt.'],
+  tug: ['dash.goalHintTug', 'Hilfe- und Chaos-Effekte ziehen gegeneinander. Wer zuerst die Schwelle erreicht, gewinnt – mit Salve bekommt die Siegerseite 3 Effekte.'],
+};
+function paintGoalKind() {
+  const k = $('goalKind').value;
+  $('goalWindowBox').hidden = k !== 'sprint';
+  $('goalKindHint').textContent = tr(...(GOAL_KIND_HINT[k] || GOAL_KIND_HINT.chaos));
+}
+$('goalKind').onchange = paintGoalKind;

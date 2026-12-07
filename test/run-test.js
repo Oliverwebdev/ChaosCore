@@ -2972,7 +2972,7 @@ await t('Overlay-Fenster einzeln ausschalten: gespeichert, im Zustand, im Overla
 await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Banner, Statistik als Spalte, Beispieldaten, kein Überlappen', async () => {
   const d = (await api('overlay/describe')).json;
   eq(JSON.stringify(d.canvas), '{"width":1920,"height":1080}');
-  yes(d.windows.length === 9 && d.windows.find((w) => w.id === 'banner').optIn && !d.windows.find((w) => w.id === 'banner').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
+  yes(d.windows.length === 11 && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && !d.windows.find((w) => w.id === 'banner').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
   yes(d.hudZones.some((z) => z.id === 'radar') && d.presets.some((p) => p.id === 'banner-stats') && /arrange/.test(d.api.arrange), 'HUD-Zonen, Vorlagen, API-Hinweise');
   eq((await api('overlay/arrange', { preset: 'nope' })).status, 400, 'unbekannte Vorlage');
   eq((await api('overlay/arrange', { visible: ['chaos', 'nope'] })).status, 400, 'unbekanntes Fenster');
@@ -4449,7 +4449,7 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
     yes(await page.$eval('#evRows', (e) => e.children.length) === 4, 'Ereignis-Zeilen');
     // Unterreiter statt endloser Liste: Einstellungen, OBS und ChaosCore & PC
     const tabsOf = async (nav) => { await page.click(`[data-nav="${nav}"]`); await page.waitForTimeout(250); return page.$$eval('#subtabs .subtab', (bs) => bs.map((b) => b.dataset.tab).join()); };
-    eq(await tabsOf('settings'), 'games,auto,safety', 'Einstellungen: Spiele, Automatik, Sicherheit');
+    eq(await tabsOf('settings'), 'games,auto,safety,areas,look', 'Einstellungen: Spiele, Automatik, Sicherheit, Bereiche, Aussehen');
     yes(await page.isVisible('#gamesCard') && !(await page.isVisible('#eventsCard')), 'nur der aktive Reiter ist sichtbar');
     await page.click('#subtabs [data-tab="auto"]'); await page.waitForTimeout(150);
     yes(await page.isVisible('#eventsCard') && !(await page.isVisible('#gamesCard')), 'Reiter wechseln');
@@ -4956,6 +4956,109 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(lastCalls, 'stop,protect', 'erst Not-Aus, dann aufräumen und Schutz aus');
     eq((await st()).game.check.protect, 'done', 'Dashboard: aufgeräumt');
     yes(!(await st()).game.pzStats.session.helpers.some((h) => h.user === 'Stream-Check'), 'Stream-Check zählt nicht in der Statistik');
+    // Effekt-Tests: Teststand je Effekt bleibt gemerkt, von Hand markieren, Fehlerhafte pausieren, Testwelt
+    const tt = (await api('pz/tests')).json;
+    const okRow = tt.rows.find((r) => r.kind === 'points' && r.status === 'ok');
+    yes(okRow && okRow.how === 'check' && !okRow.stale && tt.sum.ok >= 10 && tt.save === 'Mein Spielstand', JSON.stringify(tt.sum) + JSON.stringify(okRow));
+    eq((await api('pz/check', { kinds: ['points'], only: 'open' })).status, 409, 'nichts offen nach vollem Check');
+    yes((await api('pz/tests/mark', { kind: 'points', id: okRow.id, status: 'fail', note: 'Zombies kamen nicht' })).json.result.status === 'fail', 'von Hand: wirkt nicht');
+    const ruled = mock.st.rewards.length;
+    const rewOf = rw(okRow.title);
+    const hd = (await api('pz/tests/hold', { on: true })).json;
+    yes(hd.ok && hd.count === 1 && hd.sum.held === 1, JSON.stringify(hd).slice(0, 200));
+    eq(mock.st.rewards.length, ruled, 'Pausieren löscht keine Belohnung');
+    yes(!rewOf || mock.st.rewards.find((x) => x.id === rewOf)?.is_paused === true, 'Belohnung auf Twitch pausiert');
+    if (rewOf) {
+      const pid = redeem(okRow.title, 'Pausenzuschauer');
+      await done(pid, 'CANCELED');
+      yes(/pausiert \(Test/.test(await reasonOf(okRow.id) || ''), 'pausierter Effekt wird abgelehnt und erstattet');
+    }
+    yes((await api('pz/tests/hold', { on: false })).json.sum.held === 0, 'wieder freigegeben');
+    yes(!rewOf || mock.st.rewards.find((x) => x.id === rewOf)?.is_paused === false, 'Belohnung auf Twitch wieder frei');
+    yes((await api('pz/tests/mark', { kind: 'points', id: okRow.id, status: null })).json.result.status === 'untested', 'Teststand vergessen');
+    // Testwelt: gemerkter Name muss zum geladenen Spielstand passen
+    eq((await api('pz/tests/world', {})).json.testWorld, 'Mein Spielstand', 'Testwelt gemerkt');
+    pzm.st.save = 'Andere Welt'; await sleep(1500);
+    const wr = await api('pz/check', { kinds: ['points'], only: 'open', world: 'test' });
+    yes(wr.status === 409 && /Testwelt/.test(wr.json.error), JSON.stringify(wr.json));
+    pzm.st.save = undefined;
+    await api('pz/tests/world', { clear: true });
+    // Bibliothek und Aufstellungen: Landkarte, aktuelle Auswahl speichern, Vorschau, anwenden (mit Twitch)
+    const lib = (await api('library')).json;
+    yes(lib.sum.total >= 90 && lib.kinds.length === 6 && lib.cells.reduce((n, c) => n + c.total, 0) === lib.sum.total && lib.sum.pointsOn <= 50, JSON.stringify(lib.sum));
+    const onRows = lib.rows.filter((r) => r.kind === 'points' && r.enabled);
+    const sv = (await api('lineup/save', { from: 'current', name: 'Testabend' })).json;
+    yes(sv.ok && sv.lineup.points.length === onRows.length, JSON.stringify(sv).slice(0, 200));
+    eq((await api('lineup/save', { name: '' })).status, 400, 'Name fehlt');
+    await api('action', { id: onRows[0].id, enabled: false });
+    yes(!rw(onRows[0].title), 'ausgeschaltet = Belohnung weg');
+    const pv = (await api('lineup/preview', { id: sv.lineup.id })).json;
+    eq(pv.diff.points.on.join(), onRows[0].id, 'Vorschau zeigt den fehlenden Effekt');
+    let ap = await api('lineup/apply', { id: sv.lineup.id });
+    if (ap.status === 409) ap = await api('lineup/apply', { id: sv.lineup.id, force: true });
+    yes(ap.json.ok && !ap.json.warnings.length && rw(onRows[0].title), JSON.stringify(ap.json).slice(0, 300));
+    eq((await api('lineup/delete', { id: sv.lineup.id })).json.lineups.length, 0, 'Aufstellung gelöscht');
+    // Regeln: Gruppe ändern (Twitch-Feld), Sammeländerung mit Vorschau, anwenden, rückgängig
+    const ru = (await api('rules')).json;
+    yes(ru.categories.help && ru.effects.length >= 90 && ru.effects.some((e) => e.from === 'group'), JSON.stringify(ru.categories));
+    const helpOn = ru.effects.find((e) => e.category === 'help' && e.enabled && e.from === 'group');
+    let rg = (await api('rules/group', { category: 'help', cooldownSec: 77, perUser: 3 })).json;
+    yes(rg.ok && rg.categories.help.cooldownSec === 77, 'Gruppe geändert');
+    const twHelp = mock.st.rewards.find((x) => x.id === rw(helpOn.title));
+    yes(twHelp?.global_cooldown_seconds === 77 && twHelp.max_per_user_per_stream === 3, `Twitch-Felder: ${JSON.stringify(twHelp).slice(0, 200)}`);
+    eq((await api('rules/group', { category: 'nope', cooldownSec: 1 })).status, 400, 'unbekannte Gruppe');
+    const pvb = (await api('rules/bulk', { scope: { direction: 'help' }, change: { costFactor: 2 } })).json;
+    yes(pvb.dry && pvb.changed >= 5 && pvb.rows.every((x) => x.after.cost >= x.before.cost), JSON.stringify(pvb).slice(0, 200));
+    eq((await api('rules/bulk', { scope: {}, change: {} })).status, 400, 'keine Änderung');
+    eq((await api('rules/bulk', { scope: {}, change: { costFactor: 9 } })).status, 400, 'Faktor begrenzt');
+    const helpCost = (await st()).actions.find((a) => a.id === helpOn.id).cost;
+    const apb = (await api('rules/bulk', { scope: { direction: 'help' }, change: { costFactor: 2 }, dry: false, label: 'Hilfe teurer' })).json;
+    yes(apb.ok && !apb.warnings.length && (await st()).actions.find((a) => a.id === helpOn.id).cost > helpCost, 'Preise verdoppelt');
+    yes(mock.st.rewards.find((x) => x.id === rw(helpOn.title))?.cost > helpCost, 'neuer Preis auf Twitch');
+    let un = (await api('rules/undo', {})).json;
+    yes(un.ok && un.undone === 'Hilfe teurer' && (await st()).actions.find((a) => a.id === helpOn.id).cost === helpCost, 'Preis zurück');
+    un = (await api('rules/undo', {})).json;
+    yes(un.ok && un.categories.help.cooldownSec === ru.categories.help.cooldownSec && un.categories.help.perUser === ru.categories.help.perUser, 'Gruppe zurück');
+    eq((await api('rules/undo', {})).status, 409, 'nichts mehr rückgängig');
+    // Fremde Belohnung übernehmen: eigener Effekt mit gleichem Namen und Preis, ausgeschaltet (kein doppelter Titel auf Twitch)
+    mock.st.rewards.push({ id: 'rwAdopt', title: 'Hydrieren!', cost: 333, prompt: 'Trink was', is_enabled: true, foreign: true });
+    const nRew = mock.st.rewards.length;
+    const ad = (await api('rewards/adopt', { title: 'Hydrieren!', cost: 333, prompt: 'Trink was' })).json;
+    const adA = (await st()).actions.find((a) => a.id === ad.id);
+    yes(ad.ok && adA && !adA.enabled && adA.cost === 333 && adA.custom && !adA.invalid, JSON.stringify(adA).slice(0, 200));
+    eq(mock.st.rewards.length, nRew, 'nichts auf Twitch angelegt');
+    yes((await api('twitch/slots')).json.rewards.find((r) => r.title === 'Hydrieren!')?.adopted === true, 'als übernommen markiert');
+    eq((await api('rewards/adopt', { title: 'Hydrieren!', cost: 333 })).status, 400, 'nicht doppelt');
+    mock.st.rewards = mock.st.rewards.filter((r) => r.id !== 'rwAdopt');
+    await api('action/delete', { id: ad.id });
+    // Community-Ziel-Arten: Gemeinsam (verschiedene Zuschauer) mit Ehrung, Tauziehen mit Salve
+    const goalBefore = (await st()).communityGoal;
+    eq((await api('goal', { kind: 'quatsch' })).status, 400, 'unbekannte Ziel-Art');
+    let gr = (await api('goal', { kind: 'together', thresholds: [{ id: 'z', name: 'Zusammen', value: 2, reward: 'honor' }] })).json;
+    yes(gr.ok && gr.communityGoal.kind === 'together' && gr.communityGoal.thresholds[0].reward === 'honor', JSON.stringify(gr));
+    const ng = events.length;
+    const helpSim = (await st()).actions.find((a) => a.enabled && a.direction === 'help' && !a.special);
+    await api('simulate', { kind: 'points', id: helpSim.id, user: 'Eins', ignoreCooldown: true });
+    await api('simulate', { kind: 'points', id: helpSim.id, user: 'Eins', ignoreCooldown: true });
+    await sleep(2500);
+    yes(!events.slice(ng).some((e) => e.type === 'fx' && e.fx.type === 'overload'), 'ein Zuschauer allein reicht nicht');
+    await api('simulate', { kind: 'points', id: helpSim.id, user: 'Zwei', ignoreCooldown: true });
+    await waitFor(() => events.slice(ng).some((e) => e.type === 'fx' && e.fx.type === 'goal_honor' && e.fx.users.includes('Eins') && e.fx.users.includes('Zwei')), 10000, 'Gemeinsam erreicht, beide geehrt');
+    yes(events.slice(ng).some((e) => e.type === 'fx' && e.fx.type === 'overload' && e.fx.kind === 'together'), 'Overlay: Ziel erreicht');
+    gr = (await api('goal', { kind: 'tug', thresholds: [{ id: 't', name: 'Tauziehen', value: 1, reward: 'salvo' }] })).json;
+    yes(gr.ok && (await st()).state.communityGoal.kind === 'tug', 'Tauziehen aktiv');
+    const nt = events.length;
+    await api('simulate', { kind: 'points', id: helpSim.id, user: 'Drei', ignoreCooldown: true });
+    await waitFor(() => events.slice(nt).some((e) => e.type === 'fx' && e.fx.type === 'overload' && e.fx.side === 'help'), 10000, 'Helfer gewinnen');
+    await waitFor(() => events.slice(nt).some((e) => e.type === 'fx' && e.fx.type === 'goal_salvo' && e.fx.direction === 'help' && e.fx.titles.length >= 1), 10000, 'Salve für die Helfer');
+    await api('goal', { kind: 'chaos', name: goalBefore.name, basis: goalBefore.basis, thresholds: goalBefore.thresholds });
+    await waitFor(async () => { const x = (await st()).state; return !x.queue.length && !x.current; }, 45000, 'Salve abgearbeitet');
+    // Live-Cockpit: Bereit-Check aus dem Zustand, aktive Zuschauer aus dem Chat (nur Dashboard)
+    mock.chat({ text: 'hallo zusammen', user: 'cockpitfan' });
+    await waitFor(async () => (await api('cockpit')).json.chatters.list.some((c) => c.name === 'cockpitfan'), 6000, 'Zuschauer im Cockpit');
+    const ck2 = (await api('cockpit')).json;
+    yes(ck2.ready.find((r) => r.id === 'twitch')?.ok === true && ck2.ready.find((r) => r.id === 'game') && ck2.ready.find((r) => r.id === 'effects')?.ok === true, JSON.stringify(ck2.ready));
+    yes((await st()).resources?.rssMb > 0 && 'stream' in (await st()).live, 'Ressourcen und Live-Status im Zustand');
     // Dashboard und Overlay mit Zomboid im echten Browser: keine Skriptfehler, Zomboid-Karten sichtbar, CS2-Karten weg
     let chromium = null;
     try { ({ chromium } = (await import('node:module')).createRequire(import.meta.url)('playwright')); } catch { /* ohne Playwright */ }

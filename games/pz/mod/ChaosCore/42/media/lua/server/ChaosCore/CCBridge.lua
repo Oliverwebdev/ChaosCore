@@ -101,6 +101,11 @@ local function writeStatus()
         hour = (function() local ok, v = pcall(function() return math.floor(getGameTime():getTimeOfDay() * 10) / 10 end); return ok and v or -1 end)(),
         outside = alive and (function() local ok, v = pcall(function() return p:getCurrentSquare():isOutside() end); return ok and v == true end)() or false,
         kills = alive and p:getZombieKills() or 0,
+        save = C.saveName or (function() -- Name des Spielstands (Stream-Check: Testwelt oder bestehende Welt)
+            local ok, v = pcall(function() return getWorld():getWorld() end)
+            if ok and v then C.saveName = tostring(v) end
+            return C.saveName
+        end)(), protect = C.protect ~= nil,
         ccDown = C.counts and C.counts.ccDown or 0, lcSurvived = C.counts and C.counts.lcSurvived or 0, lcFailed = C.counts and C.counts.lcFailed or 0,
     }
     if C.statusExtras and alive then -- Zusatzblöcke (z. B. hud aus CCHud), nur bei lebender Figur

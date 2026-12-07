@@ -18,7 +18,7 @@ export class EngineBits {
     if (this.cfg.bitsMenu?.enabled) return this.onCheerMenu(ev, bits);
     this.tallyBits(ev.is_anonymous ? 'Anonym' : clean(ev.user_name || ev.user_login, 40), bits);
     if (!this.bitsActions) return; // Bits-Belohnungen noch nicht geladen/aktiviert
-    const action = pickBitsTier(this.bitsActions.list, bits, typeof ev.message === 'string' ? ev.message : ev.message?.text, this.cfg.pz?.directionMode);
+    const action = pickBitsTier(this.held?.size ? this.bitsActions.list.filter((a) => !this.held.has(`bits:${a.id}`)) : this.bitsActions.list, bits, typeof ev.message === 'string' ? ev.message : ev.message?.text, this.cfg.pz?.directionMode);
     if (!action) return; // keine Stufe erreicht, z. B. 50 Bits bei Mindeststufe 100
     const cat = withOverrides(action, this.bitsActions.categories[action.category]);
     const userId = ev.is_anonymous ? null : (ev.user_id || null);

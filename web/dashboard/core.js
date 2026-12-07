@@ -25,14 +25,14 @@ const AREAS = {
 // Unterreiter: Karten tragen data-tab; jeder Bereich zeigt immer nur eine Gruppe - keine endlose Liste.
 // Reiter ohne sichtbare Karte (z. B. nur für das andere Spiel) werden ausgeblendet.
 const TABS = {
-  effects: [['list', 'Effekte'], ['prep', 'Vorbereitung'], ['try', 'Ausprobieren'], ['hardcore', 'Hardcore']],
-  highlights: [['list', 'Highlights'], ['rules', 'Automatik'], ['ai', 'KI-Assistent'], ['uploads', 'Uploads'], ['info', 'Stream-Infos']],
+  effects: [['list', 'Effekte'], ['library', 'Bibliothek'], ['rules', 'Regeln'], ['prep', 'Vorbereitung'], ['try', 'Ausprobieren'], ['hardcore', 'Hardcore']],
+  highlights: [['list', 'Highlights'], ['rules', 'Automatik'], ['ai', 'KI-Assistent'], ['uploads', 'Uploads']],
   stats: [['survive', 'Überleben'], ['figure', 'Figur'], ['ranks', 'Ranglisten'], ['session', 'Session'], ['season', 'Season'], ['history', 'Verlauf'], ['opts', 'Einstellungen']],
   community: [['goal', 'Ziel & Chat'], ['people', 'Zuschauer'], ['log', 'Protokoll']],
   overlay: [['layout', 'Anordnung'], ['windows', 'Fenster'], ['hud', 'Spieler-HUD'], ['extras', 'Info & Chat'], ['look', 'Aussehen']],
   obs: [['conn', 'Verbindung'], ['clips', 'Clips & Aufnahme'], ['scenes', 'Szenen & Programme']],
   bits: [['ladder', 'Bits-Leiter'], ['try', 'Ausprobieren'], ['more', 'Menü & Guthaben']],
-  settings: [['games', 'Spiele'], ['auto', 'Automatik'], ['safety', 'Sicherheit'], ['areas', 'Bereiche']],
+  settings: [['games', 'Spiele'], ['auto', 'Automatik'], ['safety', 'Sicherheit'], ['areas', 'Bereiche'], ['look', 'Aussehen']],
   system: [['update', 'Aktualisierung'], ['pc', 'Programm & PC'], ['backup', 'Sicherungen & Presets'], ['extra', 'Erweitert']],
 };
 const activeTab = {};
