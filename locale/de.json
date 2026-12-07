@@ -2503,6 +2503,27 @@
     "cnFav": "Lieblingseffekt",
     "cnCard": "Twitch-Karte öffnen",
     "cnBlockHint": "Sperren gilt nur für ChaosCore: keine Effekte mehr, Kanalpunkte gehen zurück.",
-    "cnCc2": "{n} Effekte · {p} Kanalpunkte · {c} Chaos"
+    "cnCc2": "{n} Effekte · {p} Kanalpunkte · {c} Chaos",
+    "level": {
+      "aria": "Ansicht",
+      "simple": "Einfach",
+      "simpleTitle": "Nur das Wichtigste je Bereich",
+      "pro": "Alles",
+      "proTitle": "Alle Reiter und Einstellungen",
+      "more": "+{n} weitere",
+      "moreTitle": "Zeigt alle Reiter (Ansicht „Alles“). Zurück zu „Einfach“ oben rechts."
+    },
+    "search": {
+      "btn": "Suchen",
+      "btnTitle": "Alle Einstellungen durchsuchen (Strg+K)",
+      "aria": "Dashboard durchsuchen",
+      "ph": "Was suchst du? z. B. Cooldown, Not-Aus, Sicherung",
+      "empty": "Nichts gefunden. Versuch ein anderes Wort.",
+      "hint": "↑ ↓ wählen · Enter öffnen · Esc schließen",
+      "area": "Bereich",
+      "kbd": "Strg K"
+    },
+    "valveT": "Offizielle Valve-Server",
+    "valveD": "Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software Bewegung oder Schießen automatisiert. ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht geprüft. Am sichersten: Wettkampf und Premier gesperrt lassen und Chaos auf Casual, Deathmatch oder eigenen Servern spielen."
   }
 }

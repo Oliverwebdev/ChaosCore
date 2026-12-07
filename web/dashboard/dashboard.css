@@ -868,3 +868,23 @@ body.cockpit .lv-title { font-size: 2.2em; }
 .cn-link { margin-left: 12px; font-size: 14px; color: var(--cyan, #7cc4ff); }
 .cn-more { padding: 10px 12px; font-size: 13px; color: var(--muted, #9aa); }
 @media (max-width: 900px) { .cn-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Ansicht Einfach/Alles und Suche (Strg+K) */
+.levelSwitch { display: inline-flex; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.levelSwitch button { background: transparent; border: 0; color: var(--dim); font: 600 13px var(--font); padding: 0 12px; min-height: 36px; cursor: pointer; }
+.levelSwitch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
+.levelSwitch button + button { border-left: 1px solid var(--line2); }
+#searchBtn kbd { font: 600 11px var(--font); color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 1px 6px; }
+.subtab.more { border-style: dashed; color: var(--dim); }
+.searchBox { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, #000 45%, transparent); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.searchBox[hidden] { display: none; }
+.searchPanel { width: min(620px, 92vw); background: var(--surface); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.45); padding: 12px; }
+#searchInput { width: 100%; font: 500 16px var(--font); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel); color: var(--ink); }
+#searchList { list-style: none; margin: 8px 0 0; padding: 0; max-height: 52vh; overflow: auto; }
+#searchList li { padding: 9px 12px; border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+#searchList li small { color: var(--dim); }
+#searchList li[aria-selected="true"], #searchList li:hover { background: var(--accent-soft); }
+.searchHint { margin: 8px 4px 0; font-size: 12px; }
+.card.found { outline: 2px solid var(--accent); outline-offset: 3px; transition: outline-color .4s; }
+@media (max-width: 700px) { #searchBtn span, #searchBtn kbd { display: none; } }
+.riskNote { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; background: color-mix(in srgb, var(--warn) 9%, transparent); font-size: 13px; line-height: 1.5; color: var(--ink); }

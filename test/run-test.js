@@ -4495,7 +4495,21 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
     yes(await page.$eval('#evRows', (e) => e.children.length) === 4, 'Ereignis-Zeilen');
     // Unterreiter statt endloser Liste: Einstellungen, OBS und ChaosCore & PC
     const tabsOf = async (nav) => { await page.click(`[data-nav="${nav}"]`); await page.waitForTimeout(250); return page.$$eval('#subtabs .subtab', (bs) => bs.map((b) => b.dataset.tab).join()); };
+    // Ansicht "Einfach" (Standard): nur die Alltags-Reiter, der Rest hinter "+N weitere"
+    eq(await tabsOf('settings'), 'games,safety,look,', 'Einfach: Spiele, Sicherheit, Aussehen und der Knopf für mehr');
+    yes(/\+2/.test(await page.textContent('#moreTabs')), 'Knopf nennt die Zahl der verborgenen Reiter');
+    // Suche (Strg+K) findet auch Verborgenes und springt hin
+    await page.keyboard.press('Control+k'); await page.waitForTimeout(100);
+    yes(await page.isVisible('#searchInput'), 'Suche öffnet mit Strg+K');
+    await page.keyboard.type('Cooldown in Sekunden'); await page.waitForTimeout(100);
+    yes(/Automatik/.test(await page.textContent('#searchList li[aria-selected="true"]')), 'Treffer zeigt Bereich und Reiter');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    yes(!(await page.isVisible('#searchInput')) && await page.isVisible('#eventsCard') && (await page.getAttribute('#subtabs .subtab.on', 'data-tab')) === 'auto', 'Treffer öffnet den verborgenen Reiter');
+    yes((await page.evaluate(() => window.__uccSearch('sicherung'))).some((h) => h.text === 'Sicherungen'), 'Suche findet Kartenüberschriften');
+    await page.click('#moreTabs'); await page.waitForTimeout(150);
+    yes(await page.evaluate(() => localStorage.getItem('ucc_level')) === 'pro' && (await page.getAttribute('[data-level-btn="pro"]', 'aria-pressed')) === 'true', 'Ansicht "Alles" gemerkt');
     eq(await tabsOf('settings'), 'games,auto,safety,areas,look', 'Einstellungen: Spiele, Automatik, Sicherheit, Bereiche, Aussehen');
+    await page.click('#subtabs [data-tab="games"]'); await page.waitForTimeout(150);
     yes(await page.isVisible('#gamesCard') && !(await page.isVisible('#eventsCard')), 'nur der aktive Reiter ist sichtbar');
     await page.click('#subtabs [data-tab="auto"]'); await page.waitForTimeout(150);
     yes(await page.isVisible('#eventsCard') && !(await page.isVisible('#gamesCard')), 'Reiter wechseln');

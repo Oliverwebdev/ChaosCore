@@ -22,6 +22,11 @@ Overlay, OBS, Bits (optional), Einstellungen und ChaosCore & PC. Jeder Bereich i
 **Unterreiter** geteilt (z. B. Einstellungen: Spiele · Automatik · Sicherheit), damit nie eine endlose
 Liste entsteht; ChaosCore merkt sich pro Fenster, welcher Reiter offen war. Reiter, die nur für ein
 anderes Spiel gelten, erscheinen nicht.
+- **Einfach oder Alles** (oben rechts): „Einfach“ zeigt je Bereich nur die Reiter für den Alltag
+  (z. B. Einstellungen: Spiele · Sicherheit · Aussehen). Der Rest steckt hinter „+N weitere“; ein Klick
+  darauf schaltet auf „Alles“. Neue Installationen starten mit „Einfach“, die Wahl wird gemerkt.
+- **Suchen** (Knopf oben oder **Strg+K**): findet Karten, Felder und Schalter in allen Bereichen, auch
+  in Reitern, die gerade verborgen sind. Enter öffnet den Treffer und hebt die Karte kurz hervor.
 - **OBS:** Verbindung (WebSocket), Overlay als Browserquelle einbinden, Clips & Aufnahme (Zielordner,
   ffmpeg), Szenen & Programme (System-Aktionen).
 - **ChaosCore & PC:** Aktualisierung (Version, alle Versionen), Programm & PC (Neustart/Beenden,
@@ -178,6 +183,12 @@ als Guthaben.
 Einstellungen → „In welchen Spielmodi sollen keine Effekte laufen?“. In gesperrten Modi (Standard: Competitive, Premier, Wingman)
 laufen keine Effekte, weil dort fremde Mitspieler mitverlieren würden. Kanalpunkte werden erstattet,
 Bits als Guthaben gehalten.
+
+**Offizielle Valve-Server:** Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software
+Bewegung oder Schießen automatisiert ([Bericht bei PC Gamer](https://www.pcgamer.com/games/fps/valve-says-weve-decided-to-draw-a-clear-line-and-bans-snap-tap-keyboard-automation-from-counter-strike-2)).
+ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht
+geprüft. Am sichersten: Competitive und Premier gesperrt lassen und Chaos auf Casual, Deathmatch oder
+eigenen bzw. Community-Servern spielen. Die Karte „Spielmodi“ zeigt denselben Hinweis.
 
 ## Zuschauer
 Community → Zuschauer: suchen, **sperren** (lösen nichts mehr aus, Kanalpunkte zurück, Bits als
@@ -503,9 +514,10 @@ Einstellungen, Statistiken und dein Twitch-Login bleiben erhalten.
 - Wer gar keine Anfrage ins Netz möchte: `githubRepo` in `product.json` leeren.
 
 ## Fehlersuche
-- **Twitch-Login hält nur ein paar Stunden?** Dann ist deine Twitch-App als „Vertraulich“ angelegt. ChaosCore erkennt das und zeigt einen Hinweis. Lösung: auf dev.twitch.tv eine neue Anwendung mit Client-Typ „Öffentlich“ anlegen (Weiterleitung `http://localhost`), Client-ID in der Einrichtung (Schritt 2) eintragen, einmal anmelden. Belohnungen der alten App vorher im Twitch-Dashboard unter Kanalpunkte löschen; ChaosCore legt sie in Schritt 5 neu an. Ist der Login abgelaufen, startet ChaosCore trotzdem im Dashboard – dort reicht „Jetzt neu anmelden“.
+- **Twitch-Login hält nur ein paar Stunden?** Dann nutzt du eine eigene Twitch-App, die als „Vertraulich“ angelegt ist. ChaosCore erkennt das und zeigt einen Hinweis. Lösung: in der Einrichtung (Schritt 2) auf **„ChaosCore-App verwenden“** wechseln und einmal anmelden. Gehören deiner alten App schon Belohnungen, fragt ChaosCore nach, löscht sie mit dem alten Login und legt sie mit der neuen App wieder an (offene Einlösungen vorher abarbeiten). Ist der Login abgelaufen, startet ChaosCore trotzdem im Dashboard – dort reicht „Jetzt neu anmelden“.
 - Nach einem Update einmal „⚙ Einrichtung" im Dashboard öffnen und bei Schritt 4/5 auf „Speichern und CS2-Dateien installieren" bzw. „Auf Twitch anlegen" klicken: erneuert die CS2-Dateien und gleicht die Belohnungen ab. (Ohne Installer: `npm run setup` bzw. `npm run cs2`.)
 - Seit 2.2 heißt die CS2-Datei `chaoscore.cfg` (vorher `unknown_chat_control.cfg`). ChaosCore stellt die eigene Zeile in `autoexec.cfg` selbst um; von Hand: `exec chaoscore`.
+- **Valve-Server:** siehe „Spielmodi sperren“. Auf offiziellen Servern kann Valve bei automatisierten Eingaben vom Server werfen.
 - **FACEIT:** FACEIT verbietet externe Skripte/Makros, die einen Vorteil verschaffen. ChaosCore-Effekte behindern dich eher, aber ob ein Anti-Cheat auf AutoHotkey reagiert, kann niemand garantieren. Empfehlung: ChaosCore während FACEIT-Matches beenden.
 - Maustaste im Spiel plötzlich tot? In der CS2-Konsole `ucc_restore` eingeben. Das stellt linke/rechte Maustaste und Crosshair zurück.
 - Blick-Effekt dreht zu weit oder zu wenig: `game.sensitivity` prüfen.

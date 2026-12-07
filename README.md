@@ -54,7 +54,7 @@ No Git, no commands — just click the big download button at the top.
 
 1. Download the `Setup.exe` and double-click it. No admin rights, nothing else to install —
    Node.js and AutoHotkey are bundled.
-2. The setup window guides you through everything in about five minutes: Twitch app, login, which
+2. The setup window guides you through everything in about five minutes: Twitch login (no Twitch app of your own needed), which
    games you stream, game files or the Zomboid mod, rewards. Every step is checked and explained.
 3. In OBS add a **Browser Source**: `http://127.0.0.1:7788/overlay`, 1920 × 1080. Done.
 
@@ -64,7 +64,19 @@ Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 > CS2 and OBS on Windows; Project Zomboid has been tested in the real game. The newest features
 > (player HUD, effect tests, library, live cockpit, scenes, helpers vs. chaos) are tested against a simulated game so far.
 > Expect rough edges — [bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) are very
-> welcome. Windows SmartScreen may warn because the installer isn't code-signed yet.
+> welcome. Windows SmartScreen may warn because the installer isn't code-signed yet (see below).
+
+<details>
+<summary><b>Windows says "Windows protected your PC"?</b></summary>
+
+That happens with programs that have no paid code-signing certificate and few downloads so far. It
+doesn't mean anything is wrong with the file. Click **More info**, then **Run anyway**.
+
+To be sure: every release contains `SHA256SUMS.txt` with the checksums of all files, signed by the
+developer (`SHA256SUMS.txt.sig`). In a command prompt, `certutil -hashfile ChaosCore-…-Setup.exe SHA256`
+shows your file's checksum; it must match the line in `SHA256SUMS.txt`. Updates from the dashboard are
+checked by ChaosCore itself, checksum and signature. Details in [SECURITY.md](SECURITY.md).
+</details>
 
 ## Games
 
@@ -91,7 +103,7 @@ ChaosCore removes the old game's rewards on Twitch and creates the new game's.
   *channel points help, Bits hurt* (or the other way round, or both everywhere).
 - **Built for Twitch's limits.** Twitch allows 50 rewards per channel, so presets switch on 20 **core**
   effects for channel points; the **Twitch slots** card shows what's used and what's free.
-- **Over 90 effects** (mod 1.4.1), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
+- **Over 90 effects** (mod 1.5.0), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
   *Zombie Rain*, sprinters, mirror damage, *Move or Bleed*, house alarm, flat tire — and on the helpful side
   *Freeze!*, *Second Wind*, a key ring or a campfire.
 - **Effect builder without code.** Single blocks, **combos** (noise, then zombies 10 s later), **random pools**

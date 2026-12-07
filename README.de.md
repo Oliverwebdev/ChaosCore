@@ -54,7 +54,7 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 
 1. Die `Setup.exe` herunterladen und doppelklicken. Keine Administrator-Rechte, nichts
    nachzuinstallieren — Node.js und AutoHotkey sind dabei.
-2. Das Einrichtungs-Fenster führt dich in etwa fünf Minuten durch alles: Twitch-App, Anmeldung, welche
+2. Das Einrichtungs-Fenster führt dich in etwa fünf Minuten durch alles: Anmeldung bei Twitch (ohne eigene Twitch-App), welche
    Spiele du streamst, Spieldateien bzw. die Zomboid-Mod, Belohnungen. Jeder Schritt wird geprüft und erklärt.
 3. In OBS eine **Browser-Quelle** anlegen: `http://127.0.0.1:7788/overlay`, 1920 × 1080. Fertig.
 
@@ -64,7 +64,21 @@ Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 > unter Windows getestet, Project Zomboid im echten Spiel. Die neuesten Funktionen (Spieler-HUD, Effekt-Tests,
 > Bibliothek, Live-Cockpit, Szenen, Helfer gegen Chaos) sind bisher nur gegen ein simuliertes Spiel getestet. Rechne mit Ecken und Kanten —
 > [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
-> Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist.
+> Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist (siehe unten).
+
+<details>
+<summary><b>Windows warnt „Der Computer wurde durch Windows geschützt“?</b></summary>
+
+Das passiert bei Programmen ohne kostenpflichtiges Code-Signing-Zertifikat, die noch wenige Leute
+heruntergeladen haben. Es heißt nicht, dass etwas mit der Datei nicht stimmt. Klicke auf
+**Weitere Informationen** und dann auf **Trotzdem ausführen**.
+
+Wer sichergehen will: Jedes Release enthält `SHA256SUMS.txt` mit den Prüfsummen aller Dateien, vom
+Entwickler signiert (`SHA256SUMS.txt.sig`). In der Eingabeaufforderung zeigt
+`certutil -hashfile ChaosCore-…-Setup.exe SHA256` die Prüfsumme deiner Datei, sie muss mit der Zeile in
+`SHA256SUMS.txt` übereinstimmen. Updates aus dem Dashboard prüft ChaosCore selbst, Prüfsumme und
+Signatur. Details in [SECURITY.md](SECURITY.md).
+</details>
 
 ## Spiele
 
@@ -91,7 +105,7 @@ Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt
   Eine Vorgabe entscheidet: *Kanalpunkte helfen, Bits schaden* (oder umgekehrt, oder beides überall).
 - **Passt zu Twitchs Grenzen.** Twitch erlaubt 50 Belohnungen pro Kanal, deshalb schalten die Vorgaben bei
   Kanalpunkten 20 **Kern**-Effekte ein; die Karte **Twitch-Plätze** zeigt, was belegt und was frei ist.
-- **Über 90 Effekte** (Mod 1.4.1), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
+- **Über 90 Effekte** (Mod 1.5.0), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
   *Zombie-Hydra*, *Zombie-Regen*, Sprinter, Spiegelschaden, *Beweg dich oder blute*, Alarmanlage, platter
   Reifen — und zum Helfen *Erstarrt!*, *Zweiter Atem*, ein Schlüsselbund oder ein Lagerfeuer.
 - **Effekt-Baukasten ohne Code.** Einzelne Bausteine, **Kombis** (Lärm, 10 s später Zombies),

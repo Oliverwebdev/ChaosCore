@@ -44,6 +44,8 @@
     <div class="brand"><i></i><span id="brand">CHAOSCORE</span></div>
     <div class="chips" id="chips" aria-live="polite"></div>
     <button type="button" id="updateBadge" class="ghostBtn" style="display:none;border-color:var(--accent);color:var(--accent)"></button>
+    <button type="button" id="searchBtn" class="ghostBtn" data-i18n-title="dash.search.btnTitle" title="Alle Einstellungen durchsuchen (Strg+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span data-i18n="dash.search.btn">Suchen</span><kbd data-i18n="dash.search.kbd">Strg K</kbd></button>
+    <div class="levelSwitch" role="group" aria-label="Ansicht" data-i18n-aria="dash.level.aria"><button type="button" data-level-btn="simple" data-i18n="dash.level.simple" data-i18n-title="dash.level.simpleTitle" title="Nur das Wichtigste je Bereich">Einfach</button><button type="button" data-level-btn="pro" data-i18n="dash.level.pro" data-i18n-title="dash.level.proTitle" title="Alle Reiter und Einstellungen">Alles</button></div>
     <button type="button" id="miniToggle" class="ghostBtn" data-i18n="dash.miniToggle" data-i18n-title="dash.miniToggleTitle" title="Wechselt in eine kleine Ansicht mit Warteliste und den wichtigsten Knöpfen">Mini-Ansicht</button>
     <select id="gameProfile" aria-label="Spiel-Profil" data-i18n-aria="dash.gameProfileAria" hidden></select>
     <button type="button" id="openSetup" class="ghostBtn" data-i18n="dash.openSetup">⚙ Einrichtung</button>
@@ -788,6 +790,7 @@
         <div class="muted" data-i18n="dash.mlExplain">In gesperrten Modi laufen keine Effekte - dort würden fremde Mitspieler mitverlieren. Kanalpunkte werden erstattet, Bits gutgeschrieben und laufen später weiter.</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="switch"><input id="mlEnabled" type="checkbox"><span></span></span><span data-i18n="dash.mlEnabled">Effekte in gesperrten Modi aussetzen</span></label>
         <div id="mlModes" class="ml-modes"></div>
+        <div class="riskNote" id="valveNote"><b data-i18n="dash.valveT">Offizielle Valve-Server</b> <span data-i18n="dash.valveD">Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software Bewegung oder Schießen automatisiert. ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht geprüft. Am sichersten: Wettkampf und Premier gesperrt lassen und Chaos auf Casual, Deathmatch oder eigenen Servern spielen.</span></div>
         <span class="muted" id="mlMsg" style="display:block;margin-top:6px"></span>
       </div>
       <div data-tab="auto" class="card" style="order:4">
@@ -1627,6 +1630,14 @@
   </div>
 </dialog>
 <div id="toast" class="toast" role="status"></div>
+<div id="searchBox" class="searchBox" hidden>
+  <div class="searchPanel" role="dialog" aria-modal="true" aria-labelledby="searchInput">
+    <input type="search" id="searchInput" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="searchList" aria-label="Dashboard durchsuchen" data-i18n-aria="dash.search.aria" placeholder="Was suchst du? z. B. Cooldown, Not-Aus, Sicherung" data-i18n-ph="dash.search.ph">
+    <ul id="searchList" role="listbox"></ul>
+    <p id="searchEmpty" class="muted" hidden data-i18n="dash.search.empty">Nichts gefunden. Versuch ein anderes Wort.</p>
+    <p class="searchHint muted" data-i18n="dash.search.hint">↑ ↓ wählen · Enter öffnen · Esc schließen</p>
+  </div>
+</div>
 <input type="file" id="fxImportFile" accept=".json,application/json" hidden>
 <script src="/i18n.js"></script>
 <script>
@@ -1660,6 +1671,7 @@
   //@include dashboard/rules.js
   //@include dashboard/cockpit.js
   //@include dashboard/viewers-now.js
+  //@include dashboard/search.js
 })();
 </script>
 </body>

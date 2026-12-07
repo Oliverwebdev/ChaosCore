@@ -2503,6 +2503,27 @@
     "cnFav": "Favourite effect",
     "cnCard": "Open Twitch viewer card",
     "cnBlockHint": "Blocking only applies to ChaosCore: no more effects, channel points are refunded.",
-    "cnCc2": "{n} effects · {p} channel points · {c} chaos"
+    "cnCc2": "{n} effects · {p} channel points · {c} chaos",
+    "level": {
+      "aria": "View",
+      "simple": "Simple",
+      "simpleTitle": "Only the essentials in each area",
+      "pro": "All",
+      "proTitle": "Every tab and setting",
+      "more": "+{n} more",
+      "moreTitle": "Shows every tab (view \"All\"). Switch back to \"Simple\" at the top right."
+    },
+    "search": {
+      "btn": "Search",
+      "btnTitle": "Search all settings (Ctrl+K)",
+      "aria": "Search the dashboard",
+      "ph": "What are you looking for? e.g. cooldown, panic, backup",
+      "empty": "Nothing found. Try another word.",
+      "hint": "↑ ↓ select · Enter open · Esc close",
+      "area": "Area",
+      "kbd": "Ctrl K"
+    },
+    "valveT": "Official Valve servers",
+    "valveD": "Since August 2024 Valve kicks players from official servers when software automates movement or shooting. ChaosCore effects press keys through AutoHotkey. Whether Valve detects this for ChaosCore has not been checked. Safest: keep Competitive and Premier locked and play chaos on Casual, Deathmatch or your own servers."
   }
 }
