@@ -17,7 +17,7 @@ export function refreshFailMessage(status, data) {
   const msg = String(data?.message || data?.error || '').toLowerCase();
   if (msg.includes('missing client secret') || msg.includes('client secret')) {
     return 'Twitch verlängert den Login nicht, weil deine Twitch-App auf dev.twitch.tv als „Vertraulich" angelegt ist. '
-      + 'Lege dort eine App mit dem Client-Typ „Öffentlich" an, trage deren Client-ID im Einrichtungsfenster ein und melde dich neu an. '
+      + 'Am einfachsten wechselst du im Einrichtungsfenster (Schritt 2) auf die ChaosCore-App und meldest dich neu an. '
       + 'Bis dahin musst du dich nach etwa 4 Stunden und nach jedem Neustart erneut anmelden.';
   }
   return 'Der Twitch-Login ist abgelaufen. Bitte im Einrichtungsfenster erneut bei Twitch anmelden.';

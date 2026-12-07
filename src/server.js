@@ -643,7 +643,10 @@ async function main() {
           switch (route) {
             case 'GET summary': return json(res, 200, { ...setup.summary(), ready: rt.ready, running: rt.ready });
             case 'POST consent': return json(res, 200, setup.giveConsent());
-            case 'POST client-id': return json(res, 200, setup.setClientId(body.value));
+            case 'POST client-id': {
+              try { return json(res, 200, await setup.setClientId({ value: body.value, builtin: body.builtin === true, removeOld: body.removeOld === true })); }
+              catch (e) { if (e.code === 'rewards_owned') return json(res, 409, { error: e.message, code: e.code, count: e.count }); throw e; }
+            }
             case 'POST login/start': return json(res, 200, await setup.startLogin());
             case 'GET login/status': {
               // Läuft ChaosCore schon (z. B. erneute Anmeldung über die Einrichtung), den neuen Login sofort übernehmen.

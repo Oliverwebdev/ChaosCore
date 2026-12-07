@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import {
   SCOPES, ROOT, loadConfig, saveConfig, saveTokens, loadActions, loadRewardMap, setActionEnabled, acknowledgeRisk, applyGames, applyGameProfile,
+  clearAllRewardMaps,
 } from './config.js';
+import { product } from './product.js';
 import { Twitch, TwitchError, looksLikeClientId, startDeviceFlow, pollDeviceFlow, validateToken, probeRefresh } from './twitch.js';
 import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from './cs2.js';
 import { findAhk } from './bridge.js';
@@ -68,6 +70,8 @@ export class Setup {
         loggedIn: tw.hasLogin() && !!cfg.twitch.login,
         login: cfg.twitch.login || '',
         clientType: cfg.twitch.clientType || null,
+        // Eingebaute ChaosCore-App (product.json): Schritt 2 entfällt, eigene App bleibt als Profi-Weg
+        builtin: { available: !!product.twitchClientId, active: !!product.twitchClientId && cfg.twitch.clientId === product.twitchClientId },
       },
       game: {
         dir: dir || '', dirFound: !!dir, files: dir ? cs2FilesInstalled(dir) : null,
@@ -109,17 +113,38 @@ export class Setup {
   }
 
   // ----- Schritt: Client-ID -----
-  setClientId(value) {
-    const v = String(value ?? '').trim();
+  // value: eigene Client-ID, oder builtin: true für die eingebaute ChaosCore-App.
+  // Belohnungen kann auf Twitch nur die App verwalten, die sie angelegt hat. Wer mit angelegten Belohnungen
+  // die App wechselt, bekommt erst eine Rückfrage (409, code 'rewards_owned'); mit removeOld: true löscht
+  // ChaosCore die Belohnungen der alten App mit dem alten Login, die neue legt sie danach neu an.
+  async setClientId({ value, builtin = false, removeOld = false } = {}) {
+    const v = builtin ? product.twitchClientId : String(value ?? '').trim();
+    if (builtin && !v) throw Object.assign(new Error('Diese ChaosCore-Version hat keine eingebaute Twitch-App.'), { status: 400 });
     const problem = clientIdProblem(v);
     if (problem) throw Object.assign(new Error(problem), { status: 400 });
     const cfg = loadConfig();
-    if (cfg.twitch.clientId !== v) { // andere ID: alter Login passt nicht mehr
-      cfg.twitch = { clientId: v, userId: '', login: '' };
-      saveConfig(cfg);
-      this.login = { state: 'idle' };
+    if (cfg.twitch.clientId === v) return { ok: true, changed: false };
+    let removed = 0;
+    const old = new Twitch(cfg);
+    if (old.hasLogin() && cfg.twitch.userId) {
+      let owned = [];
+      try { owned = await old.listRewards(); } catch { owned = []; } // alter Login abgelaufen: nichts mehr zu retten
+      if (owned.length && !removeOld) {
+        throw Object.assign(new Error(`Auf deinem Kanal gibt es ${owned.length} Belohnungen der bisherigen Twitch-App. Die neue App kann sie nicht ändern.`), { status: 409, code: 'rewards_owned', count: owned.length });
+      }
+      for (const r of owned) {
+        try { await old.deleteReward(r.id); removed++; }
+        catch (e) { logger.warn(`Belohnung „${r.title}“ ließ sich nicht löschen: ${explain(e)}`); }
+      }
+      if (removed) { clearAllRewardMaps(); logger.info(`App-Wechsel: ${removed} Belohnungen der bisherigen Twitch-App gelöscht, sie werden mit der neuen neu angelegt.`); }
     }
-    return { ok: true };
+    // andere ID: alter Login passt nicht mehr
+    const c2 = loadConfig();
+    c2.twitch = { clientId: v, userId: '', login: '' };
+    saveConfig(c2);
+    this.login = { state: 'idle' };
+    logger.info(builtin ? 'Twitch: eingebaute ChaosCore-App gewählt.' : `Twitch: eigene App gewählt (${v.slice(0, 6)}…).`);
+    return { ok: true, changed: true, removed };
   }
 
   // ----- Schritt: Login (Device-Code) -----

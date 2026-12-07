@@ -3,8 +3,9 @@
 //   brand           Kurzname im Overlay (z. B. "CHAOSCORE")
 //   accent          Overlay-Farbe als #RRGGBB
 //   publisher       Herausgeber (Installer)
-//   twitchClientId  Optional: eine fest eingebaute Twitch-Client-ID. Dann entfällt für Kunden der Schritt
-//                   "Twitch-Anwendung anlegen" und sie klicken nur noch auf "Mit Twitch anmelden".
+//   twitchClientId  Optional: eine fest eingebaute Twitch-Client-ID (Client-Typ "Öffentlich"). Dann entfällt
+//                   der Schritt "Twitch-Anwendung anlegen", man klickt nur noch auf "Mit Twitch anmelden".
+//                   Eine eigene App bleibt in der Einrichtung als Profi-Weg möglich.
 //   website/support Links im Installer und in den Fenstern
 //   githubRepo      Optional: "besitzer/name" eines öffentlichen GitHub-Repos mit Releases.
 //                   Dann prüft das Dashboard über die GitHub-API, ob eine neuere Version vorliegt.
@@ -30,7 +31,8 @@ export function readProduct(file = path.join(ROOT, 'product.json')) {
   try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* fehlt oder kaputt: Standardwerte */ }
   const name = str(raw.name, 40).replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || FALLBACK.name; // taugt als Datei-/Ordnername
   const accent = /^#[0-9a-f]{6}$/i.test(str(raw.accent, 7)) ? str(raw.accent, 7) : FALLBACK.accent;
-  const cid = str(raw.twitchClientId, 30);
+  // UCC_TWITCH_CLIENT_ID ersetzt die eingebaute ID (Tests, eigene Builds); leer = keine eingebaute ID
+  const cid = str(process.env.UCC_TWITCH_CLIENT_ID ?? raw.twitchClientId, 30);
   return {
     name,
     brand: str(raw.brand, 24) || FALLBACK.brand,

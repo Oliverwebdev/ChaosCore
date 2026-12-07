@@ -242,11 +242,19 @@
       "cidLen": "A Client ID is exactly 30 characters (letters and digits).",
       "cidOk": "Looks good.",
       "cidSaved": "Saved:",
-      "cidSavedHint": "(to change it, just paste a new one)"
+      "cidSavedHint": "(to change it, just paste a new one)",
+      "builtinLead": "ChaosCore comes with its own Twitch application. You don't need to create anything and just log in on the next step.",
+      "useBuiltin": "Use the ChaosCore app",
+      "builtinActive": "Selected: ChaosCore app.",
+      "ownSummary": "Use your own Twitch application (advanced)",
+      "moveT": "Move your rewards?",
+      "moveText": "Your channel has {n} rewards created by your previous Twitch app. Twitch only lets the app that created them change them. ChaosCore deletes them now and creates them again with the new app after you log in. Handle open redemptions of these rewards first, ideally not during a stream.",
+      "moveNo": "Cancel",
+      "moveYes": "Delete old rewards and switch"
     },
     "s3": {
       "confT": "Login only lasts about 4 hours",
-      "confD": "Your Twitch app was created as \"Confidential\". Twitch then won't extend the login, and you have to sign in again about every 4 hours. To make it permanent: register a new application on dev.twitch.tv (category Application Integration, client type \"Public\", redirect http://localhost), enter its client ID in the setup (step 2) and sign in once. Important: the new app can't manage rewards created by the old one - delete them first in your Twitch dashboard under Channel Points, ChaosCore recreates them in step 5.",
+      "confD": "Your Twitch app is set up as \"Confidential\". Twitch then doesn't extend the login, and you have to log in again about every 4 hours. The easiest fix: in setup (step 2) switch to \"Use the ChaosCore app\" and log in once. ChaosCore moves your rewards over.",
       "title": "Log in to Twitch",
       "idleLead": "Log in with your channel's own <b>Twitch account</b> (not an alt account). You'll only be granting: read and manage channel point redemptions.",
       "startLogin": "Start login",

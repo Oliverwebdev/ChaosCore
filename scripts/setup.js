@@ -12,6 +12,7 @@ import { Twitch, TwitchError, looksLikeClientId, startDeviceFlow, pollDeviceFlow
 import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from '../src/cs2.js';
 import { findAhk } from '../src/bridge.js';
 import { syncRewards } from '../src/rewards.js';
+import { product } from '../src/product.js';
 import { runChecks, nodeOk, MIN_NODE } from './lib/checks.js';
 import { c, say, ok, warn, fail, info, step, ask, confirm, openUrl, closeInput } from './lib/ui.js';
 
@@ -274,7 +275,8 @@ async function main() {
 
     step(2, TOTAL, 'Twitch-Anwendung (Client-ID)');
     const existing = looksLikeClientId(cfg.twitch.clientId);
-    if (existing) ok(`Client-ID bereits eingetragen (${cfg.twitch.clientId.slice(0, 6)}…).`);
+    if (existing && product.twitchClientId && cfg.twitch.clientId === product.twitchClientId) ok('Eingebaute ChaosCore-App - du musst bei Twitch nichts anlegen.');
+    else if (existing) ok(`Client-ID bereits eingetragen (${cfg.twitch.clientId.slice(0, 6)}…).`);
     if (!existing || (await confirm('Andere Client-ID verwenden?', false))) {
       cfg.twitch.clientId = await askClientId(cfg, { firstTry: true });
       saveConfig(cfg);

@@ -11,6 +11,9 @@ import { startMock, VALID_CLIENT_ID } from './mock-twitch.js';
 import { startObsMock } from './mock-obs.js';
 import { startPzMock } from './mock-pz.js';
 import { startUploadMock } from './mock-uploads.js';
+// Die meisten Prüfungen laufen ohne eingebaute Twitch-Client-ID (eigene App, Schritt 2 der Einrichtung).
+// Der Test "Eingebaute Twitch-App" setzt sie gezielt.
+process.env.UCC_TWITCH_CLIENT_ID = '';
 const { renderPage } = await import('../src/web-pages.js');
 // Das Dashboard ist auf mehrere Dateien verteilt; geprüft wird die ausgelieferte Seite.
 const dashboardSource = () => renderPage('dashboard.html');
@@ -5276,6 +5279,14 @@ await t('Overlay-Umbau (Einheiten): Chatbefehle mit Seiten unter 500 Zeichen, Mo
 await t('Overlay-Konzept 2 (Einheiten): Banner-Beschreibung, alte Designs umgestellt, Passt-gerade als Zuschauer-Code', async () => {
   const r = await run('test/unit-overlay.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('OVERLAY-OK'), r.out.slice(-1500));
+});
+
+await t('Eingebaute Twitch-App: voreingestellt, Anmelden ohne eigene App, Wechsel nur mit Zustimmung (alte Belohnungen gelöscht, fremde bleiben)', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'twapp-'));
+  const r = await run('test/unit-twitch-app.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), HOME: dir, NO_COLOR: '1' });
+  yes(r.out.includes('TWITCH-APP-OK'), r.out.slice(-1500));
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'setup.html'), 'utf8');
+  yes(['id="s2builtin"', 'id="useBuiltin"', 'id="s2own"', 'id="cidMove"', "code === 'rewards_owned'"].every((x) => html.includes(x)), 'Einrichtung: Auswahl der Twitch-App fehlt');
 });
 
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {
