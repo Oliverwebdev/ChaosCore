@@ -247,7 +247,7 @@ g.MODDIR = MOD.replace("\\", "/")
 L.execute("MODDIR = '" + g.MODDIR + "'")
 L.execute(STUB)
 L.execute('package.path = MODDIR .. "/shared/?.lua;" .. MODDIR .. "/server/?.lua;" .. package.path')
-L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"; require "ChaosCore/CCMore"')
+L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"; require "ChaosCore/CCMore"; require "ChaosCore/CCHud"')
 
 fails = []
 def check(cond, msg):
@@ -278,7 +278,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.4.1" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.5.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -410,7 +410,7 @@ def run(cmd, args):
     return results().get(seq[0])
 write_cmds("S3", []); tick()
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.4.1" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+check(st["mod"] == "1.5.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
 r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
 check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
 r = run("noise", {"radius": 30, "sound": ["Nope"]})
@@ -640,6 +640,45 @@ r = run("vehicle_mod", {"kind": "keys"})
 check(r["ok"] and L.eval("#inv.items") == n0 + 1, f"Schlüsselbund: {r}")
 r = run("zombies", {"count": 2, "form": "behind", "sprinter": True})
 check(r["ok"] and L.eval("zombies[#zombies].speed") == 1, f"Sprinter: {r}")
+
+# ---------- Spielwerte (CCHud): nur auf Wunsch, gestaffelt, Ereignisse ----------
+L.execute("""
+MoodleType = { HUNGRY = "HUNGRY", PANIC = "PANIC", BLEEDING = "BLEEDING", ZOMBIE = "ZOMBIE" }
+moodleLv = { HUNGRY = 1 }
+function player:getMoodles() return { getMoodleLevel = function(_, k) return moodleLv[k] or 0 end } end
+player.dead = false; health = 80
+hand = { getDisplayName = function() return "Axt" end, getFullType = function() return "Base.Axe" end, getCondition = function() return 6 end, getConditionMax = function() return 12 end }
+function player:getSecondaryHandItem() return hand end
+function player:getInventoryWeight() return 12.25 end
+function player:getMaxWeight() return 15 end
+function player:getDescriptor() return { getForename = function() return "Kate" end, getSurname = function() return "Ito" end } end
+for _, bp in ipairs(bdParts) do bp.scr = false; bp.cut = false; bp.bit = false; bp.bleed = 0; bp.band = false; bp.bullet = false; bp.frac = 0; bp.burn = 0; bp.deep = false end
+bdState.infected = false
+""")
+def beat():
+    return json.loads(py_read("chaoscore_status.json"))
+write_cmds("S9", [])
+tick(1.1)
+check("hud" not in beat(), "hud ohne Wunsch im Herzschlag")
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S9", "opts": {"hud": True}, "list": []}))
+tick(1.1)
+h = beat().get("hud")
+check(h and h["stats"].get("hunger") is not None and h["moodles"] == {"hungry": 1} and h["hands"]["r"]["cond"] == 50 and h["hands"].get("both") is True, f"hud schnell: {h}")
+check(h and h["load"]["w"] == 12.3 and h["char"]["name"] == "Kate Ito" and h["body"] == [] and h["infected"] is False, f"hud mittel/langsam: {h}")
+n0 = h["evN"]
+L.execute('bdParts[3].bit = true; moodleLv.PANIC = 3; bdState.infected = true')
+tick(1.0); tick(1.0); tick(1.1)
+h = beat()["hud"]
+ks = [e["k"] for e in h["ev"] if e["id"] > n0]
+check("wound" in ks and "moodle" in ks and "infected" in ks, f"Ereignisse: {h['ev']}")
+check(any(b["p"] == "ForeArm_L" and "b" in b["w"] for b in h["body"]), f"Biss am Unterarm: {h['body']}")
+L.execute("health = 10")
+tick(1.1)
+check(any(e["k"] == "lowhp" for e in beat()["hud"]["ev"]), "Ereignis wenig Leben")
+L.execute("health = 80; bdParts[3].bit = false; bdState.infected = false; moodleLv = {}")
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S9", "opts": {}, "list": []}))
+tick(1.1)
+check("hud" not in beat(), "hud abgeschaltet")
 
 if fails:
     print("PZ-LUA-FAIL")

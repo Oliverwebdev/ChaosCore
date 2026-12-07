@@ -1947,8 +1947,8 @@ await t('Verbindungsabbruch: Server verbindet neu und arbeitet weiter', async ()
   mock.dropSockets();
   // Kanalpunkte, Bits (channel.cheer) und seit Schritt 11 auch Chat (channel.chat.message) sind
   // drei eigene, getrennte EventSub-Abos, seit Schritt 12 (Session Stats) dazu stream.online und
-  // stream.offline - eine Neuverbindung meldet also fünf neue an.
-  await waitFor(() => mock.st.subscriptions === subs + 5, 8000, 'Neuverbindung');
+  // stream.offline, seit dem Overlay-Umbau die drei Chat-Löschungen (Overlay-Chat) - eine Neuverbindung meldet also acht neue an.
+  await waitFor(() => mock.st.subscriptions === subs + 8, 8000, 'Neuverbindung');
   await gsiPost('live');
   await done(redeem('Feuerpause', 'sven'));
 });
@@ -2248,6 +2248,32 @@ await t('Chat: ausgelöster Effekt wird angekündigt, eingebauter "!chaosstats"-
   yes(mock.st.chatMessages[mock.st.chatMessages.length - 1].includes('Noch keine Aktion'), 'unbekannter Zuschauer hätte die Leer-Antwort bekommen sollen');
 
   await api('chat/config', { enabled: false }); // zurücksetzen für nachfolgende Tests
+});
+await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle (!cc): Antworten, Rechte, kein Not-Aus per Chat', async () => {
+  await api('chat/config', { enabled: true, announceEffect: false, announceSeasonEndingSoon: false, announceSeasonWinner: false, cooldownSec: 0 });
+  const said = async (text, opts = {}) => {
+    const n = (mock.st.chatMessages || []).length;
+    mock.chat({ text, user: opts.user || 'fragefan', mod: !!opts.mod });
+    await waitFor(() => mock.st.chatMessages.length > n, 4000, `Antwort auf ${text}`);
+    return mock.st.chatMessages.at(-1);
+  };
+  yes(/Kanalpunkte einlösen/.test(await said('!wie')), 'Erklärung');
+  const ov = await said('!effekte');
+  yes(/Hilfe ab|Chaos ab/.test(ov) && ov.length <= 500, ov);
+  const s0 = await st();
+  const one = s0.actions.find((a) => a.enabled && a.cost > 0);
+  yes((await said(`!effekt ${one.title.slice(0, 6)}`)).includes(one.title), 'Effekt per Teilname gefunden');
+  // Moderator pausiert, Zuschauer darf nicht
+  const n0 = mock.st.chatMessages.length;
+  mock.chat({ text: '!cc pause', user: 'zuschauer' });
+  await sleep(400);
+  yes(!(await st()).state.paused && mock.st.chatMessages.length === n0, 'Zuschauer kann nicht pausieren');
+  yes(/Pausiert von/.test(await said('!cc pause', { user: 'modfan', mod: true })) && (await st()).state.paused, 'Moderator pausiert');
+  yes((await st()).state.modLog[0].user === 'modfan', 'im Cockpit-Protokoll');
+  yes(/Läuft wieder/.test(await said('!cc weiter', { user: 'modfan', mod: true })) && !(await st()).state.paused, 'Moderator setzt fort');
+  yes(/nicht freigeschaltet/.test(await said('!cc erstatten jemand', { user: 'modfan', mod: true })), 'Erstatten nur auf Stufe erweitert');
+  yes(/Befehle:/.test(await said('!cc notaus', { user: 'modfan', mod: true })) && !(await st()).state.paused, 'kein Not-Aus per Chat');
+  await api('chat/config', { enabled: false });
 });
 await t('Chat: Season-Ankündigungen ("bald zu Ende" / neuer Sieger) laufen automatisch mit', async () => {
   const { DatabaseSync } = await import('node:sqlite');
@@ -5018,9 +5044,45 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Diagnose zeigt die Mod
     const hz = (await api('health')).json.items.find((x) => x.id === 'game');
     eq(JSON.stringify([hz.level, hz.key]), '["ok","modOk"]', JSON.stringify(hz));
+    // Spielwerte (HUD): ChaosCore bestellt sie bei der Mod, neue Ereignisse gehen einzeln ans Overlay
+    let hz2 = await waitFor(async () => (await api('hud')).json.hud, 6000, 'Spielwerte aus der Mod');
+    yes(hz2.char.name === 'Mock Mann' && hz2.stats.hunger === 30 && !hz2.ev && !(await api('hud')).json.sim, JSON.stringify(hz2));
+    eq(JSON.parse(fs.readFileSync(path.join(pzLua, 'chaoscore_cmd.json'), 'utf8')).opts.hud, true, 'Wunsch an die Mod');
+    eq((await api('features', { set: { quatsch: true } })).status, 400, 'unbekannter Bereich');
+    yes((await api('features', { set: { hud: false } })).json.features.hud === false, 'HUD aus');
+    await waitFor(async () => !(await api('hud')).json.hud, 4000, 'HUD abbestellt');
+    eq(JSON.parse(fs.readFileSync(path.join(pzLua, 'chaoscore_cmd.json'), 'utf8')).opts.hud, false, 'Abbestellung an die Mod');
+    await api('features', { set: { hud: true } });
+    // Auto-Pause: Figur tot -> Belohnungen auf Twitch pausiert, wieder bereit -> freigegeben
+    eq((await api('autopause', { graceSec: 1 })).json.graceSec, 5, 'Mindestwartezeit');
+    const ownRw = () => mock.st.rewards.filter((x) => !x.foreign && x.title === 'Verband vom Chat');
+    pzm.st.alive = false;
+    await waitFor(() => ownRw().every((x) => x.is_paused === true), 12000, 'Belohnungen pausiert, solange die Figur tot ist');
+    yes(/tot/.test((await st()).state.autoPause.reason || ''), JSON.stringify((await st()).state.autoPause));
+    pzm.st.alive = true;
+    await waitFor(() => ownRw().every((x) => x.is_paused === false), 12000, 'Belohnungen wieder frei');
+    yes(!(await st()).state.autoPause.paused, 'Zustand frei');
+    await api('features', { set: { autoPause: false } }); // nicht in die folgenden Simulator-Prüfungen hineinfunken
+    // Simulator: ersetzt das Spiel, echte Einlösungen werden erstattet, Tests laufen
+    let sm = (await api('sim', { on: true })).json;
+    yes(sm.ok && sm.on, JSON.stringify(sm));
+    hz2 = await waitFor(async () => { const j = (await api('hud')).json; return j.sim && j.hud; }, 4000, 'Simulator-Spielwerte');
+    yes(hz2.char.name === 'Kate Ito' && hz2.sim, JSON.stringify(hz2).slice(0, 300));
+    s1 = await st();
+    yes(s1.state.sim === true && s1.game.link.sim === true && s1.game.link.connected, 'Simulator im Zustand sichtbar');
+    const simAct = s1.actions.find((a) => a.title === 'Verband vom Chat');
+    const simRid = redeem(simAct.title, 'EchterFan');
+    await waitFor(() => mock.st.redemptionStatus[simRid] === 'CANCELED', 8000, 'echte Einlösung im Simulator erstattet');
+    const simBefore = (await api('sim')).json.calls.length;
+    r = (await api('simulate', { kind: 'points', id: simAct.id, user: 'SimTester', ignoreCooldown: true })).json;
+    yes(r.ok && r.queued, JSON.stringify(r));
+    await waitFor(async () => (await api('sim')).json.calls.length > simBefore, 8000, 'Probe-Einlösung lief im Simulator');
+    sm = (await api('sim', { on: false })).json;
+    yes(sm.ok && !sm.on && !(await st()).state.sim, 'Simulator aus');
+    await api('features', { set: { autoPause: true } }); await api('autopause', { graceSec: 30 });
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.4.1' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.5.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;
@@ -5058,6 +5120,11 @@ await t('Überlebens-Chronik: Kopf, beide Seiten, höchstens 80 Zeichen, keine S
 await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, keine Verschachtelung, keine Sondereffekte', async () => {
   const r = await run('test/unit-scenes.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('SCENE-OK'), r.out.slice(-1500));
+});
+
+await t('Overlay-Umbau (Einheiten): Chatbefehle mit Seiten unter 500 Zeichen, Moderatorrechte ohne Not-Aus, Bereichs-Schalter, HUD-Ebenen, Simulator', async () => {
+  const r = await run('test/unit-live.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('LIVE-OK'), r.out.slice(-1500));
 });
 
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {

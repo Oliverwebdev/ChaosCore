@@ -16,6 +16,7 @@ import { EngineGoals } from './engine-goals.js';
 import { EngineSpecials } from './engine-specials.js';
 import { EngineScenes } from './engine-scenes.js';
 import { EngineFactions } from './engine-factions.js';
+import { EngineCommands } from './engine-commands.js';
 
 export { pickBitsTier } from './engine-shared.js';
 
@@ -126,8 +127,10 @@ export class Engine extends EventEmitter {
       hall: this.hall,
       hallToday: this.hallToday,
       history: this.history,
-      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
+      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', hud: this.cfg.overlay.hud || null, info: this.cfg.overlay.info || null, chatBox: this.cfg.overlay.chatBox || null, vstyle: this.viewerStyleState?.() || null, customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
       game: { connected: g.connected, live: g.live, mode: g.mode, map: g.map, blockedMode: this.blockedMode() },
+      modLog: (this.modLog || []).slice(0, 10),
+      features: this.cfg.features || {}, sim: !!this.gameLink?.sim,
       bitsCredit: this.credits.map((c) => ({ ...c, title: this.creditTitle(c) })),
       milestones: this.milestones || [],
       bitsPot: this.cfg.bitsMenu?.enabled && this.cfg.bitsMenu.pot?.enabled ? { have: this.pot.bits, goal: this.cfg.bitsMenu.pot.goal, top: Object.entries(this.pot.top).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, bits]) => ({ name, bits })) } : null,
@@ -305,6 +308,8 @@ export class Engine extends EventEmitter {
       if (i < this.vote.options.length) { this.vote.votes.set(String(ev.chatter_user_id || ev.chatter_user_login || text), i); this.emitState(); }
       return;
     }
+    // Automatische Befehle (!wie, !effekte, !effekt, !figur, !akte) und Moderatorbefehle (!cc …), engine-commands.js
+    if (text.startsWith('!') && this.handleAutoCommand(ev, text)) return;
     // "!fail" zählt einen Fail - nur Moderatoren und der Streamer selbst.
     // Funktioniert auch, wenn die Chat-Antworten aus sind (Lesen braucht nur das Chat-Abo).
     if (this.stats && this.cfg.stats?.failCommand && text.toLowerCase().split(/\s+/, 1)[0] === FAIL_TRIGGER) {
@@ -853,6 +858,8 @@ export class Engine extends EventEmitter {
   // Antwort) = nicht ausgeführt: Punkte zurück bzw. Bits als Guthaben, wie bei jedem anderen Fehlschlag.
   async runGame(item, eff) {
     if (!this.gameLink && !isDry(item)) return { ok: false, reason: 'Die Spiel-Mod ist nicht verbunden' };
+    // Simulator: nur Tests und Probe-Einlösungen laufen dort - echte Zuschauer bekommen Punkte/Bits zurück
+    if (this.gameLink?.sim && !item.test && !item.sim && !isDry(item)) return { ok: false, reason: 'Simulator läuft – das echte Spiel ist nicht verbunden' };
     const cur = this.current;
     let stop = false;
     cur.handle = { stop: () => { stop = true; }, hardStop: () => { stop = true; } };
@@ -1076,7 +1083,7 @@ export class Engine extends EventEmitter {
 }
 
 // Methodengruppen aus eigenen Dateien (Getter wie "pot" bleiben Getter).
-for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes, EngineFactions]) {
+for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes, EngineFactions, EngineCommands]) {
   for (const [key, desc] of Object.entries(Object.getOwnPropertyDescriptors(part.prototype))) {
     if (key !== 'constructor') Object.defineProperty(Engine.prototype, key, desc);
   }

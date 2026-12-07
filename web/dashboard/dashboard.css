@@ -742,3 +742,10 @@ ol.scene-line { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padd
 ol.scene-line li { padding: 4px 10px; border-radius: 999px; background: rgba(127,127,127,.15); font-size: 12px; }
 ol.scene-line li + li::before { content: '→ '; opacity: .6; }
 ol.scene-line li.scene-warn { color: var(--warn-text); } ol.scene-line li.scene-cleanup { color: var(--ok); }
+/* Spieler-HUD: Ebene je Feld (Immer / Bei Bedarf / Nie) */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+.seg button { border: 0; border-radius: 0; background: transparent; color: var(--ink); padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; }
+.hud-fields { margin-top: 8px; }
+.hud-live { font-size: 12px; word-break: break-word; }

@@ -2,7 +2,7 @@
 -- Alle Dateien liegen im Lua-Ordner von Project Zomboid (Benutzerordner\Zomboid\Lua) - der einzige
 -- Ordner, in den Spiel-Lua lesen und schreiben darf. Kein Netzwerk, kein Port.
 --
---   chaoscore_cmd.json     ChaosCore -> Spiel: {"v":1,"session":"...","list":[{"seq":n,"t":unixSek,"cmd":"...","args":{...},"user":"..."}]}
+--   chaoscore_cmd.json     ChaosCore -> Spiel: {"v":1,"session":"...","opts":{"hud":true},"list":[{"seq":n,"t":unixSek,"cmd":"...","args":{...},"user":"..."}]}
 --   chaoscore_res.json     Spiel -> ChaosCore: {"v":1,"boot":"...","results":[{"session","seq","ok","err","info"}]}
 --   chaoscore_status.json  Spiel -> ChaosCore (Herzschlag, jede Sekunde): Version, im Spiel?, Pause?, Leben, Zombies in der Nähe
 --
@@ -16,7 +16,7 @@ require "ChaosCore/CCJson"
 ChaosCore = ChaosCore or {}
 local C = ChaosCore
 local J = CCJson
-C.version = "1.4.1"
+C.version = "1.5.0"
 C.handlers = C.handlers or {}
 C.blocks = C.blocks or {}   -- Bausteine: name -> function(args, ctx) -> info (Fehler per error())
 C.ticks = C.ticks or {}     -- laufende, zeitlich gestaffelte Effekte: name -> function(now) -> true = fertig
@@ -103,6 +103,9 @@ local function writeStatus()
         kills = alive and p:getZombieKills() or 0,
         ccDown = C.counts and C.counts.ccDown or 0, lcSurvived = C.counts and C.counts.lcSurvived or 0, lcFailed = C.counts and C.counts.lcFailed or 0,
     }
+    if C.statusExtras and alive then -- Zusatzblöcke (z. B. hud aus CCHud), nur bei lebender Figur
+        for _, fn in pairs(C.statusExtras) do pcall(fn, doc, p) end
+    end
     if C.trackDoc then local ok, t = pcall(C.trackDoc); if ok then doc.track = t end end -- mehr Statistik (CCTrack)
     if C.sneezeGuard and alive then pcall(C.sneezeGuard, p) end -- hängengebliebenes Niesen beenden (CCEffects)
     for name, _ in pairs(C.ticks) do doc.active[#doc.active + 1] = name end
@@ -136,6 +139,9 @@ local function poll()
     local doc = J.decode(text)
     if type(doc) ~= "table" or type(doc.list) ~= "table" or type(doc.session) ~= "string" then return false end
     local session = doc.session
+    -- Wünsche von ChaosCore (z. B. opts.hud = Spielwerte mitschicken); nur bekannte Schalter, nur true/false
+    local o = type(doc.opts) == "table" and doc.opts or {}
+    C.opts = { hud = o.hud == true }
     -- Erster Blick nach dem Laden (Spielstand neu geladen, Mod neu gestartet): was schon in der Datei
     -- steht, ist von vorher und wird NICHT nachgeholt. ChaosCore bekommt dafür keine Quittung und erstattet.
     if not C.primed then

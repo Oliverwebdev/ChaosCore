@@ -29,10 +29,10 @@ const TABS = {
   highlights: [['list', 'Highlights'], ['rules', 'Automatik'], ['ai', 'KI-Assistent'], ['uploads', 'Uploads'], ['info', 'Stream-Infos']],
   stats: [['survive', 'Überleben'], ['figure', 'Figur'], ['ranks', 'Ranglisten'], ['session', 'Session'], ['season', 'Season'], ['history', 'Verlauf'], ['opts', 'Einstellungen']],
   community: [['goal', 'Ziel & Chat'], ['people', 'Zuschauer'], ['log', 'Protokoll']],
-  overlay: [['layout', 'Anordnung'], ['windows', 'Fenster'], ['look', 'Aussehen']],
+  overlay: [['layout', 'Anordnung'], ['windows', 'Fenster'], ['hud', 'Spieler-HUD'], ['extras', 'Info & Chat'], ['look', 'Aussehen']],
   obs: [['conn', 'Verbindung'], ['clips', 'Clips & Aufnahme'], ['scenes', 'Szenen & Programme']],
   bits: [['ladder', 'Bits-Leiter'], ['try', 'Ausprobieren'], ['more', 'Menü & Guthaben']],
-  settings: [['games', 'Spiele'], ['auto', 'Automatik'], ['safety', 'Sicherheit']],
+  settings: [['games', 'Spiele'], ['auto', 'Automatik'], ['safety', 'Sicherheit'], ['areas', 'Bereiche']],
   system: [['update', 'Aktualisierung'], ['pc', 'Programm & PC'], ['backup', 'Sicherungen & Presets'], ['extra', 'Erweitert']],
 };
 const activeTab = {};

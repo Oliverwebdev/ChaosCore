@@ -595,6 +595,71 @@
           <span class="muted" id="customCssMsg"></span>
         </details>
       </div>
+      <!-- Info-Banner, Chat im Overlay, Zuschauer gestalten mit (overlay-extras.js) -->
+      <div data-tab="extras" class="card full" id="extrasCard">
+        <h2 data-i18n="dash.infoHeading">Info-Banner „Wer spielt hier eigentlich?“</h2>
+        <div class="muted" data-i18n="dash.infoIntro">Erklärt neuen Zuschauern, dass sie mitspielen: Hilfe gegen Chaos in diesem Stream, der letzte echte Eingriff und die Befehle. Bei einem Raid erscheint es automatisch.</div>
+        <div class="row2" style="margin-top:10px">
+          <div><label class="muted" for="infoMode" data-i18n="dash.infoMode">Wann</label>
+            <select id="infoMode" class="ss-input"><option value="interval" data-i18n="dash.infoInterval">Regelmäßig</option><option value="always" data-i18n="dash.infoAlways">Immer</option><option value="manual" data-i18n="dash.infoManual">Nur auf Knopfdruck</option></select></div>
+          <div><label class="muted" for="infoEvery" data-i18n="dash.infoEvery">Alle (Minuten)</label><input id="infoEvery" class="ss-input" type="number" min="2" max="120"></div>
+        </div>
+        <div class="row2">
+          <div><label class="muted" for="infoShow" data-i18n="dash.infoShowSec">Sichtbar (Sekunden)</label><input id="infoShow" class="ss-input" type="number" min="5" max="120"></div>
+          <div><label class="muted" for="infoHeadline" data-i18n="dash.infoHeadline">Eigene Überschrift (leer = Standard)</label><input id="infoHeadline" class="ss-input" maxlength="80"></div>
+        </div>
+        <div class="row2" style="align-items:center"><label class="muted" for="infoRaid" data-i18n="dash.infoRaid">Bei einem Raid zeigen</label><label class="switch"><input id="infoRaid" type="checkbox"><span></span></label></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="primary" id="infoSave" data-i18n="dash.save">Speichern</button><button type="button" id="infoNow" data-i18n="dash.infoNow">Jetzt zeigen</button><span class="muted" id="infoMsg"></span></div>
+        <h3 style="margin-top:18px" data-i18n="dash.chatBoxHeading">Chat im Overlay</h3>
+        <div class="muted" data-i18n="dash.chatBoxIntro">Zeigt die letzten Chatnachrichten im Bild. Befehle und Bots lassen sich ausblenden, gesperrte Zuschauer erscheinen nie, gelöschte Nachrichten verschwinden auch im Overlay.</div>
+        <div class="row2" style="align-items:center;margin-top:8px"><label class="muted" for="cbOn" data-i18n="dash.chatBoxOn">Chat im Overlay zeigen</label><label class="switch"><input id="cbOn" type="checkbox"><span></span></label></div>
+        <div class="row2">
+          <div><label class="muted" for="cbMax" data-i18n="dash.chatBoxMax">Nachrichten</label><input id="cbMax" class="ss-input" type="number" min="1" max="15"></div>
+          <div><label class="muted" for="cbFade" data-i18n="dash.chatBoxFade">Ausblenden nach (Sek., 0 = nie)</label><input id="cbFade" class="ss-input" type="number" min="0" max="600"></div>
+        </div>
+        <div class="row2" style="align-items:center"><label class="muted" for="cbCmds" data-i18n="dash.chatBoxCmds">Befehle (!…) ausblenden</label><label class="switch"><input id="cbCmds" type="checkbox"><span></span></label></div>
+        <div><label class="muted" for="cbBots" data-i18n="dash.chatBoxBots">Bots ausblenden (Namen, mit Komma)</label><input id="cbBots" class="ss-input"></div>
+        <div style="margin-top:8px"><button type="button" class="primary" id="cbSave" data-i18n="dash.save">Speichern</button><span class="muted" id="cbMsg"></span></div>
+        <h3 style="margin-top:18px" data-i18n="dash.vsHeading">Zuschauer gestalten mit</h3>
+        <div class="muted" data-i18n="dash.vsIntro">Zuschauer ändern mit !look ruhig oder !look zomboid den Stil und mit !farbe 1 bis 5 die Akzentfarbe. Nur diese vorbereiteten Möglichkeiten, jede Wahl gilt nur eine Zeit lang. Moderatoren setzen mit !cc reset sofort zurück.</div>
+        <div class="row2" style="align-items:center;margin-top:8px"><label class="muted" for="vsOn" data-i18n="dash.vsOn">Mitgestalten erlauben</label><label class="switch"><input id="vsOn" type="checkbox"><span></span></label></div>
+        <div class="row2">
+          <div><label class="muted" for="vsHold" data-i18n="dash.vsHold">Gilt für (Minuten)</label><input id="vsHold" class="ss-input" type="number" min="1" max="60"></div>
+          <div><label class="muted" for="vsCool" data-i18n="dash.vsCool">Abklingzeit (Sekunden)</label><input id="vsCool" class="ss-input" type="number" min="10" max="3600"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="primary" id="vsSave" data-i18n="dash.save">Speichern</button><button type="button" id="vsReset" data-i18n="dash.vsReset">Jetzt zurücksetzen</button><span class="muted" id="vsMsg"></span></div>
+      </div>
+      <!-- Spieler-HUD (Zomboid): was wann im Overlay erscheint. Werte kommen live aus der Mod (CCHud.lua). -->
+      <div data-tab="hud" class="card full" id="hudCard" data-only="pz">
+        <h2 data-i18n="dash.hudHeading">Spieler-HUD</h2>
+        <div class="muted" data-i18n="dash.hudIntro">Live-Werte deiner Figur im Overlay. Wenig dauerhaft, viel nur bei Bedarf: Pro Feld wählst du „Immer“, „Bei Bedarf“ (nur wenn es wichtig ist) oder „Nie“. Zuschauer rufen mit !figur und !akte zwei Karten auf.</div>
+        <div class="row2" style="align-items:center;margin-top:10px">
+          <label class="muted" for="hudShow" data-i18n="dash.hudShow">HUD im Overlay zeigen</label>
+          <label class="switch"><input id="hudShow" type="checkbox"><span></span></label>
+        </div>
+        <div id="hudFields" class="hud-fields"></div>
+        <div class="row2" style="margin-top:10px">
+          <div><label class="muted" for="hudNeed" data-i18n="dash.hudNeed">Zustände „bei Bedarf“ ab Stufe</label>
+            <select id="hudNeed" class="ss-input"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+          <div><label class="muted" for="hudZombies" data-i18n="dash.hudZombies">Zombies „bei Bedarf“ ab</label><input id="hudZombies" class="ss-input" type="number" min="1" max="100"></div>
+        </div>
+        <div class="row2">
+          <div><label class="muted" for="hudLook" data-i18n="dash.hudLook">Look</label>
+            <select id="hudLook" class="ss-input"><option value="auto" data-i18n="dash.hudLookAuto">Wie das Spiel</option><option value="calm" data-i18n="dash.hudLookCalm">Ruhig und gut lesbar</option><option value="zomboid" data-i18n="dash.hudLookZomboid">Zomboid-Stil</option></select></div>
+          <div><label class="muted" for="hudMomentSec" data-i18n="dash.hudMomentSec">Moment-Einblendung (Sek.)</label><input id="hudMomentSec" class="ss-input" type="number" min="2" max="30"></div>
+        </div>
+        <div class="row2" style="align-items:center"><label class="muted" for="hudMoments" data-i18n="dash.hudMoments">Momente einblenden (neue Wunde, Infektion, wenig Leben)</label><label class="switch"><input id="hudMoments" type="checkbox"><span></span></label></div>
+        <div class="row2" style="align-items:center"><label class="muted" for="hudCards" data-i18n="dash.hudCards">Karten auf Abruf (!figur, !akte)</label><label class="switch"><input id="hudCards" type="checkbox"><span></span></label></div>
+        <div class="row2" style="align-items:center"><label class="muted" for="hudFigure" data-i18n="dash.hudFigure">Körperfigur bei Wunden</label><label class="switch"><input id="hudFigure" type="checkbox"><span></span></label></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" id="hudCardFigure" data-i18n="dash.hudShowFigure">Charakterkarte zeigen</button>
+          <button type="button" id="hudCardFile" data-i18n="dash.hudShowFile">Überlebensakte zeigen</button>
+          <button type="button" id="hudPhone" data-i18n="dash.hudPhone">Handy-Vorschau</button>
+        </div>
+        <span class="muted" id="hudMsg"></span>
+        <div id="hudLive" class="hud-live muted" style="margin-top:10px"></div>
+        <iframe id="hudPhoneFrame" title="Handy-Vorschau" hidden style="margin-top:10px;width:390px;height:220px;border:1px solid var(--line);border-radius:12px;background:#000"></iframe>
+      </div>
       </section>
       <section class="section" data-section="goal" data-area="community">
       <div data-tab="goal" class="card">
@@ -633,6 +698,13 @@
       </div>
       </section>
       <section class="section" data-section="automation" data-area="settings">
+      <!-- Bereiche einzeln abschalten (features.js) -->
+      <div data-tab="areas" class="card full" id="featCard">
+        <h2 data-i18n="dash.featHeading">Bereiche an und aus</h2>
+        <div class="muted" data-i18n="dash.featIntro">Jeder neue Bereich lässt sich einzeln abschalten. Macht einer Ärger, schaltest du nur ihn aus und der Rest läuft weiter.</div>
+        <div id="featList" style="margin-top:10px"></div>
+        <span class="muted" id="featMsg"></span>
+      </div>
       <!-- Erst-Test in echtem CS2: Schritt für Schritt vom Offline-Spiel bis zum offiziellen Casual-Server. -->
       <div data-tab="games" class="card full" id="vtCard" style="order:3" data-only="cs2">
         <h3 class="q" data-i18n="dash.vtQ">Hast du ChaosCore schon in echtem CS2 getestet?</h3>
@@ -719,6 +791,20 @@
       </div>
       </section>
       <section class="section" data-section="chat" data-area="community">
+      <!-- Automatische Chatbefehle und Moderatorrechte (chat-commands.js) -->
+      <div data-tab="goal" class="card full" id="autoCmdCard">
+        <h2 data-i18n="dash.acHeading">Befehle, die ChaosCore mitbringt</h2>
+        <div class="muted" data-i18n="dash.acIntro">Diese Befehle kommen automatisch mit. Jeden kannst du umbenennen oder abschalten. Antworten im Chat brauchen eingeschaltete Chat-Antworten; !figur und !akte zeigen ihre Karte im Overlay auch ohne.</div>
+        <div id="acList" style="margin-top:10px"></div>
+        <div class="row2" style="margin-top:8px">
+          <div><label class="muted" for="acCool" data-i18n="dash.acCool">Abklingzeit je Befehl (Sek.)</label><input id="acCool" class="ss-input" type="number" min="5" max="600"></div>
+          <div><label class="muted" for="acMods" data-i18n="dash.acMods">Moderatoren dürfen (!cc)</label>
+            <select id="acMods" class="ss-input"><option value="off" data-i18n="dash.acModsOff">Nichts</option><option value="standard" data-i18n="dash.acModsStd">Pause, Weiter, Banner, Reset, Moment</option><option value="extended" data-i18n="dash.acModsExt">Dazu Erstatten, Sperren, Entsperren</option></select></div>
+        </div>
+        <div class="muted" style="font-size:12px" data-i18n="dash.acNoPanic">Den Not-Aus gibt es nie per Chat, der bleibt bei dir. Jede Mod-Aktion siehst du im Cockpit.</div>
+        <div style="margin-top:8px"><button type="button" class="primary" id="acSave" data-i18n="dash.save">Speichern</button><span class="muted" id="acMsg"></span></div>
+        <div id="acModLog" class="muted" style="margin-top:8px;font-size:12px"></div>
+      </div>
       <div data-tab="goal" class="card">
         <h2 data-i18n="dash.chatHeading">Chat</h2>
         <div class="muted" data-i18n="dash.chatExplain">ChaosCore meldet sich selbst im Chat und beantwortet eigene, feste Befehle - bewusst kein Nachbau von Nightbot &amp; Co. (keine Moderation, keine Verlosungen). Falls dein Twitch-Login noch keine Chat-Rechte hat: oben auf „⚙ Einrichtung" klicken und einmal neu anmelden.</div>
@@ -808,6 +894,18 @@
         </div>
         <span class="muted" id="dirMsg" style="display:block;margin-top:6px"></span>
         <span class="muted" id="dirSync" style="display:block;margin-top:4px"></span>
+      </div>
+      <!-- Simulator (Zomboid): erfundenes Spiel zum Einrichten und Testen ohne laufendes Spiel -->
+      <div data-tab="try" class="card full" id="pzSimCard" data-only="pz">
+        <h2 data-i18n="dash.simHeading">Simulator</h2>
+        <div class="muted" data-i18n="dash.simIntro">Spielt einen erfundenen Spielverlauf ab (Zombies, Wunden, Panik, Gewitter, Infektion), ohne dass Project Zomboid läuft. So richtest du Overlay, HUD und Effekte ein und probierst Effekte aus. Echte Einlösungen von Zuschauern werden in der Zeit erstattet. Nach einem Neustart von ChaosCore ist der Simulator immer aus.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+          <button type="button" class="primary" id="simToggle" data-i18n="dash.simStart">Simulator starten</button>
+          <button type="button" id="simReset" data-i18n="dash.simReset">Von vorn</button>
+          <button type="button" id="simPause" data-i18n="dash.simPause">Anhalten</button>
+          <span class="muted" id="simMsg"></span>
+        </div>
+        <div id="simCalls" class="muted" style="margin-top:8px;font-size:12px"></div>
       </div>
       <div data-tab="try" class="card full sim-card" id="simCard" data-kind="points">
         <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
@@ -1386,6 +1484,8 @@
   //@include dashboard/simulate.js
   //@include dashboard/pz-stats.js
   //@include dashboard/pz-tools.js
+  //@include dashboard/hud.js
+  //@include dashboard/extras.js
 })();
 </script>
 </body>

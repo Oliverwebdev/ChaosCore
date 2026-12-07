@@ -382,6 +382,9 @@ export class Twitch extends EventEmitter {
         if (msg.metadata.subscription_type === 'channel.channel_points_custom_reward_redemption.add' && ev2) this.emit('redemption', ev2);
         else if (msg.metadata.subscription_type === 'channel.cheer' && ev2) this.emit('cheer', ev2);
         else if (msg.metadata.subscription_type === 'channel.chat.message' && ev2) this.emit('chatMessage', ev2);
+        else if (msg.metadata.subscription_type === 'channel.chat.message_delete' && ev2) this.emit('chatDelete', ev2);
+        else if (msg.metadata.subscription_type === 'channel.chat.clear_user_messages' && ev2) this.emit('chatClearUser', ev2);
+        else if (msg.metadata.subscription_type === 'channel.chat.clear' && ev2) this.emit('chatClear', ev2);
         else if (STREAM_EVENT_TYPES[msg.metadata.subscription_type] && ev2) { const se = streamEvent(msg.metadata.subscription_type, ev2); if (se) this.emit('streamEvent', se); }
         else if (msg.metadata.subscription_type === 'stream.online') this.emit('streamOnline', ev2 || {});
         else if (msg.metadata.subscription_type === 'stream.offline') this.emit('streamOffline', ev2 || {});
@@ -446,6 +449,12 @@ export class Twitch extends EventEmitter {
       });
     } catch (e) {
       logger.warn(`Chat-Abo nicht möglich, Kanalpunkte/Bits funktionieren trotzdem: ${e.message}. Hilft meist: "npm run login" erneut ausführen.`);
+    }
+    // Löschungen im Chat (Moderatoren): damit gelöschte Nachrichten auch im Overlay-Chat verschwinden. Weich fehlschlagend.
+    for (const type of ['channel.chat.message_delete', 'channel.chat.clear_user_messages', 'channel.chat.clear']) {
+      try {
+        await this.helix('POST', '/eventsub/subscriptions', { type, version: '1', condition: { broadcaster_user_id: this.cfg.twitch.userId, user_id: this.cfg.twitch.userId }, transport: { method: 'websocket', session_id: sessionId } });
+      } catch { /* älterer Login: dann bleiben gelöschte Nachrichten im Overlay bis zum Ausblenden stehen */ }
     }
     // Session Stats: Stream online/offline startet bzw. beendet die
     // Statistik-Sitzung. Braucht keinen zusätzlichen Scope; schlägt es trotzdem fehl, bleibt nur der
