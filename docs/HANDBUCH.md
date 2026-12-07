@@ -318,6 +318,39 @@ Name, Grundlage (Kanalpunkte, Bits oder beides) und bis zu 5 Schwellen, jede opt
 fest hinterlegten Aktion statt einer zufälligen. Ohne eigene Konfiguration verhält es sich wie das
 klassische "Chaos Overload" bei 100%.
 
+**Ziel-Arten:** *Chaos sammeln* (wie bisher), *Gemeinsam* (Schwelle = Zahl verschiedener Zuschauer), *Sprint*
+(Schwelle = Effekte im Zeitfenster, sonst verfällt der Fortschritt) und *Tauziehen* (Hilfe gegen Chaos, wer
+zuerst die Schwelle erreicht, gewinnt). **Belohnung je Schwelle:** ein Effekt, eine *Salve* (bis zu 3 passende
+Effekte, jeder geht einzeln durch die Gnadenregel) oder eine *Ehrung* der Beitragenden im Overlay.
+
+## Bibliothek, Aufstellungen und Regeln
+Effekte → **Bibliothek**: alle Effekte als Karte (Zeilen = Wirkung, Spalten = Preis); eine Zelle öffnet nur
+ihre Effekte. **Aufstellungen** speichern die aktuelle Auswahl unter einem Namen, optional mit *wechselnden
+Plätzen* aus einem markierten Vorrat (↻). Anwenden zeigt erst eine Vorschau, gleicht dann mit Twitch ab und
+geht nur, wenn du nicht live bist. Der **Tauschvorschlag** nennt selten eingelöste Effekte und passende
+ausgeschaltete. Effekte → **Regeln**: Cooldown und Limit pro Zuschauer je Gruppe (gilt für alle Effekte ohne
+eigenen Cooldown), dazu die **Sammeländerung** für Preis oder Cooldown vieler Effekte — mit Vorschau und
+Rückgängig (die letzten 5 Schritte).
+
+**Fremde Belohnungen übernehmen** (Effekte → Vorbereitung → Twitch-Plätze): legt einen ChaosCore-Effekt mit
+gleichem Namen und Preis an, ausgeschaltet. Das Original danach im Twitch-Dashboard löschen und den neuen
+Effekt einschalten.
+
+## Live-Cockpit und Statusleiste
+Im Bereich Live: **Bereit für den Stream?** (Twitch, Spiel, Effekte, Tests, Overlay, Auto-Pause, Ressourcen;
+ein Klick auf einen offenen Punkt führt zur richtigen Stelle), **Gerade im Chat aktiv** (nur im Dashboard, nie
+im Overlay), die **Stream-Infos** und die **Cockpit-Ansicht** für einen zweiten Monitor. Die Statusleiste oben
+zeigt nur Twitch, Live und Spiel; alles andere erscheint als roter Punkt, wenn etwas nicht stimmt. Die
+Design-Knöpfe liegen unter Einstellungen → Aussehen. Jeder neue Bereich lässt sich unter Einstellungen →
+**Bereiche** einzeln abschalten. Beim ersten Start nach dem Umbau entsteht eine Sicherung „vor dem Umbau der
+Einstellungen“, die nie automatisch gelöscht wird.
+
+## Chat- und Moderatoren-Befehle
+Eingebaut (umbenennbar, abschaltbar, Community → Ziel & Chat): `!wie` (so spielst du mit), `!effekte`
+(Liste in Seiten), `!effekt <Name>` (Preis und Wirkung), `!figur` und `!akte` (Karten im Overlay).
+Moderatoren: `!cc pause`, `!cc weiter`, `!cc banner`, `!cc reset`, `!cc moment`; in der Stufe *Erweitert*
+zusätzlich `!cc erstatten`, `!cc sperren`, `!cc entsperren`. Den Not-Aus gibt es nie per Chat.
+
 ## Auto-Lebendig
 Löst nach einer einstellbaren Ruhezeit ohne echte Einlösung automatisch eine zufällige Aktion aus
 einer eigenen Whitelist aus (Einstellungen → „Was passiert, wenn lange niemand einlöst?“) — damit der Stream nie komplett still

@@ -68,9 +68,15 @@ export function applyCommunityGoal(cfg, patch) {
     if (!(value >= 1 && value <= 100000)) throw new Error(`Schwelle "${tName}": Wert muss zwischen 1 und 100000 liegen.`);
     const actionId = t.actionId ? String(t.actionId) : null;
     if (actionId && !knownActionIds.has(actionId)) throw new Error(`Schwelle "${tName}": unbekannte Aktion "${actionId}".`);
-    return { id, name: tName, value, actionId };
+    const reward = ['effect', 'salvo', 'honor'].includes(t.reward) ? t.reward : 'effect';
+    const salvoDir = ['help', 'harm'].includes(t.salvoDir) ? t.salvoDir : null;
+    return { id, name: tName, value, actionId, ...(reward !== 'effect' ? { reward } : {}), ...(salvoDir ? { salvoDir } : {}) };
   }).sort((a, b) => a.value - b.value);
-  cfg.communityGoal = { name, basis, thresholds };
+  // Ziel-Art (engine-goals.js): chaos (Standard), together, sprint, tug
+  const kindIn = patch?.kind !== undefined ? patch.kind : (cfg.communityGoal.kind || 'chaos');
+  if (!['chaos', 'together', 'sprint', 'tug'].includes(kindIn)) throw new Error('Ziel-Art muss chaos, together, sprint oder tug sein.');
+  const windowMin = Math.max(1, Math.min(120, Math.round(Number(patch?.windowMin ?? cfg.communityGoal.windowMin ?? 10)) || 10));
+  cfg.communityGoal = { name, basis, thresholds, ...(kindIn !== 'chaos' ? { kind: kindIn } : {}), ...(kindIn === 'sprint' ? { windowMin } : {}) };
   saveConfig(cfg);
   return cfg.communityGoal;
 }

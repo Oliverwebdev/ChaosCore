@@ -3,7 +3,7 @@
 // zusammen in EINEM Skript, in dieser Reihenfolge.
 // ---------- Overlay-Layout (Drag & Drop) ----------
 // Standard-Anordnung (2.0): lässt die CS2-Anzeigen frei. Gleiche Werte wie DEFAULT_LAYOUT in web/overlay.html.
-const LAYOUT_EDITOR_DEFAULTS = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 } };
+const LAYOUT_EDITOR_DEFAULTS = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
 const layoutLabels = () => ({
   chaos: tr('dash.layoutChaos', 'Chaos-Meter'),
   queue: tr('dash.layoutQueue', 'Warteschlange'),
@@ -14,6 +14,8 @@ const layoutLabels = () => ({
   stats: tr('dash.layoutStats', 'Session Stats'),
   bits: tr('dash.layoutBits', 'Bits-Bühne'),
   banner: tr('dash.layoutBanner', 'Effekt-Banner'),
+  hud: tr('dash.layoutHud', 'Spieler-HUD'),
+  chatbox: tr('dash.layoutChat', 'Chat'),
 });
 // Fenster mit eigenem Aussehen (Session Stats wird unter Statistik gestaltet)
 const STYLE_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'bits'];
@@ -37,11 +39,12 @@ function paintVisibility() {
 }
 // Ungefähre Größe jedes Fensters im echten Overlay (Pixel bei 1920 x 1080) - damit die Bühne zeigt, wie viel
 // Platz ein Fenster einnimmt, und ob es eine CS2-Anzeige verdeckt.
-const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 48] };
+const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 48], hud: [300, 230], chatbox: [360, 200] };
 const PANEL_SAMPLE = {
   chaos: () => tr('dash.smpChaos', '72 % bis Overload'), queue: () => tr('dash.smpQueue', '1. Kauf-Sperre · Tom'), history: () => tr('dash.smpHistory', 'WASD invertiert · Mia'),
   hall: () => tr('dash.smpHall', '1. Lena · 2. Tom'), effect: () => tr('dash.smpEffect', 'MAUS-DRIFT · Lena · 0:38'), season: () => tr('dash.smpSeason', '1. Lena 1240'),
   stats: () => tr('dash.smpStats', 'K 18 · T 11 · Chaos-Tode 3'), bits: () => tr('dash.smpBits', 'Topf 320 / 500'), banner: () => tr('dash.smpBanner', '300 Kauf-Sperre · 500 Maus-Drift · ◆ 100 Sprung-Spam'),
+  hud: () => tr('dash.smpHud', '♥ 82 · Axt 64 % · Hunger II'), chatbox: () => tr('dash.smpChat', 'Mia: viel Glück! · Tom: hinter dir!'),
 };
 const PANEL_DESC = {
   chaos: ['dash.descChaos', 'Füllt sich mit jedem Effekt. Bei 100 % gibt es den Chaos-Overload für alle.'],
@@ -53,6 +56,8 @@ const PANEL_DESC = {
   stats: ['dash.descStats', 'Kills, Tode und wer dich mit einem Effekt erledigt hat - live aus CS2.'],
   bits: ['dash.descBits', 'Erscheint nur, wenn jemand Bits gibt: Premium-Moment, Topf, Mutprobe - in Gold.'],
   banner: ['dash.descBanner', 'Laufband mit allen einlösbaren Effekten und Preisen (Kanalpunkte und Bits), seitenweise im Wechsel.'],
+  hud: ['dash.descHud', 'Live-Werte der Figur aus Project Zomboid: Leben, Waffe, Zustände, Wunden, Infektion. Was wann erscheint, stellst du unter „Spieler-HUD“ ein.'],
+  chatbox: ['dash.descChat', 'Die letzten Chatnachrichten im Bild. Befehle und Bots ausgeblendet, gelöschte Nachrichten verschwinden auch hier. Einschalten unter Einstellungen → Bereiche.'],
 };
 // CS2-Anzeigen (Prozent der Bildfläche) bei Standard-HUD in 16:9
 const CS2_ZONES = [

@@ -37,6 +37,9 @@ function paint(s) {
     ];
     $('goalName').value = s.communityGoal.name || '';
     $('goalBasis').value = s.communityGoal.basis || 'both';
+    $('goalKind').value = s.communityGoal.kind || 'chaos';
+    $('goalWindow').value = s.communityGoal.windowMin || 10;
+    paintGoalKind();
     goalThresholdsData = (s.communityGoal.thresholds || []).map((t) => ({ ...t }));
     paintGoalThresholds();
   }
@@ -111,13 +114,26 @@ function paint(s) {
   }
   const tw = { connected: ['ok', tr('dash.twConnected', 'Twitch verbunden')], connecting: ['warn', tr('dash.twConnecting', 'Twitch verbindet…')], reconnecting: ['warn', tr('dash.twReconnecting', 'Twitch verbindet neu…')], auth_failed: ['bad', tr('dash.twAuthFailed', 'Twitch-Login ungültig')], offline: ['bad', tr('dash.twOffline', 'Twitch offline')] }[s.twitch.status] || ['warn', s.twitch.status];
   const g = s.gsi;
+  // Statusleiste: nur drei Dinge dauerhaft (Twitch, live, Spiel). Alles andere erscheint nur als roter Punkt,
+  // wenn etwas nicht stimmt - mit der Erklärung im Tooltip und als Liste beim Klick.
   const chips = [chip(tw[0], tw[1] + (s.twitch.login ? ' · ' + s.twitch.login : ''))];
-  // GSI/Spielzustand gibt es nur bei Profilen mit eigener Schnittstelle (aktuell nur CS2) — kein generischer Chip für jedes Spiel.
+  chips.push(chip(s.live?.stream ? 'live' : '', s.live?.stream ? tr('dash.chipLive', 'Live') : tr('dash.chipOffline', 'Nicht live')));
+  const link = s.game?.link;
   if (s.game && s.game.supportsGsi) {
     chips.push(g.connected ? chip(g.live ? 'ok' : 'warn', g.live ? tr('dash.cs2RoundLive', 'CS2: Runde läuft') : tr('dash.cs2ConnectedPhase', 'CS2 verbunden ({phase})').replace('{phase}', g.phase || tr('dash.cs2Pause', 'Pause'))) : chip('warn', tr('dash.cs2NotConnected', 'CS2 nicht verbunden (GSI)')));
+  } else if (s.game?.kind === 'mod') {
+    chips.push(link?.sim ? chip('warn', tr('dash.chipSim', 'Simulator')) : link?.connected ? chip(link.alive ? 'ok' : 'warn', link.alive ? tr('dash.chipGameOk', 'Spiel verbunden') : tr('dash.chipGameMenu', 'Spiel: kein Spielstand')) : chip('bad', tr('dash.chipGameOff', 'Spiel nicht verbunden')));
   }
-  chips.push(chip(s.bridge.kind === 'ahk' ? 'ok' : 'warn', s.bridge.kind === 'ahk' ? tr('dash.effectsAhk', 'Effekte: AutoHotkey') : tr('dash.effectsSim', 'Effekte: Simulation')));
-  chips.push(chip(s.state.paused ? 'bad' : 'ok', s.state.paused ? tr('dash.paused', 'Pausiert') : tr('dash.running', 'Läuft')));
+  const probs = [];
+  if (s.state.paused) probs.push(tr('dash.paused', 'Pausiert'));
+  if (!s.game?.kind || s.game.kind !== 'mod') { if (s.bridge.kind !== 'ahk') probs.push(tr('dash.effectsSim', 'Effekte: Simulation')); }
+  if (s.state.autoPause?.paused) probs.push(tr('dash.probAutoPause', 'Auto-Pause: Belohnungen pausiert ({r})').replace('{r}', s.state.autoPause.reason || ''));
+  if (s.game?.check?.held) probs.push(tr('dash.probHeld', '{n} Effekte nach Test pausiert').replace('{n}', s.game.check.held));
+  if (s.resources?.level === 'warn') probs.push(tr('dash.probRes', 'ChaosCore braucht viel: {c} % CPU, {m} MB').replace('{c}', s.resources.cpuPct).replace('{m}', s.resources.rssMb));
+  if (probs.length) {
+    const dot = el('button', { type: 'button', class: 'chip bad probdot', title: probs.join('\n'), 'aria-label': probs.join(', '), onclick: () => banner(probs.join(' · '), true) }, el('i'), String(probs.length));
+    chips.push(dot);
+  }
   $('chips').replaceChildren(...chips);
 
   if (s.game) {
@@ -138,6 +154,7 @@ function paint(s) {
     if (typeof pzToolsPaint === 'function') pzToolsPaint(s);
   }
   if (typeof twitchSyncPaint === 'function') twitchSyncPaint(s);
+  if (typeof paintObsWhy === 'function') paintObsWhy(s);
 
   const notes = [];
   if (s.state.game?.blockedMode) notes.push(tr('dash.mlBlockedNote', 'Effekte pausieren: Spielmodus „{mode}“ ist gesperrt (Einstellungen → Spielmodi).').replace('{mode}', modeName(s.state.game.blockedMode)));

@@ -17,7 +17,7 @@ import { DATA } from './config.js';
 export const KEEP = 10;
 const SECRET_FILES = new Set(['tokens.json', 'upload-tokens.json', 'upload-apps.json', 'obs-secret.json', 'ai-key.json']);
 const DB_FILE = 'ucc.db';
-const REASONS = new Set(['manual', 'update', 'import', 'preset', 'game', 'restore', 'start']);
+const REASONS = new Set(['manual', 'update', 'import', 'preset', 'game', 'restore', 'start', 'migrate']);
 const ID_RE = /^\d{8}-\d{6}-\d{3}-[a-z]+$/;
 
 const dir = () => path.join(DATA, 'backups');
@@ -74,7 +74,8 @@ export function createBackup(reason = 'manual', { db = null, note = '', version 
 export function prune(keep = KEEP) {
   const all = listBackups();
   const daily = all.find((b) => b.reason === 'start');
-  for (const b of all.slice(keep)) if (b !== daily) fs.rmSync(path.join(dir(), b.id), { recursive: true, force: true });
+  const migrate = all.find((b) => b.reason === 'migrate'); // der Stand vor dem Umbau bleibt immer erhalten
+  for (const b of all.slice(keep)) if (b !== daily && b !== migrate) fs.rmSync(path.join(dir(), b.id), { recursive: true, force: true });
 }
 
 export function listBackups() {

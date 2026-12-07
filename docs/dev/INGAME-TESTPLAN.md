@@ -98,3 +98,28 @@ Zusätzlich von Hand (der Stream-Check prüft nur, dass die Mod quittiert, nicht
 | --- | --- | --- | --- |
 | 5.1 | Workflow „release“ mit `replace` an, ohne `confirm_replace` | Lauf bricht vor dem Bauen ab, nichts wird gelöscht | |
 | 5.2 | Mit `replace` und richtig ausgeschriebenem Tag | Release wird ersetzt | |
+
+## 6. Overlay- und Bedienungs-Umbau (Mod 1.5.0)
+
+Vorher: unter ChaosCore & PC → Sicherungen gibt es einen Eintrag „vor dem Umbau der Einstellungen“. Jeder neue Bereich lässt sich unter Einstellungen → Bereiche einzeln abschalten.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 6.1 | Mod neu installieren, Spielstand laden | Statusleiste zeigt „Spiel verbunden“; Mod meldet 1.5.0 | |
+| 6.2 | Overlay → Spieler-HUD: einschalten, Look „Ruhig“ und „Zomboid“ | HUD erscheint in OBS mit Leben, Waffe in der Hand, Zuständen ab Stufe 2 | |
+| 6.3 | Figur verletzen (Kratzer/Biss) | Moment-Einblendung „neue Wunde“, Körperfigur markiert die richtige Stelle; bei Biss erscheint INFIZIERT | |
+| 6.4 | `!figur` und `!akte` im Chat | Charakterkarte bzw. Überlebensakte für einige Sekunden im Overlay | |
+| 6.5 | Effekt-Banner bei wenig Leben bzw. Hunger | Passende Hilfe-Effekte tragen „Passt gerade: …“ und stehen vorn | |
+| 6.6 | Info-Banner „Jetzt zeigen“, danach einen Raid simulieren | Banner mit Hilfe-gegen-Chaos-Balken, letztem Eingriff und Befehlen | |
+| 6.7 | Chat im Overlay einschalten, Nachricht schreiben, als Mod löschen | Nachricht erscheint und verschwindet nach dem Löschen auch im Overlay | |
+| 6.8 | `!wie`, `!effekte`, `!effekt <Name>` | Antworten im Chat, kurz genug für Twitch | |
+| 6.9 | Als Moderator `!cc pause`, `!cc weiter`, `!cc reset` | Wirkt, steht im Cockpit; `!cc notaus` gibt es nicht | |
+| 6.10 | Spiel ins Hauptmenü, 30 Sekunden warten | Auto-Pause pausiert die Belohnungen auf Twitch, nach dem Laden wieder frei | |
+| 6.11 | Stream-Check „Eigene Testwelt“ (neue Welt), „Nur offene“ | Alle Effekte laufen, Ergebnis je Effekt bleibt nach Neustart erhalten | |
+| 6.12 | Stream-Check „Bestehender Spielstand“ mit Waffe in der Hand und Taschenlampe | Danach: Waffenzustand und Batterie wie vorher, kein Sturm, keine angelockte Horde, Gegenstand wieder in der Hand | |
+| 6.13 | Einen Effekt als „wirkt nicht“ markieren, „Fehlerhafte pausieren“ | Belohnung auf Twitch pausiert (sichtbar, nicht einlösbar); „Alle wieder freigeben“ hebt es auf | |
+| 6.14 | Effekte → Bibliothek: Aufstellung speichern, Effekte ändern, Aufstellung anwenden | Vorschau stimmt, danach genau die gespeicherten Belohnungen auf Twitch | |
+| 6.15 | Effekte → Regeln: Gruppe „Hilfe“ Cooldown ändern, Sammeländerung „Preis × 1,5“, Rückgängig | Twitch zeigt neue Cooldowns/Preise, Rückgängig stellt alles her | |
+| 6.16 | Live: Bereit-Check und Cockpit-Ansicht auf dem zweiten Monitor | Punkte stimmen, Klick auf einen roten Punkt führt zur richtigen Stelle | |
+| 6.17 | Community-Ziel „Tauziehen“ mit Belohnung Salve | Siegerseite bekommt bis zu 3 Effekte, Overlay meldet den Sieger | |
+| 6.18 | Ressourcen | Task-Manager: ChaosCore bleibt im Leerlauf unter ca. 2 % CPU | |

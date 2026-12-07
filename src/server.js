@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ROOT, DATA, configExists, loadConfig, saveConfig, loadActions, loadRewardMap, SCOPES, loadBitsActions, readOverlayAsset, ACCESS_LEVELS, safeConfigSnapshot, keyPolicy, pendingCriticalKeys, applyUpdateChannel, CS2_MODES, defaultAction, overlayAssetFile, applyGames, priceLevels } from './config.js';
+import { ROOT, DATA, configExists, preUxConfig, loadConfig, saveConfig, loadActions, loadRewardMap, SCOPES, loadBitsActions, readOverlayAsset, ACCESS_LEVELS, safeConfigSnapshot, keyPolicy, pendingCriticalKeys, applyUpdateChannel, CS2_MODES, defaultAction, overlayAssetFile, applyGames, priceLevels } from './config.js';
 import { describeOverlay } from './overlay-describe.js';
 import { STREAM_EVENTS, EVENT_SCOPE_FOR } from './stream-events.js';
 import { Obs } from './obs.js';
@@ -40,9 +40,15 @@ import { renderPage } from './web-pages.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
 import { PzLink } from './games/adapters/pz.js';
+import { PzSim } from './games/pz-sim.js';
+import { featureOn } from './features.js';
+import { AutoPause } from './auto-pause.js';
+import { chatForOverlay } from './overlay-extras.js';
 import { PzStats } from './games/pz-stats.js';
 import { chronicleText } from './games/pz-chronicle.js';
 import { StreamCheck } from './games/stream-check.js';
+import { Resources } from './resources.js';
+import { Chatters } from './chatters.js';
 import { isModEffect } from './games/pz-effects.js';
 import { itemsOfActions, PZ_BLOCKS } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
@@ -300,6 +306,8 @@ async function main() {
     return {
       state: rt.engine.publicState(),
       twitch: { status: rt.twitch.status, login: cfg.twitch.login, clientType: cfg.twitch.clientType || null },
+      live: { stream: !!rt.stats?.streamLive, since: rt.highlights?.streamStart ?? null },
+      resources: rt.resources ? rt.resources.publicState({ overlays: clients.size }) : null,
       bridge: { kind: rt.bridge.kind, note: rt.bridge.note, panicHotkey: cfg.bridge.panicHotkey, failHotkey: cfg.bridge.failHotkey, pauseHotkey: cfg.bridge.pauseHotkey, skipHotkey: cfg.bridge.skipHotkey },
       gsi: gsi.get(),
       actions: rt.actions.list.map((a) => ({ ...editInfo(a), category: a.category, legacy: !!a.legacy, linked: reverse.has(a.id), untilStop: false })),
@@ -403,6 +411,8 @@ async function main() {
       } catch (e) { logger.warn(`Sicherung (${reason}) nicht angelegt: ${e.message}`); return null; }
     };
     rt.safetyBackup('start', { minAgeMs: 20 * 3600 * 1000 });
+    // Vor dem ersten Start mit den neuen Bereichen (Overlay-/UX-Umbau): eigener Wiederherstellungspunkt
+    if (preUxConfig()) { const b = rt.safetyBackup('migrate', { note: 'vor dem Overlay-/UX-Umbau' }); if (b) logger.info('Sicherung vor dem Umbau angelegt (ChaosCore & PC → Sicherungen).'); }
     const bridge = createBridge(cfg);
     const rewardMap = loadRewardMap();
     const engine = new Engine({ cfg, twitch, bridge, gsi, db, actions: actions0, rewardMap, bitsActions: bitsActions0 });
@@ -431,7 +441,8 @@ async function main() {
     const setLiveAll = (live) => { if (live) engine.resetStreamLimits(); highlights.setLive(live); uploads.setLive(live); ai.setLive(live); if (!live) localClips.flushPendingShorts(); };
     // Zomboid-Statistik (Season in data/pz-stats.json); starke Momente gehen in die Highlights
     rt.pzStats = new PzStats({ file: path.join(DATA, 'pz-stats.json'), logger });
-    rt.streamCheck = new StreamCheck({ engine, logger });
+    rt.streamCheck = new StreamCheck({ engine, logger, db, twitch });
+    rt.resources ??= new Resources();
     rt.streamCheck.on('change', () => engine.emitState());
     engine.on('game_result', (r) => rt.pzStats.onEffect(r));
     rt.pzStats.on('change', () => engine.emitState());
@@ -440,21 +451,37 @@ async function main() {
     rt.pzStats.on('day', (d) => engine.showChronicle({ days: d.days, force: true }));
     rt.pzStats.on('moment', (m) => { engine.emit('moment', m); engine.fx('pz_moment', { kind: m.type, user: m.user, effect: m.effect, hours: m.hours }); }); // Highlights + Overlay
     // Spiele mit eigener Mod (Project Zomboid): Verbindung läuft nur, solange das Spiel aktiv ist.
+    // Simulator (pz-sim.js): ersetzt die Verbindung zum Spiel, solange er läuft - nur im Arbeitsspeicher,
+    // nach einem Neustart von ChaosCore ist er immer aus (kein erfundenes Spiel aus Versehen im Stream).
+    rt.sim = false;
+    let hudPushAt = 0;
+    let fitSig = '';
+    const onHud = (h) => {
+      const now = Date.now(); if (h && now - hudPushAt < 900) return; hudPushAt = now; push({ type: 'hud', hud: h });
+      const sig = engine.fitSignature(); if (sig !== fitSig) { fitSig = sig; engine.emitState(); } // "Passt gerade" im Schaufenster
+    };
     rt.applyGameLink = () => {
       const want = getProfile(cfg.game.profile).kind === 'mod';
-      if (want && !rt.gameLink) { rt.gameLink = new PzLink({ cfg, logger, pendingFile: path.join(DATA, 'pz-pending.json') });
-        rt.gameLink.on('beat', (b) => rt.pzStats.onBeat(b));
+      const sim = want && rt.sim;
+      if (rt.gameLink && !!rt.gameLink.sim !== sim) { rt.gameLink.close(); rt.gameLink = null; push({ type: 'hud', hud: null }); }
+      if (want && !rt.gameLink) { rt.gameLink = sim ? new PzSim({ logger }) : new PzLink({ cfg, logger, pendingFile: path.join(DATA, 'pz-pending.json') });
+        rt.gameLink.on('beat', (b) => { if (!b.sim) rt.pzStats.onBeat(b); }); // erfundene Werte nie in die Season
+        rt.gameLink.on('hud', onHud);
+        rt.gameLink.on('hudEvent', (e) => engine.fx('pz_event', { ev: e, sim: !!rt.gameLink?.sim }));
         rt.gameLink.on('late', (l) => logger.warn(`Project Zomboid: verspätete Quittung für "${l.meta?.title || l.cmd}" (${l.meta?.user || '?'}) - ${l.ok ? 'der Effekt lief doch noch im Spiel, wurde aber schon erstattet' : `abgelehnt (${l.err})`}.`));
         rt.gameLink.start(); }
       if (!want && rt.gameLink) { rt.gameLink.close(); rt.gameLink = null; }
       if (rt.gameLink) rt.gameLink.writeItems(itemsOfActions(rt.actions?.list, rt.bitsActions?.list));
+      rt.gameLink?.setOpts?.({ hud: featureOn(cfg, 'hud') });
       engine.setGameLink(rt.gameLink);
     };
     // Spielwechsel (Dashboard, Systemaktion): game-switch.js stellt Aktionen, Bits und Twitch-Belohnungen um.
     const switchProfile = (id) => switchGame({ cfg, rt, to: String(id), logger, backup: rt.safetyBackup })
       .catch((e) => logger.warn(`Spielwechsel fehlgeschlagen: ${e.message}`));
     const system = new SystemActions({ cfg, obs, fx: (type, data) => engine.fx(type, data), switchProfile });
-    engine.extraState = () => ({ obs: obs.publicState(), system: system.publicState(), clips: highlights.readiness(), pz: cfg.game.profile === 'pz' && rt.pzStats ? rt.pzStats.publicState() : null, lite: cfg.pz.overlayLite });
+    rt.autoPause = new AutoPause({ cfg, rt, logger });
+    rt.autoPause.on('change', () => engine.emitState());
+    engine.extraState = () => ({ autoPause: rt.autoPause.publicState(), obs: obs.publicState(), system: system.publicState(), clips: highlights.readiness(), pz: cfg.game.profile === 'pz' && rt.pzStats ? rt.pzStats.publicState() : null, lite: cfg.pz.overlayLite });
     uploads.on('change', () => { push({ type: 'uploads' }); engine.emitState(); });
     // OBS bricht mitten im Stream weg: lokale Clips pausieren - einmal deutlich ins Log (das Cockpit zeigt es ebenfalls).
     let obsWasUp = false;
@@ -490,6 +517,20 @@ async function main() {
     twitch.on('redemption', (ev) => engine.onRedemption(ev).catch((e) => logger.error(`Einlösung fehlgeschlagen: ${e.stack || e.message}`)));
     twitch.on('cheer', (ev) => engine.onCheer(ev).catch((e) => logger.error(`Bits-Cheer fehlgeschlagen: ${e.stack || e.message}`)));
     twitch.on('chatMessage', (ev) => { try { engine.onChatMessage(ev); } catch (e) { logger.error(`Chat-Nachricht fehlgeschlagen: ${e.stack || e.message}`); } });
+    // Chat im Overlay (overlay-extras.js): nur mit eingeschaltetem Bereich; Löschungen der Moderatoren gelten auch dort
+    twitch.on('chatMessage', (ev) => {
+      if (!featureOn(cfg, 'chatOverlay')) return;
+      const m = chatForOverlay(ev, cfg.overlay.chatBox, cfg.viewers.blocked);
+      if (m) push({ type: 'chat', msg: m });
+    });
+    // Live-Cockpit: wer ist gerade aktiv (Chat, Einlösung, Bits) - nur im Speicher
+    rt.chatters ??= new Chatters();
+    twitch.on('chatMessage', (ev) => rt.chatters.touch(ev.chatter_user_id, ev.chatter_user_name || ev.chatter_user_login, 'msg', (ev.badges || []).map((b) => b.set_id)));
+    twitch.on('redemption', (ev) => rt.chatters.touch(ev.user_id, ev.user_name || ev.user_login, 'redeem'));
+    twitch.on('cheer', (ev) => { if (!ev.is_anonymous) rt.chatters.touch(ev.user_id, ev.user_name || ev.user_login, 'bits'); });
+    twitch.on('chatDelete', (ev) => push({ type: 'chat_delete', id: String(ev.message_id || '') }));
+    twitch.on('chatClearUser', (ev) => push({ type: 'chat_delete', uid: String(ev.target_user_id || '') }));
+    twitch.on('chatClear', () => push({ type: 'chat_clear' }));
     rt.rewardSync = makeRewardJob({ rt, logger });
     twitch.on('status', () => {
       engine.emitState();
@@ -574,6 +615,7 @@ async function main() {
         const cors = req.headers.origin === OBS_LOCAL_ORIGIN ? { 'Access-Control-Allow-Origin': OBS_LOCAL_ORIGIN, Vary: 'Origin' } : {};
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', ...cors });
         if (rt.ready) res.write(`data: ${JSON.stringify({ type: 'state', state: rt.engine.publicState() })}\n\n`);
+        if (rt.ready && rt.gameLink?.hud) res.write(`data: ${JSON.stringify({ type: 'hud', hud: rt.gameLink.hud })}\n\n`); // Spielwerte sofort, nicht erst beim nächsten Herzschlag
         else res.write(': wartet auf Einrichtung\n\n');
         clients.add(res);
         req.on('close', () => clients.delete(res));
@@ -911,7 +953,7 @@ ${line}
     if (rt.ready) {
       try { await rt.engine.panic('Programm beendet'); } catch { /* egal */ }
       if (rt.bridge.kind === 'ahk') await new Promise((r) => setTimeout(r, 1200)); // Maustasten/Crosshair im Spiel wiederherstellen
-      rt.engine.close(); rt.gameLink?.close(); rt.pzStats?.close(); rt.highlights?.close(); rt.uploads?.close(); rt.ai?.close(); rt.system?.close(); rt.obs?.stop(); rt.stats?.close(); rt.twitch.close(); rt.bridge.close(); rt.db.close();
+      rt.engine.close(); rt.resources?.close(); rt.autoPause?.close(); rt.gameLink?.close(); rt.pzStats?.close(); rt.highlights?.close(); rt.uploads?.close(); rt.ai?.close(); rt.system?.close(); rt.obs?.stop(); rt.stats?.close(); rt.twitch.close(); rt.bridge.close(); rt.db.close();
     }
     server.close();
     setTimeout(() => process.exit(0), 300).unref();

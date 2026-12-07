@@ -149,6 +149,28 @@ nichts auf Twitch, Hardcore wird nie mitgeprüft. Bei Lärm-Effekten steht in de
 lief (`"sound":"…"`) – steht dort `false`, kennt deine Spielversion keinen der Sound-Namen; im Editor
 andere Namen eintragen.
 
+**Teststand je Effekt (ab Mod 1.5.0):** Das Ergebnis jedes Effekts bleibt gemerkt, auch nach einem Neustart
+(aufklappbar unter „Teststand aller Effekte“). Ändert sich ein Effekt, gilt er wieder als offen. „Nur offene“
+prüft nur ungetestete, geänderte und fehlerhafte Effekte. Siehst du im Spiel selbst, ob etwas wirkt, markiere
+es mit ✔ oder ✖. **Fehlerhafte pausieren:** ChaosCore lehnt diese Effekte ab, Kanalpunkte-Belohnungen werden auf
+Twitch pausiert (sichtbar, aber nicht einlösbar); „Alle wieder freigeben“ hebt das auf.
+
+**Wo prüfen?** *Eigene Testwelt*: eine neue Welt anlegen (z. B. „ChaosCore-Test“), laden und merken; ist eine
+andere Welt geladen, startet der Check nicht. *Bestehender Spielstand*: nur mit Schutz. Zusätzlich zum Schutz
+oben setzt die Mod dann auch Waffenzustand, Batterien, fallengelassene Gegenstände, Schlaf und Wetter (Sturm,
+Regen) zurück; Lärm, Schreie und der Hubschrauber locken während des Checks keine echten Zombies an.
+
+## Simulator, Spieler-HUD und Auto-Pause (ab Mod 1.5.0)
+
+- **Simulator** (Effekte → Ausprobieren): spielt einen erfundenen Spielverlauf ab, damit du Overlay, HUD und
+  Effekte ohne laufendes Spiel einrichten kannst. Echte Einlösungen werden in der Zeit erstattet; nach einem
+  Neustart ist er immer aus.
+- **Spieler-HUD** (Overlay → Spieler-HUD): Leben, Waffe, Zustände, Wunden je Körperteil, Infektion, auf Wunsch
+  Wetter und Uhrzeit. Pro Feld „Immer“, „Bei Bedarf“ oder „Nie“. Die Mod schickt diese Werte nur, solange das
+  HUD eingeschaltet ist. `!figur` und `!akte` zeigen Charakterkarte und Überlebensakte.
+- **Auto-Pause:** Ist das Spiel nicht bereit (kein Spielstand, Figur tot, Spiel weg), pausiert ChaosCore nach
+  einer Wartezeit die eigenen Belohnungen auf Twitch und gibt sie wieder frei, sobald alles läuft.
+
 ## Hardcore
 
 Effekte → **Hardcore**: ab Werk aus. Eingeschaltet (mit Bestätigung) gibt es zwei Bits-Stufen: **Echter

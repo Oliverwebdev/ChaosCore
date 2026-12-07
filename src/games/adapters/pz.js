@@ -1,7 +1,7 @@
 // Project Zomboid: Verbindung zur ChaosCore-Mod über Dateien im Lua-Ordner des Spiels
 // (Benutzerordner\Zomboid\Lua). Gegenstück: games/pz/mod/ChaosCore/42/media/lua/server/ChaosCore/CCBridge.lua.
 //
-//   wir schreiben  chaoscore_cmd.json    {"v":1,"session","list":[{seq,t,cmd,args,user}]}  (die letzten 20)
+//   wir schreiben  chaoscore_cmd.json    {"v":1,"session","opts":{hud},"list":[{seq,t,cmd,args,user}]}  (die letzten 20)
 //                  chaoscore_items.json  Gegenstände des Katalogs (die Mod meldet fehlende)
 //   wir lesen      chaoscore_res.json    Quittungen {session,seq,ok,err,msg,info}
 //                  chaoscore_status.json Herzschlag (jede Sekunde)
@@ -64,6 +64,9 @@ export class PzLink extends EventEmitter {
     this.last = null;
     this.lastBeatAt = 0;
     this.timer = null;
+    this.opts = { hud: false }; // Wünsche an die Mod: hud = Spielwerte (CCHud) im Herzschlag mitschicken
+    this.hud = null;       // letzter Spielwerte-Block (nur bei opts.hud und lebender Figur)
+    this.hudEvN = null;    // letzte gesehene Ereignis-Nummer der Mod (je Mod-Start "boot")
     this.recovered = {}; // redemptionId -> true (lief im Spiel) | false (abgelehnt) aus der letzten Sitzung
     this.loadPrevious();
   }
@@ -114,7 +117,7 @@ export class PzLink extends EventEmitter {
   }
 
   flush() {
-    try { writeAtomic(this.file('chaoscore_cmd.json'), JSON.stringify({ v: 1, session: this.session, list: this.list })); return true; }
+    try { writeAtomic(this.file('chaoscore_cmd.json'), JSON.stringify({ v: 1, session: this.session, opts: this.opts, list: this.list })); return true; }
     catch (e) { this.logger.warn?.(`Project Zomboid: Befehl nicht geschrieben (${e.message})`); return false; }
   }
 
@@ -124,7 +127,7 @@ export class PzLink extends EventEmitter {
     if (st) {
       const fresh = !this.last || st.t !== this.last.t;
       this.last = st;
-      if (fresh) { this.lastBeatAt = now; this.emit('beat', st); } // Statistik (Zähler der Mod)
+      if (fresh) { this.lastBeatAt = now; this.emit('beat', st); this.takeHud(st); } // Statistik (Zähler der Mod)
     }
     if (!this.pending.size && !this.late.size) return;
     const res = readJson(this.file('chaoscore_res.json'));
@@ -151,6 +154,31 @@ export class PzLink extends EventEmitter {
     if (changed) this.savePending();
   }
 
+  // Spielwerte an- oder abbestellen (die Mod liest den Wunsch mit der Befehlsdatei)
+  setOpts(o = {}) {
+    const hud = !!o.hud;
+    if (hud === this.opts.hud) return;
+    this.opts = { ...this.opts, hud };
+    if (!hud) this.hud = null;
+    this.flush();
+  }
+
+  // Spielwerte aus dem Herzschlag übernehmen; neue Ereignisse einzeln melden (nichts doppelt, nichts verpasst)
+  takeHud(st) {
+    const h = st && st.alive && st.hud && typeof st.hud === 'object' ? st.hud : null;
+    if (!h) { if (this.hud) { this.hud = null; this.emit('hud', null); } return; }
+    const evs = Array.isArray(h.ev) ? h.ev : [];
+    const key = `${h.boot || st.boot}`;
+    if (!this.hudEvN || this.hudEvN.boot !== key) this.hudEvN = { boot: key, n: Number(h.evN) || 0 }; // nach (Neu-)Start: alte Ereignisse nicht nachholen
+    else {
+      for (const e of evs) if (Number(e.id) > this.hudEvN.n) this.emit('hudEvent', e);
+      this.hudEvN.n = Math.max(this.hudEvN.n, Number(h.evN) || 0);
+    }
+    const { ev, evN, boot, ...rest } = h;
+    this.hud = { ...rest, at: Date.now() };
+    this.emit('hud', this.hud);
+  }
+
   // Zustand für Engine, Dashboard und Diagnose
   status() {
     const s = this.last;
@@ -159,6 +187,7 @@ export class PzLink extends EventEmitter {
       connected, mod: s?.mod || null, inGame: connected && !!s.inGame, alive: connected && !!s.alive, paused: connected && !!s.paused,
       hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, hour: connected ? s.hour ?? null : null, outside: connected ? s.outside ?? null : null,
       blocks: Array.isArray(s?.blocks) ? s.blocks : null, hours: connected && s.alive ? s.hours ?? null : null, kills: connected && s.alive ? s.kills ?? null : null, missing: s?.missing || [], active: connected ? s.active || [] : [],
+      save: connected && typeof s.save === 'string' ? s.save.slice(0, 120) : null, protect: connected && s.protect === true,
     };
   }
 

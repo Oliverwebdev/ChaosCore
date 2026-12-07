@@ -742,3 +742,54 @@ ol.scene-line { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padd
 ol.scene-line li { padding: 4px 10px; border-radius: 999px; background: rgba(127,127,127,.15); font-size: 12px; }
 ol.scene-line li + li::before { content: '→ '; opacity: .6; }
 ol.scene-line li.scene-warn { color: var(--warn-text); } ol.scene-line li.scene-cleanup { color: var(--ok); }
+/* Spieler-HUD: Ebene je Feld (Immer / Bei Bedarf / Nie) */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+.seg button { border: 0; border-radius: 0; background: transparent; color: var(--ink); padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; }
+.hud-fields { margin-top: 8px; }
+.hud-live { font-size: 12px; word-break: break-word; }
+
+/* Effekt-Tests: Teststand je Effekt */
+.tests-list li.held { opacity: .7; }
+.tests-list .tests-acts { display: inline-flex; gap: 4px; margin-top: 4px; }
+.ghostBtn.mini { padding: 2px 8px; font-size: 12px; min-height: 0; }
+/* Bibliothek: Landkarte Wirkung × Preis */
+.lib-sum { margin-top: 8px; font-weight: 600; }
+.lib-sum.bad { color: var(--bad, #e5534b); }
+.lib-map { display: grid; gap: 4px; margin-top: 8px; }
+.lib-h { font-size: 12px; color: var(--dim); align-self: end; padding: 2px 4px; }
+.lib-h small { display: block; font-size: 11px; opacity: .8; }
+.lib-h.lib-row { align-self: center; font-weight: 600; color: var(--ink); }
+.lib-cell { border: 1px solid var(--line); background: var(--panel2); border-radius: var(--r-s); padding: 6px 8px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; min-height: 48px; }
+.lib-cell small { display: block; font-size: 11px; color: var(--dim); }
+.lib-cell.has-on { border-color: var(--accent); }
+.lib-cell.open { background: var(--accent); color: #fff; }
+.lib-cell.open small { color: #fff; }
+.lib-cell.empty { color: var(--dim); cursor: default; display: grid; place-items: center; }
+.lib-list { max-height: 360px; }
+.ghostBtn.mini.on { background: var(--accent); color: #fff; }
+.lu-preview { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-s); display: grid; gap: 4px; font-size: 13px; }
+/* Regeln: Gruppen-Tabelle */
+.rules-groups { width: 100%; margin-top: 6px; }
+.rules-groups td, .rules-groups th { padding: 4px 6px; text-align: left; }
+.rules-groups .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+/* Statusleiste: Live-Chip und roter Problem-Punkt */
+.chip.live { border-color: color-mix(in srgb, #e91916 55%, var(--line2)); }
+.chip.live i { background: #e91916; box-shadow: 0 0 8px #e91916; animation: livePulse 1.6s ease-in-out infinite; }
+@keyframes livePulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .chip.live i { animation: none; } }
+.chip.probdot { cursor: pointer; font-weight: 700; padding: 0 10px; }
+/* Live-Cockpit: Bereit-Check, aktive Zuschauer, große Ansicht für den zweiten Monitor */
+.ready-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.ready-list li { display: flex; gap: 8px; align-items: baseline; }
+.ready-list li.ok .ready-ico { color: var(--ok); }
+.ready-list li.bad .ready-ico { color: var(--bad); }
+.ready-list li.info .ready-ico { color: var(--dim); }
+.linkBtn { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+.chatters { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 3px; max-height: 320px; overflow: auto; font-size: 13px; }
+.chatters .tag { margin-left: 6px; }
+body.cockpit .navside, body.cockpit #subtabs, body.cockpit #onboarding, body.cockpit .pagehead p { display: none !important; }
+body.cockpit .content { margin-left: 0 !important; }
+body.cockpit { font-size: 17px; }
+body.cockpit .lv-title { font-size: 2.2em; }

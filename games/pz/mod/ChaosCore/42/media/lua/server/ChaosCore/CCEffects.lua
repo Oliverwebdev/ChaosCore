@@ -177,7 +177,9 @@ B.noise = function(a, ctx)
     local r = math.floor(num(a.radius, 25, 5, 60))
     local x, y, z = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
     if away > 0 then x, y = around(x, y, away) end
-    addSound(p, x, y, z, r, math.floor(num(a.volume, 60, 10, 100)))
+    -- Während des Stream-Checks wird kein echter Lärm gemacht: angelockte Zombies aus der Umgebung
+    -- ließen sich danach nicht mehr zurückschicken. Geprüft wird alles andere (Text, Geräusch).
+    if C.protect then C.protect.lured = (C.protect.lured or 0) + 1 else addSound(p, x, y, z, r, math.floor(num(a.volume, 60, 10, 100))) end
     local played = nil
     if a.sound then played = C.playSoundAt(x, y, z, a.sound) end
     if a.text then say(p, str(a.text, 80), away > 0) end
@@ -375,6 +377,7 @@ B.weather = function(a, ctx)
     if not WEATHER[kind] then error("error: unbekanntes Wetter", 0) end
     local cm = getClimateManager()
     local hours = num(a.hours, 2, 0.5, 24)
+    if C.protect and (kind == "storm" or kind == "blizzard" or kind == "tropical" or kind == "rain") then C.protect.weather = true end
     if kind == "storm" then cm:transmitTriggerStorm(hours)
     elseif kind == "blizzard" then cm:transmitTriggerBlizzard(hours)
     elseif kind == "tropical" then cm:transmitTriggerTropical(hours)
@@ -481,6 +484,10 @@ end
 ---------------------------------------------------------------- helicopter: das Hubschrauber-Ereignis
 B.helicopter = function(a, ctx)
     mercy(ctx.player, a)
+    if C.protect then -- im Stream-Check nur prüfen, ob es das Ereignis gibt (es lockt sonst die halbe Karte an)
+        if type(testHelicopter) ~= "function" then error("error: Hubschrauber-Ereignis fehlt in dieser Spielversion", 0) end
+        return { checked = true }
+    end
     testHelicopter()
     if a.text then say(ctx.player, str(a.text, 80), false) end
     return {}
@@ -494,7 +501,9 @@ B.mishap = function(a, ctx)
     if not MISHAP[kind] then error("error: unbekanntes Missgeschick", 0) end
     local info = { kind = kind }
     if kind == "drop" then
-        if not p:getPrimaryHandItem() then error("busy: nichts in der Hand", 0) end
+        local held = p:getPrimaryHandItem()
+        if not held then error("busy: nichts in der Hand", 0) end
+        if C.protect then C.protect.dropped[#C.protect.dropped + 1] = held end
         p:dropHandItems()
     elseif kind == "trip" then
         mercy(p, a)
@@ -507,22 +516,28 @@ B.mishap = function(a, ctx)
         for i = 0, items:size() - 1 do
             local it = items:get(i)
             local ok, isLight = pcall(function() return it:isTorchCone() end)
-            if ok and isLight then pcall(function() it:setCurrentUsesFloat(0) end); n = n + 1 end
+            if ok and isLight then
+                if C.protect then pcall(function() C.protect.restore[#C.protect.restore + 1] = { item = it, uses = it:getCurrentUsesFloat() } end) end
+                pcall(function() it:setCurrentUsesFloat(0) end); n = n + 1
+            end
         end
         if n == 0 then error("busy: keine Taschenlampe dabei", 0) end
         info.lights = n
     elseif kind == "blunt" then
         local w = p:getPrimaryHandItem()
         if not w then error("busy: nichts in der Hand", 0) end
+        if C.protect then C.protect.restore[#C.protect.restore + 1] = { item = w, cond = w:getCondition() } end
         w:setCondition(math.max(1, math.floor(w:getCondition() * num(a.keep, 0.5, 0.1, 0.9))))
         info.condition = w:getCondition()
     elseif kind == "sleep" then
         mercy(p, a)
         if not noMercy(a) and C.zombiesNear(p, 20) > 0 then error("mercy: Zombies in der Nähe", 0) end
         p:setAsleep(true)
+        if C.protect then C.protect.slept = true end
     elseif kind == "shout" then
         mercy(p, a)
         pcall(function() p:SayShout(str(a.text or "HIER BIN ICH!", 80)) end)
+        if C.protect then return info end
         addSound(p, math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ()), 30, 80)
         return info
     end
@@ -707,6 +722,32 @@ local function protectOff(p)
     for _, w in ipairs(pr.world) do pcall(function() w.sq:removeWorldObject(w.item:getWorldItem()) end) end
     for _, car in ipairs(pr.cars) do if pcall(function() car:permanentlyRemove() end) then info.cars = info.cars + 1 end end
     for _, sq in ipairs(pr.fires) do if pcall(function() sq:stopFire() end) then info.fires = info.fires + 1 end end
+    -- Ausrüstung wie vorher: Waffenzustand, Batterien, fallengelassene Gegenstände wieder in die Hand
+    info.restored = 0
+    for _, r in ipairs(pr.restore or {}) do
+        local ok = pcall(function()
+            if r.cond then r.item:setCondition(r.cond) end
+            if r.uses then r.item:setCurrentUsesFloat(r.uses) end
+        end)
+        if ok then info.restored = info.restored + 1 end
+    end
+    for _, it in ipairs(pr.dropped or {}) do
+        pcall(function()
+            local wi = it:getWorldItem()
+            if wi then
+                local sq = wi:getSquare()
+                if sq then sq:transmitRemoveItemFromSquare(wi) end
+                pcall(function() wi:removeFromWorld() end)
+                it:setWorldItem(nil)
+                p:getInventory():AddItem(it)
+            end
+            if p:getInventory():contains(it) and not p:getPrimaryHandItem() then p:setPrimaryHandItem(it) end
+            info.restored = info.restored + 1
+        end)
+    end
+    if pr.slept then pcall(function() p:setAsleep(false) end) end
+    if pr.weather then pcall(function() getClimateManager():stopWeatherAndThunder() end); info.weather = true end
+    info.lured = pr.lured or 0
     -- neue Wunden heilen (nur die, die es vorher nicht gab; eine echte Infektion von vorher bleibt)
     pcall(function()
         local parts = p:getBodyDamage():getBodyParts()
@@ -736,7 +777,7 @@ B.protect = function(a, ctx)
     local p = ctx.player
     if a.on == true then
         if C.protect then clearZeds(C.protect) else
-            local pr = { zeds = {}, items = {}, world = {}, cars = {}, fires = {}, stats = {}, wounds = {} }
+            local pr = { zeds = {}, items = {}, world = {}, cars = {}, fires = {}, stats = {}, wounds = {}, restore = {}, dropped = {} }
             local stats = p:getStats()
             for _, name in ipairs(PROTECT_STATS) do
                 pcall(function() if CharacterStat[name] then pr.stats[name] = stats:get(CharacterStat[name]) end end)

@@ -16,6 +16,9 @@ import { EngineGoals } from './engine-goals.js';
 import { EngineSpecials } from './engine-specials.js';
 import { EngineScenes } from './engine-scenes.js';
 import { EngineFactions } from './engine-factions.js';
+import { EngineCommands } from './engine-commands.js';
+import { featureOn } from './features.js';
+import { fitsNow } from './showcase.js';
 
 export { pickBitsTier } from './engine-shared.js';
 
@@ -91,10 +94,21 @@ export class Engine extends EventEmitter {
     const ov = this.cfg.overlay;
     if (!(ov.optIn || []).includes('banner') || (ov.hidden || []).includes('banner')) return null;
     const mode = ov.bannerMode || 'both';
-    const row = (a, kind) => ({ title: a.title, cost: a.cost, kind, dir: a.direction || null });
+    // "Passt gerade" (showcase.js): nur mit Schaufenster-Bereich und Spielwerten; passende Effekte zuerst
+    const hud = featureOn(this.cfg, 'showcase') ? this.gameLink?.hud : null;
+    const link = hud ? this.gameLink.status() : null;
+    const loc = this.cfg.server.locale;
+    const row = (a, kind) => { const fit = hud ? fitsNow(a, hud, link, loc) : null; return { title: a.title, cost: a.cost, kind, dir: a.direction || null, ...(fit ? { fit } : {}), ...(a.prompt ? { desc: String((loc === 'en' && a.prompt_en) || a.prompt).slice(0, 90) } : {}) }; };
     const points = mode === 'bits' ? [] : (this.actions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.system).map((a) => row(a, 'points'));
     const bits = mode === 'points' ? [] : (this.bitsActions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.hardcore).map((a) => row(a, 'bits'));
-    return [...points.sort((x, y) => x.cost - y.cost), ...bits.sort((x, y) => x.cost - y.cost)].slice(0, 120);
+    const byFit = (x, y) => (!!y.fit - !!x.fit) || x.cost - y.cost;
+    return [...points.sort(byFit), ...bits.sort(byFit)].slice(0, 120);
+  }
+
+  // Signatur der "Passt gerade"-Markierungen: ändert sie sich, bekommt das Overlay den neuen Zustand
+  fitSignature() {
+    const m = this.bannerMenu();
+    return m ? m.filter((x) => x.fit).map((x) => `${x.title}:${x.fit}`).join('|') : '';
   }
   setOverlayDemo(on, minutes = 10) { this.overlayDemoUntil = on ? Date.now() + Math.min(30, Math.max(1, minutes)) * 60000 : 0; this.emitState(); return this.overlayDemoUntil; }
 
@@ -113,7 +127,7 @@ export class Engine extends EventEmitter {
       paused: this.paused, chaos: this.goalPercent(),
       // Name/Grundlage des Community-Ziels fürs Overlay/Dashboard -
       // ohne eigenen Namen zeigt das Overlay weiter seinen bisherigen Standardtext.
-      communityGoal: { name: this.cfg.communityGoal?.name || null, basis: this.cfg.communityGoal?.basis || 'both' },
+      communityGoal: { name: this.cfg.communityGoal?.name || null, basis: this.cfg.communityGoal?.basis || 'both', ...this.goalPublic() },
       // fürs Dashboard - an/aus, Ruhezeit, Whitelist (Overlay braucht das nicht).
       factions: this.factionsPublic(),
       autoIdle: { enabled: !!this.cfg.autoIdle?.enabled, idleSec: this.cfg.autoIdle?.idleSec ?? 300, whitelist: this.cfg.autoIdle?.whitelist || [] },
@@ -126,8 +140,10 @@ export class Engine extends EventEmitter {
       hall: this.hall,
       hallToday: this.hallToday,
       history: this.history,
-      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
+      overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', hud: this.cfg.overlay.hud || null, info: this.cfg.overlay.info || null, chatBox: this.cfg.overlay.chatBox || null, vstyle: this.viewerStyleState?.() || null, customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
       game: { connected: g.connected, live: g.live, mode: g.mode, map: g.map, blockedMode: this.blockedMode() },
+      modLog: (this.modLog || []).slice(0, 10),
+      features: this.cfg.features || {}, sim: !!this.gameLink?.sim,
       bitsCredit: this.credits.map((c) => ({ ...c, title: this.creditTitle(c) })),
       milestones: this.milestones || [],
       bitsPot: this.cfg.bitsMenu?.enabled && this.cfg.bitsMenu.pot?.enabled ? { have: this.pot.bits, goal: this.cfg.bitsMenu.pot.goal, top: Object.entries(this.pot.top).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, bits]) => ({ name, bits })) } : null,
@@ -305,6 +321,8 @@ export class Engine extends EventEmitter {
       if (i < this.vote.options.length) { this.vote.votes.set(String(ev.chatter_user_id || ev.chatter_user_login || text), i); this.emitState(); }
       return;
     }
+    // Automatische Befehle (!wie, !effekte, !effekt, !figur, !akte) und Moderatorbefehle (!cc …), engine-commands.js
+    if (text.startsWith('!') && this.handleAutoCommand(ev, text)) return;
     // "!fail" zählt einen Fail - nur Moderatoren und der Streamer selbst.
     // Funktioniert auch, wenn die Chat-Antworten aus sind (Lesen braucht nur das Chat-Abo).
     if (this.stats && this.cfg.stats?.failCommand && text.toLowerCase().split(/\s+/, 1)[0] === FAIL_TRIGGER) {
@@ -361,6 +379,7 @@ export class Engine extends EventEmitter {
 
     if (this.isBlocked(item.userId)) return this.reject(item, 'Zuschauer ist gesperrt');
     if (!action.enabled) return this.reject(item, 'Aktion ist deaktiviert');
+    if (this.held?.has(`points:${action.id}`)) return this.reject(item, 'Effekt ist pausiert (Test fehlgeschlagen)');
     if (this.paused) return this.reject(item, 'ChaosCore ist gerade pausiert');
     if (!(await this.checkAccess(action, item.userId))) return this.reject(item, accessDeniedReason(action.access));
     if (this.db.userCount(item.userId, action.category) >= cat.perUser) return this.reject(item, 'Limit pro Zuschauer erreicht');
@@ -436,7 +455,7 @@ export class Engine extends EventEmitter {
     } else if (kind === 'bits') {
       bits = Math.floor(Number(bits));
       if (!(bits > 0) || bits > 1000000) throw new Error('Bitte einen Bits-Betrag angeben');
-      const list = (this.bitsActions?.list || []).filter((a) => a.enabled);
+      const list = (this.bitsActions?.list || []).filter((a) => a.enabled && !this.held?.has(`bits:${a.id}`));
       action = pickBitsTier(list, bits, message, this.cfg.pz?.directionMode);
       if (!action) throw new Error(list.length ? `${bits} Bits erreichen keine Stufe (kleinste: ${Math.min(...list.map((a) => a.cost))} Bits)` : 'Keine Bits-Stufe eingeschaltet');
       cat = withOverrides(action, this.bitsActions.categories[action.category]);
@@ -785,7 +804,7 @@ export class Engine extends EventEmitter {
     // eigene Auslösung immer wieder selbst neu auslösen (Endlosschleife). Trockentests (item.test)
     // zählen weiterhin bewusst mit (siehe Chaos-Overload-Test) - nur system ist hier ausgenommen.
     const weight = item.bitsMenu ? item.bitsMenu.minutes : 1; // Bits-Menü: jede gekaufte Minute zählt
-    if (!item.system && action.effect?.dynamic !== 'clip') this.addChaos(cat.chaos * weight, !!item.bits || !!item.bitsMenu);
+    if (!item.system && action.effect?.dynamic !== 'clip') this.goalContribute(item, cat.chaos * weight, !!item.bits || !!item.bitsMenu);
     if (item.test || item.system) return; // system: ChaosCore-Effekt, keine Einlösung/Zuschauer zum Verbuchen
     if (item.sim) { // Simulation: im Overlay wie echt, aber keine Statistik, kein Twitch, kein Chat
       this.history.unshift({ user: item.user, title: action.title, color: cat.color, ts: Date.now() });
@@ -853,6 +872,8 @@ export class Engine extends EventEmitter {
   // Antwort) = nicht ausgeführt: Punkte zurück bzw. Bits als Guthaben, wie bei jedem anderen Fehlschlag.
   async runGame(item, eff) {
     if (!this.gameLink && !isDry(item)) return { ok: false, reason: 'Die Spiel-Mod ist nicht verbunden' };
+    // Simulator: nur Tests und Probe-Einlösungen laufen dort - echte Zuschauer bekommen Punkte/Bits zurück
+    if (this.gameLink?.sim && !item.test && !item.sim && !isDry(item)) return { ok: false, reason: 'Simulator läuft – das echte Spiel ist nicht verbunden' };
     const cur = this.current;
     let stop = false;
     cur.handle = { stop: () => { stop = true; }, hardStop: () => { stop = true; } };
@@ -1076,7 +1097,7 @@ export class Engine extends EventEmitter {
 }
 
 // Methodengruppen aus eigenen Dateien (Getter wie "pot" bleiben Getter).
-for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes, EngineFactions]) {
+for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes, EngineFactions, EngineCommands]) {
   for (const [key, desc] of Object.entries(Object.getOwnPropertyDescriptors(part.prototype))) {
     if (key !== 'constructor') Object.defineProperty(Engine.prototype, key, desc);
   }

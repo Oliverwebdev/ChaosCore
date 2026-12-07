@@ -182,7 +182,11 @@ async function addScopesLogin(codeEl, after) {
 $('hlLoginBtn').onclick = () => addScopesLogin($('hlLoginCode'), () => loadHighlights(true));
 $('evLoginBtn').onclick = () => addScopesLogin($('evLoginCode'), loadEvents);
 // Stream-Infos
+let siLoadedAt = 0;
 async function loadStreamInfo() {
+  // nicht überschreiben, während getippt wird; höchstens alle 2 Minuten bei Twitch nachfragen
+  if (document.activeElement?.closest?.('#streamInfoCard') || Date.now() - siLoadedAt < 120000) return;
+  siLoadedAt = Date.now();
   try {
     const r = await api('stream/info');
     $('siTitle').value = r.channel?.title || ''; $('siCat').value = r.channel?.game_name || ''; $('siTags').value = (r.channel?.tags || []).join(', ');
@@ -204,6 +208,8 @@ $('siSave').onclick = async () => {
   try { await api('stream/info', { title: $('siTitle').value, ...(gameId ? { gameId } : {}), tags }); $('siMsg').textContent = tr('dash.siSaved', 'Bei Twitch gespeichert.'); }
   catch (e) { $('siMsg').textContent = e.message; }
 };
-document.querySelector('[data-nav="highlights"]').addEventListener('click', () => { loadHighlights(true); loadStreamInfo(); loadObs(); });
+document.querySelector('[data-nav="highlights"]').addEventListener('click', () => { loadHighlights(true); loadObs(); });
+document.querySelector('[data-nav="live"]').addEventListener('click', () => loadStreamInfo()); // Stream-Infos liegen im Live-Bereich (Cockpit)
+setTimeout(() => { if ((document.body.dataset.section || 'live') === 'live') loadStreamInfo(); }, 1200);
 document.querySelector('[data-nav="obs"]').addEventListener('click', loadObs);
 setInterval(() => { if (document.querySelector('[data-section="highlights"].active, [data-section="highlights"].show')) loadHighlights(false); }, 15000);

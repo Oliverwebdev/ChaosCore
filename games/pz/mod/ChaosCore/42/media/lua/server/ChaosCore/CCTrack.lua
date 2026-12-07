@@ -23,7 +23,7 @@ local WOUNDS = { { "scratches", "scratched" }, { "cuts", "isCut" }, { "bites", "
 local last = { x = nil, y = nil, hp = nil, wounds = {}, worldH = nil, at = 0, woundAt = 0 }
 
 -- ChaosCore-Effekte melden ihre eigenen Wunden hier an (nächste Runde der Wundprüfung zählt sie nicht)
-function C.ownWound() last.skipWounds = true end
+function C.ownWound() last.skipWounds = true; C.ownWoundAt = C.now() end
 
 local function is(p, x) return p ~= nil and x ~= nil and p == x end
 

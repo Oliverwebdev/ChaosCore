@@ -9,41 +9,137 @@
 // Prüfschritt verschwinden nach kurzer Zeit wieder, und am Ende räumt die Mod alles weg, was der Check
 // geschickt hat (Zombies, Geschenke, Abwurf, Fahrzeug, Feuer) und setzt Werte, Uhrzeit und Leben zurück.
 import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
 import { modSupports } from './pz-blocks.js';
 import { TIME_SCALE } from '../util.js';
 
 const USER = 'Stream-Check';
+// Gespeicherter Teststand je Effekt (überlebt Neustarts). Ändert sich der Effekt, gilt er wieder als ungetestet.
+const RESULTS_KEY = 'effectTests';
+const HELD_KEY = 'effectTestsHeld';
+const WORLD_KEY = 'effectTestsWorld';
+const STATUSES = new Set(['ok', 'guard', 'fail']);
+export const testKey = (kind, id) => `${kind === 'bits' ? 'bits' : 'points'}:${id}`;
+export const effectSig = (a) => createHash('sha1').update(JSON.stringify(a?.effect || null)).digest('hex').slice(0, 12);
 const GUARD_ERRS = new Set(['mercy', 'budget', 'busy']);
 const GUARD_TEXT = /Gnadenregel|Obergrenze|Cooldown|Bedingung|abgewehrt|nicht möglich|pausiert/i;
 
 export class StreamCheck extends EventEmitter {
-  constructor({ engine, logger = console, stepTimeoutMs = 75000 }) {
+  constructor({ engine, logger = console, stepTimeoutMs = 75000, db = null, twitch = null }) {
     super();
-    Object.assign(this, { engine, logger, stepTimeoutMs });
+    Object.assign(this, { engine, logger, stepTimeoutMs, db, twitch });
+    this.results = db?.kvGet?.(RESULTS_KEY, {}) || {};
+    this.held = new Set(db?.kvGet?.(HELD_KEY, []) || []);
+    this.testWorld = db?.kvGet?.(WORLD_KEY, null) || null;
+    engine.held = this.held; // die Engine lehnt pausierte Effekte ab (Kanalpunkte erstattet, Bits-Stufen übersprungen)
     this.state = { running: false, items: [], startedAt: null, finishedAt: null, protect: null };
     this.showMs = 2500 * TIME_SCALE; // so lange bleiben Zombies eines Prüfschritts sichtbar, bevor sie verschwinden
   }
 
-  // Liste der zu prüfenden Effekte: eingeschaltete Kanalpunkte zuerst Hilfe, dann Chaos; danach Bits
-  plan(kinds = ['points', 'bits']) {
+  // Liste der zu prüfenden Effekte: eingeschaltete Kanalpunkte zuerst Hilfe, dann Chaos; danach Bits.
+  // only: 'all' | 'open' (ungetestet, geändert oder fehlerhaft) | 'failed' | Liste von Schlüsseln "points:id"
+  plan(kinds = ['points', 'bits'], only = 'all') {
     const e = this.engine;
-    const pick = (list, kind) => (list || []).filter((a) => a.enabled && !a.hardcore && !a.invalid && a.effect && (a.effect.game || a.effect.combo || a.effect.pool || a.effect.shield))
+    const want = (a, kind) => {
+      if (only === 'all' || !only) return true;
+      const k = testKey(kind, a.id), r = this.resultFor(kind, a);
+      if (Array.isArray(only)) return only.includes(k);
+      if (only === 'failed') return r.status === 'fail';
+      return r.status === 'untested' || r.status === 'fail' || r.stale;
+    };
+    const pick = (list, kind) => (list || []).filter((a) => a.enabled && !a.hardcore && !a.invalid && a.effect && (a.effect.game || a.effect.combo || a.effect.pool || a.effect.shield) && want(a, kind))
       .sort((a, b) => (a.direction === 'help' ? 0 : 1) - (b.direction === 'help' ? 0 : 1) || a.cost - b.cost)
       .map((a) => ({ id: a.id, kind, title: a.title, direction: a.direction || null, cost: a.cost, status: 'wait', detail: '' }));
     return [...(kinds.includes('points') ? pick(e.actions?.list, 'points') : []), ...(kinds.includes('bits') ? pick(e.bitsActions?.list, 'bits') : [])];
   }
 
-  status() { return { ...this.state, items: this.state.items.map((i) => ({ ...i })) }; }
+  status() { return { ...this.state, items: this.state.items.map((i) => ({ ...i })), testWorld: this.testWorld, held: this.held.size }; }
+
+  // ---------- Teststand je Effekt ----------
+  resultFor(kind, action) {
+    const r = this.results[testKey(kind, action.id)];
+    if (!r) return { status: 'untested', stale: false, held: this.held.has(testKey(kind, action.id)) };
+    return { ...r, stale: r.sig !== effectSig(action), held: this.held.has(testKey(kind, action.id)) };
+  }
+
+  // Übersicht für das Dashboard: alle Effekte (an und aus) mit Teststand
+  overview() {
+    const e = this.engine, rows = [];
+    const add = (list, kind) => { for (const a of list || []) if (a.effect && !a.hardcore) rows.push({ key: testKey(kind, a.id), id: a.id, kind, title: a.title, enabled: !!a.enabled, direction: a.direction || null, cost: a.cost, ...this.resultFor(kind, a) }); };
+    add(e.actions?.list, 'points'); add(e.bitsActions?.list, 'bits');
+    const count = (f) => rows.filter(f).length;
+    return { rows, testWorld: this.testWorld, sum: { ok: count((r) => r.status === 'ok' && !r.stale), guard: count((r) => r.status === 'guard' && !r.stale), fail: count((r) => r.status === 'fail'), open: count((r) => r.status === 'untested' || r.stale), held: this.held.size } };
+  }
+
+  record(kind, action, status, detail = '', how = 'check') {
+    const k = testKey(kind, action.id);
+    if (status === null) delete this.results[k];
+    else this.results[k] = { status, detail: String(detail || '').slice(0, 200), at: Date.now(), sig: effectSig(action), how };
+    this.db?.kvSet?.(RESULTS_KEY, this.results);
+  }
+
+  findAction(kind, id) { return (kind === 'bits' ? this.engine.bitsActions : this.engine.actions)?.byId?.get(String(id)) || null; }
+
+  // Von Hand markieren ("im Spiel gesehen: geht" / "geht nicht") oder zurücksetzen (status null)
+  mark(kind, id, status, note = '') {
+    const a = this.findAction(kind, id);
+    if (!a) throw new Error('Unbekannter Effekt');
+    if (status !== null && status !== 'ok' && status !== 'fail') throw new Error('Status muss ok, fail oder leer sein');
+    this.record(kind, a, status, note || (status === 'ok' ? 'von Hand: wirkt' : status === 'fail' ? 'von Hand: wirkt nicht' : ''), 'manual');
+    this.emit('change');
+    return this.resultFor(kind, a);
+  }
+
+  // Fehlerhafte Effekte pausieren: ChaosCore lehnt sie ab, und Kanalpunkte-Belohnungen werden auf Twitch pausiert
+  // (Zuschauer sehen sie, können sie aber nicht einlösen). keys leer = alle mit Status "fail".
+  async hold(keys, on = true, rewardIdsFor = () => []) {
+    const list = keys?.length ? keys : Object.entries(this.results).filter(([, r]) => r.status === 'fail').map(([k]) => k);
+    let twitch = 0;
+    for (const k of list) {
+      if (on) this.held.add(k); else this.held.delete(k);
+      if (k.startsWith('points:') && this.twitch?.updateReward) {
+        for (const rid of rewardIdsFor(k.slice(7))) {
+          try { await this.twitch.updateReward(rid, { is_paused: on }); twitch++; } catch (e) { if (e.status !== 404) this.logger.warn?.(`Effekt-Test: Belohnung ${rid}: ${e.message}`); }
+        }
+      }
+    }
+    this.db?.kvSet?.(HELD_KEY, [...this.held]);
+    this.logger.info?.(`Effekt-Tests: ${list.length} Effekte ${on ? 'pausiert' : 'wieder freigegeben'} (${twitch} auf Twitch).`);
+    this.emit('change');
+    return { count: list.length, twitch };
+  }
+
+  isHeld(kind, id) { return this.held.has(testKey(kind, id)); }
+
+  // Die aktuelle Welt als Testwelt merken (Name des Spielstands aus dem Herzschlag)
+  setTestWorld(name) {
+    this.testWorld = name ? String(name).slice(0, 120) : null;
+    this.db?.kvSet?.(WORLD_KEY, this.testWorld);
+    this.emit('change');
+    return this.testWorld;
+  }
 
   cancel() { if (this.state.running) this.cancelled = true; return this.status(); }
 
-  start({ kinds } = {}) {
+  // world: 'test' (eigene Testwelt, gemerkt per Name) oder 'existing' (bestehender Spielstand, nur mit Schutz)
+  start({ kinds, only = 'all', world = 'existing' } = {}) {
     if (this.state.running) throw new Error('Der Stream-Check läuft schon.');
-    if (!this.engine.gameLink) throw new Error('Die Spiel-Mod ist nicht verbunden – Project Zomboid starten und einen Spielstand laden.');
-    const items = this.plan(kinds);
-    if (!items.length) throw new Error('Kein eingeschalteter Effekt zum Prüfen.');
+    const link = this.engine.gameLink;
+    if (!link) throw new Error('Die Spiel-Mod ist nicht verbunden – Project Zomboid starten und einen Spielstand laden.');
+    if (link.sim) throw new Error('Der Simulator läuft – für den Voll-Check erst den Simulator ausschalten und Project Zomboid starten.');
+    const st = link.status?.() || {};
+    const save = st.save || null;
+    if (world === 'test') {
+      if (!this.testWorld && save) this.setTestWorld(save);
+      else if (this.testWorld && save && save !== this.testWorld) throw new Error(`Geladen ist „${save}“, deine Testwelt heißt „${this.testWorld}“. Testwelt laden oder „Bestehender Spielstand“ wählen.`);
+    } else if (!modSupports('protect', { blocks: st.blocks, version: st.mod })) {
+      throw new Error('Für einen bestehenden Spielstand braucht der Check den Schutz der Mod – Mod im Dashboard neu installieren (Project Zomboid → „Neu installieren“) oder eine Testwelt nehmen.');
+    }
+    const items = this.plan(kinds, only);
+    if (!items.length) throw new Error(only === 'all' ? 'Kein eingeschalteter Effekt zum Prüfen.' : 'Nichts offen – alle eingeschalteten Effekte sind schon geprüft.');
+    this.world = world; this.save = save;
     this.cancelled = false;
-    this.state = { running: true, items, startedAt: Date.now(), finishedAt: null, protect: null };
+    this.state = { running: true, items, startedAt: Date.now(), finishedAt: null, protect: null, world, save };
     this.run().catch((e) => this.logger.error?.(`Stream-Check abgebrochen: ${e.message}`));
     return this.status();
   }
@@ -70,6 +166,8 @@ export class StreamCheck extends EventEmitter {
       it.status = 'run'; this.emit('change');
       const res = await this.one(it);
       Object.assign(it, res);
+      const a = this.findAction(it.kind, it.id);
+      if (a && STATUSES.has(res.status)) this.record(it.kind, a, res.status, res.detail, this.world === 'test' ? 'check-test' : 'check');
       this.emit('change');
       // Zombies des Schritts kurz zeigen, dann weg - so wächst keine Horde und die Obergrenze blockiert nichts
       if (on && !this.cancelled) { await new Promise((r) => { const t = setTimeout(r, this.showMs); t.unref?.(); }); await this.protect({ clear: true }); }

@@ -258,6 +258,7 @@
   #banner .bn-i.help { color: #9BD08A; }
   #banner .bn-i.harm { color: #F0A49A; }
   #banner .bn-deal { font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 2px 6px; border-radius: 4px; background: #F4B400; color: #111; text-transform: uppercase; }
+  #banner .bn-fit { background: #3FB950; color: #06210f; text-transform: none; letter-spacing: .02em; }
   /* Laufband: eine endlose Spur */
   #banner[data-design="ticker"] .bn-list { display: block; }
   #banner .bn-track { display: inline-flex; gap: 34px; padding-right: 34px; animation: bnTick var(--tick, 40s) linear infinite; }
@@ -315,6 +316,8 @@
   /* Testversion-Wasserzeichen - dezent, aber jederzeit lesbar, nicht übersehbar */
   #testVersion { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); font-size: 11px; color: #ffd166; letter-spacing: .08em; text-transform: uppercase; display: none; text-shadow: 0 0 6px rgba(0,0,0,.6); }
   #testVersion.show { display: block; }
+/*@include overlay/hud.css*/
+/*@include overlay/extras.css*/
 </style>
 </head>
 <body>
@@ -387,12 +390,19 @@
   <div id="vote" class="panel" aria-live="polite"><div class="label mono" id="voteHead">Chaos-Parlament</div><div id="voteRows"></div><div class="left mono" id="voteLeft"></div></div>
   <div id="center" class="panel"><div class="k mono" id="cenK"></div><div class="v" id="cenV"></div><div class="s" id="cenS"></div></div>
   <div id="toast" class="panel"></div>
+  <div id="hud" class="panel"></div>
+  <div id="info" class="panel" aria-live="polite"></div>
+  <div id="chatbox" class="panel"></div>
+  <div id="hudMoment" class="panel"></div>
+  <div id="hudCard" class="panel"></div>
   <div id="conn" class="mono" data-i18n="overlay.disconnected">Verbindung zu ChaosCore getrennt</div>
 
 <script src="/i18n.js"></script>
 <script>
 (() => {
   'use strict';
+//@include overlay/hud.js
+//@include overlay/extras.js
   const $ = (id) => document.getElementById(id);
   const tr = (key, fallback) => (window.__I18N__ || {})[key] ?? fallback;
   const root = document.documentElement;
@@ -410,10 +420,10 @@
 
   // ---------- Panel-Layout (per Drag & Drop im Dashboard verschoben) ----------
   // Fehlt ein Panel in layout, bleibt es bei seiner festen CSS-Position (left/top/right/bottom).
-  const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits', 'banner'];
-  const OPT_IN = ['banner'];
+  const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits', 'banner', 'hud', 'chatbox'];
+  const OPT_IN = ['banner', 'hud', 'chatbox'];
   // gleiche Werte wie LAYOUT_EDITOR_DEFAULTS im Dashboard (web/dashboard/overlay-layout.js)
-  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 } };
+  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
   // Project Zomboid: Effekt und Bits höher, die Schnellleiste unten bleibt frei (wie PZ_LAYOUT_DEFAULTS im Dashboard)
   const PZ_LAYOUT = { ...DEFAULT_LAYOUT, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 }, banner: { x: 21.9, y: 86 } };
   let styleSig = '';
@@ -491,7 +501,7 @@
     const demo = URL_DEMO || (s0.overlay?.demo || 0) > Date.now();
     document.body.classList.toggle('demo', demo);
     const s = demo ? withDemo(s0) : s0;
-    state = s; sound = s.sound;
+    state = s; sound = s.sound; window.__uccState = s;
     if (s.accent) root.style.setProperty('--accent', s.accent);
     const gameNow = s.gameTheme || 'default';
     if (document.body.dataset.game && document.body.dataset.game !== gameNow) window.reloadI18n?.(); // Texte des Spiels
@@ -559,6 +569,7 @@
     renderStats(s.stats);
     $('stats').classList.toggle('vert', ov.statsLayout === 'column');
     renderBanner(ov.menu, ov.banner);
+    HUD.setState(s); HUD.demo(demo); EXTRAS.setState(s);
     scheduleStack(ov.autoStack !== false);
   }
 
@@ -604,6 +615,7 @@
     const t = document.createElement('span'); t.className = 'bn-t'; t.textContent = it.title;
     if (big) d.append(t, e); else d.append(e, t);
     if (it.deal) { const b = document.createElement('span'); b.className = 'bn-deal'; b.textContent = tr('overlay.bnDeal', 'Tipp'); d.appendChild(b); }
+    if (it.fit) { const b = document.createElement('span'); b.className = 'bn-deal bn-fit'; b.textContent = tr('overlay.bnFit', 'Passt gerade') + ': ' + it.fit; d.appendChild(b); }
     return d;
   }
   function bnLabel(kind) {
@@ -1020,7 +1032,13 @@
     const fl = $('flash'); fl.classList.remove('on', 'on-soft'); void fl.offsetWidth;
     fl.classList.add(state?.overlay?.reduceFlash ? 'on-soft' : 'on');
     const title = (f?.name || 'CHAOS OVERLOAD').toUpperCase();
-    center(tr('overlay.systemError', 'Systemfehler'), title, tr('overlay.unknownTakesControl', 'ChaosCore übernimmt kurz die Kontrolle.'), { ms: 4200, bad: true });
+    const top = (f?.top || []).join(', ');
+    if (f?.kind && f.kind !== 'chaos') {
+      // andere Ziel-Arten: Gemeinsam, Sprint, Tauziehen - die Community hat es geschafft
+      const sub = f.kind === 'tug' ? (f.side === 'help' ? tr('overlay.goalTugHelp', 'Die Helfer gewinnen das Tauziehen!') : tr('overlay.goalTugHarm', 'Das Chaos gewinnt das Tauziehen!'))
+        : f.kind === 'together' ? tr('overlay.goalTogether', 'Gemeinsam geschafft!') : tr('overlay.goalSprint', 'Sprint geschafft!');
+      center(tr('overlay.goalReached', 'Community-Ziel'), title, sub + (top ? ' · ' + top : ''), { ms: 4600, bad: f.kind === 'tug' && f.side === 'harm' });
+    } else center(tr('overlay.systemError', 'Systemfehler'), title, tr('overlay.unknownTakesControl', 'ChaosCore übernimmt kurz die Kontrolle.'), { ms: 4200, bad: true });
     beep([[110, .25, 'sawtooth', .08], [90, .3, 'sawtooth', .08], [70, .45, 'sawtooth', .08]]);
   }
 
@@ -1100,6 +1118,8 @@
         center(tr('overlay.newFirstPlace', 'Neuer Platz 1') + ' · ' + (f.scope === 'today' ? tr('overlay.today', 'Heute') : tr('overlay.allTime', 'Gesamt')), f.user, tr('overlay.overtakes', 'überholt') + ' ' + f.prev + ' · ' + f.count + '×', { ms: 5600, land: true });
         beep([[440, .08], [554, .08], [659, .08], [880, .22]]); break;
       case 'overload': overload(f); break;
+      case 'goal_honor': toast([tr('overlay.goalHonor', 'Danke an '), { b: (f.users || []).join(', ') || 'euch alle' }, ' – ' + (f.name || '')]); break;
+      case 'goal_salvo': toast([tr('overlay.goalSalvo', 'Salve: '), { b: (f.titles || []).join(' → ') }]); break;
       case 'contract': center(tr('overlay.contractComplete', 'Contract Complete'), tr('overlay.missionAccomplished', 'MISSION ERFÜLLT'), tr('overlay.communityDidIt', 'Die Community hat den Daily Contract geschafft.'), { ms: 4800, land: true }); beep([[523, .1], [659, .1], [784, .1], [1046, .25]]); break;
       case 'season_end':
         center(tr('overlay.seasonOver', 'Season beendet'), f.winner || tr('overlay.seasonNobody', 'Niemand hat teilgenommen'), f.winner ? tr('overlay.seasonWinnerChaos', '{n} Chaos-Score · neue Season gestartet').replace('{n}', f.chaos) : tr('overlay.seasonFreshStart', 'Neue Season gestartet.'), { ms: 5600, land: true });
@@ -1126,6 +1146,7 @@
       case 'sys_countdown': center(tr('overlay.sysEndHead', 'Stream-Ende'), tr('overlay.sysEndIn', 'in {s} Sekunden').replace('{s}', f.seconds), tr('overlay.sysEndBy', 'ausgelöst von {user}').replace('{user}', f.user), { ms: 6000, bad: true }); beep([[330, .15], [262, .25]]); break;
       case 'sys_abort': toast([tr('overlay.sysAborted', 'Stream-Ende abgebrochen.')]); break;
       case 'event': {
+        if (f.kind === 'raid' && state?.overlay?.info?.onRaid !== false) setTimeout(() => EXTRAS.info(state?.overlay?.info?.showSec || 20), 5000); // Raid-Gäste erfahren gleich, dass sie mitspielen
         const head = { raid: tr('overlay.evRaid', 'Raid!'), follow: tr('overlay.evFollow', 'Neuer Follower'), sub: f.gift ? tr('overlay.evGift', 'Abos verschenkt') : tr('overlay.evSub', 'Neues Abo'), hype: tr('overlay.evHype', 'Hype Train!') }[f.kind] || f.kind;
         const who = f.kind === 'raid' ? tr('overlay.evRaidWho', '{user} mit {n} Leuten').replace('{user}', f.user).replace('{n}', f.amount)
           : f.kind === 'hype' ? tr('overlay.evHypeLvl', 'Level {n}').replace('{n}', f.amount)
@@ -1134,6 +1155,11 @@
         else { center(head, who, f.title ? tr('overlay.evWelcome', 'Zur Begrüßung: {fx}').replace('{fx}', f.title) : '', { ms: 4600, land: true }); beep([[440, .1], [659, .1], [880, .2]]); }
         break;
       }
+      case 'pz_event': HUD.onEvent(f.ev); break;
+      case 'hud_card': HUD.card(f.kind, f.user); break;
+      case 'info_banner': EXTRAS.info(state?.overlay?.info?.showSec || 20); break;
+      case 'overlay_reset': location.reload(); break;
+      case 'vstyle': toast([{ b: f.by }, ' ' + tr('overlay.vstyle', 'gestaltet das Overlay um.')]); break;
       case 'pot_full': center(tr('overlay.bPot', 'Gemeinschaftstopf'), tr('overlay.potFull', 'VOLL!'), `${f.minutes} ${tr('overlay.minShort', 'Min.')} ${f.effect} · ${tr('overlay.potThanks', 'Danke')} ${f.names.join(', ')}`, { ms: 5200, land: true }); beep([[523, .1], [659, .1], [784, .1], [1046, .3]]); break;
       default: break;
     }
@@ -1145,11 +1171,11 @@
     es.onopen = () => $('conn').classList.remove('show');
     es.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.type === 'state') render(m.state); else if (m.type === 'fx') onFx(m.fx);
+      if (m.type === 'state') render(m.state); else if (m.type === 'fx') onFx(m.fx); else if (m.type === 'hud') HUD.setData(m.hud); else if (m.type === 'chat') EXTRAS.chat(m.msg); else if (m.type === 'chat_delete') EXTRAS.chatDelete(m); else if (m.type === 'chat_clear') EXTRAS.chatClear();
     };
     es.onerror = () => { $('conn').classList.add('show'); es.close(); setTimeout(connect, 2000); };
   }
-  window.__ucc = { render, onFx }; // für Vorschau/Tests
+  window.__ucc = { render, onFx, hud: HUD, extras: EXTRAS }; // für Vorschau/Tests
   connect();
 })();
 </script>

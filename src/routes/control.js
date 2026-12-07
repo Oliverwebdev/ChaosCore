@@ -70,6 +70,7 @@ export const post = {
     let next;
     try { next = applyCommunityGoal(cfg, body); }
     catch (e) { return json(res, 400, { error: e.message }); }
+    if (body.kind !== undefined || body.reset) { engine.goalRun = null; engine.chaos = 0; engine.goalIdx = 0; } // neue Ziel-Art: von vorn
     engine.emitState();
     return json(res, 200, { ok: true, communityGoal: next });
   },

@@ -1,4 +1,8 @@
 // Konfiguration, Pfade und Dateizugriff. Keine externen Abhängigkeiten.
+import { AUTO_PAUSE_DEFAULT, FEATURES_DEFAULT, normalizeAutoPause, normalizeFeatures } from './features.js';
+import { normalizeHud } from './hud-config.js';
+import { normalizeChatBox, normalizeInfo, normalizeViewerStyle } from './overlay-extras.js';
+import { COMMANDS_DEFAULT, normalizeCommands } from './chat-commands.js';
 import { loadWindowOpts } from './overlay-windows.js';
 import { BITS_MENU_DEFAULT, normalizeBitsMenu } from './bits-menu.js';
 import fs from 'node:fs';
@@ -204,6 +208,12 @@ export const DEFAULTS = {
   system: structuredClone(SYSTEM_DEFAULT),
   // Updates: 'auto' = Vorabversionen nur anbieten, wenn schon eine Vorabversion installiert ist.
   updates: { channel: 'auto' },
+  // Schalter je Bereich (features.js): jeder neue Teil einzeln abschaltbar
+  features: { ...FEATURES_DEFAULT },
+  // Automatische Chatbefehle und Moderatorbefehle (chat-commands.js)
+  commands: structuredClone(COMMANDS_DEFAULT),
+  // Belohnungen pausieren, solange das Spiel nicht bereit ist (auto-pause.js)
+  autoPause: { ...AUTO_PAUSE_DEFAULT },
   // Session Stats. autoStream: Sitzung startet/endet mit dem Stream.
   // chaosWindowSec: so lange nach Effekt-Ende zählt ein Tod noch als "durch Chaos". excludeModes:
   // Spielmodi (CS2: map.mode, z. B. "deathmatch"), die nicht gezählt werden - Warmup zählt nie.
@@ -229,6 +239,9 @@ export function ensureData() {
   fs.mkdirSync(DATA, { recursive: true });
 }
 
+let PRE_UX_CONFIG = false;
+export const preUxConfig = () => PRE_UX_CONFIG;
+
 export function configExists() {
   return fs.existsSync(CONFIG_FILE);
 }
@@ -241,6 +254,8 @@ export function loadConfig() {
   } catch (e) {
     throw new Error(`data/config.json ist kaputt: ${e.message}`);
   }
+  // Erster Start nach dem Overlay-/UX-Umbau (Bereichs-Schalter fehlen noch): server.js legt eine Sicherung an
+  if (user && Object.keys(user).length && user.features === undefined) PRE_UX_CONFIG = true;
   const cfg = merge(structuredClone(DEFAULTS), user);
   ACTIVE_PROFILE = safeId(cfg.game?.profile);
   let dirty = false;
@@ -278,6 +293,13 @@ export function loadConfig() {
   // Früher gab es nur den Schalter "Verlauf anzeigen" - der lebt jetzt als ausgeblendetes Fenster weiter.
   if (cfg.overlay.history === false) { cfg.overlay.hidden = normalizeHidden([...cfg.overlay.hidden, 'history']); cfg.overlay.history = true; }
   try { cfg.stats = normalizeStats(cfg.stats); } catch (e) { console.warn(`stats-Einstellungen ungültig, Standard wird benutzt: ${e.message}`); cfg.stats = structuredClone(DEFAULTS.stats); }
+  cfg.features = normalizeFeatures(cfg.features);
+  cfg.commands = normalizeCommands(cfg.commands);
+  cfg.autoPause = normalizeAutoPause(cfg.autoPause);
+  cfg.overlay.hud = normalizeHud(cfg.overlay.hud);
+  cfg.overlay.info = normalizeInfo(cfg.overlay.info);
+  cfg.overlay.chatBox = normalizeChatBox(cfg.overlay.chatBox);
+  cfg.overlay.viewerStyle = normalizeViewerStyle(cfg.overlay.viewerStyle);
   if (!['de', 'en'].includes(cfg.server.locale)) cfg.server.locale = 'de'; // unbekannter Wert -> sicherer Standard statt Absturz
   if (dirty) saveConfig(cfg);
   return cfg;

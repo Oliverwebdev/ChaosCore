@@ -106,6 +106,15 @@ ChaosCore removes the old game's rewards on Twitch and creates the new game's.
 - **Donor traces.** Supply drops can carry the viewer's name (*"Lena's supplies"*), so the gift stays in the world.
 - **Stream check.** One button triggers every enabled effect in the game in turn and shows whether each one
   really worked — before you go live. Your character can't die during the check and is restored afterwards.
+- **Effect tests that stick.** The stream check remembers a result per effect (also after a restart, and an
+  edited effect counts as open again). Mark effects by hand, pause failed ones (still visible on Twitch, not
+  redeemable), run the check in a remembered test world or in your real save — afterwards weapon condition,
+  batteries, dropped items, weather and stats are back as before.
+- **Player HUD (mod 1.5.0).** Live values of your character in the overlay — health, weapon, moodles, wounds per
+  body part, infection — in a calm or a Zomboid look. Little permanent, more on demand; viewers call up a
+  character card (`!figur`) and a survival file (`!akte`).
+- **Simulator.** An invented game run (zombies, wounds, storm, infection) to set up overlay, HUD and effects
+  without starting the game.
 - **Hardcore — opt-in only.** A real infected bite or a death sentence, Bits only, with a minimum price (5,000 Bits by default),
   a countdown in the overlay and a cancel button for you. Off by default.
 - **Safe by default.** Mercy rule at low health (can be switched off for a harder run), a zombie budget, nothing kills or truly infects outside
@@ -132,7 +141,11 @@ Full guide (German): [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 | **OBS overlay** | Alerts, queue, history (up to 30), chaos meter or *help vs. chaos*, community goal, stats of your choice, Bits moments, Hardcore countdown, and an **effect banner** with six designs, six transitions and a slide-in schedule. Arrange it on a stage that marks the game's HUD, with templates and sample data; windows never overlap; create the OBS sources with one click. A local API lets a helper (e.g. an AI assistant on your PC) build the layout — see [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md). |
 | **A dashboard that fits any screen** | Ten areas, each split into tabs so nothing becomes an endless list, and a live panel with the emergency stop — from a narrow OBS dock to an ultrawide monitor. Four designs: Dark, Unknown, Light and Zomboid. |
 | **Updates, backups, diagnostics** | Signed one-click updates (switch to any version), automatic backups, a system check with one status light per service and a "fix" button that jumps to the right place. |
-| **Community features** | Community goal, seasons, daily contract, auto-lively mode, chat commands, shareable presets with a preview before import. |
+| **Library, line-ups and rules** | All effects on one map (kind × price), saved line-ups with rotation (e.g. 40 fixed + 10 rotating) and swap suggestions; cooldowns and limits per group, bulk changes with preview and undo — no setting 50 effects one by one. Rewards made by hand can be adopted. |
+| **Live cockpit** | A ready-for-stream check, who is active in chat (dashboard only), a large cockpit view for a second monitor, stream info, and a slim top bar (Twitch, live, game — everything else only as a red dot when something is wrong). |
+| **Overlay for newcomers** | Info banner *"Who is playing here?"*, chat in the overlay, effects that fit right now in the effect banner, and viewers may restyle the overlay within prepared options. |
+| **Chat commands** | `!wie`, `!effekte`, `!effekt <name>` built in; moderators get `!cc` commands in two levels — the emergency stop never works from chat. Auto-pause pauses your rewards on Twitch while the game isn't ready. |
+| **Community features** | Community goal (chaos, together, sprint or tug of war, with salvo or shout-out rewards), seasons, daily contract, auto-lively mode, chat commands, shareable presets with a preview before import. |
 | **German & English** | Setup, dashboard, overlay and chat messages. |
 
 <p align="center">
@@ -207,6 +220,7 @@ Guides (German): quick start in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), every 
 - [x] 2.1: uploads to YouTube Shorts & TikTok, "Clip that!" reward, AI assistant, clip readiness checklist
 - [x] 2.2: several games, **Project Zomboid** (mod, 95 effects, help & chaos, effect builder, protected stream check, Hardcore, statistics), price levels for small channels, clean Twitch sync, effect banner and OBS layout API, effect clips, backups, diagnostics, dashboard tabs with OBS and *ChaosCore & PC* areas
 - [x] 2.3 (beta, first release since 2.0, includes 2.1 and 2.2): reliability work (refunds, Twitch outages, mod restarts), redemption history, Zomboid scenes, helpers vs. chaos, survival chronicle, donor traces
+- [x] Next (on `main`, not released yet, mod 1.5.0): player HUD and simulator, effect tests per effect, library with line-ups and rotation, rules with undo, live cockpit, info banner and chat in the overlay, chat and moderator commands, auto-pause, new community goal kinds — tested against a simulated game, the in-game test is still open
 - [ ] More games
 - [ ] Code-signed installer
 

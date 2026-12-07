@@ -108,6 +108,15 @@ Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt
 - **Stream-Check.** Ein Knopf löst alle eingeschalteten Effekte nacheinander im Spiel aus und zeigt, ob
   jeder wirklich gewirkt hat — bevor du live gehst. Die Figur kann dabei nicht sterben und wird danach
   wiederhergestellt.
+- **Effekt-Tests, die bleiben.** Der Stream-Check merkt sich das Ergebnis je Effekt (auch nach einem Neustart,
+  ein geänderter Effekt gilt wieder als offen). Effekte von Hand markieren, fehlerhafte pausieren (auf Twitch
+  sichtbar, aber nicht einlösbar), Check in einer gemerkten Testwelt oder im echten Spielstand — danach sind
+  Waffenzustand, Batterien, fallengelassene Gegenstände, Wetter und Werte wie vorher.
+- **Spieler-HUD (Mod 1.5.0).** Live-Werte deiner Figur im Overlay — Leben, Waffe, Zustände, Wunden je
+  Körperteil, Infektion — ruhig oder im Zomboid-Look. Wenig dauerhaft, viel bei Bedarf; Zuschauer rufen eine
+  Charakterkarte (`!figur`) und eine Überlebensakte (`!akte`) auf.
+- **Simulator.** Ein erfundener Spielverlauf (Zombies, Wunden, Gewitter, Infektion), um Overlay, HUD und Effekte
+  ohne laufendes Spiel einzurichten.
 - **Hardcore — nur mit deinem Ja.** Echter, infizierter Biss oder Todesurteil, nur für Bits, mit
   Mindestpreis (ab Werk 5.000 Bits), Countdown im Overlay und Abbrechen-Knopf für dich. Ab Werk aus.
 - **Sicher ab Werk.** Gnadenregel bei wenig Leben (für einen schweren Lauf abschaltbar), Zombie-Obergrenze, außerhalb von Hardcore tötet nichts
@@ -136,7 +145,11 @@ Ausführlich: [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 | **OBS-Overlay** | Alerts, Warteschlange, Verlauf (bis 30), Chaos-Level bzw. *Hilfe gegen Chaos*, Community-Ziel, frei wählbare Statistik, Bits-Momente, Hardcore-Countdown und ein **Effekt-Banner** mit sechs Designs, sechs Übergängen und Zeitplan. Auf einer Bühne anordnen, die die Spielanzeigen markiert, mit Vorlagen und Beispieldaten; Fenster überlappen nie; OBS-Quellen per Klick anlegen. Über eine lokale Schnittstelle kann ein Helfer (z. B. ein KI-Assistent auf deinem PC) das Layout bauen — siehe [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md). |
 | **Dashboard für jeden Bildschirm** | Zehn Bereiche, jeder in Unterreiter geteilt, damit nichts zur endlosen Liste wird, und ein Live-Feld mit Not-Aus — vom schmalen OBS-Dock bis zum Ultrawide-Monitor. Vier Designs: Dunkel, Unknown, Hell und Zomboid. |
 | **Updates, Sicherungen, Diagnose** | Signierte Updates per Klick (auch Wechsel auf jede andere Version), automatische Sicherungen, ein Systemcheck mit Ampel pro Dienst und „Beheben“-Knopf, der an die richtige Stelle springt. |
-| **Community** | Community-Ziel, Seasons, Daily Contract, Auto-Lebendig, Chat-Befehle, teilbare Presets mit Vorschau vor dem Import. |
+| **Bibliothek, Aufstellungen, Regeln** | Alle Effekte auf einer Karte (Wirkung × Preis), gespeicherte Aufstellungen mit Rotation (z. B. 40 feste + 10 wechselnde) und Tauschvorschläge; Cooldown und Limit pro Gruppe, Sammeländerungen mit Vorschau und Rückgängig — keine 50 Effekte einzeln einstellen. Von Hand angelegte Belohnungen lassen sich übernehmen. |
+| **Live-Cockpit** | Bereit-Check vor dem Stream, wer gerade im Chat aktiv ist (nur im Dashboard), große Cockpit-Ansicht für den zweiten Monitor, Stream-Infos und eine schlanke Statusleiste (Twitch, Live, Spiel — alles andere nur als roter Punkt bei Problemen). |
+| **Overlay für Neue** | Info-Banner *„Wer spielt hier eigentlich?“*, Chat im Overlay, „Passt gerade“ im Effekt-Banner, und Zuschauer dürfen das Overlay in vorbereiteten Grenzen umgestalten. |
+| **Chat-Befehle** | `!wie`, `!effekte`, `!effekt <Name>` eingebaut; Moderatoren bekommen `!cc`-Befehle in zwei Stufen — den Not-Aus gibt es nie per Chat. Auto-Pause pausiert deine Belohnungen auf Twitch, solange das Spiel nicht bereit ist. |
+| **Community** | Community-Ziel (Chaos, Gemeinsam, Sprint oder Tauziehen, mit Salve oder Ehrung), Seasons, Daily Contract, Auto-Lebendig, Chat-Befehle, teilbare Presets mit Vorschau vor dem Import. |
 | **Deutsch & Englisch** | Einrichtung, Dashboard, Overlay und Chat-Nachrichten. |
 
 <p align="center">
@@ -211,6 +224,7 @@ Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funk
 - [x] 2.1: Uploads zu YouTube Shorts & TikTok, Belohnung „Clip das!“, KI-Assistent, Clip-Bereitschaft
 - [x] 2.2: mehrere Spiele, **Project Zomboid** (Mod, 95 Effekte, Hilfe & Chaos, Baukasten, geschützter Stream-Check, Hardcore, Statistik), Preisstufen für kleine Kanäle, sauberer Twitch-Abgleich, Effekt-Banner und OBS-Layout-Schnittstelle, Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
 - [x] 2.3 (Beta, erstes Release seit 2.0, enthält 2.1 und 2.2): Zuverlässigkeit (Erstattungen, Twitch-Ausfälle, Mod-Neustarts), Verlauf jeder Einlösung, Zomboid-Szenen, Helfer gegen Chaos, Überlebens-Chronik, Spenderspuren
+- [x] Nächste Version (auf `main`, noch nicht veröffentlicht, Mod 1.5.0): Spieler-HUD und Simulator, Effekt-Tests je Effekt, Bibliothek mit Aufstellungen und Rotation, Regeln mit Rückgängig, Live-Cockpit, Info-Banner und Chat im Overlay, Chat- und Moderatoren-Befehle, Auto-Pause, neue Community-Ziel-Arten — gegen ein simuliertes Spiel getestet, der Ingame-Test steht noch aus
 - [ ] Weitere Spiele
 - [ ] Signierter Installer
 
