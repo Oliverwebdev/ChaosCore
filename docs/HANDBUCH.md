@@ -203,6 +203,18 @@ aktualisiert die Liste mit Verzögerung. ChaosCore fragt höchstens einmal pro M
 Karte offen ist; nichts davon wird gespeichert. Braucht das Twitch-Recht `moderator:read:chatters`: wer vor
 dieser Version angemeldet war, meldet sich einmal neu an (Knopf in der Karte).
 
+## Zuschauer-Seite (ab 2.5)
+Community → Zuschauer-Seite. Eine Seite für deine Zuschauer mit allen aktiven Effekten, Preisen,
+Beschreibungen (der Text aus der Twitch-Beschreibung, sonst eine automatische), Abklingzeiten,
+Bits-Stufen und Stichworten des Bits-Menüs. Ausgeschaltete und Hardcore-Effekte fehlen.
+- ChaosCore läuft nur auf deinem PC und ist von außen nicht erreichbar. Deshalb gibt es die Seite als
+  **eine Datei** zum Herunterladen. Leg sie öffentlich ab, zum Beispiel bei GitHub Pages, und trag die
+  Adresse ein (nur `https://`). Dann hängt `!effekte` den Link an und der Panel-Text nennt ihn.
+- **Panel-Text:** fertiger Text für ein Twitch-Panel (Kanal → Über → Panels bearbeiten).
+- **Momente:** Auf Wunsch zeigt die Seite die stärksten Momente des letzten Streams (Moment-Wertung).
+  Namen von Zuschauern stehen nur dort, wenn du das ausdrücklich einschaltest.
+- Nach größeren Änderungen an den Effekten die Datei neu herunterladen und hochladen.
+
 ## Raid, Follow, Abo, Hype Train
 Einstellungen → „Was soll bei Raid, Follow, Abo oder Hype Train passieren?“. Jedes Ereignis kann einen Effekt auslösen (fester Effekt
 oder zufällig), mit eigenem Cooldown und Mindestwert (z. B. Raid ab 5 Zuschauern, Hype Train ab
@@ -371,6 +383,20 @@ zeigt nur Twitch, Live und Spiel; alles andere erscheint als roter Punkt, wenn e
 Design-Knöpfe liegen unter Einstellungen → Aussehen. Jeder neue Bereich lässt sich unter Einstellungen →
 **Bereiche** einzeln abschalten. Beim ersten Start nach dem Umbau entsteht eine Sicherung „vor dem Umbau der
 Einstellungen“, die nie automatisch gelöscht wird.
+
+## Stream-Rezepte (ab 2.5)
+Live → „Wie soll der Stream heute werden?“. Ein Rezept stellt mit einem Klick ein, wie sich ein Abend
+anfühlt: Balance, Gnadenregel und Helfer gegen Chaos (nur Project Zomboid), Art des Community-Ziels,
+Länge der Warteschlange und Auto-Lebendig. Ein Klick zeigt zuerst, was sich ändert, erst „Anwenden“
+stellt es um.
+- Mitgeliefert: für Project Zomboid „Gemütlicher Überlebensabend“, „Helfer gegen Chaos“, „Chaos-Nacht“
+  und „Kurzer Stream mit Endspurt“, für CS2 „Lockerer Casual-Abend“, „Konzentriert spielen“ und
+  „Party mit dem Chat“. Die Gnadenregel bleibt in allen mitgelieferten Rezepten an.
+- **Eigene Rezepte:** Stell alles von Hand ein und speichere den Stand unter einem Namen (höchstens 12).
+- **Zurück zu vorher:** Ein Schritt zurück stellt den Stand vor dem letzten Rezept wieder her. Dazu legt
+  ChaosCore vor einem Rezept eine Sicherung an (höchstens eine alle 6 Stunden).
+- Nie geändert werden Preise, die Auswahl der Effekte (dafür gibt es Bibliothek und Regeln), Hardcore
+  und die Sicherheitsregeln.
 
 ## Chat- und Moderatoren-Befehle
 Eingebaut (umbenennbar, abschaltbar, Community → Ziel & Chat): `!wie` (so spielst du mit), `!effekte`

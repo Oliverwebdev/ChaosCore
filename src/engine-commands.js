@@ -8,7 +8,7 @@
 import * as logger from './log.js';
 import { chatLocale, coolKey } from './engine-shared.js';
 import { featureOn } from './features.js';
-import { AUTO_COMMANDS, effectGroups, effectText, effectsText, findEffect, howText, matchCommand, modAllowed, parseModCommand } from './chat-commands.js';
+import { AUTO_COMMANDS, MAX, effectGroups, effectText, effectsText, findEffect, howText, matchCommand, modAllowed, parseModCommand } from './chat-commands.js';
 import { getProfile } from './games/index.js';
 import { setViewerBlocked } from './config.js';
 import { VIEWER_STYLE_OPTIONS } from './overlay-extras.js';
@@ -47,7 +47,11 @@ export class EngineCommands {
     if (!this.cfg.chat?.enabled || !cdOk()) return true;
     const names = this.commandNames();
     if (kind === 'how') this.sendChat(howText(loc, { game: getProfile(this.cfg.game.profile).name, names }));
-    else if (kind === 'effects') this.sendChat(effectsText(effectGroups(this.actions?.list, this.bitsActions?.list), parts.slice(1), loc, names));
+    else if (kind === 'effects') {
+      const text = effectsText(effectGroups(this.actions?.list, this.bitsActions?.list), parts.slice(1), loc, names);
+      const url = parts.length < 2 ? this.cfg.viewerPage?.url : ''; // Übersicht: Link zur Zuschauer-Seite anhängen
+      this.sendChat(url ? `${text} · ${loc === 'en' ? 'All' : 'Alle'}: ${url}`.slice(0, MAX) : text);
+    }
     else if (kind === 'effect') {
       const g = effectGroups(this.actions?.list, this.bitsActions?.list);
       const q = parts.slice(1).join(' ');

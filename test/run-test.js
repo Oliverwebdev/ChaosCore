@@ -2288,6 +2288,11 @@ await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle
   yes(/Kanalpunkte einlösen/.test(await said('!wie')), 'Erklärung');
   const ov = await said('!effekte');
   yes(/Hilfe ab|Chaos ab/.test(ov) && ov.length <= 500, ov);
+  // mit öffentlicher Zuschauer-Seite: Link in der Übersicht, nicht auf den Einzelseiten
+  await api('viewer-page/settings', { url: 'https://example.github.io/effekte.html' });
+  yes((await said('!effekte')).endsWith('Alle: https://example.github.io/effekte.html'), 'Link zur Zuschauer-Seite');
+  yes(!(await said('!effekte chaos')).includes('example.github.io'), 'kein Link auf Einzelseiten');
+  await api('viewer-page/settings', { url: '' });
   const s0 = await st();
   const one = s0.actions.find((a) => a.enabled && a.cost > 0);
   yes((await said(`!effekt ${one.title.slice(0, 6)}`)).includes(one.title), 'Effekt per Teilname gefunden');
@@ -5312,6 +5317,48 @@ await t('Moment-Wertung und Rückblick: Chat-Reaktion je Effekt, Rückblick mit 
   eq((await api('review', { session: 999999 })).json.review, null, 'unbekannte Sitzung');
   const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
   yes(['id="reviewCard"', 'id="rvBody"', 'id="rvSession"'].every((x) => html.includes(x)), 'Rückblick-Karte fehlt');
+});
+
+await t('Stream-Rezepte: Vorschau, Anwenden über die geprüften Setter, ein Schritt zurück, eigene Rezepte', async () => {
+  const r = await run('test/unit-recipes.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('RECIPES-OK'), r.out.slice(-1500));
+  const st = (await api('recipes')).json;
+  const pick = st.game === 'pz' ? 'cozy' : 'focus', other = st.game === 'pz' ? 'focus' : 'night';
+  const rec = st.recipes.find((x) => x.id === pick);
+  yes(rec && st.recipes.every((x) => x.game === st.game), JSON.stringify(st).slice(0, 300));
+  const before = st.current;
+  const pv = (await api('recipes/preview', { id: pick })).json;
+  yes(Array.isArray(pv.changes), JSON.stringify(pv));
+  const ap = (await api('recipes/apply', { id: pick })).json;
+  yes(ap.ok && ap.current.maxQueue === rec.set.maxQueue && ap.current.goalKind === rec.set.goalKind && ap.current.autoIdle === rec.set.autoIdle && ap.active === pick, JSON.stringify(ap).slice(0, 400));
+  yes(ap.undo?.name, 'Zurück-Schritt fehlt');
+  eq((await api('recipes/save', { name: 'Kopie' })).status, 400, 'genau wie ein vorhandenes Rezept');
+  const un = (await api('recipes/undo', {})).json;
+  yes(un.ok && JSON.stringify(un.current) === JSON.stringify(before) && !un.undo, JSON.stringify(un).slice(0, 400));
+  eq((await api('recipes/undo', {})).status, 409, 'nur ein Schritt zurück');
+  eq((await api('recipes/apply', { id: other })).status, 404, 'Rezept eines anderen Spiels');
+  await api('queuepolicy', { maxQueue: 7 }); // kein mitgeliefertes Rezept hat 7 Plätze
+  const sv = (await api('recipes/save', { name: 'Mein Abend' })).json;
+  yes(sv.ok && sv.recipes.some((x) => x.name === 'Mein Abend' && !x.builtin), JSON.stringify(sv).slice(0, 300));
+  eq((await api('recipes/save', { name: 'mein abend' })).status, 400, 'doppelter Name');
+  yes((await api('recipes/delete', { id: sv.id })).json.ok, 'löschen');
+  await api('queuepolicy', { maxQueue: before.maxQueue });
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
+  yes(['id="recipeCard"', 'id="rcList"', 'id="rcUndo"', 'dashboard/recipes.js'].every((x) => html.includes(x)), 'Rezept-Karte fehlt');
+});
+
+await t('Zuschauer-Seite: Export als eine Datei, Panel-Text, nur https-Link, Link bei !effekte', async () => {
+  const r = await run('test/unit-viewer-page.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('VIEWER-PAGE-OK'), r.out.slice(-1500));
+  const v = (await api('viewer-page')).json;
+  yes(v.html?.startsWith('<!DOCTYPE html>') && typeof v.panel === 'string' && v.counts && v.settings.url === '', JSON.stringify(v).slice(0, 300));
+  eq((await api('viewer-page/settings', { url: 'http://unsicher.de' })).status, 400, 'nur https');
+  const s1 = (await api('viewer-page/settings', { url: 'https://example.github.io/effekte.html', names: true })).json;
+  yes(s1.ok && s1.settings.url === 'https://example.github.io/effekte.html' && s1.panel.includes('https://example.github.io/effekte.html'), JSON.stringify(s1.settings));
+  const s2 = (await api('viewer-page/settings', { url: '', names: false })).json;
+  yes(s2.ok && s2.settings.url === '' && !s2.panel.includes('https://'), 'Link entfernt');
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
+  yes(['id="viewerPageCard"', 'id="vpFrame"', 'sandbox="allow-scripts"', 'dashboard/viewer-page.js'].every((x) => html.includes(x)), 'Karte fehlt');
 });
 
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {

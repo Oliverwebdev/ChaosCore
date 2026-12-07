@@ -5,6 +5,7 @@ import { normalizeChatBox, normalizeInfo, normalizeViewerStyle } from './overlay
 import { COMMANDS_DEFAULT, normalizeCommands } from './chat-commands.js';
 import { loadWindowOpts } from './overlay-windows.js';
 import { BITS_MENU_DEFAULT, normalizeBitsMenu } from './bits-menu.js';
+import { VIEWER_PAGE_DEFAULT, normalizeViewerPage } from './viewer-page.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -178,6 +179,8 @@ export const DEFAULTS = {
   autoIdle: { enabled: false, idleSec: 300, whitelist: [] },
   // Helfer gegen Chaos (siehe config-settings.js: normalizeFactions) - ab Werk aus
   factions: { enabled: false, softenCost: 3 },
+  // Zuschauer-Seite (viewer-page.js): öffentliche Adresse der exportierten Seite, Momente/Namen zeigen
+  viewerPage: { ...VIEWER_PAGE_DEFAULT },
   // ChaosCore meldet sich selbst im Chat (ausgelöster Effekt, Season
   // endet in Kürze, neuer Season-Sieger) und beantwortet eigene, statische Befehle - bewusst KEIN
   // Nachbau von Nightbot/StreamElements (keine Moderation, keine Verlosungen). Standardmäßig AUS
@@ -279,6 +282,7 @@ export function loadConfig() {
   try { cfg.bitsPriority = normalizeBitsPriority(cfg.bitsPriority); } catch { cfg.bitsPriority = structuredClone(DEFAULTS.bitsPriority); }
   try { cfg.modeLock = normalizeModeLock(cfg.modeLock); } catch { cfg.modeLock = structuredClone(DEFAULTS.modeLock); }
   try { cfg.factions = normalizeFactions(cfg.factions); } catch { cfg.factions = { ...FACTIONS_DEFAULT }; }
+  try { cfg.viewerPage = normalizeViewerPage(cfg.viewerPage); } catch { cfg.viewerPage = { ...VIEWER_PAGE_DEFAULT }; }
   cfg.highlights = normalizeHighlights(cfg.highlights);
   cfg.events = normalizeStreamEvents(cfg.events);
   // 2.0: Fortnite-Profil entfernt - frühere Fortnite-Einstellung wird wieder CS2.

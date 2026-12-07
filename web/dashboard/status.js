@@ -145,6 +145,7 @@ function paint(s) {
       $('gameProfile').hidden = mine.length < 2;
     }
     if ($('gameProfile').value !== s.game.profile) $('gameProfile').value = s.game.profile;
+    if (document.body.dataset.game && document.body.dataset.game !== s.game.profile) window.__uccRecipes?.load(); // Rezepte gelten je Spiel
     document.body.dataset.game = s.game.profile;
     if (window.__I18N_GAME__ !== undefined && window.__I18N_GAME__ !== s.game.profile) { window.__I18N_GAME__ = s.game.profile; window.reloadI18n?.(); } // Begriffe des Spiels
     if (typeof paintGames === 'function') paintGames(s.game);

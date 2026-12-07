@@ -1984,7 +1984,8 @@
       "community": {
         "goal": "Goal & chat",
         "people": "Viewers",
-        "log": "Log"
+        "log": "Log",
+        "page": "Viewer page"
       },
       "overlay": {
         "layout": "Layout",
@@ -2532,7 +2533,7 @@
       "pick": "Pick a stream",
       "reload": "Reload",
       "loading": "Loading …",
-      "how": "Chat reaction compares the messages in the minute after the effect with the usual chat before it (bots and !commands don't count). \"5×\" means five times as busy as usual. Suggestions change nothing on their own.",
+      "how": "Chat reaction compares the messages in the minute after the effect with the usual chat before it (bots and !commands don't count). \"5×\" means five times as busy as usual, \"+12\" means the chat was quiet before and 12 messages followed. Suggestions change nothing on their own.",
       "hot": "chat explodes",
       "good": "strong reaction",
       "ok": "normal",
@@ -2569,6 +2570,67 @@
       "fromQuiet": "The chat was quiet before",
       "toLib": "Open the library",
       "early": "This stream is too short for price and lineup suggestions (from 45 minutes, or with an earlier stream to compare)."
+    },
+    "recipe": {
+      "heading": "What should tonight's stream feel like?",
+      "explain": "A stream recipe sets balance, helpers, community goal, queue and auto-alive to suit the evening. Prices and the choice of effects stay as they are.",
+      "namePh": "e.g. Friday night",
+      "nameAria": "Name for your own recipe",
+      "save": "Save current settings as a recipe",
+      "undo": "Back to before \"{name}\"",
+      "active": "active",
+      "del": "Delete recipe",
+      "same": "Everything is already set like this.",
+      "willChange": "This changes:",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "done": "\"{name}\" is set.",
+      "deleted": "Deleted.",
+      "needName": "Please enter a name.",
+      "saved": "Saved. The recipe is now listed above.",
+      "undone": "Back as it was.",
+      "on": "on",
+      "off": "off",
+      "min": "{n} min",
+      "slots": "{n} slots",
+      "k": {
+        "balance": "Balance",
+        "mercy": "Mercy rule",
+        "factions": "Helpers against chaos",
+        "goalKind": "Community goal",
+        "goalWindowMin": "Sprint time",
+        "maxQueue": "Queue",
+        "autoIdle": "Auto-alive"
+      },
+      "g": {
+        "chaos": "Collect chaos",
+        "together": "Together (count participants)",
+        "sprint": "Sprint",
+        "tug": "Tug of war help vs. chaos"
+      },
+      "explainCs2": "A stream recipe sets community goal, queue and auto-alive to suit the evening. Prices and the choice of effects stay as they are."
+    },
+    "bkWhyRecipe": "before a stream recipe",
+    "vp": {
+      "q": "How do viewers find out everything they can trigger?",
+      "heading": "Viewer page",
+      "explain": "A page with all active effects, prices and descriptions. ChaosCore only runs on your PC, so you download the page as a single file and put it somewhere public (for example GitHub Pages). Enter the link here: it shows up in the panel text and in !effects.",
+      "download": "Download page",
+      "open": "View in a new window",
+      "urlL": "Public address of the page (optional)",
+      "save": "Save",
+      "moments": "Show the strongest moments of the last stream",
+      "names": "Name the viewers there",
+      "panelL": "Text for a Twitch panel",
+      "copy": "Copy panel text",
+      "frameT": "Preview of the viewer page",
+      "counts": "{help} help · {harm} chaos · {bits} Bits tiers · {menu} in the Bits menu · {moments} moments",
+      "downloaded": "Downloaded. Upload the file again after bigger changes to your effects.",
+      "urlSaved": "Saved. !effects now mentions this link.",
+      "urlCleared": "Link removed.",
+      "copied": "Copied. On Twitch: Channel → About → Edit panels.",
+      "copyManual": "The text is selected, copy it with Ctrl+C.",
+      "countsAll": "{all} effects · {bits} Bits tiers · {menu} in the Bits menu · {moments} moments"
     }
   }
 }

@@ -1984,7 +1984,8 @@
       "community": {
         "goal": "Ziel & Chat",
         "people": "Zuschauer",
-        "log": "Protokoll"
+        "log": "Protokoll",
+        "page": "Zuschauer-Seite"
       },
       "overlay": {
         "layout": "Anordnung",
@@ -2532,7 +2533,7 @@
       "pick": "Stream wählen",
       "reload": "Neu laden",
       "loading": "Lädt …",
-      "how": "Die Chat-Reaktion vergleicht die Nachrichten in der Minute ab dem Effekt mit dem üblichen Chat davor (Bots und !Befehle zählen nicht). „5×“ heißt: fünfmal so viel los wie sonst. Vorschläge ändern nichts von selbst.",
+      "how": "Die Chat-Reaktion vergleicht die Nachrichten in der Minute ab dem Effekt mit dem üblichen Chat davor (Bots und !Befehle zählen nicht). „5×“ heißt: fünfmal so viel los wie sonst, „+12“: vorher war es still, danach kamen 12 Nachrichten. Vorschläge ändern nichts von selbst.",
       "hot": "Chat explodiert",
       "good": "starke Reaktion",
       "ok": "normal",
@@ -2569,6 +2570,67 @@
       "fromQuiet": "Vorher war es still im Chat",
       "toLib": "Zur Bibliothek",
       "early": "Für Vorschläge zu Preisen und Auswahl ist der Stream noch zu kurz (ab 45 Minuten oder mit einem früheren Stream zum Vergleich)."
+    },
+    "recipe": {
+      "heading": "Wie soll der Stream heute werden?",
+      "explain": "Ein Stream-Rezept stellt Balance, Helfer, Community-Ziel, Warteschlange und Auto-Lebendig passend zum Abend ein. Preise und die Auswahl der Effekte bleiben, wie sie sind.",
+      "namePh": "z. B. Freitagabend",
+      "nameAria": "Name für das eigene Rezept",
+      "save": "Aktuellen Stand als Rezept speichern",
+      "undo": "Zurück zu vor „{name}“",
+      "active": "aktiv",
+      "del": "Rezept löschen",
+      "same": "Alles ist schon so eingestellt.",
+      "willChange": "Das ändert sich:",
+      "apply": "Anwenden",
+      "cancel": "Abbrechen",
+      "done": "„{name}“ ist eingestellt.",
+      "deleted": "Gelöscht.",
+      "needName": "Bitte einen Namen eingeben.",
+      "saved": "Gespeichert. Das Rezept steht jetzt oben.",
+      "undone": "Wieder wie vorher.",
+      "on": "an",
+      "off": "aus",
+      "min": "{n} min",
+      "slots": "{n} Plätze",
+      "k": {
+        "balance": "Balance",
+        "mercy": "Gnadenregel",
+        "factions": "Helfer gegen Chaos",
+        "goalKind": "Community-Ziel",
+        "goalWindowMin": "Endspurt-Zeit",
+        "maxQueue": "Warteschlange",
+        "autoIdle": "Auto-Lebendig"
+      },
+      "g": {
+        "chaos": "Chaos sammeln",
+        "together": "Gemeinsam (Mitspieler zählen)",
+        "sprint": "Endspurt",
+        "tug": "Tauziehen Hilfe gegen Chaos"
+      },
+      "explainCs2": "Ein Stream-Rezept stellt Community-Ziel, Warteschlange und Auto-Lebendig passend zum Abend ein. Preise und die Auswahl der Effekte bleiben, wie sie sind."
+    },
+    "bkWhyRecipe": "vor einem Stream-Rezept",
+    "vp": {
+      "q": "Wie erfahren Zuschauer, was sie alles auslösen können?",
+      "heading": "Zuschauer-Seite",
+      "explain": "Eine Seite mit allen aktiven Effekten, Preisen und Beschreibungen. ChaosCore läuft nur auf deinem PC, deshalb lädst du die Seite als eine Datei herunter und legst sie öffentlich ab (zum Beispiel bei GitHub Pages). Den Link trägst du hier ein: Er erscheint im Panel-Text und bei !effekte.",
+      "download": "Seite herunterladen",
+      "open": "In neuem Fenster ansehen",
+      "urlL": "Öffentliche Adresse der Seite (optional)",
+      "save": "Speichern",
+      "moments": "Die stärksten Momente des letzten Streams zeigen",
+      "names": "Dabei die Namen der Zuschauer nennen",
+      "panelL": "Text für ein Twitch-Panel",
+      "copy": "Panel-Text kopieren",
+      "frameT": "Vorschau der Zuschauer-Seite",
+      "counts": "{help} Hilfe · {harm} Chaos · {bits} Bits-Stufen · {menu} im Bits-Menü · {moments} Momente",
+      "downloaded": "Heruntergeladen. Lade die Datei nach jeder größeren Änderung an den Effekten neu hoch.",
+      "urlSaved": "Gespeichert. !effekte nennt jetzt diesen Link.",
+      "urlCleared": "Link entfernt.",
+      "copied": "Kopiert. Auf Twitch: Kanal → Über → Panels bearbeiten.",
+      "copyManual": "Text ist markiert, kopiere ihn mit Strg+C.",
+      "countsAll": "{all} Effekte · {bits} Bits-Stufen · {menu} im Bits-Menü · {moments} Momente"
     }
   }
 }

@@ -154,6 +154,18 @@
       <ul class="ready-list" id="readyList"><li class="muted" data-i18n="dash.checking">Prüfe …</li></ul>
       <button type="button" class="ghostBtn" id="cockpitToggle" style="margin-top:8px" data-i18n="dash.cockpitOn">Cockpit-Ansicht (zweiter Monitor)</button>
     </div>
+    <div class="card full" id="recipeCard">
+      <h2 data-i18n="dash.recipe.heading">Wie soll der Stream heute werden?</h2>
+      <div class="muted" id="rcExplain" data-i18n="dash.recipe.explain">Ein Stream-Rezept stellt Balance, Helfer, Community-Ziel, Warteschlange und Auto-Lebendig passend zum Abend ein. Preise und die Auswahl der Effekte bleiben, wie sie sind.</div>
+      <div class="rc-grid" id="rcList"></div>
+      <div class="rc-preview" id="rcPreview" hidden></div>
+      <div class="rc-foot">
+        <input id="rcName" class="ss-input" maxlength="40" placeholder="z. B. Freitagabend" data-i18n-ph="dash.recipe.namePh" aria-label="Name für das eigene Rezept" data-i18n-aria="dash.recipe.nameAria">
+        <button type="button" class="ghostBtn" id="rcSave" data-i18n="dash.recipe.save">Aktuellen Stand als Rezept speichern</button>
+        <button type="button" class="ghostBtn" id="rcUndo" hidden>Zurück zu vorher</button>
+      </div>
+      <span class="muted" id="rcMsg" role="status" style="display:block;margin-top:6px"></span>
+    </div>
     <div class="card full" id="streamInfoCard">
         <h2 data-i18n="dash.siHeading">Stream-Infos</h2>
         <div class="muted" data-i18n="dash.siExplain">Titel, Kategorie und Tags direkt bei Twitch ändern - ohne die Twitch-Seite zu öffnen.</div>
@@ -192,7 +204,7 @@
           </div>
         </div>
         <div id="rvBody" class="rv-body"><span class="muted" data-i18n="dash.review.loading">Lädt …</span></div>
-        <p class="muted" style="font-size:12px;margin:10px 0 0" data-i18n="dash.review.how">Die Chat-Reaktion vergleicht die Nachrichten in der Minute ab dem Effekt mit dem üblichen Chat davor (Bots und !Befehle zählen nicht). „5×“ heißt: fünfmal so viel los wie sonst. Vorschläge ändern nichts von selbst.</p>
+        <p class="muted" style="font-size:12px;margin:10px 0 0" data-i18n="dash.review.how">Die Chat-Reaktion vergleicht die Nachrichten in der Minute ab dem Effekt mit dem üblichen Chat davor (Bots und !Befehle zählen nicht). „5×“ heißt: fünfmal so viel los wie sonst, „+12“: vorher war es still, danach kamen 12 Nachrichten. Vorschläge ändern nichts von selbst.</p>
       </div>
       <div data-tab="survive" class="card" style="grid-column:1/-1" data-only="pz" id="pzsCard">
         <div class="ss-head">
@@ -1198,6 +1210,29 @@
       </div>
       </section>
       <section class="section" data-section="history" data-area="community">
+      <div data-tab="page" class="card full" id="viewerPageCard">
+        <h3 class="q" data-i18n="dash.vp.q">Wie erfahren Zuschauer, was sie alles auslösen können?</h3>
+        <h2 data-i18n="dash.vp.heading">Zuschauer-Seite</h2>
+        <div class="muted" data-i18n="dash.vp.explain">Eine Seite mit allen aktiven Effekten, Preisen und Beschreibungen. ChaosCore läuft nur auf deinem PC, deshalb lädst du die Seite als eine Datei herunter und legst sie öffentlich ab (zum Beispiel bei GitHub Pages). Den Link trägst du hier ein: Er erscheint im Panel-Text und bei !effekte.</div>
+        <div class="vp-grid">
+          <div class="vp-side">
+            <div class="vp-counts muted" id="vpCounts"></div>
+            <div class="vp-acts">
+              <button type="button" class="primary" id="vpDownload" data-i18n="dash.vp.download">Seite herunterladen</button>
+              <button type="button" class="ghostBtn" id="vpOpen" data-i18n="dash.vp.open">In neuem Fenster ansehen</button>
+            </div>
+            <label class="muted" for="vpUrl" style="display:block;margin-top:14px" data-i18n="dash.vp.urlL">Öffentliche Adresse der Seite (optional)</label>
+            <div class="vp-url"><input id="vpUrl" class="ss-input" maxlength="300" placeholder="https://name.github.io/effekte.html"><button type="button" class="ghostBtn" id="vpSave" data-i18n="dash.vp.save">Speichern</button></div>
+            <label class="vp-check"><input type="checkbox" id="vpMoments"> <span data-i18n="dash.vp.moments">Die stärksten Momente des letzten Streams zeigen</span></label>
+            <label class="vp-check"><input type="checkbox" id="vpNames"> <span data-i18n="dash.vp.names">Dabei die Namen der Zuschauer nennen</span></label>
+            <label class="muted" for="vpPanel" style="display:block;margin-top:14px" data-i18n="dash.vp.panelL">Text für ein Twitch-Panel</label>
+            <textarea id="vpPanel" class="ss-input" rows="8" readonly></textarea>
+            <button type="button" class="ghostBtn" id="vpCopy" data-i18n="dash.vp.copy">Panel-Text kopieren</button>
+            <span class="muted" id="vpMsg" role="status" style="display:block;margin-top:6px"></span>
+          </div>
+          <iframe id="vpFrame" class="vp-frame" title="Vorschau der Zuschauer-Seite" sandbox="allow-scripts" data-i18n-title="dash.vp.frameT"></iframe>
+        </div>
+      </div>
       <div data-tab="people" class="card full" id="chatNowCard">
         <h2 data-i18n="dash.cnHeading">Gerade im Chat</h2>
         <div class="muted" data-i18n="dash.cnIntro">Nur für dich, nie im Overlay. Twitch zählt, wer mit dem Chat verbunden ist (nicht jeden, der zuschaut), und aktualisiert das mit ein paar Minuten Verzögerung.</div>
@@ -1685,6 +1720,8 @@
   //@include dashboard/viewers-now.js
   //@include dashboard/search.js
   //@include dashboard/review.js
+  //@include dashboard/recipes.js
+  //@include dashboard/viewer-page.js
 })();
 </script>
 </body>

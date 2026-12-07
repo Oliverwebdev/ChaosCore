@@ -28,7 +28,7 @@ const TABS = {
   effects: [['list', 'Effekte'], ['library', 'Bibliothek'], ['rules', 'Regeln'], ['prep', 'Vorbereitung'], ['try', 'Ausprobieren'], ['hardcore', 'Hardcore']],
   highlights: [['list', 'Highlights'], ['rules', 'Automatik'], ['ai', 'KI-Assistent'], ['uploads', 'Uploads']],
   stats: [['survive', 'Überleben'], ['figure', 'Figur'], ['ranks', 'Ranglisten'], ['session', 'Session'], ['season', 'Season'], ['history', 'Verlauf'], ['review', 'Rückblick'], ['opts', 'Einstellungen']],
-  community: [['goal', 'Ziel & Chat'], ['people', 'Zuschauer'], ['log', 'Protokoll']],
+  community: [['goal', 'Ziel & Chat'], ['people', 'Zuschauer'], ['page', 'Zuschauer-Seite'], ['log', 'Protokoll']],
   overlay: [['studio', 'Studio'], ['tech', 'OBS & Technik']],
   obs: [['conn', 'Verbindung'], ['clips', 'Clips & Aufnahme'], ['scenes', 'Szenen & Programme']],
   bits: [['ladder', 'Bits-Leiter'], ['try', 'Ausprobieren'], ['more', 'Menü & Guthaben']],
@@ -38,7 +38,7 @@ const TABS = {
 // Einfach oder Alles: "Einfach" zeigt je Bereich nur die Reiter, die man im Alltag braucht; der Rest ist
 // einen Klick entfernt ("+N weitere"). Gemerkt im Fenster-Profil (localStorage). Neue Nutzer starten einfach.
 const SIMPLE_TABS = {
-  effects: ['list', 'prep', 'try'], highlights: ['list'], stats: ['review', 'survive', 'figure', 'session'], community: ['goal', 'people'],
+  effects: ['list', 'prep', 'try'], highlights: ['list'], stats: ['review', 'survive', 'figure', 'session'], community: ['goal', 'people', 'page'],
   overlay: ['studio'], obs: ['conn'], bits: ['ladder', 'try'], settings: ['games', 'safety', 'look'], system: ['update', 'pc', 'backup'],
 };
 let uiLevel = 'simple';
@@ -130,6 +130,7 @@ function showSection(name) {
   if ($('subtabs')) $('subtabs').dataset.key = '';
   paintTabs();
   if (area === 'stats') window.__uccStatsRefresh?.();
+  if (area === 'live') window.__uccRecipes?.load();
   try { sessionStorage.setItem('ucc_section', area); } catch { /* Speicher gesperrt */ }
 }
 for (const b of navButtons) b.onclick = () => { showSection(b.dataset.nav); window.scrollTo({ top: 0, behavior: 'smooth' }); };
