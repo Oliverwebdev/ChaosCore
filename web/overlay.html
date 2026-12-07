@@ -197,8 +197,8 @@
   @keyframes flash-soft { 0% { opacity: 0 } 25% { opacity: .35 } 100% { opacity: 0 } }
 
   /* ---- Toast ---- */
-  #toast { position: absolute; left: 50%; bottom: 36px; transform: translate(-50%, 200%); padding: 10px 20px; font-size: 15px; transition: transform .4s; max-width: 80vw; text-align: center; }
-  #toast.show { transform: translate(-50%, 0); }
+  #toast { position: absolute; left: 50%; bottom: 36px; transform: translate(-50%, 200%); padding: 10px 20px; font-size: 15px; transition: transform .4s, opacity .3s; opacity: 0; max-width: 80vw; text-align: center; }
+  #toast.show { transform: translate(-50%, 0); opacity: 1; }
   #toast b { color: var(--accent); }
 
   /* ---- Session Stats: ruhige Glasfläche, große Zahlen, sanfte

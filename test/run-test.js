@@ -3032,6 +3032,21 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       await page.waitForTimeout(600);
       const hi = await page.evaluate(() => ({ n: document.querySelectorAll('#historyList li').length, c: document.getElementById('history').className }));
       yes(hi.n > 0 && hi.n <= 20 && /compact/.test(hi.c) && /no-time/.test(hi.c) && (hi.n <= 12 || /dense/.test(hi.c)), `Verlauf kompakt: ${JSON.stringify(hi)}`);
+      // Spieler-HUD mit festen Zuständen: das Gefährlichste zuerst, höchstens 4 Lage-Chips, genaue Werte, Wund-Moment mit Figur
+      const hudFx = await page.evaluate(() => {
+        const H = window.__ucc.hud; const out = {};
+        H.setData({ hp: 31, zombiesNear: 12, infected: true, moodles: { panic: 4, hungry: 1, wet: 2, pain: 3 }, stats: { panic: 100, pain: 70, wetness: 40 }, body: [{ p: 'ForeArm_R', w: 'b', bleed: true }], hands: { r: { name: 'Axt', cond: 20 } }, char: { name: 'Fix Ture' } });
+        out.crit = { on: document.getElementById('hud').classList.contains('on'), chips: [...document.querySelectorAll('#hud .h-chip .ck')].map((e) => e.textContent), vals: [...document.querySelectorAll('#hud .h-chip .cv')].map((e) => e.textContent), more: document.querySelector('#hud .h-more')?.textContent || '', hp: document.querySelector('#hud .h-hp b')?.textContent };
+        H.setData({ hp: 95, moodles: {}, body: [], char: { name: 'Ruhig' } });
+        out.calm = { chips: document.querySelectorAll('#hud .h-chip').length, ok: !!document.querySelector('#hud .h-ok') };
+        H.onEvent({ k: 'wound', part: 'UpperLeg_L', w: 'd' });
+        out.moment = { fig: !!document.querySelector('#hudMoment .m-fig svg .bp.focus'), v: document.querySelector('#hudMoment .v')?.textContent };
+        H.setData(null);
+        return out;
+      });
+      yes(hudFx.crit.on && JSON.stringify(hudFx.crit.chips) === '["Infiziert","Blutet","Panik","Zombies"]' && hudFx.crit.more === '+2' && hudFx.crit.hp === '31' && hudFx.crit.vals.includes('100 %') && hudFx.crit.vals.includes('rechter Unterarm'), `HUD kritisch: ${JSON.stringify(hudFx.crit)}`);
+      yes(hudFx.calm.chips === 0 && hudFx.calm.ok, `HUD ruhig: ${JSON.stringify(hudFx.calm)}`);
+      yes(hudFx.moment.fig && hudFx.moment.v === 'linker Oberschenkel', `Wund-Moment: ${JSON.stringify(hudFx.moment)}`);
       eq(JSON.stringify(errs), '[]', 'keine Skriptfehler im Overlay');
     } finally { await browser.close(); }
   } else {

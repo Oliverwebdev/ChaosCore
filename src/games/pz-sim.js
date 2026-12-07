@@ -12,20 +12,29 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const BOOT = () => `sim-${Date.now().toString(36)}`;
 
 // Ablauf in Sekunden (wiederholt sich): erzählt eine kleine Geschichte, die jede Anzeige einmal auslöst
+// Stimmig: Wunden kosten Leben, offene Wunden bluten (Leben sinkt jede Sekunde), ein Verband stoppt die Blutung,
+// danach heilt Leben langsam. Ein Biss infiziert. Nach "reset" beginnt eine neue Figur.
 export const SIM_STORY = [
   { at: 4, k: 'zombies', n: 6, say: 'Zombies tauchen auf' },
-  { at: 12, k: 'wound', part: 'Hand_L', w: 's', say: 'Kratzer an der linken Hand' },
+  { at: 12, k: 'wound', part: 'Hand_L', w: 's', hp: 6, say: 'Kratzer an der linken Hand' },
   { at: 18, k: 'moodle', id: 'panic', lvl: 3, say: 'Panik' },
   { at: 26, k: 'kill', n: 4 },
+  { at: 30, k: 'bandage', part: 'Hand_L', say: 'Verband an der Hand' },
   { at: 32, k: 'calm' },
   { at: 40, k: 'weather', rain: 70, storm: true, say: 'Gewitter' },
-  { at: 52, k: 'wound', part: 'ForeArm_R', w: 'b', infect: true, say: 'Biss am rechten Unterarm' },
-  { at: 60, k: 'hp', hp: 22, say: 'Wenig Leben' },
-  { at: 70, k: 'bandage', part: 'ForeArm_R' },
-  { at: 80, k: 'hp', hp: 70 },
+  { at: 48, k: 'zombies', n: 9, say: 'Eine Horde im Regen' },
+  { at: 52, k: 'wound', part: 'ForeArm_R', w: 'b', hp: 18, infect: true, say: 'Biss am rechten Unterarm' },
+  { at: 54, k: 'moodle', id: 'panic', lvl: 4 },
+  { at: 58, k: 'wound', part: 'UpperLeg_L', w: 'd', hp: 20, say: 'Tiefe Wunde am Oberschenkel' },
+  { at: 70, k: 'bandage', part: 'ForeArm_R', say: 'Verband am Arm' },
+  { at: 72, k: 'bandage', part: 'UpperLeg_L' },
+  { at: 76, k: 'kill', n: 15 },
+  { at: 80, k: 'calm' },
   { at: 90, k: 'weather', rain: 0, storm: false },
-  { at: 100, k: 'reset' },
+  { at: 100, k: 'reset', say: 'Neue Figur' },
 ];
+// Szenen zum Ausprobieren (Knopf im Dashboard, Tests): springt an eine Stelle der Geschichte
+export const SIM_SCENES = { calm: 1, scratch: 13, fight: 20, storm: 49, bitten: 53, critical: 66, bandaged: 81 };
 const LOOP = 110;
 
 function freshState() {
@@ -79,6 +88,22 @@ export class PzSim extends EventEmitter {
   setOpts(o = {}) { this.opts = { ...this.opts, hud: !!o.hud }; if (!this.opts.hud) this.hud = null; }
   setPaused(p) { this.paused = !!p; }
 
+  // Szene vorspulen: Geschichte von vorn bis zur Stelle abspielen, ohne Momente auszulösen (nur der Zustand zählt)
+  scene(name) {
+    const to = SIM_SCENES[name];
+    if (to == null) throw new Error(`Unbekannte Szene: ${name}`);
+    const opts = this.opts;
+    this.opts = { ...opts, hud: false };
+    const kills = this.s.kills;
+    this.s = freshState(); this.s.kills = kills; this.sec = 0; this.ev = [];
+    const wasPaused = this.paused; this.paused = false;
+    const timer = this.timer; this.timer = null;
+    const emit = this.emit; this.emit = () => false;
+    try { for (let i = 0; i < to; i += 1) this.step(); } finally { this.emit = emit; this.timer = timer; this.paused = wasPaused; this.opts = opts; }
+    this.step();
+    return { scene: name, sec: this.sec };
+  }
+
   event(k, data = {}) {
     this.evN += 1;
     this.ev.push({ id: this.evN, k, t: Math.floor(Date.now() / 1000), ...data });
@@ -101,6 +126,16 @@ export class PzSim extends EventEmitter {
     if (lvl > before && lvl >= 2) this.event('moodle', { id, lvl });
   }
 
+  // Schmerz und "Verletzt" folgen aus den Wunden und dem Leben, nicht aus der Geschichte
+  painFromWounds() {
+    const s = this.s;
+    const open = s.body.filter((b) => b.w && !b.band).length, all = s.body.filter((b) => b.w).length;
+    const pain = Math.min(4, open * 2 + (all - open));
+    this.moodle('pain', pain); s.stats.pain = pain * 22;
+    this.moodle('bleeding', Math.min(4, s.body.filter((b) => b.bleed).length));
+    this.moodle('injured', s.hp < 30 ? 3 : s.hp < 60 ? 2 : s.hp < 85 ? 1 : 0);
+  }
+
   setHp(hp) {
     const was = this.s.hp;
     this.s.hp = clamp(hp, 0, 100);
@@ -112,13 +147,13 @@ export class PzSim extends EventEmitter {
     const s = this.s;
     switch (e.k) {
       case 'zombies': s.zombiesNear += e.n; break;
-      case 'wound': this.wound(e.part, e.w); if (e.infect && !s.infected) { s.infected = true; s.stats.zombie_infection = 5; this.event('infected', {}); } break;
+      case 'wound': this.wound(e.part, e.w); if (e.hp) this.setHp(s.hp - e.hp); this.painFromWounds(); if (e.infect && !s.infected) { s.infected = true; s.stats.zombie_infection = 5; this.event('infected', {}); } break;
       case 'moodle': this.moodle(e.id, e.lvl); s.stats[e.id] = e.lvl * 25; break;
       case 'kill': s.kills += e.n; s.zombiesNear = Math.max(0, s.zombiesNear - e.n); s.track.swings += e.n * 3; s.track.hits += e.n * 2; break;
       case 'calm': this.moodle('panic', 0); s.stats.panic = 0; s.zombiesNear = 0; break;
       case 'weather': Object.assign(s.climate, { rain: e.rain, storm: e.storm }); s.stats.wetness = e.rain ? 40 : 0; this.moodle('wet', e.rain ? 2 : 0); break;
-      case 'hp': this.setHp(e.hp); this.moodle('injured', e.hp < 50 ? 3 : 0); break;
-      case 'bandage': { const b = s.body.find((x) => x.p === e.part); if (b) { b.band = true; b.bleed = false; } break; }
+      case 'hp': this.setHp(e.hp); break;
+      case 'bandage': { const b = s.body.find((x) => x.p === e.part); if (b) { b.band = true; b.bleed = false; } this.painFromWounds(); break; }
       case 'reset': { const keep = s.kills; this.s = freshState(); this.s.kills = keep; break; }
       default: break;
     }
@@ -135,6 +170,11 @@ export class PzSim extends EventEmitter {
       s.stats.fatigue = clamp(s.stats.fatigue + 0.1, 0, 100);
       if (s.stats.hunger >= 25) this.moodle('hungry', s.stats.hunger >= 50 ? 2 : 1);
       if (s.stats.thirst >= 25) this.moodle('thirst', s.stats.thirst >= 50 ? 2 : 1);
+      // Blutung kostet Leben, ohne offene Wunde heilt es langsam
+      const bleeding = s.body.filter((b) => b.bleed).length;
+      if (bleeding) this.setHp(s.hp - 0.7 * bleeding);
+      else if (s.hp < 90) s.hp = Math.min(90, s.hp + 0.4);
+      if (this.sec % 5 === 0) this.painFromWounds();
       s.hour = Math.round(((s.hour + 1 / 60) % 24) * 10) / 10;
       s.hours = Math.round((s.hours + 1 / 60) * 100) / 100;
       s.track.walked += s.state.car ? 0 : 1;
@@ -144,7 +184,7 @@ export class PzSim extends EventEmitter {
     const beat = this.beatDoc();
     this.last = beat;
     this.emit('beat', beat);
-    if (this.opts.hud && this.alive) { const { ev, evN, boot, ...rest } = beat.hud; void ev; void evN; void boot; this.hud = { ...rest, at: Date.now(), sim: true }; this.emit('hud', this.hud); }
+    if (this.opts.hud && this.alive) { const { ev, evN, boot, ...rest } = beat.hud; void ev; void evN; void boot; this.hud = { ...rest, hp: beat.hp, zombiesNear: beat.zombiesNear, hours: beat.hours, kills: beat.kills, track: beat.track, at: Date.now(), sim: true }; this.emit('hud', this.hud); }
   }
 
   beatDoc() {

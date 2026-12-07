@@ -13,7 +13,6 @@ function paintHudConfig(d) {
   if (sig === hudCfgSig) return;
   hudCfgSig = sig;
   const c = d.config || {};
-  $('hudShow').checked = d.on !== false;
   $('hudNeed').value = String(c.needLevel || 2);
   $('hudZombies').value = String(c.zombiesNeed || 5);
   if (document.activeElement !== $('stuLook')) $('stuLook').value = c.look || 'auto';
@@ -32,18 +31,21 @@ function paintHudConfig(d) {
   }));
 }
 
+// Woher die Werte kommen: Spielstand, Simulator oder noch nichts. Im Simulator springen Knöpfe zu Szenen,
+// damit man das HUD in der Studio-Bühne in jeder Lage prüfen kann.
 function paintHudLive(d) {
-  const h = d.hud;
-  if (!h) { $('hudLive').textContent = tr('dash.hudNoData', 'Noch keine Werte: Spiel starten (Mod 1.5.0) oder unter Effekte → Ausprobieren den Simulator einschalten.'); return; }
-  const moods = Object.entries(h.moodles || {}).map(([k, v]) => `${k} ${v}`).join(', ') || '–';
-  const wounds = (h.body || []).filter((b) => b.w).map((b) => `${b.p}: ${b.w}`).join(', ') || '–';
-  $('hudLive').textContent = `${d.sim ? tr('dash.simTag', 'Simulator') + ' · ' : ''}${h.char?.name || ''} · ${tr('dash.hudMoods', 'Zustände')}: ${moods} · ${tr('dash.hudWounds', 'Wunden')}: ${wounds}${h.infected ? ' · ' + tr('dash.hudInfected', 'INFIZIERT') : ''}`;
+  const t = !d.hud ? tr('dash.hudNoData', 'Noch keine Werte: Spiel starten (Mod 1.5.0) oder unter Effekte → Ausprobieren den Simulator einschalten.')
+    : d.sim ? tr('dash.hudFromSim', 'Werte kommen gerade aus dem Simulator (erfunden). Spring zu einer Lage und schau auf die Bühne:')
+      : tr('dash.hudFromSave', 'Werte kommen live aus deinem Spielstand „{save}“.').replace('{save}', d.save || '–');
+  if ($('hudLive').textContent !== t) $('hudLive').textContent = t;
+  $('hudScenes').hidden = !(d.hud && d.sim);
 }
 
 function paintSim(s) {
   $('simToggle').textContent = s.on ? tr('dash.simStop', 'Simulator beenden') : tr('dash.simStart', 'Simulator starten');
   $('simToggle').classList.toggle('primary', !s.on);
   $('simReset').disabled = !s.on; $('simPause').disabled = !s.on;
+  for (const b of document.querySelectorAll('#simScenes [data-scene], #hudScenes [data-scene]')) b.disabled = !s.on;
   $('simCalls').textContent = s.on && s.calls.length ? tr('dash.simCalls', 'Zuletzt im Simulator: {list}').replace('{list}', s.calls.map((c) => `${c.cmd} (${c.user || '–'})`).join(', ')) : '';
 }
 
@@ -58,7 +60,6 @@ async function hudPoll() {
 }
 setInterval(hudPoll, 2000);
 
-$('hudShow').onchange = async () => { try { await api('features', { set: { hud: $('hudShow').checked } }); hudCfgSig = ''; } catch (e) { $('hudMsg').textContent = e.message; } };
 $('hudNeed').onchange = () => hudSave({ needLevel: Number($('hudNeed').value) });
 $('hudZombies').onchange = () => hudSave({ zombiesNeed: Number($('hudZombies').value) });
 $('stuLook').onchange = () => hudSave({ look: $('stuLook').value }, tr('dash.layoutSaved', 'Gespeichert.'));
@@ -68,18 +69,11 @@ $('hudCards').onchange = () => hudSave({ cards: $('hudCards').checked });
 $('hudFigure').onchange = () => hudSave({ figure: $('hudFigure').checked });
 $('hudCardFigure').onclick = () => api('hud/card', { kind: 'figure' }).then(() => { $('hudMsg').textContent = tr('dash.hudCardShown', 'Im Overlay eingeblendet.'); }).catch((e) => { $('hudMsg').textContent = e.message; });
 $('hudCardFile').onclick = () => api('hud/card', { kind: 'file' }).then(() => { $('hudMsg').textContent = tr('dash.hudCardShown', 'Im Overlay eingeblendet.'); }).catch((e) => { $('hudMsg').textContent = e.message; });
-// Handy-Vorschau: das echte Overlay, so klein wie auf einem Telefon (390 px breit) - zeigt, was dort noch lesbar ist
-$('hudPhone').onclick = () => {
-  const f = $('hudPhoneFrame');
-  f.hidden = !f.hidden;
-  if (!f.hidden) { f.src = '/overlay?preview=1'; f.onload = () => { try { const d = f.contentDocument; d.documentElement.style.zoom = String(390 / 1920); d.body.style.width = '1920px'; d.body.style.height = '1080px'; } catch { /* egal */ } }; }
-  else f.src = 'about:blank';
-};
-
 $('simToggle').onclick = async () => {
   try { const on = $('simToggle').textContent === tr('dash.simStart', 'Simulator starten'); paintSim(await api('sim', { on })); $('simMsg').textContent = on ? tr('dash.simOnMsg', 'Läuft. Echte Einlösungen werden erstattet.') : ''; refresh(); }
   catch (e) { $('simMsg').textContent = e.message; }
 };
+for (const b of document.querySelectorAll('#simScenes [data-scene], #hudScenes [data-scene]')) b.onclick = () => api('sim', { on: true, scene: b.dataset.scene }).then(paintSim).catch((e) => { ($('hudCard')?.offsetParent ? $('hudMsg') : $('simMsg')).textContent = e.message; });
 $('simReset').onclick = () => api('sim', { on: true, reset: true }).then(paintSim).catch((e) => { $('simMsg').textContent = e.message; });
 let simPaused = false;
 $('simPause').onclick = () => { simPaused = !simPaused; $('simPause').textContent = simPaused ? tr('dash.simResume', 'Weiter') : tr('dash.simPause', 'Anhalten'); api('sim', { on: true, paused: simPaused }).then(paintSim).catch((e) => { $('simMsg').textContent = e.message; }); };

@@ -30,4 +30,26 @@ assert.equal(S.fitsNow(bandage, { body: [{ p: 'ForeArm_R', bleed: true, band: tr
 assert.deepEqual(S.fitsNow({ effect: { game: { cmd: 'heal' } } }, {}, { ...link, hp: 40 }, 'en'), { k: 'lowhp', w: 'Low health' });
 assert.deepEqual(S.fitsNow({ effect: { game: { cmd: 'stat', args: { stat: 'PANIC', delta: -50 } } } }, { moodles: { panic: 3 } }, link, 'de'), { k: 'stat:panic', w: 'Panik' });
 assert.equal(S.fitsNow(bandage, {}, { ...link, connected: false }, 'de'), null, 'ohne Spiel nie');
+
+// Simulator stimmig: Wunden kosten Leben, offene Wunden bluten, Verband stoppt Blutung, Biss infiziert
+const { PzSim, SIM_SCENES } = await import('../src/games/pz-sim.js');
+const sim = new PzSim({ logger: { info() {}, warn() {} } });
+sim.setOpts({ hud: true });
+const at = (name) => { sim.scene(name); return sim.hud; };
+let h = at('calm');
+assert.ok(h.hp >= 90 && !h.infected && !h.body.length && h.track && h.hours > 0, JSON.stringify(h).slice(0, 200));
+h = at('bitten');
+assert.ok(h.infected && h.body.some((b) => b.p === 'ForeArm_R' && b.w.includes('b') && b.bleed), 'Biss blutet und infiziert');
+assert.ok(h.hp < 80 && h.moodles.pain >= 2, `Biss kostet Leben und schmerzt: ${h.hp}`);
+const crit = at('critical');
+assert.ok(crit.hp < h.hp && crit.hp < 40, `Blutung kostet weiter Leben: ${crit.hp}`);
+h = at('bandaged');
+assert.ok(h.body.every((b) => !b.bleed) && !h.moodles.bleeding, 'verbunden: keine Blutung mehr');
+assert.ok(h.infected, 'Infektion bleibt');
+assert.throws(() => sim.scene('quatsch'), /Szene/);
+let moments = 0; sim.on('hudEvent', () => { moments += 1; });
+sim.scene('critical');
+assert.equal(moments, 0, 'Vorspulen löst keine Momente aus');
+assert.deepEqual(Object.keys(SIM_SCENES), ['calm', 'scratch', 'fight', 'storm', 'bitten', 'critical', 'bandaged']);
+sim.close();
 console.log('OVERLAY-OK');

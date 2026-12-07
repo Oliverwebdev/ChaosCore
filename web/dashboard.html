@@ -561,10 +561,14 @@
       </div>
       <div data-for="hud" class="card full" id="hudCard" data-only="pz">
         <h2 data-i18n="dash.hudHeading">Spieler-HUD</h2>
-        <div class="muted" data-i18n="dash.hudIntro">Live-Werte deiner Figur im Overlay. Wenig dauerhaft, viel nur bei Bedarf: Pro Feld wählst du „Immer“, „Bei Bedarf“ (nur wenn es wichtig ist) oder „Nie“. Zuschauer rufen mit !figur und !akte zwei Karten auf.</div>
-        <div class="row2" style="align-items:center;margin-top:10px">
-          <label class="muted" for="hudShow" data-i18n="dash.hudShow">HUD im Overlay zeigen</label>
-          <label class="switch"><input id="hudShow" type="checkbox"><span></span></label>
+        <div class="muted" data-i18n="dash.hudIntro2">Zeigt, was das Spiel verbirgt: genaue Werte, Körperstelle jeder Wunde, Infektion, Zustand der Waffe. Oben stehen höchstens vier Dinge, das gefährlichste zuerst. Pro Feld wählst du „Immer“, „Bei Bedarf“ (nur wenn es wichtig ist) oder „Nie“. Zuschauer rufen mit !figur und !akte zwei Karten auf.</div>
+        <div id="hudLive" class="explain" style="margin-top:10px"></div>
+        <div class="hud-scenes" id="hudScenes" hidden>
+          <button type="button" class="ghostBtn" data-scene="calm" data-i18n="dash.simSceneCalm">Ruhe</button>
+          <button type="button" class="ghostBtn" data-scene="fight" data-i18n="dash.simSceneFight">Kampf</button>
+          <button type="button" class="ghostBtn" data-scene="bitten" data-i18n="dash.simSceneBitten">Gebissen</button>
+          <button type="button" class="ghostBtn" data-scene="critical" data-i18n="dash.simSceneCritical">Kritisch</button>
+          <button type="button" class="ghostBtn" data-scene="bandaged" data-i18n="dash.simSceneBandaged">Verbunden</button>
         </div>
         <div id="hudFields" class="hud-fields"></div>
         <div class="row2" style="margin-top:10px">
@@ -581,11 +585,8 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button type="button" id="hudCardFigure" data-i18n="dash.hudShowFigure">Charakterkarte zeigen</button>
           <button type="button" id="hudCardFile" data-i18n="dash.hudShowFile">Überlebensakte zeigen</button>
-          <button type="button" id="hudPhone" data-i18n="dash.hudPhone">Handy-Vorschau</button>
         </div>
         <span class="muted" id="hudMsg"></span>
-        <div id="hudLive" class="hud-live muted" style="margin-top:10px"></div>
-        <iframe id="hudPhoneFrame" title="Handy-Vorschau" hidden style="margin-top:10px;width:390px;height:220px;border:1px solid var(--line);border-radius:12px;background:#000"></iframe>
       </div>
       <div data-for="chatbox" class="card" id="chatBoxCard">
         
@@ -1038,6 +1039,16 @@
           <button type="button" id="simReset" data-i18n="dash.simReset">Von vorn</button>
           <button type="button" id="simPause" data-i18n="dash.simPause">Anhalten</button>
           <span class="muted" id="simMsg"></span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center" id="simScenes">
+          <span class="muted" data-i18n="dash.simScene">Springen zu:</span>
+          <button type="button" class="ghostBtn" data-scene="calm" data-i18n="dash.simSceneCalm">Ruhe</button>
+          <button type="button" class="ghostBtn" data-scene="scratch" data-i18n="dash.simSceneScratch">Kratzer</button>
+          <button type="button" class="ghostBtn" data-scene="fight" data-i18n="dash.simSceneFight">Kampf</button>
+          <button type="button" class="ghostBtn" data-scene="storm" data-i18n="dash.simSceneStorm">Horde im Gewitter</button>
+          <button type="button" class="ghostBtn" data-scene="bitten" data-i18n="dash.simSceneBitten">Gebissen</button>
+          <button type="button" class="ghostBtn" data-scene="critical" data-i18n="dash.simSceneCritical">Kritisch</button>
+          <button type="button" class="ghostBtn" data-scene="bandaged" data-i18n="dash.simSceneBandaged">Verbunden</button>
         </div>
         <div id="simCalls" class="muted" style="margin-top:8px;font-size:12px"></div>
       </div>

@@ -837,3 +837,4 @@ body.cockpit .lv-title { font-size: 2.2em; }
 #inspSet > .card { border: 0; padding: 0; margin: 0 0 14px; background: transparent; box-shadow: none; }
 #inspSet > .card h2:first-child { display: none; }
 #inspSet .ow-grid { grid-template-columns: minmax(0, 1fr); }
+.hud-scenes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
