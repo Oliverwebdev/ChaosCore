@@ -888,3 +888,22 @@ body.cockpit .lv-title { font-size: 2.2em; }
 .card.found { outline: 2px solid var(--accent); outline-offset: 3px; transition: outline-color .4s; }
 @media (max-width: 700px) { #searchBtn span, #searchBtn kbd { display: none; } }
 .riskNote { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; background: color-mix(in srgb, var(--warn) 9%, transparent); font-size: 13px; line-height: 1.5; color: var(--ink); }
+/* Rückblick nach dem Stream */
+.rv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.rv-tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; background: var(--panel); }
+.rv-tile b { font-size: 24px; line-height: 1.1; }
+.rv-tile span { color: var(--dim); font-size: 13px; }
+.rv-h { margin: 18px 0 8px; font-size: 15px; }
+.rv-top { margin: 0; padding-left: 22px; line-height: 1.9; }
+.rv-lift { display: inline-block; min-width: 44px; text-align: center; font-weight: 700; border-radius: 8px; padding: 0 6px; font-size: 13px; border: 1px solid var(--line2); }
+.rv-hot { color: #fff; background: var(--bad); border-color: var(--bad); }
+.rv-good { color: var(--ink); background: color-mix(in srgb, var(--ok) 25%, transparent); border-color: var(--ok); }
+.rv-quiet { color: var(--dim); }
+.rv-sug { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rv-sug li { border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.rv-sug li.rv-raise { border-left-color: var(--warn); } .rv-sug li.rv-lower, .rv-sug li.rv-unused { border-left-color: var(--accent); }
+.rv-sug li.rv-fix { border-left-color: var(--bad); } .rv-sug li.rv-quiet { border-left-color: var(--line2); }
+.rv-act { display: flex; gap: 10px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+.rv-more { margin-top: 12px; } .rv-more summary { cursor: pointer; font-weight: 600; }
+.rv-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.rv-table th, .rv-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }

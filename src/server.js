@@ -40,6 +40,7 @@ import { renderPage } from './web-pages.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
 import { PzLink } from './games/adapters/pz.js';
+import { MomentMeter } from './moments.js';
 import { PzSim } from './games/pz-sim.js';
 import { featureOn } from './features.js';
 import { AutoPause } from './auto-pause.js';
@@ -417,6 +418,8 @@ async function main() {
     const bridge = createBridge(cfg);
     const rewardMap = loadRewardMap();
     const engine = new Engine({ cfg, twitch, bridge, gsi, db, actions: actions0, rewardMap, bitsActions: bitsActions0 });
+    engine.moments = new MomentMeter({ store: { get: (sid) => db.kvGet(`moments_${sid}`, {}), set: (sid, v) => db.kvSet(`moments_${sid}`, v) } });
+    twitch.on('chatMessage', (ev) => engine.moments.chat(ev));
     // Session Stats
     const stats = new SessionStats({ cfg, db, logger });
     engine.stats = stats;

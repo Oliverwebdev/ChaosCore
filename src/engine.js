@@ -674,7 +674,8 @@ export class Engine extends EventEmitter {
   async runFast(item) {
     const { action, cat } = item;
     const eff = action.effect || {};
-    if (item.dbId) this.db.set(item.dbId, 'running', { started: Date.now() });
+    item.startedAt = Date.now();
+    if (item.dbId) this.db.set(item.dbId, 'running', { started: item.startedAt });
     try {
       if (eff.overlay) {
         const choice = pick(eff.options);
@@ -723,6 +724,7 @@ export class Engine extends EventEmitter {
     const { action, cat } = item;
     const now = Date.now();
     this.current = { item, title: action.title, user: item.user, color: cat.color, flavor: action.flavor, startedAt: now, endsAt: null, untilStop: false, handle: null };
+    item.startedAt ??= now;
     if (item.dbId) this.db.set(item.dbId, 'running', { started: now });
     // Bits bekommen einen größeren Auftritt - der Betrag nur beim ersten Abschnitt eines Kaufs.
     this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, test: !!item.test,
@@ -822,6 +824,8 @@ export class Engine extends EventEmitter {
     }
     if (item.creditId) { this.db.creditDelete(item.creditId); item.creditId = null; this.refreshCredits(); }
     this.db.set(item.dbId, 'done', { finished: Date.now() });
+    // Moment-Wertung (moments.js): wie stark reagiert der Chat in der Minute ab dem Effekt?
+    this.moments?.track({ redId: item.dbId, sessionId: this.db.session(), actionId: action.id, startTs: item.startedAt });
     this.factionCount(item);
     this.checkMilestone(action);
     if (item.userId) { // anonyme Cheers und der Gemeinschaftstopf haben keinen Zuschauer
@@ -1097,6 +1101,7 @@ export class Engine extends EventEmitter {
   refreshCredits() { if (!this.closed) { this.credits = this.db.creditList(); this.emitState(); } }
 
   close() {
+    this.moments?.close();
     this.closed = true;
     clearInterval(this.creditTick);
     clearInterval(this.decay);

@@ -27,7 +27,7 @@ const AREAS = {
 const TABS = {
   effects: [['list', 'Effekte'], ['library', 'Bibliothek'], ['rules', 'Regeln'], ['prep', 'Vorbereitung'], ['try', 'Ausprobieren'], ['hardcore', 'Hardcore']],
   highlights: [['list', 'Highlights'], ['rules', 'Automatik'], ['ai', 'KI-Assistent'], ['uploads', 'Uploads']],
-  stats: [['survive', 'Überleben'], ['figure', 'Figur'], ['ranks', 'Ranglisten'], ['session', 'Session'], ['season', 'Season'], ['history', 'Verlauf'], ['opts', 'Einstellungen']],
+  stats: [['survive', 'Überleben'], ['figure', 'Figur'], ['ranks', 'Ranglisten'], ['session', 'Session'], ['season', 'Season'], ['history', 'Verlauf'], ['review', 'Rückblick'], ['opts', 'Einstellungen']],
   community: [['goal', 'Ziel & Chat'], ['people', 'Zuschauer'], ['log', 'Protokoll']],
   overlay: [['studio', 'Studio'], ['tech', 'OBS & Technik']],
   obs: [['conn', 'Verbindung'], ['clips', 'Clips & Aufnahme'], ['scenes', 'Szenen & Programme']],
@@ -38,7 +38,7 @@ const TABS = {
 // Einfach oder Alles: "Einfach" zeigt je Bereich nur die Reiter, die man im Alltag braucht; der Rest ist
 // einen Klick entfernt ("+N weitere"). Gemerkt im Fenster-Profil (localStorage). Neue Nutzer starten einfach.
 const SIMPLE_TABS = {
-  effects: ['list', 'prep', 'try'], highlights: ['list'], stats: ['survive', 'figure', 'session'], community: ['goal', 'people'],
+  effects: ['list', 'prep', 'try'], highlights: ['list'], stats: ['review', 'survive', 'figure', 'session'], community: ['goal', 'people'],
   overlay: ['studio'], obs: ['conn'], bits: ['ladder', 'try'], settings: ['games', 'safety', 'look'], system: ['update', 'pc', 'backup'],
 };
 let uiLevel = 'simple';

@@ -5303,6 +5303,17 @@ await t('Eingebaute Twitch-App: voreingestellt, Anmelden ohne eigene App, Wechse
   yes(['id="s2builtin"', 'id="useBuiltin"', 'id="s2own"', 'id="cidMove"', "code === 'rewards_owned'"].every((x) => html.includes(x)), 'Einrichtung: Auswahl der Twitch-App fehlt');
 });
 
+await t('Moment-Wertung und Rückblick: Chat-Reaktion je Effekt, Rückblick mit Vorschlägen, Dashboard-API', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'rv-'));
+  const r = await run('test/unit-review.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
+  yes(r.out.includes('REVIEW-OK'), r.out.slice(-1500));
+  const rv = (await api('review', {})).json;
+  yes(Array.isArray(rv.sessions) && rv.sessions.length > 0 && rv.review?.totals && Array.isArray(rv.review.suggestions), JSON.stringify(rv).slice(0, 300));
+  eq((await api('review', { session: 999999 })).json.review, null, 'unbekannte Sitzung');
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
+  yes(['id="reviewCard"', 'id="rvBody"', 'id="rvSession"'].every((x) => html.includes(x)), 'Rückblick-Karte fehlt');
+});
+
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {
   const dir = fs.mkdtempSync(path.join(tmp, 'bk-'));
   const r = await run('test/unit-backups.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });

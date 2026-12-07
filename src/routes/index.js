@@ -11,6 +11,7 @@ import * as stream from './stream.js';
 import * as app from './app.js';
 import * as live from './live.js';
 import * as library from './library.js';
+import * as review from './review.js';
 
 const merge = (kind, ...mods) => {
   const out = {};
@@ -21,5 +22,5 @@ const merge = (kind, ...mods) => {
   return out;
 };
 
-export const GET_ROUTES = merge('get', media, safety, games, overlay, actions, control, community, stream, app, live, library);
-export const POST_ROUTES = merge('post', media, safety, games, overlay, actions, control, community, stream, app, live, library);
+export const GET_ROUTES = merge('get', media, safety, games, overlay, actions, control, community, stream, app, live, library, review);
+export const POST_ROUTES = merge('post', media, safety, games, overlay, actions, control, community, stream, app, live, library, review);

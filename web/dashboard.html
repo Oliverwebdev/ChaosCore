@@ -182,6 +182,18 @@
     </details>
       </section>
       <section class="section wide" data-section="session" data-area="stats">
+      <div data-tab="review" class="card" style="grid-column:1/-1" id="reviewCard">
+        <h3 class="q" data-i18n="dash.review.q">Was hat im letzten Stream funktioniert, und was sollte sich ändern?</h3>
+        <div class="ss-head">
+          <h2 style="margin:0" data-i18n="dash.review.heading">Rückblick</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="rvSession" class="ss-input" style="width:auto;min-height:34px" aria-label="Stream wählen" data-i18n-aria="dash.review.pick"></select>
+            <button type="button" id="rvReload" class="ghostBtn" data-i18n="dash.review.reload">Neu laden</button>
+          </div>
+        </div>
+        <div id="rvBody" class="rv-body"><span class="muted" data-i18n="dash.review.loading">Lädt …</span></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0" data-i18n="dash.review.how">Die Chat-Reaktion vergleicht die Nachrichten in der Minute ab dem Effekt mit dem üblichen Chat davor (Bots und !Befehle zählen nicht). „5×“ heißt: fünfmal so viel los wie sonst. Vorschläge ändern nichts von selbst.</p>
+      </div>
       <div data-tab="survive" class="card" style="grid-column:1/-1" data-only="pz" id="pzsCard">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.pzsHeading">Überleben mit Chat</h2>
@@ -1672,6 +1684,7 @@
   //@include dashboard/cockpit.js
   //@include dashboard/viewers-now.js
   //@include dashboard/search.js
+  //@include dashboard/review.js
 })();
 </script>
 </body>

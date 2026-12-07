@@ -1978,7 +1978,8 @@
         "session": "Session",
         "season": "Season",
         "history": "History",
-        "opts": "Settings"
+        "opts": "Settings",
+        "review": "Review"
       },
       "community": {
         "goal": "Goal & chat",
@@ -2524,6 +2525,50 @@
       "kbd": "Ctrl K"
     },
     "valveT": "Official Valve servers",
-    "valveD": "Since August 2024 Valve kicks players from official servers when software automates movement or shooting. ChaosCore effects press keys through AutoHotkey. Whether Valve detects this for ChaosCore has not been checked. Safest: keep Competitive and Premier locked and play chaos on Casual, Deathmatch or your own servers."
+    "valveD": "Since August 2024 Valve kicks players from official servers when software automates movement or shooting. ChaosCore effects press keys through AutoHotkey. Whether Valve detects this for ChaosCore has not been checked. Safest: keep Competitive and Premier locked and play chaos on Casual, Deathmatch or your own servers.",
+    "review": {
+      "q": "What worked in the last stream, and what should change?",
+      "heading": "Review",
+      "pick": "Pick a stream",
+      "reload": "Reload",
+      "loading": "Loading …",
+      "how": "Chat reaction compares the messages in the minute after the effect with the usual chat before it (bots and !commands don't count). \"5×\" means five times as busy as usual. Suggestions change nothing on their own.",
+      "hot": "chat explodes",
+      "good": "strong reaction",
+      "ok": "normal",
+      "quiet": "quiet",
+      "nRed": "{n} redemptions",
+      "running": "running",
+      "empty": "No stream with redemptions yet. After your first stream this shows what worked and what should change.",
+      "dur": "Duration",
+      "done": "effects ran",
+      "of": "of {n} redemptions",
+      "viewers": "viewers took part",
+      "back": "refunded or failed",
+      "helpHarm": "Help : Chaos",
+      "points": "channel points spent",
+      "topH": "The strongest moments",
+      "by": "by {user}",
+      "msgs": "{n} chat messages",
+      "noTop": "No measured moments in this stream.",
+      "noChat": "There is no chat measurement for this stream. It runs once ChaosCore may read the chat (Twitch login with chat permissions).",
+      "sugH": "Suggestions for the next stream",
+      "noSug": "Nothing to change. Prices and selection match what your chat wanted.",
+      "applied": "Done: now {cost}.",
+      "apply": "Set to {cost}",
+      "test": "Go test it",
+      "allH": "All effects of this stream ({n})",
+      "colFx": "Effect",
+      "colDone": "ran",
+      "colBack": "refunded",
+      "colChat": "Chat",
+      "whyH": "Why refunded?",
+      "demand": "more demand than allowed",
+      "own": "triggered by you",
+      "viewH": "Who took part?",
+      "fromQuiet": "The chat was quiet before",
+      "toLib": "Open the library",
+      "early": "This stream is too short for price and lineup suggestions (from 45 minutes, or with an earlier stream to compare)."
+    }
   }
 }

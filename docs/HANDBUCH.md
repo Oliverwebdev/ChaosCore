@@ -403,6 +403,22 @@ Zuschauer-Effekts oder bis zu 5 Sekunden danach, bekommt der Zuschauer den Tod g
 Tode umbuchen, Historie, CSV-Export. Im Overlay als eigenes Panel (drei Designs, eigene OBS-Quelle
 mit `?only=stats`). Nach dem Update CS2 einmal neu starten (neue GSI-Datei).
 
+## Rückblick nach dem Stream (ab 2.5)
+Statistik → Rückblick beantwortet nach dem Stream: Was hat funktioniert, was sollte sich ändern?
+- **Zahlen:** Dauer, gelaufene Effekte, beteiligte Zuschauer, Erstattungen, ausgegebene Kanalpunkte
+  (bei Project Zomboid stattdessen Hilfe : Chaos).
+- **Die stärksten Momente:** Zu jedem Effekt misst ChaosCore, wie viele Chat-Nachrichten in der Minute
+  danach kamen, verglichen mit dem üblichen Chat davor (die 5 Minuten vorher, ohne die letzte halbe).
+  „5×“ heißt: fünfmal so viel los wie sonst. „+12“ heißt: vorher war es still, danach kamen
+  12 Nachrichten. Bots und `!Befehle` zählen nicht. Gespeichert werden nur Zahlen, keine Texte.
+  Ohne Chat-Rechte gibt es keine Wertung statt einer falschen.
+- **Vorschläge:** Effekte, die oft wegen Cooldown oder Limit erstattet wurden, sollten teurer werden.
+  Effekte, die oft liefen, aber den Chat kalt ließen, ebenfalls. Effekte, die nie eingelöst wurden,
+  sollten günstiger oder ausgetauscht werden. Kaputte Effekte solltest du testen.
+  „Nie eingelöst“ wird erst ab 45 Minuten Stream oder mit früheren Streams zum Vergleich bewertet.
+  Ein Vorschlag ändert nichts von selbst, erst der Knopf „Auf … setzen“.
+- Oben wählst du den Stream, auch frühere.
+
 ## Overlay-Layout anpassen
 Overlay → Studio: die **Bühne** zeigt das echte Overlay mit Beispieldaten. Gestrichelt sind die Anzeigen
 des Spiels (CS2: Radar, Geld, Rundenzeit, Killfeed, Leben, Munition; Zomboid: Seitenleiste, Uhr, Moodles,

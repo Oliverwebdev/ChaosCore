@@ -1978,7 +1978,8 @@
         "session": "Session",
         "season": "Season",
         "history": "Verlauf",
-        "opts": "Einstellungen"
+        "opts": "Einstellungen",
+        "review": "Rückblick"
       },
       "community": {
         "goal": "Ziel & Chat",
@@ -2524,6 +2525,50 @@
       "kbd": "Strg K"
     },
     "valveT": "Offizielle Valve-Server",
-    "valveD": "Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software Bewegung oder Schießen automatisiert. ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht geprüft. Am sichersten: Wettkampf und Premier gesperrt lassen und Chaos auf Casual, Deathmatch oder eigenen Servern spielen."
+    "valveD": "Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software Bewegung oder Schießen automatisiert. ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht geprüft. Am sichersten: Wettkampf und Premier gesperrt lassen und Chaos auf Casual, Deathmatch oder eigenen Servern spielen.",
+    "review": {
+      "q": "Was hat im letzten Stream funktioniert, und was sollte sich ändern?",
+      "heading": "Rückblick",
+      "pick": "Stream wählen",
+      "reload": "Neu laden",
+      "loading": "Lädt …",
+      "how": "Die Chat-Reaktion vergleicht die Nachrichten in der Minute ab dem Effekt mit dem üblichen Chat davor (Bots und !Befehle zählen nicht). „5×“ heißt: fünfmal so viel los wie sonst. Vorschläge ändern nichts von selbst.",
+      "hot": "Chat explodiert",
+      "good": "starke Reaktion",
+      "ok": "normal",
+      "quiet": "ruhig",
+      "nRed": "{n} Einlösungen",
+      "running": "läuft",
+      "empty": "Noch kein Stream mit Einlösungen. Nach dem ersten Stream steht hier, was gut lief und was sich ändern sollte.",
+      "dur": "Dauer",
+      "done": "Effekte gelaufen",
+      "of": "von {n} Einlösungen",
+      "viewers": "Zuschauer beteiligt",
+      "back": "erstattet oder fehlgeschlagen",
+      "helpHarm": "Hilfe : Chaos",
+      "points": "Kanalpunkte ausgegeben",
+      "topH": "Die stärksten Momente",
+      "by": "von {user}",
+      "msgs": "{n} Chat-Nachrichten",
+      "noTop": "Keine gemessenen Momente in diesem Stream.",
+      "noChat": "Für diesen Stream gibt es keine Chat-Messung. Sie läuft, sobald ChaosCore den Chat lesen darf (Twitch-Anmeldung mit Chat-Rechten).",
+      "sugH": "Vorschläge für den nächsten Stream",
+      "noSug": "Nichts zu ändern. Preise und Auswahl passen zu dem, was dein Chat wollte.",
+      "applied": "Übernommen: jetzt {cost}.",
+      "apply": "Auf {cost} setzen",
+      "test": "Zum Testen",
+      "allH": "Alle Effekte dieses Streams ({n})",
+      "colFx": "Effekt",
+      "colDone": "gelaufen",
+      "colBack": "erstattet",
+      "colChat": "Chat",
+      "whyH": "Warum erstattet?",
+      "demand": "mehr Nachfrage als erlaubt",
+      "own": "von dir ausgelöst",
+      "viewH": "Wer war dabei?",
+      "fromQuiet": "Vorher war es still im Chat",
+      "toLib": "Zur Bibliothek",
+      "early": "Für Vorschläge zu Preisen und Auswahl ist der Stream noch zu kurz (ab 45 Minuten oder mit einem früheren Stream zum Vergleich)."
+    }
   }
 }
