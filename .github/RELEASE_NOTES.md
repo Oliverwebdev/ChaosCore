@@ -1,9 +1,22 @@
-**ChaosCore 2.3 beta — more than one game: Project Zomboid joins CS2. Your chat helps you survive or buries you under a horde, and now every effect can become a moment.**
+**ChaosCore 2.4 beta — your chat plays along, and you see what it does: player HUD, effect tests, library and a live cockpit.**
 *Deutsch weiter unten.*
 
-> **Beta:** please report anything odd. Windows SmartScreen may warn because the installer isn't code-signed yet ("More info" → "Run anyway"). This is the first release since 2.0, so it contains everything from 2.1 and 2.2 as well. The newest Zomboid features (scenes, helpers vs. chaos, chronicle, donor traces) are tested against a simulated game, not yet in the real game.
+> **Test release (beta):** everything new in 2.4 is tested against a simulated game and mocked Twitch, not yet in the real game. Please report anything odd. Windows SmartScreen may warn because the installer isn't code-signed yet ("More info" → "Run anyway"). Every new area can be turned off under Settings → Areas, and the first start saves a backup of your old settings. Update the Zomboid mod to **1.5.0** ("Reinstall" in the dashboard).
 
-### New in 2.3
+### New in 2.4
+- **Player HUD (Zomboid, mod 1.5.0):** health, moodles, wounds per body part, infection, hands, load and weather in the overlay — little permanent, more on demand; `!figur` and `!akte` for viewers. Two looks: calm and Zomboid.
+- **Simulator:** an invented game run to set up overlay, HUD and effects without starting the game.
+- **Effect tests:** the stream check remembers a result per effect, failed effects can be paused on Twitch with one click. Runs in a test world or in your existing save, which now gets weapon condition, batteries, dropped items, sleep and weather back.
+- **Library and rules:** all effects on a map (kind × price), saved line-ups with rotation, swap suggestions; cooldowns and limits per group, bulk price changes with preview and undo.
+- **Live cockpit:** ready-for-stream check, who is active in chat, a large view for a second monitor; a slimmer top bar.
+- **Overlay:** info banner "Who is playing here?", chat in the overlay, effect showcase "fits now", viewers can restyle within limits (`!look`, `!farbe`).
+- **Chat commands:** `!wie`, `!effekte`, `!effekt`, moderator commands `!cc` in two levels (never the emergency stop).
+- **Auto-pause:** rewards pause on Twitch while the game isn't ready.
+- **Community goals:** together, sprint and tug of war; rewards effect, salvo of 3 or shout-out.
+- **Adopt foreign rewards** as ChaosCore effects, and an OBS tab that explains what the connection is for.
+
+### Also new since 2.0
+#### 2.3
 - **Scenes:** any effect can become a short sequence: a warning with countdown in overlay, chat and the game, the effect, an optional aftermath and a cleanup that always runs. Skipping during the warning refunds the viewer.
 - **Helpers vs. chaos** (off by default): helpers collect points as a team; with enough points the next chaos effect hits one level softer.
 - **Survival chronicle (Zomboid):** after every in-game day, or with `!chronik`, your character sums up who helped and who caused chaos.
@@ -11,7 +24,7 @@
 - **Timeline per redemption:** see every step of a redemption, from received to confirmed by the game or refunded with the reason.
 - **More reliable:** settings survive a crash while saving, a broken settings file is restored from the last good copy, versioned database updates, Zomboid mod 1.4.1 with fixes.
 
-### Also new since 2.0
+#### 2.1 and 2.2
 - **Clips to YouTube Shorts and TikTok**, a "Clip that!" reward and an optional AI assistant (2.1).
 - **Your games:** pick which games you stream; each has its own channel point rewards and Bits tiers. Switching is one click — ChaosCore removes the old game's rewards on Twitch and creates the new game's.
 - **Project Zomboid (Build 42, single player):** a small local mod installed by ChaosCore (no Workshop). 95 channel point effects and 95 Bits tiers (plus 2 opt-in Hardcore), each one either **helps** (gifts with the viewer's name, first aid, supply drop, escape car …) or **causes chaos** (zombies from behind, fog, thunderstorm, helicopter, fire, fake bite, Last Chance waves …).
@@ -30,11 +43,24 @@ All changes: [CHANGELOG.md](https://github.com/Oliverwebdev/ChaosCore/blob/main/
 
 ---
 
-**ChaosCore 2.3 Beta — mehr als ein Spiel: Project Zomboid kommt zu CS2. Dein Chat hilft dir beim Überleben oder begräbt dich unter einer Horde, und jetzt kann jeder Effekt zu einem Moment werden.**
+**ChaosCore 2.4 Beta — dein Chat spielt mit, und du siehst, was er tut: Spieler-HUD, Effekt-Tests, Bibliothek und Live-Cockpit.**
 
-> **Beta:** Bitte alles Merkwürdige melden. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Das ist das erste Release seit 2.0, es enthält also auch alles aus 2.1 und 2.2. Die neuesten Zomboid-Funktionen (Szenen, Helfer gegen Chaos, Chronik, Spenderspuren) sind gegen ein simuliertes Spiel getestet, noch nicht im echten Spiel.
+> **Test-Release (Beta):** Alles Neue in 2.4 ist gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet, noch nicht im echten Spiel. Bitte alles Merkwürdige melden. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Jeder neue Bereich lässt sich unter Einstellungen → Bereiche abschalten, und der erste Start sichert deine alten Einstellungen. Die Zomboid-Mod auf **1.5.0** bringen („Neu installieren“ im Dashboard).
 
-### Neu in 2.3
+### Neu in 2.4
+- **Spieler-HUD (Zomboid, Mod 1.5.0):** Gesundheit, Moodles, Wunden je Körperstelle, Infektion, Hände, Beladung und Wetter im Overlay — wenig dauerhaft, mehr bei Bedarf; `!figur` und `!akte` für Zuschauer. Zwei Looks: ruhig und Zomboid.
+- **Simulator:** ein erfundener Spielverlauf, um Overlay, HUD und Effekte ohne laufendes Spiel einzurichten.
+- **Effekt-Tests:** Der Stream-Check merkt sich ein Ergebnis je Effekt, fehlerhafte Effekte lassen sich mit einem Klick auf Twitch pausieren. Läuft in einer Testwelt oder in deinem bestehenden Spielstand, der jetzt auch Waffenzustand, Batterien, fallengelassene Gegenstände, Schlaf und Wetter zurückbekommt.
+- **Bibliothek und Regeln:** alle Effekte auf einer Landkarte (Wirkung × Preis), gespeicherte Aufstellungen mit Rotation, Tauschvorschläge; Cooldowns und Limits je Gruppe, Sammeländerungen am Preis mit Vorschau und Rückgängig.
+- **Live-Cockpit:** Bereit-Check vor dem Stream, wer gerade im Chat aktiv ist, große Ansicht für einen zweiten Monitor; schlankere Statusleiste.
+- **Overlay:** Info-Banner „Wer spielt hier eigentlich?“, Chat im Overlay, Effekt-Schaufenster „passt gerade“, Zuschauer dürfen in Grenzen umgestalten (`!look`, `!farbe`).
+- **Chatbefehle:** `!wie`, `!effekte`, `!effekt`, Moderatoren-Befehle `!cc` in zwei Stufen (nie der Not-Aus).
+- **Auto-Pause:** Belohnungen pausieren auf Twitch, solange das Spiel nicht bereit ist.
+- **Community-Ziele:** Gemeinsam, Sprint und Tauziehen; Belohnung Effekt, Salve aus 3 oder Ehrung.
+- **Fremde Belohnungen übernehmen** als ChaosCore-Effekt, und ein OBS-Reiter, der erklärt, wozu die Verbindung da ist.
+
+### Außerdem neu seit 2.0
+#### 2.3
 - **Szenen:** Jeder Effekt kann zur kurzen Abfolge werden: Warnung mit Countdown in Overlay, Chat und Spiel, der Effekt, ein optionales Nachspiel und ein Aufräumen, das immer läuft. Überspringst du während der Warnung, bekommt der Zuschauer seine Punkte zurück.
 - **Helfer gegen Chaos** (ab Werk aus): Helfer sammeln gemeinsam Punkte; mit genug Punkten trifft der nächste Chaos-Effekt eine Stufe sanfter.
 - **Überlebens-Chronik (Zomboid):** Nach jedem Spieltag oder mit `!chronik` fasst deine Figur zusammen, wer geholfen und wer Chaos gestiftet hat.
@@ -42,7 +68,7 @@ All changes: [CHANGELOG.md](https://github.com/Oliverwebdev/ChaosCore/blob/main/
 - **Verlauf jeder Einlösung:** jeder Schritt einer Einlösung, vom Empfang bis zur Bestätigung durch das Spiel oder zur Erstattung mit Grund.
 - **Zuverlässiger:** Einstellungen überstehen einen Absturz beim Speichern, eine kaputte Einstellungsdatei wird aus der letzten guten Kopie geholt, versionierte Datenbank-Updates, Zomboid-Mod 1.4.1 mit Korrekturen.
 
-### Außerdem neu seit 2.0
+#### 2.1 und 2.2
 - **Clips zu YouTube Shorts und TikTok**, eine Belohnung „Clip das!“ und ein optionaler KI-Assistent (2.1).
 - **Deine Spiele:** Du wählst, welche Spiele du streamst; jedes hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Wechseln ist ein Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt die des neuen an.
 - **Project Zomboid (Build 42, Einzelspieler):** eine kleine lokale Mod, die ChaosCore installiert (kein Workshop). 95 Kanalpunkte-Effekte und 95 Bits-Stufen (dazu 2 Hardcore auf Wunsch), jeder **hilft** (Geschenke mit Zuschauernamen, Erste Hilfe, Versorgungsabwurf, Fluchtwagen …) oder **macht Chaos** (Zombies von hinten, Nebel, Gewitter, Hubschrauber, Feuer, Fake-Biss, Letzte Chance …).

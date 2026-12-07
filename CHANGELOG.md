@@ -3,9 +3,9 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
-## Unreleased (overlay and usability rework, mod 1.5.0)
+## 2.4.0 (beta)
 
-Everything below is tested against a simulated game and mocked Twitch, not yet in the real game. Every new
+Overlay and usability rework, Zomboid mod 1.5.0. Published as a test release: everything below is tested against a simulated game and mocked Twitch, not yet in the real game. Every new
 area can be turned off on its own under Settings → Areas. The first start creates a backup "before the settings
 rework" that is never pruned.
 
