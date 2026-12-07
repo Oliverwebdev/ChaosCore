@@ -138,3 +138,28 @@ Vorher: einmal neu bei Twitch anmelden (neues Recht `moderator:read:chatters`).
 | 7.6 | `!akte` nach mindestens 2 Minuten Spiel | Überlebensakte mit Lebenskurve | |
 | 7.7 | Community → Zuschauer → Gerade im Chat, mit einem zweiten Konto im Chat | Zweites Konto erscheint (Twitch braucht evtl. einige Minuten), Klick zeigt Konto-Alter, Folgen, Abo | |
 | 7.8 | Ressourcen mit offener Zuschauer-Karte | ChaosCore fragt Twitch höchstens einmal pro Minute (Protokoll ruhig), CPU im Leerlauf unter ca. 2 % | |
+
+## 8. Ausbau nach der Durchsicht (Twitch-App, Einfach/Alles, Rückblick, Rezepte, Zuschauer-Seite, Leistung)
+
+Reihenfolge: zuerst 8.1 bis 8.4 (Einrichtung, betrifft jeden neuen Nutzer), dann einen echten Stream mit 8.9 bis 8.12,
+danach 8.13 bis 8.16. Alles hier ist bisher nur gegen das nachgebaute Twitch und den Simulator getestet.
+Die eingebaute Client-ID konnte aus der Testumgebung nicht gegen Twitch geprüft werden (Netz gesperrt), 8.1 ist darum der wichtigste Punkt.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 8.1 | Frische Installation (oder `data` umbenennen), Einrichtung Schritt 2 | „Eingebaute ChaosCore-App“ ist vorgewählt, kein Feld für eine Client-ID nötig; Anmelden per Code klappt mit deinem Konto | |
+| 8.2 | Nach 8.1: Belohnungen anlegen lassen | Effekte erscheinen auf Twitch, Einlösung löst sie aus, Erstattung klappt (zeigt, dass die eingebaute App Belohnungen verwalten darf) | |
+| 8.3 | Bestehende Installation mit eigener App auf die eingebaute umstellen | Rückfrage nennt die Zahl der alten ChaosCore-Belohnungen; „Ja“ löscht nur diese, von Hand angelegte bleiben; danach legt die neue App sie neu an | |
+| 8.4 | Installer herunterladen und starten (Windows-Warnung) | Warnung entspricht der Beschreibung im README („Weitere Informationen“ → „Trotzdem ausführen“), Prüfsumme per `certutil` stimmt | |
+| 8.5 | Dashboard frisch öffnen | Oben „Einfach“ aktiv, je Bereich nur die Alltags-Reiter, „+N weitere“ zeigt den Rest; „Alles“ wird gemerkt | |
+| 8.6 | Strg+K, „cooldown“, „sicherung“, „not-aus“ tippen, Enter | Treffer springen zum richtigen Reiter, auch wenn er in „Einfach“ versteckt ist | |
+| 8.7 | CS2-Profil → Einstellungen → Sicherheit | Valve-Hinweis zur Automatisierungsregel steht über der Modus-Sperre, Wettkampf und Premier sind gesperrt | |
+| 8.8 | Live → Stream-Rezept „Konzentriert spielen“ (CS2) bzw. „Chaos-Nacht“ (PZ), dann „Zurück zu vor …“ | Vorschau listet nur echte Änderungen, Anwenden ändert Ziel-Art/Warteschlange (PZ: Balance) sichtbar in den anderen Reitern; Zurück stellt alles her; Preise und Effekte unverändert | |
+| 8.9 | Echter Stream, Chat aktiv, ein paar Effekte | Nach dem Stream: Statistik → Rückblick zeigt Dauer, Effekte, Zuschauer, Erstattungen | |
+| 8.10 | Rückblick → „Die stärksten Momente“ | Effekte, bei denen der Chat wirklich lebhaft wurde, stehen oben; „5×“ bzw. „+12“ passt zum Gefühl im Stream | |
+| 8.11 | Rückblick → Vorschläge (Stream länger als 45 Minuten) | Begründungen stimmen (z. B. „Öfter gewollt als erlaubt“ nur bei echten Cooldown-Erstattungen); „Auf … setzen“ ändert den Preis auch auf Twitch | |
+| 8.12 | Kurzer Teststream (unter 45 Minuten) | Statt Senken-Vorschlägen der Hinweis „noch zu kurz“ | |
+| 8.13 | Community → Zuschauer-Seite → „Seite herunterladen“, Datei im Browser öffnen, am Handy ansehen | Alle aktiven Effekte mit Preis und Beschreibung, Suche filtert, gut lesbar hell und dunkel | |
+| 8.14 | Datei öffentlich ablegen (z. B. GitHub Pages), Adresse eintragen, im Chat `!effekte` | Antwort endet mit „Alle: <Adresse>“; `!effekte chaos` ohne Link; Panel-Text nennt die Adresse | |
+| 8.15 | ChaosCore & PC → Leistung, Overlay in OBS offen | Nach etwa 20 Sekunden eine Zeile pro Overlay-Quelle mit Bildern/s nahe der OBS-Bildrate; CPU von ChaosCore im Leerlauf unter ca. 2 % | |
+| 8.16 | Sparmodus über den Knopf oder unter Overlay → OBS & Technik | Overlay ohne Leucht- und Bewegungseffekte; nach etwa einer Minute steht „Sparmodus“ in der Leistungs-Zeile | |

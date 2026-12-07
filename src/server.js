@@ -48,6 +48,7 @@ import { chatForOverlay } from './overlay-extras.js';
 import { PzStats } from './games/pz-stats.js';
 import { chronicleText } from './games/pz-chronicle.js';
 import { StreamCheck } from './games/stream-check.js';
+import { OverlayPerf } from './overlay-perf.js';
 import { Resources } from './resources.js';
 import { Chatters } from './chatters.js';
 import { ViewersNow } from './viewers-now.js';
@@ -309,7 +310,7 @@ async function main() {
       state: rt.engine.publicState(),
       twitch: { status: rt.twitch.status, login: cfg.twitch.login, clientType: cfg.twitch.clientType || null },
       live: { stream: !!rt.stats?.streamLive, since: rt.highlights?.streamStart ?? null },
-      resources: rt.resources ? rt.resources.publicState({ overlays: clients.size }) : null,
+      resources: rt.resources ? rt.resources.publicState({ overlays: clients.size, overlayPerf: rt.overlayPerf?.list() || [] }) : null,
       bridge: { kind: rt.bridge.kind, note: rt.bridge.note, panicHotkey: cfg.bridge.panicHotkey, failHotkey: cfg.bridge.failHotkey, pauseHotkey: cfg.bridge.pauseHotkey, skipHotkey: cfg.bridge.skipHotkey },
       gsi: gsi.get(),
       actions: rt.actions.list.map((a) => ({ ...editInfo(a), category: a.category, legacy: !!a.legacy, linked: reverse.has(a.id), untilStop: false })),
@@ -447,6 +448,7 @@ async function main() {
     rt.pzStats = new PzStats({ file: path.join(DATA, 'pz-stats.json'), logger });
     rt.streamCheck = new StreamCheck({ engine, logger, db, twitch });
     rt.resources ??= new Resources();
+    rt.overlayPerf ??= new OverlayPerf();
     rt.streamCheck.on('change', () => engine.emitState());
     engine.on('game_result', (r) => rt.pzStats.onEffect(r));
     rt.pzStats.on('change', () => engine.emitState());
@@ -625,6 +627,17 @@ async function main() {
         clients.add(res);
         req.on('close', () => clients.delete(res));
         return;
+      }
+
+      if (req.method === 'POST' && p === '/overlay-perf') {
+        // Leistungsmeldung einer Overlay-Seite (overlay-perf.js). Kein Passwort (OBS hat keins), darum nur von
+        // Seiten dieses Servers oder einem lokalen OBS-Overlay; fremde Webseiten bekommen 403.
+        const o = req.headers.origin;
+        const own = [`http://127.0.0.1:${cfg.server.port}`, `http://localhost:${cfg.server.port}`, OBS_LOCAL_ORIGIN];
+        if (o && !own.includes(o)) { res.writeHead(403); return res.end(); }
+        const body = await readBody(req, 2048).catch(() => null);
+        res.writeHead(rt.overlayPerf?.report(body) ? 204 : 400);
+        return res.end();
       }
 
       if (req.method === 'POST' && p === '/gsi') {

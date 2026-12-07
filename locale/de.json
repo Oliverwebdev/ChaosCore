@@ -2631,6 +2631,32 @@
       "copied": "Kopiert. Auf Twitch: Kanal → Über → Panels bearbeiten.",
       "copyManual": "Text ist markiert, kopiere ihn mit Strg+C.",
       "countsAll": "{all} Effekte · {bits} Bits-Stufen · {menu} im Bits-Menü · {moments} Momente"
-    }
+    },
+    "perf": {
+      "q": "Was kostet ChaosCore deinen PC?",
+      "heading": "Leistung",
+      "note": "ChaosCore misst sich selbst (alle 10 Sekunden) und jedes Overlay misst sich in OBS (einmal pro Minute). Spiel und OBS selbst misst ChaosCore nicht. Die Gesamtlast zeigt OBS unter Docks → Statistiken.",
+      "whole": "Ganzes Overlay",
+      "only": "Nur: {ids}",
+      "ok": "läuft leicht",
+      "heavy": "blockiert den Browser oft",
+      "slow": "wenige Bilder pro Sekunde",
+      "cpu": "CPU (ganzer PC)",
+      "peak": "Spitze {n} %",
+      "mem": "Arbeitsspeicher",
+      "conn": "Overlays verbunden",
+      "warn": "ChaosCore braucht gerade mehr als üblich. Bleibt das so, hilft ein Neustart, und ein Fehlerbericht hilft uns, die Ursache zu finden.",
+      "wait": "Die Overlays melden ihre Werte nach etwa 20 Sekunden.",
+      "none": "Gerade ist kein Overlay in OBS geöffnet.",
+      "src": "Quelle",
+      "fps": "Bilder/s",
+      "long": "Blockiert (ms/min)",
+      "nodes": "Elemente",
+      "state": "Einschätzung",
+      "lite": "Sparmodus",
+      "liteOn": "Sparmodus ist an. Die neuen Werte kommen in etwa einer Minute.",
+      "liteBtn": "Sparmodus einschalten"
+    },
+    "probOverlay": "Ein Overlay in OBS läuft schwer: Sparmodus hilft"
   }
 }

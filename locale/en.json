@@ -2631,6 +2631,32 @@
       "copied": "Copied. On Twitch: Channel → About → Edit panels.",
       "copyManual": "The text is selected, copy it with Ctrl+C.",
       "countsAll": "{all} effects · {bits} Bits tiers · {menu} in the Bits menu · {moments} moments"
-    }
+    },
+    "perf": {
+      "q": "What does ChaosCore cost your PC?",
+      "heading": "Performance",
+      "note": "ChaosCore measures itself (every 10 seconds) and every overlay measures itself in OBS (once a minute). ChaosCore does not measure the game or OBS itself. OBS shows the total load under Docks → Stats.",
+      "whole": "Whole overlay",
+      "only": "Only: {ids}",
+      "ok": "runs light",
+      "heavy": "often blocks the browser",
+      "slow": "few frames per second",
+      "cpu": "CPU (whole PC)",
+      "peak": "peak {n} %",
+      "mem": "Memory",
+      "conn": "Overlays connected",
+      "warn": "ChaosCore needs more than usual right now. If it stays that way, a restart helps, and a bug report helps us find the cause.",
+      "wait": "The overlays report their numbers after about 20 seconds.",
+      "none": "No overlay is open in OBS right now.",
+      "src": "Source",
+      "fps": "Frames/s",
+      "long": "Blocked (ms/min)",
+      "nodes": "Elements",
+      "state": "Assessment",
+      "lite": "Low-power mode",
+      "liteOn": "Low-power mode is on. New numbers arrive in about a minute.",
+      "liteBtn": "Turn on low-power mode"
+    },
+    "probOverlay": "An overlay in OBS runs heavy: low-power mode helps"
   }
 }

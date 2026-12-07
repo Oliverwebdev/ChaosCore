@@ -495,6 +495,15 @@ ChaosCore & PC → Programm & PC → **Hotkeys**: ins Feld klicken und die Taste
 Not-Aus **Strg+Alt+Ende**, Pausieren/Weiter **Strg+Alt+Pos1**, aktuellen Effekt beenden **Strg+Alt+Bild↓**,
 Fail zählen **Strg+Alt+F**. Entf/Rücktaste schaltet einen Hotkey aus (Not-Aus bleibt immer an). Läuft nur mit AutoHotkey.
 
+## Leistung (ab 2.5)
+ChaosCore & PC → Programm & PC → „Was kostet ChaosCore deinen PC?“. Zeigt die CPU-Last von ChaosCore
+(Anteil am ganzen PC, wie im Task-Manager), die Spitze seit dem Start und den Arbeitsspeicher.
+Jedes Overlay in OBS misst sich einmal pro Minute selbst: Bilder pro Sekunde, wie lange es den Browser
+in OBS blockiert hat (in Millisekunden pro Minute) und wie viele Elemente es hat. Läuft ein Overlay
+schwer, erscheint ein roter Punkt in der Statusleiste und der Knopf „Sparmodus einschalten“
+(keine Leucht- und Bewegungseffekte). Spiel und OBS selbst misst ChaosCore nicht. Die Gesamtlast zeigt
+OBS unter Docks → Statistiken. Die Overlay-Meldung nimmt ChaosCore nur von Seiten des eigenen PCs an.
+
 ## Diagnose & Fehlerbericht
 Einstellungen → „Läuft alles, wie es soll?“ zeigt ab 2.2 oben eine **Ampel pro Dienst** (Twitch, Spiel,
 AutoHotkey, Overlay, OBS, KI, Uploads, Sicherungen, Speicherplatz, Fehler im Protokoll) mit „Beheben“-Knopf,

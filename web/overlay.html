@@ -1212,6 +1212,31 @@
     };
     es.onerror = () => { $('conn').classList.add('show'); es.close(); setTimeout(connect, 2000); };
   }
+  // ---------- Leistung in OBS (overlay-perf.js) ----------
+  // Einmal pro Minute: Bilder pro Sekunde (5 Sekunden gezählt), Zeit in langen Aufgaben (>50 ms, blockieren den
+  // Browser), Anzahl der Elemente. Nicht in der Dashboard-Vorschau (Rahmen) und nicht in der Demo.
+  const PERF = { longMs: 0 };
+  function perfStart() {
+    if (window.self !== window.top || qs.has('preview') || URL_DEMO || !window.fetch) return;
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) PERF.longMs += e.duration; }).observe({ type: 'longtask', buffered: false }); } catch { /* ältere Browser: dann nur Bilder pro Sekunde */ }
+    const sample = () => {
+      let frames = 0; const t0 = performance.now();
+      const tick = () => {
+        frames++;
+        if (performance.now() - t0 < 5000) requestAnimationFrame(tick);
+        else {
+          const fps = frames / ((performance.now() - t0) / 1000);
+          const body = { id: qs.get('only') || 'all', fps: Math.round(fps * 10) / 10, longMs: Math.round(PERF.longMs), nodes: document.getElementsByTagName('*').length, lite: document.body.classList.contains('lite') };
+          PERF.longMs = 0;
+          fetch('/overlay-perf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+        }
+      };
+      requestAnimationFrame(tick);
+    };
+    setTimeout(sample, 20000);
+    setInterval(sample, 60000);
+  }
+  perfStart();
   window.__ucc = { render, onFx, hud: HUD, extras: EXTRAS }; // für Vorschau/Tests
   connect();
 })();

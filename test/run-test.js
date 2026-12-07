@@ -5361,6 +5361,21 @@ await t('Zuschauer-Seite: Export als eine Datei, Panel-Text, nur https-Link, Lin
   yes(['id="viewerPageCard"', 'id="vpFrame"', 'sandbox="allow-scripts"', 'dashboard/viewer-page.js'].every((x) => html.includes(x)), 'Karte fehlt');
 });
 
+await t('Leistung: Overlays melden ihre Werte (nur vom eigenen Rechner), Anzeige im Status, Sparmodus-Hinweis', async () => {
+  const r = await run('test/unit-overlay-perf.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('OVERLAY-PERF-OK'), r.out.slice(-1500));
+  const send = (body, origin) => fetch(`${base}/overlay-perf`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) }, body: JSON.stringify(body) });
+  eq((await send({ id: 'e2e', fps: 60, longMs: 0, nodes: 10 }, 'https://boese.example')).status, 403, 'fremde Webseite');
+  eq((await send({ id: 'e2e', fps: 'viel', longMs: 0, nodes: 10 }, base)).status, 400, 'ungültige Werte');
+  eq((await send({ id: 'e2e', fps: 12, longMs: 900, nodes: 10 }, base)).status, 204, 'eigene Seite');
+  const o = (await st()).resources.overlayPerf.find((x) => x.id === 'e2e');
+  yes(o && o.verdict === 'heavy' && o.fps === 12, JSON.stringify(o));
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
+  yes(['id="perfCard"', 'id="perfBody"', 'dashboard/perf.js'].every((x) => html.includes(x)), 'Leistungs-Karte fehlt');
+  const ov = fs.readFileSync(path.join(ROOT, 'web', 'overlay.html'), 'utf8');
+  yes(ov.includes("fetch('/overlay-perf'") && ov.includes('window.self !== window.top'), 'Overlay misst sich nicht oder auch in der Vorschau');
+});
+
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {
   const dir = fs.mkdtempSync(path.join(tmp, 'bk-'));
   const r = await run('test/unit-backups.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });

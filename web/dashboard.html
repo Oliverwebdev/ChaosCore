@@ -1445,6 +1445,12 @@
         <div id="selftestList" class="muted" data-only="cs2"></div>
         <button id="selftestBtn" style="margin-top:6px" data-only="cs2" data-i18n="dash.selftestBtn">Profil-Selbsttest</button>
       </div>
+      <div data-tab="pc" class="card" style="order:8" id="perfCard">
+        <h3 class="q" data-i18n="dash.perf.q">Was kostet ChaosCore deinen PC?</h3>
+        <h2 data-i18n="dash.perf.heading">Leistung</h2>
+        <div id="perfBody" class="perf-body"><span class="muted" data-i18n="dash.checking">Prüfe …</span></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0" data-i18n="dash.perf.note">ChaosCore misst sich selbst (alle 10 Sekunden) und jedes Overlay misst sich in OBS (einmal pro Minute). Spiel und OBS selbst misst ChaosCore nicht. Die Gesamtlast zeigt OBS unter Docks → Statistiken.</p>
+      </div>
       <div data-tab="pc" class="card" style="order:9" id="hkCard">
         <h3 class="q" data-i18n="dash.q.hotkeys">Mit Tasten steuern, ohne aus dem Spiel zu gehen?</h3>
         <h2 data-i18n="dash.hkHeading">Hotkeys</h2>
@@ -1722,6 +1728,7 @@
   //@include dashboard/review.js
   //@include dashboard/recipes.js
   //@include dashboard/viewer-page.js
+  //@include dashboard/perf.js
 })();
 </script>
 </body>

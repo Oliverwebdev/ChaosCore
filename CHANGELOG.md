@@ -29,6 +29,34 @@ Overlay rework, part 2 (after feedback on 2.4.0). Tested against the simulator a
   with role, subscription, chat colour, account age, follow date on click and what the person triggered in
   ChaosCore. Needs the new Twitch permission `moderator:read:chatters`: log in again once.
 
+Further work after the review from all perspectives. Tested against mocked Twitch and the simulator only;
+the acceptance checklist is section 8 of `docs/dev/INGAME-TESTPLAN.md`.
+
+### Added
+- **Built-in Twitch app:** ChaosCore ships its own public client ID, so setup no longer needs a Twitch developer
+  app. Switching from an own app asks first and removes only the rewards the old app created.
+- **Simple and full view** in the dashboard: "Simple" shows the everyday tabs of each area, "+N more" the rest.
+  **Search** across all settings (Ctrl+K) jumps to the right tab.
+- **Post-stream review** (Stats → Review): duration, effects, viewers, refunds, the strongest moments and
+  suggestions for prices and selection, each with its reason and a button. Nothing changes on its own.
+- **Moment rating:** the chat messages in the minute after an effect, compared with the usual chat before it.
+  Only counts are stored, no texts; bots and `!commands` don't count; no chat data means no rating.
+- **Stream recipes** (Live): set balance, mercy rule, helpers, goal kind, queue length and auto-alive for an
+  evening in one click, with a preview, own recipes and one step back. Prices, effect selection and hardcore are
+  never changed. A backup is made first (at most every 6 hours).
+- **Viewer page** (Community → Viewer page): all active effects with price and description as one HTML file to
+  put online (ChaosCore itself is not reachable from outside), a Twitch panel text, and `!effekte` appends the
+  public link. Viewer names only when turned on.
+- **Performance** (ChaosCore & PC): ChaosCore's own CPU and memory, and every OBS overlay measures itself (frames
+  per second, time blocking the browser). A heavy overlay gets a status dot and a "low-power mode" button.
+- CS2: note on Valve's automation rule (since August 2024) next to the game mode lock.
+
+### Changed
+- Installer warning (unsigned) explained in the README, including how to check the checksum with `certutil`.
+
+### Fixed
+- Flaky test "game switch … real redemption in the simulator is refunded": the Twitch mock now sends keepalives.
+
 
 Overlay and usability rework, Zomboid mod 1.5.0. Published as a test release: everything below is tested against a simulated game and mocked Twitch, not yet in the real game. Every new
 area can be turned off on its own under Settings → Areas. The first start creates a backup "before the settings
