@@ -3,7 +3,32 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
-## 2.4.0 (beta)
+## Unreleased
+
+Overlay rework, part 2 (after feedback on 2.4.0). Tested against the simulator and mocked Twitch only.
+
+### Changed
+- **Overlay tab is now a studio:** blocks on the left, the real overlay with sample data on a 16:9 stage, all
+  settings of the selected block next to it. OBS setup, low-power mode and custom CSS moved to "OBS & technical".
+  Duplicate controls (visibility, look, phone preview) exist only once now.
+- **Effect banner shows what an effect does:** the description comes from the reward's Twitch description
+  (the same text viewers see on Twitch), with an automatic description as fallback. Price, Cheer amount and
+  running cooldowns are shown. Two designs remain (card, strip); neon, arcade, glitch and typewriter are gone,
+  old settings are converted. Optional "moment" card: when an effect would help right now, the banner says so
+  for a few seconds (help effects only by default).
+- **Player HUD: X-ray instead of copy.** It shows what the game hides: exact values, the body part of every
+  wound, infection and weapon condition. At most four situation chips, the most dangerous first. New wounds get
+  a large figure with the body part; the survival file shows a health curve.
+- **Simulator** tells a consistent story (wounds cost health, open wounds bleed, bandages stop bleeding) and can
+  jump to scenes (calm, fight, bitten, critical, bandaged) from the dashboard.
+- Project Zomboid default layout no longer covers the game's own interface; "daily goal" wording in Zomboid.
+- The library warns about effects without a description or with a very long one.
+
+### Added
+- **Community → Viewers → In chat right now** (dashboard only, never in the overlay): who is connected to chat,
+  with role, subscription, chat colour, account age, follow date on click and what the person triggered in
+  ChaosCore. Needs the new Twitch permission `moderator:read:chatters`: log in again once.
+
 
 Overlay and usability rework, Zomboid mod 1.5.0. Published as a test release: everything below is tested against a simulated game and mocked Twitch, not yet in the real game. Every new
 area can be turned off on its own under Settings → Areas. The first start creates a backup "before the settings

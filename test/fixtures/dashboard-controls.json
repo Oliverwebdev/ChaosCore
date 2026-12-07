@@ -203,5 +203,8 @@
   "updateNotesBox",
   "viewerSearch"
  ],
- "removed": {}
+ "removed": {
+  "ovHistoryCount": "Doppelt: die Zahl der Verlaufs-Einträge stellt man im Studio am Baustein Verlauf ein (overlay/window history count).",
+  "ovSave": "Die übrigen Overlay-Einstellungen (Farbe, Sound, Bestenliste) speichern jetzt sofort beim Ändern."
+ }
 }

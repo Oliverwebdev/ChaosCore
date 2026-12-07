@@ -49,6 +49,7 @@ import { chronicleText } from './games/pz-chronicle.js';
 import { StreamCheck } from './games/stream-check.js';
 import { Resources } from './resources.js';
 import { Chatters } from './chatters.js';
+import { ViewersNow } from './viewers-now.js';
 import { isModEffect } from './games/pz-effects.js';
 import { itemsOfActions, PZ_BLOCKS } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
@@ -525,6 +526,7 @@ async function main() {
     });
     // Live-Cockpit: wer ist gerade aktiv (Chat, Einlösung, Bits) - nur im Speicher
     rt.chatters ??= new Chatters();
+    rt.viewersNow ??= new ViewersNow({ rt, cfg, logger });
     twitch.on('chatMessage', (ev) => rt.chatters.touch(ev.chatter_user_id, ev.chatter_user_name || ev.chatter_user_login, 'msg', (ev.badges || []).map((b) => b.set_id)));
     twitch.on('redemption', (ev) => rt.chatters.touch(ev.user_id, ev.user_name || ev.user_login, 'redeem'));
     twitch.on('cheer', (ev) => { if (!ev.is_anonymous) rt.chatters.touch(ev.user_id, ev.user_name || ev.user_login, 'bits'); });

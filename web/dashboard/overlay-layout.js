@@ -264,6 +264,8 @@ function paintLayoutEditor() {
     makeDraggable(box, id, canvas);
     nodes.push(box);
   }
+  // Welches Spiel die gestrichelten Flächen meinen (unten links, unauffällig)
+  nodes.unshift(el('div', { class: 'stage-game' }, document.documentElement.dataset.game === 'pz' ? 'Project Zomboid' : 'Counter-Strike 2'));
   canvas.replaceChildren(...nodes);
   paintLayoutWarn(warns);
   paintSelected();

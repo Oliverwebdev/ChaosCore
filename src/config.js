@@ -91,7 +91,10 @@ export const CHAT_SCOPES = 'user:read:chat user:write:chat';
 // Wie Chat: fehlt der Scope bei einem älteren Login, bleibt nur diese Funktion aus (Hinweis im Dashboard).
 export const HIGHLIGHT_SCOPES = 'channel:manage:broadcast clips:edit';
 export { EVENT_SCOPES };
-export const LOGIN_SCOPES = `${SCOPES} ${ACCESS_SCOPES} ${CHAT_SCOPES} ${HIGHLIGHT_SCOPES} ${EVENT_SCOPES}`;
+// Community → Zuschauer: wer gerade im Chat ist (nur Dashboard). Fehlt es bei einem älteren Login,
+// zeigt der Reiter einen Knopf zum Neu-Anmelden, alles andere läuft weiter.
+export const VIEWER_SCOPES = 'moderator:read:chatters';
+export const LOGIN_SCOPES = `${SCOPES} ${ACCESS_SCOPES} ${CHAT_SCOPES} ${HIGHLIGHT_SCOPES} ${EVENT_SCOPES} ${VIEWER_SCOPES}`;
 // Eingebaute Bremse: Obergrenze gleichzeitig aktiver, selbst angelegter
 // Chat-Befehle - verhindert eine endlos wachsende Liste, die den Chat bei vielen Auslösungen
 // zuspammen könnte. Der eingebaute Statistik-Befehl zählt NICHT dazu (fest im Code, kein Eintrag

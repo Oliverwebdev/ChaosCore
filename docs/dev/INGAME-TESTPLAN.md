@@ -123,3 +123,18 @@ Vorher: unter ChaosCore & PC → Sicherungen gibt es einen Eintrag „vor dem Um
 | 6.16 | Live: Bereit-Check und Cockpit-Ansicht auf dem zweiten Monitor | Punkte stimmen, Klick auf einen roten Punkt führt zur richtigen Stelle | |
 | 6.17 | Community-Ziel „Tauziehen“ mit Belohnung Salve | Siegerseite bekommt bis zu 3 Effekte, Overlay meldet den Sieger | |
 | 6.18 | Ressourcen | Task-Manager: ChaosCore bleibt im Leerlauf unter ca. 2 % CPU | |
+
+## 7. Overlay-Umbau Teil 2 (Studio, Banner mit Beschreibung, HUD-Röntgenblick, Zuschauer im Chat)
+
+Vorher: einmal neu bei Twitch anmelden (neues Recht `moderator:read:chatters`).
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 7.1 | Overlay → Studio mit Zomboid-Profil, Standard-Anordnung | Keine gelben Punkte, Bühne zeigt das echte Overlay; nichts liegt auf Uhr, Moodles, Seitenleiste oder Schnellleiste des Spiels | |
+| 7.2 | Effekt-Banner einschalten, Darstellung „Karte“ | Pro Effekt Name, Beschreibung aus Twitch, Preis „Kanalpunkte“ bzw. „Cheer…“, laufender Cooldown „wieder in m:ss“ | |
+| 7.3 | Figur verletzen, sodass sie blutet; Banner mit „Moment“ an | Karte „… blutet. Verband vom Chat würde jetzt helfen“ für einige Sekunden | |
+| 7.4 | Spieler-HUD im echten Spiel: Hunger, Panik, Wunde, Biss | Höchstens 4 Chips, Infiziert/Blutet oben, genaue Werte stimmen ungefähr mit dem Spiel überein, Körperstelle richtig | |
+| 7.5 | Neue Wunde | Große Figur mit der richtigen Körperstelle in der Bildmitte | |
+| 7.6 | `!akte` nach mindestens 2 Minuten Spiel | Überlebensakte mit Lebenskurve | |
+| 7.7 | Community → Zuschauer → Gerade im Chat, mit einem zweiten Konto im Chat | Zweites Konto erscheint (Twitch braucht evtl. einige Minuten), Klick zeigt Konto-Alter, Folgen, Abo | |
+| 7.8 | Ressourcen mit offener Zuschauer-Karte | ChaosCore fragt Twitch höchstens einmal pro Minute (Protokoll ruhig), CPU im Leerlauf unter ca. 2 % | |

@@ -826,6 +826,31 @@ await t('Doppelt zugestellte Einlösung zählt nur einmal', async () => {
   const n = (await st()).stats.find((x) => x.id === 'shift_police').n;
   eq(n, 2, 'Einlösungen in der DB');
 });
+await t('Zuschauer im Chat (nur Dashboard): Twitch-Liste mit Rollen, Abo, Farbe; Bots erkannt; ChaosCore-Werte; Folgen auf Klick; höchstens einmal pro Minute', async () => {
+  mock.st.chatters.push({ user_id: 'u_alice', user_login: 'alice', user_name: 'alice' });
+  mock.setRole('501', 'vip', true); mock.setRole('503', 'subscriber', true);
+  try {
+    const calls0 = mock.st.chatterCalls || 0;
+    const r = (await api('viewers/now', {})).json;
+    yes(r.ok && r.total === 5 && r.list.length === 5, JSON.stringify(r).slice(0, 300));
+    const by = Object.fromEntries(r.list.map((v) => [v.login, v]));
+    yes(by.testcaster.me && !by.testcaster.fresh && by.nightbot.bot && !by.nightbot.fresh, 'Streamer und Bot');
+    yes(by.lena.vip === true && by.lena.mod === false && by.lena.color === '#FF7F50' && by.lena.created > 0 && by.lena.fresh, JSON.stringify(by.lena));
+    yes(by.tom.sub && by.tom.sub.tier === 1 && !by.tom.sub.gift, JSON.stringify(by.tom));
+    yes(!by.alice.fresh && by.alice.cc.count >= 1, `ChaosCore kennt alice: ${JSON.stringify(by.alice)}`);
+    await api('viewers/now', {});
+    eq(mock.st.chatterCalls, calls0 + 1, 'zweiter Aufruf kommt aus dem Speicher');
+    await api('viewers/now', { force: true });
+    eq(mock.st.chatterCalls, calls0 + 2, 'Aktualisieren fragt Twitch neu');
+    const p = (await api('viewers/person', { id: '501' })).json;
+    yes(p.ok && p.follows && p.follows.since > 0, JSON.stringify(p));
+    eq((await api('viewers/person', { id: '503' })).json.follows, false, 'folgt nicht');
+    eq((await api('viewers/person', { id: '../x' })).status, 400, 'nur Twitch-IDs');
+  } finally {
+    mock.st.chatters.pop();
+    mock.setRole('501', 'vip', false); mock.setRole('503', 'subscriber', false);
+  }
+});
 await t('Limit pro Zuschauer: dritte Einlösung wird erstattet (CANCELED)', async () => {
   const id = redeem('Shift-Polizei', 'alice'); await done(id, 'CANCELED');
   eq(await reasonOf('shift_police'), 'Limit pro Zuschauer erreicht');

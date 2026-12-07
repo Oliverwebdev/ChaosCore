@@ -53,19 +53,26 @@ bringt alles zurück. Die Ansicht wird gemerkt.
   Die erste Einlösung überhaupt löst sie nicht aus.
 - Einstellungen in `data/config.json` unter `overlay`: `history`, `top`, `historyCount`, `topCount`,
   `topMode` (`"both"`, `"today"` oder `"all"`) und `topRotateSec` (Wechselzeit, 4 bis 120 Sekunden).
-- **Effekt-Banner** (Overlay → Anordnung, einschalten): einlösbare Effekte mit Preis, Kanalpunkte und/oder
-  Bits, seitenweise im Wechsel.
-- **Overlay → Fenster:** jedes Fenster einzeln einstellen, mit Live-Vorschau (Beispieldaten, OBS bleibt
-  unberührt).
-  - **Effekt-Banner:** sechs Designs (Seiten, Laufband, Spotlight, Neon-Schilder, Arcade, Dezent), sechs
-    Übergänge (Überblenden, Hereinschieben, Umklappen, Aufploppen, Schreibmaschine, Glitch – bei reduzierten
-    Blitz-Effekten wird Glitch zu Überblenden), Wechselzeit, Tempo, Reihenfolge, Höchstpreis, bei Zomboid nur
-    Hilfe oder nur Chaos, eigene Überschrift, günstigster Effekt als „Tipp“, und „regelmäßig hereinfahren“
-    (z. B. alle 4 Minuten für 40 Sekunden). Sechs Vorlagen mit einem Klick.
+- **Overlay → Studio:** links die Bausteine (an/aus), in der Mitte das echte Overlay mit Beispieldaten auf
+  einer 16:9-Bühne (OBS bleibt unberührt, „Wie auf dem Handy“ zeigt es klein), daneben alle Einstellungen des
+  gewählten Bausteins in zwei Reitern: „Einstellungen“ und „Größe & Aussehen“. Ein gelber Punkt heißt: liegt
+  über einer Anzeige des Spiels, ragt über den Rand oder die Schrift ist bei 720p kaum lesbar.
+  OBS-Quellen, Sparmodus und eigenes CSS stehen unter **Overlay → OBS & Technik**.
+  - **Effekt-Banner:** zeigt pro Effekt, was er tut. Der Text ist die **Beschreibung der Twitch-Belohnung**
+    (dieselbe, die Zuschauer auf Twitch sehen), ohne Beschreibung eine automatische. Effekte → Bibliothek
+    warnt bei fehlender oder sehr langer Beschreibung. Zwei Darstellungen: **Karte** (ein Effekt mit
+    Beschreibung, Preis, Einlöseweg und laufendem Cooldown) oder **Leiste** (Laufband). Bits-Effekte zeigen den
+    Cheer-Betrag. „Moment“ (Zomboid): würde ein Effekt gerade helfen, sagt die Karte es ein paar Sekunden lang
+    („Kate blutet. Verband vom Chat würde jetzt helfen“), ab Werk nur Hilfe-Effekte.
   - **Verlauf:** bis zu 30 Einträge, Zeit und Effektname ein/aus, kompakt (eine Zeile), ältere blasser,
     neuester hervorgehoben.
   - **Statistik (Zomboid):** bis zu 8 frei gewählte Werte aus diesem Stream, der Season oder der aktuellen
     Figur (z. B. km zu Fuß, Kills, Bisse, Schüsse, geschlafen), „Hat dich erwischt“ ein/aus.
+  - **Spieler-HUD (Zomboid): Röntgenblick statt Kopie.** Das Spiel zeigt seine Moodles selbst; das HUD zeigt,
+    was es verbirgt: genaue Werte (Hunger 46 %), Körperstelle jeder Wunde, Infektion, Zustand der Waffe.
+    Oben stehen höchstens vier Lage-Chips, das Gefährlichste zuerst, mit Stufe (4 Kästchen) und Wert. Neue
+    Wunde: große Figur mit Körperstelle. Im Simulator springen Knöpfe zu Lagen (Ruhe, Kampf, Gebissen,
+    Kritisch, Verbunden), damit man das HUD in jeder Lage auf der Bühne sieht.
 - **Vorlagen & Anordnen:** fertige Anordnungen (Standard, Banner unten mit Statistik-Spalte rechts, Schlicht),
   Statistik als Zeile oder Spalte, **Beispieldaten** (10 Minuten jedes Fenster mit Beispielinhalt, zum
   Anordnen in OBS) und Quellen direkt in OBS anlegen (eine Quelle oder je Fenster eine). Fenster überlappen
@@ -175,6 +182,15 @@ Bits als Guthaben gehalten.
 ## Zuschauer
 Community → Zuschauer: suchen, **sperren** (lösen nichts mehr aus, Kanalpunkte zurück, Bits als
 Guthaben zur Entscheidung) und auf Wunsch alle Daten eines Zuschauers löschen.
+
+**Gerade im Chat** (nur im Dashboard, nie im Overlay): wer mit deinem Chat verbunden ist, mit Rolle (Mod,
+VIP), Abo (Stufe, geschenkt von), Chatfarbe, Alter des Twitch-Kontos (Hinweis bei Konten unter 30 Tagen) und
+was die Person bei ChaosCore schon ausgelöst hat. Beim Anklicken: seit wann sie folgt, Lieblingseffekt,
+Sperren, Twitch-Karte. Filter: noch nie etwas ausgelöst, Mods & VIPs, Abonnenten, schreibt gerade, still dabei;
+Bots sind ausgeblendet. Twitch zählt nur, wer mit dem Chat verbunden ist (nicht jeden Zuschauer), und
+aktualisiert die Liste mit Verzögerung. ChaosCore fragt höchstens einmal pro Minute und nur, solange die
+Karte offen ist; nichts davon wird gespeichert. Braucht das Twitch-Recht `moderator:read:chatters`: wer vor
+dieser Version angemeldet war, meldet sich einmal neu an (Knopf in der Karte).
 
 ## Raid, Follow, Abo, Hype Train
 Einstellungen → „Was soll bei Raid, Follow, Abo oder Hype Train passieren?“. Jedes Ereignis kann einen Effekt auslösen (fester Effekt
@@ -377,9 +393,10 @@ Tode umbuchen, Historie, CSV-Export. Im Overlay als eigenes Panel (drei Designs,
 mit `?only=stats`). Nach dem Update CS2 einmal neu starten (neue GSI-Datei).
 
 ## Overlay-Layout anpassen
-Bereich Overlay: die **Bühne** zeigt das Overlay über einem angedeuteten CS2-Bild. Gestrichelt sind
-die Anzeigen von CS2 (Radar, Geld, Rundenzeit, Killfeed, Leben, Munition). Liegt ein Fenster darauf
-oder ragt über den Rand, erscheint darunter ein Hinweis mit „Zeigen“.
+Overlay → Studio: die **Bühne** zeigt das echte Overlay mit Beispieldaten. Gestrichelt sind die Anzeigen
+des Spiels (CS2: Radar, Geld, Rundenzeit, Killfeed, Leben, Munition; Zomboid: Seitenleiste, Uhr, Moodles,
+Schnellleiste, Bildmitte). Liegt ein Fenster darauf, ragt über den Rand oder ist die Schrift bei 720p kaum
+lesbar, erscheint darunter ein Hinweis mit „Zeigen“.
 - Fenster **anklicken** = Steckbrief rechts: was das Fenster zeigt, ob es im Stream sichtbar ist,
   Größe (50–200 %), Position in Pixeln und sein Aussehen.
 - **Ziehen** verschiebt, mit der Tastatur geht es per Pfeiltasten (mit Umschalt in großen Schritten).

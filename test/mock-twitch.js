@@ -19,8 +19,11 @@ export async function startMock({ broadcasterType = 'affiliate', pendingPolls = 
     redemptionStatus: {}, rewardPatches: [], stale: {}, accessToken: 'AT1', refreshToken: 'RT1', calls: [],
     // Zuschauer-Rollen für Zugriffsregeln - per Test über mock.setRole() gesetzt.
     moderators: new Set(), vips: new Set(), subscribers: new Set(),
+    // Wer im Chat ist (Get Chatters); Follower mit Zeitpunkt
+    chatters: [{ user_id: '123', user_login: 'testcaster', user_name: 'TestCaster' }, { user_id: '501', user_login: 'lena', user_name: 'Lena' }, { user_id: '502', user_login: 'nightbot', user_name: 'Nightbot' }, { user_id: '503', user_login: 'tom', user_name: 'Tom' }],
+    followers: { 501: '2025-03-01T12:00:00Z' },
   };
-  const scopes = ['channel:read:redemptions', 'channel:manage:redemptions', 'bits:read', 'channel:manage:broadcast', 'clips:edit', 'moderator:read:followers', 'channel:read:hype_train', 'channel:read:subscriptions'];
+  const scopes = ['channel:read:redemptions', 'channel:manage:redemptions', 'bits:read', 'channel:manage:broadcast', 'clips:edit', 'moderator:read:followers', 'channel:read:hype_train', 'channel:read:subscriptions', 'moderator:read:chatters'];
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -61,7 +64,11 @@ export async function startMock({ broadcasterType = 'affiliate', pendingPolls = 
       if (req.headers.authorization !== `Bearer ${st.accessToken}`) return send(401, { error: 'Unauthorized', status: 401, message: 'Invalid OAuth token' });
       if (req.headers['client-id'] !== VALID_CLIENT_ID) return send(401, { status: 401, message: 'Client-Id mismatch' });
       const h = p.slice('/helix'.length);
+      if (h === '/users' && url.searchParams.getAll('id').length) return send(200, { data: url.searchParams.getAll('id').map((id) => ({ id, login: `u${id}`, display_name: `U${id}`, broadcaster_type: '', created_at: '2020-01-02T00:00:00Z', profile_image_url: '' })) });
       if (h === '/users') return send(200, { data: [{ id: '123', login: 'testcaster', display_name: 'TestCaster', broadcaster_type: broadcasterType }] });
+      if (h === '/chat/chatters') { st.chatterCalls = (st.chatterCalls || 0) + 1; return send(200, { data: st.chatters, total: st.chatters.length, pagination: {} }); }
+      if (h === '/chat/color') return send(200, { data: url.searchParams.getAll('user_id').map((id) => ({ user_id: id, color: id === '501' ? '#FF7F50' : '' })) });
+      if (h === '/channels/followers') { const id = url.searchParams.get('user_id'); return send(200, { data: st.followers[id] ? [{ user_id: id, followed_at: st.followers[id] }] : [], total: 1 }); }
       if (h === '/channel_points/custom_rewards') {
         // only_manageable_rewards=true: nur, was dieses Programm angelegt hat (fremde = von Hand/anderes Programm)
         if (req.method === 'GET') return send(200, { data: url.searchParams.get('only_manageable_rewards') === 'true' ? st.rewards.filter((r) => !r.foreign) : st.rewards });
@@ -101,9 +108,9 @@ export async function startMock({ broadcasterType = 'affiliate', pendingPolls = 
           return send(200, { data: [{ id: url.searchParams.get('id'), status: body.status }] });
         }
       }
-      if (h === '/moderation/moderators') return send(200, { data: st.moderators.has(url.searchParams.get('user_id')) ? [{ user_id: url.searchParams.get('user_id') }] : [] });
-      if (h === '/channels/vips') return send(200, { data: st.vips.has(url.searchParams.get('user_id')) ? [{ user_id: url.searchParams.get('user_id') }] : [] });
-      if (h === '/subscriptions') return send(200, { data: st.subscribers.has(url.searchParams.get('user_id')) ? [{ user_id: url.searchParams.get('user_id'), tier: '1000' }] : [] });
+      if (h === '/moderation/moderators') return send(200, { data: url.searchParams.getAll('user_id').filter((id) => st.moderators.has(id)).map((user_id) => ({ user_id })) });
+      if (h === '/channels/vips') return send(200, { data: url.searchParams.getAll('user_id').filter((id) => st.vips.has(id)).map((user_id) => ({ user_id })) });
+      if (h === '/subscriptions') return send(200, { data: url.searchParams.getAll('user_id').filter((id) => st.subscribers.has(id)).map((user_id) => ({ user_id, tier: '1000', is_gift: false })) });
       if (h === '/eventsub/subscriptions' && req.method === 'POST') {
         const okType = ['channel.channel_points_custom_reward_redemption.add', 'channel.cheer', 'channel.chat.message', 'channel.chat.message_delete', 'channel.chat.clear_user_messages', 'channel.chat.clear', 'stream.online', 'stream.offline',
           'channel.raid', 'channel.follow', 'channel.subscribe', 'channel.subscription.message', 'channel.subscription.gift', 'channel.hype_train.begin', 'channel.hype_train.progress', 'channel.hype_train.end'].includes(body.type);

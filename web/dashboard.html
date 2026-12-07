@@ -1183,6 +1183,23 @@
       </div>
       </section>
       <section class="section" data-section="history" data-area="community">
+      <div data-tab="people" class="card full" id="chatNowCard">
+        <h2 data-i18n="dash.cnHeading">Gerade im Chat</h2>
+        <div class="muted" data-i18n="dash.cnIntro">Nur für dich, nie im Overlay. Twitch zählt, wer mit dem Chat verbunden ist (nicht jeden, der zuschaut), und aktualisiert das mit ein paar Minuten Verzögerung.</div>
+        <div id="cnScope" class="explain" style="margin-top:10px" hidden><span data-i18n="dash.cnScope">Dafür braucht ChaosCore ein zusätzliches Twitch-Recht („Chatter lesen“). Einmal neu anmelden, dann erscheint hier die Liste.</span> <button type="button" id="cnRelogin" data-i18n="dash.reloginBtn">Jetzt neu anmelden</button></div>
+        <div class="cn-bar">
+          <b id="cnSum"></b>
+          <input id="cnSearch" class="ss-input" maxlength="40" data-i18n-ph="dash.viewerSearchPh" placeholder="Name suchen …" aria-label="Name suchen">
+          <label class="cn-bots"><input type="checkbox" id="cnBots"> <span data-i18n="dash.cnBots">Bots zeigen</span></label>
+          <button type="button" class="ghostBtn" id="cnRefresh" data-i18n="dash.cnRefresh">Aktualisieren</button>
+        </div>
+        <div class="cn-filters" id="cnFilters" role="group" aria-label="Filter"></div>
+        <div class="cn-grid">
+          <div id="cnList" class="cn-list" role="listbox" aria-label="Zuschauer im Chat"></div>
+          <aside id="cnDetail" class="cn-detail" aria-live="polite"></aside>
+        </div>
+        <span class="muted" id="cnMsg"></span>
+      </div>
       <div data-tab="people" class="card" id="viewersCard">
         <h2 data-i18n="dash.viewersHeading">Zuschauer</h2>
         <div class="muted" data-i18n="dash.viewersExplain">Einen Zuschauer sperren (er kann keine Effekte mehr auslösen, Kanalpunkte gehen zurück, Bits landen als Guthaben bei dir) oder auf Wunsch alle seine Daten löschen.</div>
@@ -1642,6 +1659,7 @@
   //@include dashboard/library.js
   //@include dashboard/rules.js
   //@include dashboard/cockpit.js
+  //@include dashboard/viewers-now.js
 })();
 </script>
 </body>
