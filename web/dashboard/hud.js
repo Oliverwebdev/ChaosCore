@@ -16,7 +16,7 @@ function paintHudConfig(d) {
   $('hudShow').checked = d.on !== false;
   $('hudNeed').value = String(c.needLevel || 2);
   $('hudZombies').value = String(c.zombiesNeed || 5);
-  $('hudLook').value = c.look || 'auto';
+  if (document.activeElement !== $('stuLook')) $('stuLook').value = c.look || 'auto';
   $('hudMomentSec').value = String(c.momentSec || 6);
   $('hudMoments').checked = c.moments !== false;
   $('hudCards').checked = c.cards !== false;
@@ -61,7 +61,7 @@ setInterval(hudPoll, 2000);
 $('hudShow').onchange = async () => { try { await api('features', { set: { hud: $('hudShow').checked } }); hudCfgSig = ''; } catch (e) { $('hudMsg').textContent = e.message; } };
 $('hudNeed').onchange = () => hudSave({ needLevel: Number($('hudNeed').value) });
 $('hudZombies').onchange = () => hudSave({ zombiesNeed: Number($('hudZombies').value) });
-$('hudLook').onchange = () => hudSave({ look: $('hudLook').value });
+$('stuLook').onchange = () => hudSave({ look: $('stuLook').value }, tr('dash.layoutSaved', 'Gespeichert.'));
 $('hudMomentSec').onchange = () => hudSave({ momentSec: Number($('hudMomentSec').value) });
 $('hudMoments').onchange = () => hudSave({ moments: $('hudMoments').checked });
 $('hudCards').onchange = () => hudSave({ cards: $('hudCards').checked });

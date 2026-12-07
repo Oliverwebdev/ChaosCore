@@ -147,5 +147,6 @@
         if (on && !data) { data = DEMO; demoOn = true; render(); } else if (!on && demoOn) { data = null; demoOn = false; render(); }
       },
       onEvent, card, figureSvg,
+      get data() { return data; },
     };
   })();

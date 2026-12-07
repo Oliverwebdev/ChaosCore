@@ -116,7 +116,7 @@ function paintLive(s) {
     tile(tr('dash.lvDeaths', 'Tode'), v(t?.deaths), live ? tr('dash.lvNatural', '{n} ganz ohne Chaos').replace('{n}', t.deathsNatural) : ''),
     tile(tr('dash.lvChaosDeaths', 'Chaos-Tode'), v(t?.deathsChaos), tr('dash.lvChaosDeathsD', 'durch einen Effekt'), 'chaos'),
     tile(tr('dash.lvMeter', 'Chaos-Meter'), `${Math.round(Math.min(100, st.chaos))} %`, tr('dash.lvMeterD', 'Community-Ziel')),
-    tile(tr('dash.lvContract', 'Daily Contract'), `${Math.min(ct.have, ct.target)}/${ct.target}`, ct.done ? tr('dash.lvContractDone', 'geschafft ✔') : tr('dash.lvContractD', 'verschiedene Zuschauer heute')));
+    tile(document.body.dataset.game === 'pz' ? tr('dash.lvDayGoal', 'Tagesziel') : tr('dash.lvContract', 'Daily Contract'), `${Math.min(ct.have, ct.target)}/${ct.target}`, ct.done ? tr('dash.lvContractDone', 'geschafft ✔') : tr('dash.lvContractD', 'verschiedene Zuschauer heute')));
 
   if (!lvHlAsked && document.body.dataset.section === 'live') { lvHlAsked = true; loadHighlights(false); }
 }

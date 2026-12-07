@@ -72,24 +72,20 @@ $('restart').onclick = async () => {
   try { await api('restart', {}); } catch (e) { banner(e.message, true); return; }
   goodbye(tr('dash.restartDone', 'Startet neu … das Fenster lädt gleich neu.')); setTimeout(() => location.reload(), 4000);
 };
-$('ovSave').onclick = async () => {
-  $('ovMsg').textContent = tr('dash.ovSaving', 'Speichere …');
-  $('ovSave').disabled = true;
+// Overlay-Grundwerte speichern sich selbst (Studio: „Alle Fenster“ und „Top & Contract“, Technik: Blitzschutz)
+let ovSaveTimer = null;
+async function ovSaveNow(msgId) {
   try {
     await api('overlay', {
-      accent: $('ovAccent').value,
-      sound: $('ovSound').checked,
-      top: $('ovTop').checked,
-      reduceFlash: $('ovReduceFlash').checked,
-      historyCount: Number($('ovHistoryCount').value),
-      topCount: Number($('ovTopCount').value),
-      topMode: $('ovTopMode').value,
-      topRotateSec: Number($('ovTopRotateSec').value),
+      accent: $('ovAccent').value, sound: $('ovSound').checked, top: $('ovTop').checked, reduceFlash: $('ovReduceFlash').checked,
+      topCount: Number($('ovTopCount').value), topMode: $('ovTopMode').value, topRotateSec: Number($('ovTopRotateSec').value),
     });
-    $('ovMsg').textContent = tr('dash.ovSaved', 'Gespeichert. Das Overlay in OBS übernimmt es sofort.');
-  } catch (e) { $('ovMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
-  $('ovSave').disabled = false;
-};
+    if ($(msgId)) $(msgId).textContent = tr('dash.ovSaved', 'Gespeichert. Das Overlay in OBS übernimmt es sofort.');
+  } catch (e) { if ($(msgId)) $(msgId).textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); else banner(e.message, true); }
+}
+for (const [id, msg] of [['ovAccent', 'ovMsg'], ['ovSound', 'ovMsg'], ['ovTop', 'ovHallMsg'], ['ovTopCount', 'ovHallMsg'], ['ovTopMode', 'ovHallMsg'], ['ovTopRotateSec', 'ovHallMsg'], ['ovReduceFlash', null]]) {
+  $(id).addEventListener('change', () => { clearTimeout(ovSaveTimer); ovSaveTimer = setTimeout(() => { ovSaveNow(msg); if (!msg) showToast(tr('dash.layoutSaved', 'Gespeichert.')); }, 250); });
+}
 $('skip').onclick = () => api('skip', {});
 $('clear').onclick = () => api('clear', {});
 $('seasonLengthBtn').onclick = async () => {

@@ -16,12 +16,11 @@ function paint(s) {
     $('ovSound').checked = !!s.state.sound;
     $('ovTop').checked = !!ov.top;
     $('ovReduceFlash').checked = !!ov.reduceFlash;
-    $('ovHistoryCount').value = ov.historyCount;
     $('ovTopCount').value = ov.topCount;
     $('ovTopMode').value = ov.topMode;
     $('ovTopRotateSec').value = ov.topRotateSec;
     layoutData = { ...(ov.layout || {}) };
-    hiddenPanels = [...(ov.hidden || []), ...(['banner'].filter((id) => !(ov.optIn || []).includes(id)))];
+    hiddenPanels = [...(ov.hidden || []), ...(['banner', 'hud', 'chatbox'].filter((id) => !(ov.optIn || []).includes(id)))];
     paintArrange(ov);
     paintStyles(ov);
     paintLayoutEditor();
@@ -192,7 +191,7 @@ function paint(s) {
   $('chaos').style.width = pzb ? (pzt ? (pzb.help / pzt) * 100 : 50) + '%' : Math.min(100, s.state.chaos) + '%';
   $('chaos').parentElement.classList.toggle('duel', !!pzb);
   const ct = s.state.contract;
-  $('contract').textContent = tr('dash.contract', 'Daily Contract: {have}/{target} Zuschauer').replace('{have}', Math.min(ct.have, ct.target)).replace('{target}', ct.target) + (ct.done ? ' ✔' : '');
+  $('contract').textContent = (document.body.dataset.game === 'pz' ? tr('dash.dayGoal', 'Tagesziel: {have}/{target} Zuschauer') : tr('dash.contract', 'Daily Contract: {have}/{target} Zuschauer')).replace('{have}', Math.min(ct.have, ct.target)).replace('{target}', ct.target) + (ct.done ? ' ✔' : '');
 
   const season = s.state.season;
   if (season) {

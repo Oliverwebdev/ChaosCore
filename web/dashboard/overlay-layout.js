@@ -3,7 +3,7 @@
 // zusammen in EINEM Skript, in dieser Reihenfolge.
 // ---------- Overlay-Layout (Drag & Drop) ----------
 // Standard-Anordnung (2.0): lässt die CS2-Anzeigen frei. Gleiche Werte wie DEFAULT_LAYOUT in web/overlay.html.
-const LAYOUT_EDITOR_DEFAULTS = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
+const LAYOUT_EDITOR_DEFAULTS = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
 const layoutLabels = () => ({
   chaos: tr('dash.layoutChaos', 'Chaos-Meter'),
   queue: tr('dash.layoutQueue', 'Warteschlange'),
@@ -21,31 +21,51 @@ const layoutLabels = () => ({
 const STYLE_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'bits'];
 let layoutData = null;
 let hiddenPanels = [];
-async function saveHidden() {
-  try { await api('overlay/arrange', { visible: Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => !hiddenPanels.includes(id)) }); $('layoutMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); }
-  catch (e) { $('layoutMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
+// Opt-in-Fenster mit eigenem Bereichs-Schalter: Sichtbarkeit läuft über /api/features (Daten + Fenster zusammen)
+const FEATURE_PANELS = { hud: 'hud', chatbox: 'chatOverlay' };
+async function saveHidden(changed) {
+  try {
+    if (FEATURE_PANELS[changed]) await api('features', { set: { [FEATURE_PANELS[changed]]: !hiddenPanels.includes(changed) } });
+    else await api('overlay/arrange', { visible: Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => !hiddenPanels.includes(id)) });
+    $('layoutMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.');
+  } catch (e) { $('layoutMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
 }
+// Bausteine ohne Platz im Bild: gelten für alle Fenster oder sind Einblendungen
+const STU_EXTRA = () => [
+  ['all', tr('dash.stuAll', 'Alle Fenster: Stil, Farbe, Sound'), tr('dash.stuAllDesc', 'Gilt für das ganze Overlay.')],
+  ['info', tr('dash.stuInfo', 'Info-Banner „Wer spielt hier?“'), tr('dash.infoIntro', 'Erklärt neuen Zuschauern, dass sie mitspielen.')],
+  ['vstyle', tr('dash.vsHeading', 'Zuschauer gestalten mit'), tr('dash.vsIntro', 'Zuschauer ändern Stil und Farbe per Chatbefehl.')],
+];
+const isExtra = (id) => STU_EXTRA().some(([k]) => k === id);
 function paintVisibility() {
   const labels = layoutLabels();
-  $('layoutVisible').replaceChildren(...Object.keys(LAYOUT_EDITOR_DEFAULTS).map((id) => {
+  const warnIds = new Set(layoutWarnings().map((w) => w[0]));
+  const g = document.documentElement.dataset.game || 'cs2';
+  const ids = Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => id !== 'hud' || g === 'pz');
+  $('layoutVisible').replaceChildren(...ids.map((id) => {
     const on = !hiddenPanels.includes(id);
-    const cb = el('input', { type: 'checkbox' }); cb.checked = on;
+    const cb = el('input', { type: 'checkbox', 'aria-label': tr('dash.selVisible', 'Im Stream sichtbar') + ': ' + labels[id] }); cb.checked = on;
+    cb.onclick = (e) => e.stopPropagation();
     cb.onchange = () => {
       hiddenPanels = cb.checked ? hiddenPanels.filter((x) => x !== id) : [...hiddenPanels, id];
-      paintVisibility(); paintLayoutEditor(); saveHidden();
+      paintVisibility(); paintLayoutEditor(); saveHidden(id);
     };
-    return el('label', { class: on ? 'on' : '' }, cb, labels[id]);
+    const row = el('div', { class: 'stu-item' + (on ? '' : ' off') + (id === layoutSel ? ' sel' : ''), 'data-id': id, role: 'option', tabindex: '0', 'aria-selected': String(id === layoutSel) },
+      el('label', { class: 'switch mini' }, cb, el('span', {})), el('span', { class: 'n' }, labels[id]), warnIds.has(id) && on ? el('span', { class: 'dot', title: tr('dash.stuDot', 'Hinweis') }) : '');
+    row.onclick = () => selectPanel(id);
+    row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPanel(id); } };
+    return row;
+  }));
+  $('stuExtra').replaceChildren(...STU_EXTRA().map(([id, label]) => {
+    const row = el('div', { class: 'stu-item' + (id === layoutSel ? ' sel' : ''), 'data-id': id, role: 'option', tabindex: '0', 'aria-selected': String(id === layoutSel) }, el('span', { class: 'n' }, label));
+    row.onclick = () => selectPanel(id);
+    row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPanel(id); } };
+    return row;
   }));
 }
 // Ungefähre Größe jedes Fensters im echten Overlay (Pixel bei 1920 x 1080) - damit die Bühne zeigt, wie viel
 // Platz ein Fenster einnimmt, und ob es eine CS2-Anzeige verdeckt.
-const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 48], hud: [300, 230], chatbox: [360, 200] };
-const PANEL_SAMPLE = {
-  chaos: () => tr('dash.smpChaos', '72 % bis Overload'), queue: () => tr('dash.smpQueue', '1. Kauf-Sperre · Tom'), history: () => tr('dash.smpHistory', 'WASD invertiert · Mia'),
-  hall: () => tr('dash.smpHall', '1. Lena · 2. Tom'), effect: () => tr('dash.smpEffect', 'MAUS-DRIFT · Lena · 0:38'), season: () => tr('dash.smpSeason', '1. Lena 1240'),
-  stats: () => tr('dash.smpStats', 'K 18 · T 11 · Chaos-Tode 3'), bits: () => tr('dash.smpBits', 'Topf 320 / 500'), banner: () => tr('dash.smpBanner', '300 Kauf-Sperre · 500 Maus-Drift · ◆ 100 Sprung-Spam'),
-  hud: () => tr('dash.smpHud', '♥ 82 · Axt 64 % · Hunger II'), chatbox: () => tr('dash.smpChat', 'Mia: viel Glück! · Tom: hinter dir!'),
-};
+const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 80], hud: [300, 230], chatbox: [360, 200] };
 const PANEL_DESC = {
   chaos: ['dash.descChaos', 'Füllt sich mit jedem Effekt. Bei 100 % gibt es den Chaos-Overload für alle.'],
   queue: ['dash.descQueue', 'Die nächsten Effekte in der Reihenfolge, in der sie laufen. Bits sind golden markiert.'],
@@ -55,7 +75,7 @@ const PANEL_DESC = {
   season: ['dash.descSeason', 'Die Bestenliste der laufenden Season über mehrere Streams.'],
   stats: ['dash.descStats', 'Kills, Tode und wer dich mit einem Effekt erledigt hat - live aus CS2.'],
   bits: ['dash.descBits', 'Erscheint nur, wenn jemand Bits gibt: Premium-Moment, Topf, Mutprobe - in Gold.'],
-  banner: ['dash.descBanner', 'Laufband mit allen einlösbaren Effekten und Preisen (Kanalpunkte und Bits), seitenweise im Wechsel.'],
+  banner: ['dash.descBanner', 'Zeigt, was Zuschauer gerade einlösen können: Name, Preis und was der Effekt tut. Als Karte oder als Leiste.'],
   hud: ['dash.descHud', 'Live-Werte der Figur aus Project Zomboid: Leben, Waffe, Zustände, Wunden, Infektion. Was wann erscheint, stellst du unter „Spieler-HUD“ ein.'],
   chatbox: ['dash.descChat', 'Die letzten Chatnachrichten im Bild. Befehle und Bots ausgeblendet, gelöschte Nachrichten verschwinden auch hier. Einschalten unter Einstellungen → Bereiche.'],
 };
@@ -71,8 +91,8 @@ const PZ_ZONES = [
   ['moodles', 'dash.zPzMoodles', 'Stimmungs-Symbole', 97.6, 10, 2.4, 44], ['hotbar', 'dash.zPzHotbar', 'Schnellleiste', 33, 91, 34, 8.5],
   ['center', 'dash.zPzCenter', 'Bildmitte (Viewpoint)', 40, 36, 20, 28],
 ];
-// Zomboid: Effekt- und Bits-Fenster etwas höher, damit die Schnellleiste frei bleibt (gleich wie im Overlay)
-const PZ_LAYOUT_DEFAULTS = { ...LAYOUT_EDITOR_DEFAULTS, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 }, banner: { x: 21.9, y: 86 } };
+// Zomboid: linke Spalte neben der Seitenleiste, rechte vor den Stimmungs-Symbolen, Effekt, Bits und Banner über der Schnellleiste (gleich wie im Overlay)
+const PZ_LAYOUT_DEFAULTS = { ...LAYOUT_EDITOR_DEFAULTS, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 } };
 const layoutDefault = (id) => (document.documentElement.dataset.game === 'pz' ? PZ_LAYOUT_DEFAULTS : LAYOUT_EDITOR_DEFAULTS)[id];
 const hudZones = () => (document.documentElement.dataset.game === 'pz' ? PZ_ZONES : CS2_ZONES);
 let layoutSel = 'effect';
@@ -90,11 +110,32 @@ function layoutWarnings() {
     if (hiddenPanels.includes(id)) continue;
     const r = panelRect(id);
     for (const [zid, key, fb, x, y, w, h] of hudZones()) {
-      if (overlap(r, { x, y, w, h }) > Math.min(r.w * r.h, w * h) * 0.15) out.push([id, zid, tr('dash.warnCovers', '„{panel}“ liegt über der CS2-Anzeige „{zone}“').replace('{panel}', labels[id]).replace('{zone}', tr(key, fb))]);
+      if (overlap(r, { x, y, w, h }) > Math.min(r.w * r.h, w * h) * 0.15) out.push([id, zid, tr('dash.warnCovers', '„{panel}“ liegt über der Spiel-Anzeige „{zone}“').replace('{panel}', labels[id]).replace('{zone}', tr(key, fb))]);
     }
     if (r.x + r.w > 100.5 || r.y + r.h > 100.5) out.push([id, 'edge', tr('dash.warnEdge', '„{panel}“ ragt über den Bildrand').replace('{panel}', labels[id])]);
+    const px = stuFont[id];
+    if (px && px * r.k < 11) out.push([id, 'small', tr('dash.warnSmall', '„{panel}“: Schrift ist bei 720p kaum lesbar (unter 7 px)').replace('{panel}', labels[id])]);
   }
   return out;
+}
+// Schriftgröße je Fenster (Median der sichtbaren Texte in px bei 1080p), gemessen in der Vorschau
+let stuFont = {};
+function measureFonts() {
+  const doc = $('stuFrame')?.contentDocument;
+  if (!doc?.body) return;
+  const next = {};
+  for (const id of Object.keys(LAYOUT_EDITOR_DEFAULTS)) {
+    const box = doc.getElementById(id);
+    if (!box || box.getBoundingClientRect().height < 4) continue;
+    const sizes = [];
+    for (const n of box.querySelectorAll('*')) {
+      if (![...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue;
+      const r = n.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+      sizes.push(parseFloat(doc.defaultView.getComputedStyle(n).fontSize) || 0);
+    }
+    if (sizes.length) { sizes.sort((a, b) => a - b); next[id] = sizes[Math.floor(sizes.length / 2)]; }
+  }
+  if (JSON.stringify(next) !== JSON.stringify(stuFont)) { stuFont = next; paintLayoutWarn(layoutWarnings()); paintVisibility(); }
 }
 function paintLayoutWarn(warns) {
   $('layoutWarn').replaceChildren(...warns.map(([id, , text]) => {
@@ -103,11 +144,41 @@ function paintLayoutWarn(warns) {
     return el('div', { class: 'explain', style: 'border-color:var(--warn-line);background:var(--warn-soft)' },
       el('span', { class: 'ei', style: 'background:var(--gold-soft);color:var(--warn)' }, '!'),
       el('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, el('div', { style: 'flex:1;min-width:180px' }, el('b', {}, text),
-        el('small', {}, tr('dash.warnHint', 'Ein Stück verschieben - die gestrichelten Flächen sind Anzeigen von CS2.'))), b));
+        el('small', {}, tr('dash.warnHint2', 'Ein Stück verschieben oder größer stellen. Die gestrichelten Flächen sind Anzeigen des Spiels.'))), b));
   }));
 }
+let inspTab = 'set';
+function mountInspector(id) {
+  const set = $('inspSet'), pool = $('inspPool');
+  for (const c of [...set.querySelectorAll(':scope > .card[data-for]')]) if (c.dataset.for !== id) pool.appendChild(c);
+  for (const c of [...pool.querySelectorAll(':scope > .card[data-for]')]) if (c.dataset.for === id) set.appendChild(c);
+  const g = document.body.dataset.game || 'cs2';
+  const shown = [...set.querySelectorAll(':scope > .card[data-for]')].filter((c) => !c.dataset.only || c.dataset.only === g);
+  $('inspNone').hidden = shown.length > 0;
+  for (const f of set.querySelectorAll('.ow-preview iframe')) if (!f.getAttribute('src')) f.src = f.dataset.src;
+  return shown.length > 0;
+}
+function paintInspTabs(extra, hasSet) {
+  const tabs = document.querySelectorAll('#selCard [data-itab]');
+  if (extra) inspTab = 'set';
+  else if (!paintInspTabs.user) inspTab = hasSet ? 'set' : 'look';
+  for (const b of tabs) { b.classList.toggle('on', b.dataset.itab === inspTab); b.setAttribute('aria-selected', String(b.dataset.itab === inspTab)); b.hidden = extra && b.dataset.itab === 'look'; }
+  if (tabs[0]) tabs[0].parentElement.hidden = extra;
+  $('inspSet').hidden = inspTab !== 'set';
+  $('inspLook').hidden = inspTab !== 'look';
+}
+for (const b of document.querySelectorAll('#selCard [data-itab]')) b.onclick = () => { inspTab = b.dataset.itab; paintInspTabs.user = true; paintSelected(); };
 function paintSelected() {
   const id = layoutSel;
+  const extra = isExtra(id);
+  const hasSet = mountInspector(id);
+  paintInspTabs(extra, hasSet);
+  $('selVisible').closest('label').hidden = extra;
+  if (extra) {
+    const [, label, desc] = STU_EXTRA().find(([k]) => k === id);
+    $('selName').textContent = label; $('selDesc').textContent = desc;
+    return;
+  }
   const labels = layoutLabels();
   const r = panelRect(id);
   $('selName').textContent = labels[id];
@@ -117,12 +188,13 @@ function paintSelected() {
   $('selPos').textContent = tr('dash.selPos', 'Position {x}, {y} · Größe {w} × {h} px').replace('{x}', Math.round(r.x * 19.2)).replace('{y}', Math.round(r.y * 10.8)).replace('{w}', Math.round(r.w * 19.2)).replace('{h}', Math.round(r.h * 10.8));
   const styled = STYLE_PANELS.includes(id);
   $('selStyleBox').hidden = !styled;
-  $('selStatsNote').hidden = styled;
+  $('selStatsNote').hidden = styled || id !== 'stats';
   if (styled && $('stPanel').value !== id) { $('stPanel').value = id; paintStyleForm(); }
 }
 function selectPanel(id) {
+  if (id !== layoutSel) paintInspTabs.user = false;
   layoutSel = id;
-  paintLayoutEditor();
+  paintLayoutEditor(); paintVisibility();
   if (window.matchMedia('(max-width: 1180px)').matches) $('selCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function saveLayout() {
@@ -152,9 +224,10 @@ function makeDraggable(box, id, canvas) {
       box.removeEventListener('pointermove', move);
       box.removeEventListener('pointerup', up);
       box.classList.remove('drag');
+      if (layoutSel !== id) paintInspTabs.user = false;
       layoutSel = id;
       if (moved) saveLayout();
-      paintLayoutEditor();
+      paintLayoutEditor(); paintVisibility();
     };
     box.addEventListener('pointermove', move);
     box.addEventListener('pointerup', up);
@@ -178,15 +251,16 @@ function paintLayoutEditor() {
   const warns = layoutWarnings();
   const warnIds = new Set(warns.map((w) => w[0]));
   const nodes = hudZones().map(([, key, fb, x, y, w, h]) => el('div', { class: 'zone', style: `left:${x}%;top:${y}%;width:${w}%;height:${h}%` }, tr(key, fb)));
-  nodes.unshift(el('div', { class: 'stage-hint' }, tr('dash.stageBg', 'Dein CS2-Bild')));
+  const g = document.documentElement.dataset.game || 'cs2';
   for (const id of Object.keys(LAYOUT_EDITOR_DEFAULTS)) {
+    if (id === 'hud' && g !== 'pz') continue;
     const r = panelRect(id);
     const off = hiddenPanels.includes(id);
     const box = el('div', { class: 'win' + (id === layoutSel ? ' sel' : '') + (off ? ' off' : '') + (warnIds.has(id) ? ' warn' : '') + (id === 'bits' ? ' gold' : ''),
       tabindex: '0', role: 'button', 'data-panel': id, 'aria-pressed': String(id === layoutSel),
       'aria-label': `${labels[id]}${off ? ' - ' + tr('dash.layoutHiddenBox', 'Ausgeblendet') : ''}`,
       style: `left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%` },
-    el('div', { class: 't' }, labels[id]), el('div', { class: 's' }, PANEL_SAMPLE[id]()));
+    el('div', { class: 't' }, labels[id]));
     makeDraggable(box, id, canvas);
     nodes.push(box);
   }
@@ -263,10 +337,9 @@ $('layoutReset').onclick = async () => {
 // ---------- Vorlagen, Optionen, Beispieldaten, OBS-Quellen ----------
 function paintArrange(ov) {
   $('arStats').value = ov.statsLayout || 'row';
-  $('arBanner').value = ov.bannerMode || 'both';
   $('arStack').checked = ov.autoStack !== false;
   const on = (ov.demo || 0) > Date.now();
-  $('arDemo').textContent = on ? tr('dash.arDemoOff', 'Beispieldaten ausblenden') : tr('dash.arDemoOn', 'Beispieldaten zeigen (10 Min.)');
+  $('arDemo').textContent = on ? tr('dash.arDemoOff2', 'Beispieldaten in OBS ausblenden') : tr('dash.arDemoOn2', 'Beispieldaten in OBS zeigen (10 Min.)');
   $('arDemo').dataset.on = on ? '1' : '';
 }
 async function arrange(body, msg) {
@@ -284,7 +357,6 @@ $('arPresetApply').onclick = () => {
   arrange({ preset: $('arPreset').value }, tr('dash.arPresetDone', 'Vorlage übernommen - in OBS sofort zu sehen.'));
 };
 $('arStats').onchange = () => arrange({ options: { statsLayout: $('arStats').value } });
-$('arBanner').onchange = () => arrange({ options: { bannerMode: $('arBanner').value } });
 $('arStack').onchange = () => arrange({ options: { autoStack: $('arStack').checked } });
 $('arDemo').onclick = async () => {
   try { await api('overlay/demo', { on: !$('arDemo').dataset.on, minutes: 10 }); } catch (e) { $('arMsg').textContent = e.message; }
@@ -304,3 +376,27 @@ $('arObsSplit').onclick = () => obsSources('split');
 let profilesPainted = false;
 // Texte und Spiel (Zomboid-Anzeigen) kommen evtl. erst nach dem ersten Zeichnen: dann neu zeichnen
 document.addEventListener('i18n-ready', () => { if (layoutData) { paintLayoutEditor(); paintVisibility(); } });
+
+// ---------- Studio-Bühne: echtes Overlay (Beispieldaten nur in der Vorschau) in 1920 x 1080, passend verkleinert ----------
+let stuView = 'full';
+function stuFit() {
+  const f = $('stuFrame'), w = $('stuStage')?.clientWidth || 0;
+  if (f && w) f.style.transform = `scale(${w / 1920})`;
+}
+function stuLoad() {
+  const f = $('stuFrame');
+  if (!f || f.getAttribute('src') || !f.offsetParent) return;
+  f.src = '/overlay?demo=1&studio=1';
+  f.onload = () => { stuFit(); setTimeout(measureFonts, 1500); };
+}
+const stuRo = new ResizeObserver(stuFit);
+if ($('stuStage')) stuRo.observe($('stuStage'));
+setInterval(() => { if ($('stuFrame')?.offsetParent) { stuLoad(); measureFonts(); } }, 4000);
+$('subtabs')?.addEventListener('click', () => setTimeout(stuLoad, 50));
+document.addEventListener('click', (e) => { if (e.target.closest('.navbtn[data-nav="overlay"]')) setTimeout(stuLoad, 80); });
+for (const b of document.querySelectorAll('.seg-view [data-view]')) b.onclick = () => {
+  stuView = b.dataset.view;
+  for (const x of document.querySelectorAll('.seg-view [data-view]')) x.classList.toggle('on', x === b);
+  $('stuWrap').classList.toggle('phone', stuView === 'phone');
+  requestAnimationFrame(stuFit);
+};

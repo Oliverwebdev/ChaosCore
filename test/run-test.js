@@ -2998,35 +2998,35 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       await page.waitForTimeout(1500);
       const m = await page.evaluate(() => {
         const r = (id) => { const el = document.getElementById(id); const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, show: getComputedStyle(el).display !== 'none' }; };
-        return { demo: document.body.classList.contains('demo'), hist: document.querySelectorAll('#historyList li').length, h: r('history'), st: r('stats'), q: r('queue'), eff: r('effect'), banner: r('banner'), bannerItems: document.querySelectorAll('#bnList .bn-i').length, vert: document.getElementById('stats').classList.contains('vert') };
+        return { demo: document.body.classList.contains('demo'), hist: document.querySelectorAll('#historyList li').length, h: r('history'), st: r('stats'), q: r('queue'), eff: r('effect'), banner: r('banner'), bannerItems: document.querySelectorAll('#bnSwap .bn-name').length, bannerDesc: document.querySelector('#bnSwap .bn-desc')?.textContent || '', vert: document.getElementById('stats').classList.contains('vert') };
       });
-      yes(m.demo && m.hist === 10 && m.q.show && m.eff.show && m.banner.show && m.bannerItems > 0 && m.vert, JSON.stringify(m));
+      yes(m.demo && m.hist === 10 && m.q.show && m.eff.show && m.banner.show && m.bannerItems === 1 && m.bannerDesc.length > 5 && m.vert, JSON.stringify(m));
       yes(m.st.top >= m.h.bottom, `Statistik rutscht unter den Verlauf: ${JSON.stringify([m.h, m.st])}`);
       const one = await browser.newPage({ viewport: { width: 600, height: 400 } });
       await one.goto(`${base}/overlay?only=queue&demo=1`);
       await one.waitForTimeout(1200);
       const o = await one.evaluate(() => ({ q: getComputedStyle(document.getElementById('queue')).display, qTop: document.getElementById('queue').getBoundingClientRect().top, chaos: getComputedStyle(document.getElementById('chaos')).display, hist: getComputedStyle(document.getElementById('history')).display }));
       yes(o.q !== 'none' && o.qTop < 20 && o.chaos === 'none' && o.hist === 'none', `?only=queue: ${JSON.stringify(o)}`);
-      // Fenster einzeln einstellen: Banner-Vorlage, Laufband, Verlauf kompakt mit 20 Einträgen
-      eq((await api('overlay/window', { id: 'banner', set: { preset: 'spotlight', anim: 'flip' } })).status, 200);
+      // Fenster einzeln einstellen: Banner als Karte (Beschreibung, Preis, Einlöseweg), dann Leiste, Verlauf kompakt mit 20 Einträgen
+      eq((await api('overlay/window', { id: 'banner', set: { design: 'card', anim: 'slide' } })).status, 200);
       await page.waitForTimeout(700);
-      let bn = await page.evaluate(() => ({ d: document.getElementById('banner').dataset.design, a: document.getElementById('banner').dataset.anim, n: document.querySelectorAll('#bnList .bn-i').length, dots: document.getElementById('bnDots').textContent }));
-      yes(bn.d === 'spotlight' && bn.a === 'flip' && bn.n === 1 && /^1\//.test(bn.dots), `Spotlight: ${JSON.stringify(bn)}`);
-      eq((await api('overlay/window', { id: 'banner', set: { design: 'ticker', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
+      let bn = await page.evaluate(() => ({ d: document.getElementById('banner').dataset.design, a: document.getElementById('banner').dataset.anim, n: document.querySelectorAll('#bnSwap .bn-name').length, k: document.querySelector('#bnSwap .bn-k')?.textContent || '', price: document.querySelector('#bnSwap .bn-price small')?.textContent || '' }));
+      yes(bn.d === 'card' && bn.a === 'slide' && bn.n === 1 && /1\/\d+/.test(bn.k) && bn.price.length > 3, `Karte: ${JSON.stringify(bn)}`);
+      eq((await api('overlay/window', { id: 'banner', set: { design: 'strip', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
       await page.waitForTimeout(700);
-      bn = await page.evaluate(() => ({ track: !!document.querySelector('#bnList .bn-track'), items: document.querySelectorAll('#bnList .bn-i').length, k: document.getElementById('bnK').textContent, deal: document.querySelectorAll('#bnList .bn-deal').length }));
-      yes(bn.track && bn.items >= 6 && bn.k === 'JETZT EINLÖSEN' && bn.deal >= 1, `Laufband: ${JSON.stringify(bn)}`);
+      bn = await page.evaluate(() => ({ track: !!document.querySelector('#bnSwap .bn-track'), items: document.querySelectorAll('#bnSwap .bn-i').length, k: document.querySelector('#bnSwap .bn-k')?.textContent, cheer: [...document.querySelectorAll('#bnSwap .bn-i.bits em')].some((e) => /^Cheer\d+$/.test(e.textContent)) }));
+      yes(bn.track && bn.items >= 6 && bn.k === 'JETZT EINLÖSEN' && bn.cheer, `Leiste: ${JSON.stringify(bn)}`);
       if (process.env.UCC_SHOTS) {
         fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true });
         const bp = await browser.newPage({ viewport: { width: 1200, height: 160 }, deviceScaleFactor: 2 });
         await bp.goto(`${base}/overlay?only=banner&demo=1`);
-        for (const [d, extra] of [['pages', {}], ['ticker', {}], ['spotlight', {}], ['neon', {}], ['arcade', {}], ['minimal', {}]]) {
+        for (const [d, extra] of [['card', {}], ['strip', {}]]) {
           await api('overlay/window', { id: 'banner', set: { design: d, anim: 'fade', headline: '', ...extra } });
           await bp.waitForTimeout(900);
           await bp.screenshot({ path: path.join(process.env.UCC_SHOTS, `banner-${d}.png`) });
         }
         await bp.close();
-        await api('overlay/window', { id: 'banner', set: { design: 'ticker', headline: 'JETZT EINLÖSEN' } });
+        await api('overlay/window', { id: 'banner', set: { design: 'strip', headline: 'JETZT EINLÖSEN' } });
       }
       eq((await api('overlay/window', { id: 'history', set: { count: 20, compact: true, time: false } })).status, 200);
       await page.waitForTimeout(600);
@@ -3038,22 +3038,25 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
     console.log('    (Browser-Teil übersprungen: kein Playwright)');
     // Dieselben Fenster-Einstellungen wie im Browser-Teil setzen, damit die Prüfung unten auch ohne
     // Playwright (z. B. in der CI) denselben Ausgangszustand hat.
-    eq((await api('overlay/window', { id: 'banner', set: { preset: 'spotlight', anim: 'flip' } })).status, 200);
-    eq((await api('overlay/window', { id: 'banner', set: { design: 'ticker', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
+    eq((await api('overlay/window', { id: 'banner', set: { design: 'card', anim: 'slide' } })).status, 200);
+    eq((await api('overlay/window', { id: 'banner', set: { design: 'strip', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
     eq((await api('overlay/window', { id: 'history', set: { count: 20, compact: true, time: false } })).status, 200);
   }
   // Prüfung der Fenster-Einstellungen
   eq((await api('overlay/window', { id: 'banner', set: { design: 'disco' } })).status, 400, 'unbekanntes Design');
+  eq((await api('overlay/window', { id: 'banner', set: { design: 'neon' } })).status, 400, 'Schmuck-Designs gibt es nicht mehr');
+  eq((await api('overlay/window', { id: 'banner', set: { anim: 'glitch' } })).status, 400, 'Glitch gibt es nicht mehr');
+  eq((await api('overlay/window', { id: 'banner', set: { moment: 'ja' } })).status, 400, 'Moment nur an/aus');
   eq((await api('overlay/window', { id: 'banner', set: { headline: '<b>x</b>' } })).status, 400, 'Überschrift ohne HTML');
   eq((await api('overlay/window', { id: 'history', set: { count: 31 } })).status, 400, 'höchstens 30 Einträge');
   eq((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['gifts'] } })).status, 400, 'Figur kennt keine Geschenke');
   eq((await api('overlay/window', { id: 'pzStats', set: { show: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] } })).status, 400, 'höchstens 8');
   yes((await api('overlay/window', { id: 'pzStats', set: { scope: 'figure', show: ['walked', 'kills', 'bites'], fatal: false } })).json.settings.scope === 'figure', 'Figur-Werte');
   const ws = (await api('overlay/describe')).json.windowSettings;
-  yes(ws.banner.design === 'ticker' && ws.history.count === 20 && ws.pzStats.show.includes('walked') && ws.banner.choices.design.includes('neon'), JSON.stringify(ws).slice(0, 200));
-  eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 99 } } })).status, 400, 'arrange prüft alle Fenster vorher');
-  eq((await api('overlay/describe')).json.windowSettings.banner.design, 'ticker', 'nach Ablehnung unverändert');
-  eq((await api('overlay/arrange', { windows: { banner: { preset: 'quiet' }, history: { count: 5, compact: false, time: true } } })).status, 200);
+  yes(ws.banner.design === 'strip' && ws.history.count === 20 && ws.pzStats.show.includes('walked') && JSON.stringify(ws.banner.choices.design) === '["card","strip"]' && ws.banner.moment === true, JSON.stringify(ws).slice(0, 200));
+  eq((await api('overlay/arrange', { windows: { banner: { design: 'card' }, history: { count: 99 } } })).status, 400, 'arrange prüft alle Fenster vorher');
+  eq((await api('overlay/describe')).json.windowSettings.banner.design, 'strip', 'nach Ablehnung unverändert');
+  eq((await api('overlay/arrange', { windows: { banner: { design: 'card' }, history: { count: 5, compact: false, time: true } } })).status, 200);
   // OBS nicht verbunden: klare Absage statt Absturz
   const obsR = await api('obs/overlay-sources', { mode: 'split' });
   yes(obsR.status === 400 && /OBS/.test(obsR.json.error), JSON.stringify(obsR.json));
@@ -5228,6 +5231,11 @@ await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, k
 await t('Overlay-Umbau (Einheiten): Chatbefehle mit Seiten unter 500 Zeichen, Moderatorrechte ohne Not-Aus, Bereichs-Schalter, HUD-Ebenen, Simulator', async () => {
   const r = await run('test/unit-live.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('LIVE-OK'), r.out.slice(-1500));
+});
+
+await t('Overlay-Konzept 2 (Einheiten): Banner-Beschreibung, alte Designs umgestellt, Passt-gerade als Zuschauer-Code', async () => {
+  const r = await run('test/unit-overlay.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('OVERLAY-OK'), r.out.slice(-1500));
 });
 
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {

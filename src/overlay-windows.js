@@ -17,24 +17,29 @@ export const PZ_STAT_KEYS = {
 };
 export const PZ_STATS_DEFAULTS = { scope: 'session', show: ['hours', 'sent', 'down', 'gifts', 'lc'], fatal: true };
 
-// Effekt-Banner: Design, Animation, was gezeigt wird und wann
-export const BANNER_DESIGNS = ['pages', 'ticker', 'spotlight', 'neon', 'arcade', 'minimal'];
-export const BANNER_ANIMS = ['fade', 'slide', 'flip', 'pop', 'typewriter', 'glitch'];
+// Effekt-Banner (2.5): erklärt statt aufzählt.
+//   card  = ein Effekt groß mit Beschreibung, Preis und Einlöseweg (Vorgabe)
+//   strip = kompakte Laufzeile mit Preis und Name
+// Dazu der "Moment": passt ein Effekt gerade zur Lage der Figur, erscheint er kurz mit Grund (nur Zomboid).
+// Die alten Schmuck-Designs (Neon, Arcade, Glitch, Schreibmaschine, ...) gibt es nicht mehr; alte Werte werden umgestellt.
+export const BANNER_DESIGNS = ['card', 'strip'];
+export const BANNER_ANIMS = ['fade', 'slide'];
 export const BANNER_SORTS = ['price', 'priceDesc', 'random', 'title'];
 export const BANNER_DIRS = ['all', 'help', 'harm'];
 export const BANNER_DEFAULTS = {
-  design: 'pages', anim: 'fade', speed: 3, sort: 'price', dir: 'all', maxCost: 0,
-  show: 'always', showSec: 40, everyMin: 4, headline: '', highlight: true, hold: 8,
+  design: 'card', anim: 'fade', speed: 3, sort: 'price', dir: 'all', maxCost: 0,
+  show: 'always', showSec: 40, everyMin: 4, headline: '', hold: 8, moment: true, momentChaos: false,
 };
-// Voreinstellungen: ein Klick, fertiger Look
-export const BANNER_PRESETS = {
-  news: { design: 'ticker', anim: 'slide', speed: 3, show: 'always', highlight: false, headline: '' },
-  spotlight: { design: 'spotlight', anim: 'pop', hold: 6, show: 'always', highlight: true, headline: '' },
-  neon: { design: 'neon', anim: 'flip', hold: 7, show: 'periodic', showSec: 45, everyMin: 3, highlight: true, headline: '' },
-  arcade: { design: 'arcade', anim: 'typewriter', hold: 7, show: 'always', highlight: true, headline: '' },
-  quiet: { design: 'minimal', anim: 'fade', hold: 10, show: 'always', highlight: false, headline: '' },
-  shop: { design: 'pages', anim: 'slide', hold: 8, show: 'periodic', showSec: 60, everyMin: 5, highlight: true, headline: '' },
-};
+// Alte Einstellungen (bis 2.4) -> neue: Laufband bleibt Leiste, alles andere wird zur Karte
+const OLD_DESIGN = { ticker: 'strip', minimal: 'strip', pages: 'card', spotlight: 'card', neon: 'card', arcade: 'card' };
+export function migrateBanner(b) {
+  if (!b || typeof b !== 'object') return b;
+  const out = { ...b };
+  if (OLD_DESIGN[out.design]) out.design = OLD_DESIGN[out.design];
+  if (out.anim !== undefined && !BANNER_ANIMS.includes(out.anim)) out.anim = out.anim === 'slide' ? 'slide' : 'fade';
+  delete out.highlight;
+  return out;
+}
 
 const bool = (v, name) => { if (typeof v !== 'boolean') throw new Error(`${name} muss an oder aus sein (true/false).`); return v; };
 const int = (v, lo, hi, name) => { const n = Number(v); if (!Number.isInteger(n) || n < lo || n > hi) throw new Error(`${name} muss eine ganze Zahl von ${lo} bis ${hi} sein.`); return n; };
@@ -69,14 +74,8 @@ export function normalizePzStats(patch = {}, cur = PZ_STATS_DEFAULTS) {
 
 export function normalizeBanner(patch = {}, cur = BANNER_DEFAULTS) {
   if (!patch || typeof patch !== 'object') throw new Error('Banner-Einstellungen fehlen.');
-  let out = { ...BANNER_DEFAULTS, ...cur };
-  if (patch.preset !== undefined) {
-    const p = BANNER_PRESETS[patch.preset];
-    if (!p) throw new Error(`Unbekannte Banner-Vorlage: ${String(patch.preset).slice(0, 30)}`);
-    out = { ...out, ...p };
-  }
+  const out = { ...BANNER_DEFAULTS, ...cur };
   for (const k of Object.keys(patch)) {
-    if (k === 'preset') continue;
     const v = patch[k];
     switch (k) {
       case 'design': out.design = oneOf(v, BANNER_DESIGNS, 'Design'); break;
@@ -89,7 +88,8 @@ export function normalizeBanner(patch = {}, cur = BANNER_DEFAULTS) {
       case 'showSec': out.showSec = int(v, 10, 300, 'Anzeigedauer (Sek.)'); break;
       case 'everyMin': out.everyMin = int(v, 1, 30, 'Abstand (Min.)'); break;
       case 'hold': out.hold = int(v, 3, 30, 'Wechsel alle (Sek.)'); break;
-      case 'highlight': out.highlight = bool(v, 'Angebot hervorheben'); break;
+      case 'moment': out.moment = bool(v, '„Passt gerade“-Moment'); break;
+      case 'momentChaos': out.momentChaos = bool(v, 'Moment auch für Chaos-Effekte'); break;
       case 'headline':
         if (typeof v !== 'string' || v.length > 30 || /[<>]/.test(v)) throw new Error('Überschrift: höchstens 30 Zeichen, ohne < und >.');
         out.headline = v.trim(); break;
@@ -104,7 +104,7 @@ export function loadWindowOpts(ov) {
   const safe = (fn, v, def) => { try { return fn(v || {}, def); } catch { return { ...def }; } };
   ov.historyOpts = safe(normalizeHistoryOpts, ov.historyOpts && Object.fromEntries(Object.entries(ov.historyOpts).filter(([k]) => k in HISTORY_DEFAULTS)), HISTORY_DEFAULTS);
   ov.pzStats = safe(normalizePzStats, ov.pzStats, PZ_STATS_DEFAULTS);
-  ov.banner = safe(normalizeBanner, ov.banner && Object.fromEntries(Object.entries(ov.banner).filter(([k]) => k in BANNER_DEFAULTS)), BANNER_DEFAULTS);
+  ov.banner = safe(normalizeBanner, ov.banner && Object.fromEntries(Object.entries(migrateBanner(ov.banner)).filter(([k]) => k in BANNER_DEFAULTS)), BANNER_DEFAULTS);
   const n = Math.round(Number(ov.historyCount));
   ov.historyCount = n >= 1 && n <= HISTORY_MAX ? n : 5;
 }

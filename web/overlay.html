@@ -150,7 +150,7 @@
   /* Beispieldaten (Anordnen in OBS): kleine Markierung, damit niemand sie für echt hält */
   #demoTag { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); font-size: 12px; letter-spacing: .12em; color: #ffd166; text-transform: uppercase; display: none; text-shadow: 0 0 6px rgba(0,0,0,.7); }
   body.demo #demoTag { display: block; }
-  body.only-some #demoTag { display: none !important; } /* Einzelfenster (Dashboard-Vorschau): Hinweis würde das Fenster überdecken */
+  body.only-some #demoTag, body.studio #demoTag { display: none !important; } /* Einzelfenster (Dashboard-Vorschau): Hinweis würde das Fenster überdecken */
 
 
   /* ---- Goldene Bits-Momente (2.0) ---- */
@@ -246,63 +246,50 @@
   body.only-some #alert.only-on, body.only-some #center.only-on { display: block; }
   #conn { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 11px; color: #ff6b6b; display: none; }
   /* ---- Effekt-Banner: was man einlösen kann, seitenweise im Wechsel ---- */
-  #banner { position: absolute; left: 21.9%; top: 94.6%; width: 1080px; min-height: 48px; display: none; padding: 0 14px; align-items: center; gap: 14px; overflow: hidden; transition: transform .6s cubic-bezier(.2,.9,.3,1.2), opacity .5s; }
+  /* Effekt-Banner (2.5): Karte = ein Effekt mit Beschreibung, Leiste = kompakte Laufzeile, Moment = "würde jetzt helfen" */
+  #banner { position: absolute; left: 21.9%; top: 92.4%; width: 1080px; min-height: 48px; display: none; padding: 8px 18px; align-items: center; gap: 16px; overflow: hidden; transition: transform .6s cubic-bezier(.2,.9,.3,1.2), opacity .5s; }
   #banner.show { display: flex; }
   #banner.bn-away { transform: translateY(140%); opacity: 0; }
-  #banner .bn-k { flex: none; font-size: 12px; color: var(--accent); letter-spacing: .1em; text-transform: uppercase; }
-  #banner .bn-k.bits { color: #F4B400; }
-  #banner .bn-list { flex: 1; display: flex; gap: 22px; white-space: nowrap; overflow: hidden; align-items: center; min-width: 0; }
-  #banner .bn-i { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+  #banner .bn-swap { flex: 1; display: flex; align-items: center; gap: 16px; min-width: 0; }
+  #banner .bn-body { flex: 1; min-width: 0; }
+  #banner .bn-k { font-size: 12px; color: var(--dim); letter-spacing: .08em; white-space: nowrap; }
+  #banner .bn-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  #banner .bn-name { font-size: 24px; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #banner .bn-desc { font-size: 16px; line-height: 1.3; color: var(--ink); opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  #banner .bn-dir { flex: none; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 3px; letter-spacing: .04em; }
+  #banner .bn-dir.help { background: #2c4a22; color: #cde8bf; }
+  #banner .bn-dir.harm { background: #5a1f1a; color: #f6c2ba; }
+  #banner .bn-price { flex: none; text-align: right; line-height: 1.05; }
+  #banner .bn-price b { display: block; font-size: 26px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+  #banner .bn-price.bits b { color: #F4B400; }
+  #banner .bn-price small { display: block; font-size: 13px; color: var(--dim); white-space: nowrap; }
+  #banner .bn-price.cool b { opacity: .45; }
+  #banner .bn-price.cool small { color: var(--ink); }
+  #banner[data-design="strip"] { padding: 0 14px; }
+  #banner .bn-strip { flex: 1; overflow: hidden; white-space: nowrap; min-width: 0; }
+  #banner .bn-track { display: inline-flex; gap: 34px; padding-right: 34px; animation: bnTick var(--tick, 40s) linear infinite; }
+  #banner .bn-i { flex: none; font-size: 18px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
   #banner .bn-i em { font-style: normal; font-weight: 800; color: var(--accent); }
   #banner .bn-i.bits em { color: #F4B400; }
-  #banner .bn-i.help { color: #9BD08A; }
-  #banner .bn-i.harm { color: #F0A49A; }
-  #banner .bn-deal { font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 2px 6px; border-radius: 4px; background: #F4B400; color: #111; text-transform: uppercase; }
-  #banner .bn-fit { background: #3FB950; color: #06210f; text-transform: none; letter-spacing: .02em; }
-  /* Laufband: eine endlose Spur */
-  #banner[data-design="ticker"] .bn-list { display: block; }
-  #banner .bn-track { display: inline-flex; gap: 34px; padding-right: 34px; animation: bnTick var(--tick, 40s) linear infinite; }
+  #banner .bn-i .d { font-size: 11px; font-weight: 800; padding: 1px 5px; border-radius: 3px; }
+  #banner .bn-i .d.help { background: #2c4a22; color: #cde8bf; }
+  #banner .bn-i .d.harm { background: #5a1f1a; color: #f6c2ba; }
+  #banner .bn-i.cool { opacity: .5; }
   @keyframes bnTick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-  /* Spotlight: ein Effekt groß */
-  #banner[data-design="spotlight"] { min-height: 64px; }
-  #banner[data-design="spotlight"] .bn-list, #banner[data-design="arcade"] .bn-list { justify-content: center; }
-  #banner[data-design="spotlight"] .bn-i { font-size: 26px; gap: 14px; }
-  #banner[data-design="spotlight"] .bn-i em { font-size: 26px; padding: 2px 12px; border: 2px solid currentColor; border-radius: 999px; }
-  #banner .bn-dots { flex: none; font-size: 10px; letter-spacing: 3px; color: var(--dim); }
-  /* Neon: leuchtende Preisschilder */
-  #banner[data-design="neon"] { background: rgba(5,0,15,.82) !important; border: 1px solid var(--accent); box-shadow: 0 0 18px var(--accent), inset 0 0 14px rgba(176,38,255,.35); }
-  #banner[data-design="neon"] .bn-i { font-size: 18px; color: #fff; text-shadow: 0 0 6px var(--accent), 0 0 14px var(--accent); }
-  #banner[data-design="neon"] .bn-i em { padding: 1px 10px; border: 1px solid currentColor; border-radius: 6px; box-shadow: 0 0 10px currentColor; text-shadow: 0 0 8px currentColor; }
-  #banner[data-design="neon"] .bn-k { text-shadow: 0 0 8px currentColor; }
-  /* Arcade: Spielhalle, Großbuchstaben, blinkendes INSERT COIN */
-  #banner[data-design="arcade"] { background: #0b0b18 !important; border: 3px solid #F4B400; border-radius: 0 !important; clip-path: none !important; font-family: Consolas, 'Courier New', monospace; }
-  #banner[data-design="arcade"] .bn-i { font-size: 20px; text-transform: uppercase; letter-spacing: .06em; color: #7CF7FF; }
-  #banner[data-design="arcade"] .bn-i em { color: #F4B400; }
-  #banner[data-design="arcade"] .bn-k { color: #FF5577; animation: bnBlink 1s steps(2) infinite; }
-  @keyframes bnBlink { 50% { opacity: 0; } }
-  body.reduce-flash #banner[data-design="arcade"] .bn-k { animation: none; }
-  /* Dezent: nur Text */
-  #banner[data-design="minimal"] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-  #banner[data-design="minimal"] .bn-i { font-size: 15px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
-  #banner[data-design="minimal"] .bn-i + .bn-i::before { content: "·"; margin-right: 16px; color: var(--dim); }
-  /* Übergänge beim Seitenwechsel */
-  .bn-list.a-out { transition: opacity .35s, transform .35s, filter .35s; }
-  [data-anim="fade"] .bn-list.a-out { opacity: 0; }
-  [data-anim="slide"] .bn-list.a-out { opacity: 0; transform: translateX(-60px); }
-  [data-anim="slide"] .bn-list.a-in { animation: bnSlide .45s cubic-bezier(.2,.9,.3,1.1); }
+  #banner.moment { border-color: #3FB950 !important; box-shadow: 0 0 22px -6px #3FB950; }
+  #banner.moment.harm { border-color: #F0A49A !important; box-shadow: 0 0 22px -6px #F0A49A; }
+  #banner .bn-why { font-size: 15px; font-weight: 800; color: #7FD36B; }
+  #banner.moment.harm .bn-why { color: #F0A49A; }
+  #banner .bn-mark { flex: none; font-size: 34px; line-height: 1; color: #7FD36B; }
+  #banner.moment.harm .bn-mark { color: #F0A49A; }
+  .bn-swap.a-out { transition: opacity .35s, transform .35s; }
+  [data-anim="fade"] .bn-swap.a-out { opacity: 0; }
+  [data-anim="slide"] .bn-swap.a-out { opacity: 0; transform: translateX(-60px); }
+  [data-anim="slide"] .bn-swap.a-in { animation: bnSlide .45s cubic-bezier(.2,.9,.3,1.1); }
+  [data-anim="fade"] .bn-swap.a-in { animation: bnFade .4s ease-out; }
   @keyframes bnSlide { from { opacity: 0; transform: translateX(80px); } to { opacity: 1; transform: none; } }
-  [data-anim="flip"] .bn-list { perspective: 600px; }
-  [data-anim="flip"] .bn-list.a-out { opacity: 0; transform: rotateX(90deg); }
-  [data-anim="flip"] .bn-list.a-in { animation: bnFlip .5s ease-out; }
-  @keyframes bnFlip { from { transform: rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
-  [data-anim="pop"] .bn-list.a-out { opacity: 0; transform: scale(.7); }
-  [data-anim="pop"] .bn-list.a-in { animation: bnPop .5s cubic-bezier(.2,1.6,.4,1); }
-  @keyframes bnPop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
-  [data-anim="typewriter"] .bn-list.a-out, [data-anim="glitch"] .bn-list.a-out { opacity: 0; }
-  [data-anim="glitch"] .bn-list.a-in { animation: bnGlitch .45s steps(6); }
-  @keyframes bnGlitch { 0% { transform: translate(-6px, 2px) skewX(12deg); filter: hue-rotate(90deg); clip-path: inset(0 0 60% 0); } 33% { transform: translate(5px,-2px) skewX(-8deg); clip-path: inset(40% 0 0 0); } 66% { transform: translate(-3px,0); filter: hue-rotate(-60deg); clip-path: inset(10% 0 30% 0); } 100% { transform: none; filter: none; clip-path: none; } }
-  body.reduce-flash [data-anim="glitch"] .bn-list.a-in { animation: none; }
-  .bn-caret::after { content: "▌"; animation: bnBlink .8s steps(2) infinite; margin-left: 2px; }
+  @keyframes bnFade { from { opacity: 0; } to { opacity: 1; } }
+  body.lite #banner .bn-track { animation-duration: var(--tick, 40s); }
   /* Verlauf: kompakt, verblassend, neuester hervorgehoben, viele Einträge dichter */
   #history.compact li { grid-template-columns: auto 1fr auto; padding: 2px 0 2px 8px; margin-top: 3px; }
   #history.compact li small { grid-column: auto; font-size: 13px; }
@@ -377,7 +364,7 @@
     <div class="b-top mono" id="bTop"></div>
   </div>
 
-  <div id="banner" class="panel" aria-live="off"><span class="bn-k mono" id="bnK"></span><div class="bn-list" id="bnList"></div><span class="bn-dots mono" id="bnDots"></span></div>
+  <div id="banner" class="panel" aria-live="off"><div class="bn-swap" id="bnSwap"></div></div>
 
   <div id="alert" class="panel">
     <div class="who mono" id="alWho"></div>
@@ -416,6 +403,7 @@
   const ONLY = qs.get('only') && qs.get('only') !== 'stats' ? qs.get('only').split(',').map((x) => x.trim()).filter(Boolean) : null;
   if (ONLY) { document.body.classList.add('only-some'); for (const id of ONLY) document.getElementById(id)?.classList.add('only-on'); }
   const URL_DEMO = qs.get('demo') === '1';
+  if (qs.get('studio') === '1') document.body.classList.add('studio'); // Vorschau im Overlay-Studio des Dashboards
   let state = null, sound = true, effectTimer = null, alertTimer = null, centerTimer = null, toastTimer = null;
 
   // ---------- Panel-Layout (per Drag & Drop im Dashboard verschoben) ----------
@@ -423,9 +411,9 @@
   const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits', 'banner', 'hud', 'chatbox'];
   const OPT_IN = ['banner', 'hud', 'chatbox'];
   // gleiche Werte wie LAYOUT_EDITOR_DEFAULTS im Dashboard (web/dashboard/overlay-layout.js)
-  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
+  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
   // Project Zomboid: Effekt und Bits höher, die Schnellleiste unten bleibt frei (wie PZ_LAYOUT_DEFAULTS im Dashboard)
-  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 }, banner: { x: 21.9, y: 86 } };
+  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 } };
   let styleSig = '';
   function applyStyles(styles) {
     const sig = JSON.stringify(styles);
@@ -557,7 +545,10 @@
     $('hall').style.display = '';
     const c = s.contract;
     $('contract').classList.toggle('done', c.done);
-    $('contractLabel').textContent = c.done ? tr('overlay.contractDone', 'Daily Contract: erledigt') : tr('overlay.contractProgress', 'Daily Contract:') + ` ${Math.min(c.have, c.target)}/${c.target} ` + tr('overlay.viewers', 'Zuschauer');
+    // Zomboid kennt keine "Contracts": dort heißt dasselbe Ziel "Tagesziel"
+    const zb = s.gameTheme === 'zomboid';
+    $('contractLabel').textContent = c.done ? (zb ? tr('overlay.dayGoalDone', 'Tagesziel: erreicht') : tr('overlay.contractDone', 'Daily Contract: erledigt'))
+      : (zb ? tr('overlay.dayGoalProgress', 'Tagesziel:') : tr('overlay.contractProgress', 'Daily Contract:')) + ` ${Math.min(c.have, c.target)}/${c.target} ` + tr('overlay.viewers', 'Zuschauer');
     $('contractBar').style.width = Math.min(100, (c.have / Math.max(1, c.target)) * 100) + '%';
 
     renderEffect(s.current);
@@ -589,13 +580,22 @@
     d.bitsStage = d.bitsStage?.current ? d.bitsStage : { ...(d.bitsStage || {}), current: { title: fx[3], user: 'Kai', unit: 'minute', endsAt: now + 50000, totalMs: 60000 }, top: { name: 'Kai', bits: 500 } };
     if (!d.stats?.active && !d.pz) d.stats = { enabled: true, active: true, show: ['kills', 'deaths', 'kd', 'deathsChaos'], totals: { kills: 18, deaths: 11, kd: 1.64, deathsChaos: 3, deathsNatural: 8 }, torture: [{ name: 'Lena', n: 2 }], overlay: {} };
     const more = pz ? ['Schwarmgeist', 'Proviant-Zombies', 'Hose runter', 'Erstarrt!', 'Alarmanlage', 'Schlüsselbund', 'Zombie-Regen'] : ['Shift-Polizei', 'Nur Pistole', 'Kein Zoom', 'Bunny Hop', 'Drehwurm', 'Taschenlampe', 'Stumm'];
-    if (!d.overlay.menu?.length) d.overlay = { ...d.overlay, menu: [...fx, ...more].map((t, i) => ({ title: t, cost: i % 2 ? [100, 250, 500, 1000, 2500, 5000][i % 6] : 50 + i * 120, kind: i % 2 ? 'bits' : 'points', dir: pz ? (i % 3 ? 'harm' : 'help') : null })) };
+    const descs = pz ? ['Zwei Verbände mit deinem Namen landen im Inventar.', 'Drei Zombies tauchen hinter der Figur auf.', 'Panik und Stress sinken.', 'Ein lauter Alarm lockt alles in der Nähe an.', 'Die Müdigkeit sinkt.', 'Die Hose rutscht, rennen wird schwer.']
+      : ['Nur noch das Messer, für 60 Sekunden.', 'Die Maus läuft verkehrt herum.', 'Shift ist gesperrt, nur noch gehen.', 'Kein Zielfernrohr bis zur nächsten Runde.', 'Alles dreht sich kurz im Kreis.', 'Der Ton ist aus.'];
+    if (!d.overlay.menu?.length) d.overlay = { ...d.overlay, menu: [...fx, ...more].map((t, i) => ({ title: t, cost: i % 2 ? [100, 250, 500, 1000, 2500, 5000][i % 6] : 50 + i * 120, kind: i % 2 ? 'bits' : 'points', dir: pz ? (i % 3 ? 'harm' : 'help') : null, desc: descs[i % descs.length], ...(i === 3 ? { cool: now + 130000 } : {}) })) };
     return d;
   }
 
-  // ---------- Effekt-Banner: Designs, Animationen, Auswahl, Zeitplan ----------
-  let bnTimer = null, bnSig = '', bnPage = 0, bnItems = [], bnOpt = {}, bnShuffle = null, bnTyping = null;
+  // ---------- Effekt-Banner: Karte, Leiste, Moment ----------
+  // Karte: ein Effekt groß mit Beschreibung, Preis und Einlöseweg (Kanalpunkte oder CheerXXX), Abklingzeit sichtbar.
+  // Leiste: alle Effekte als Laufzeile. Moment: passt ein Effekt gerade zur Lage der Figur, erscheint er kurz
+  // mit einem Satz für Zuschauer ("Kate blutet"); ab Werk nur Hilfe-Effekte.
+  let bnTimer = null, bnSig = '', bnPage = 0, bnItems = [], bnOpt = {}, bnShuffle = null, bnCoolTimer = null;
+  let bnMoment = null, bnMomentTimer = null, bnLastMoment = 0;
+  const bnMomentSeen = new Map(); // Effekt -> wann zuletzt als Moment gezeigt
   const BN_TICK = [30, 45, 65, 90, 130]; // Pixel pro Sekunde je Tempo-Stufe
+  const BN_MOMENT_MS = 10000, BN_MOMENT_GAP = 60000, BN_MOMENT_REPEAT = 180000;
+  const bnEsc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function bnPick(menu, o) {
     let list = (menu || []).filter((m) => (o.dir === 'all' || !m.dir || m.dir === o.dir) && (!o.maxCost || m.cost <= o.maxCost));
     if (o.sort === 'priceDesc') list = [...list].sort((a, b) => b.cost - a.cost);
@@ -605,75 +605,110 @@
       if (!bnShuffle || bnShuffle.key !== key) { const r = [...list]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } bnShuffle = { key, list: r }; }
       list = bnShuffle.list;
     }
-    // Angebot: der günstigste Effekt je Art
-    if (o.highlight) for (const kind of ['points', 'bits']) { const c = list.filter((m) => m.kind === kind); if (c.length > 2) { const min = Math.min(...c.map((m) => m.cost)); list = list.map((m) => (m.kind === kind && m.cost === min ? { ...m, deal: true } : m)); } }
     return list;
   }
-  function bnItem(it, big) {
-    const d = document.createElement('span'); d.className = 'bn-i ' + (it.kind === 'bits' ? 'bits ' : '') + (it.dir || '');
-    const e = document.createElement('em'); e.textContent = (it.kind === 'bits' ? '◆ ' : '') + it.cost;
-    const t = document.createElement('span'); t.className = 'bn-t'; t.textContent = it.title;
-    if (big) d.append(t, e); else d.append(e, t);
-    if (it.deal) { const b = document.createElement('span'); b.className = 'bn-deal'; b.textContent = tr('overlay.bnDeal', 'Tipp'); d.appendChild(b); }
-    if (it.fit) { const b = document.createElement('span'); b.className = 'bn-deal bn-fit'; b.textContent = tr('overlay.bnFit', 'Passt gerade') + ': ' + it.fit; d.appendChild(b); }
-    return d;
+  const bnCoolLeft = (it) => Math.max(0, (it.cool || 0) - Date.now());
+  const bnClock = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function bnPriceHtml(it) {
+    const left = bnCoolLeft(it);
+    const bits = it.kind === 'bits';
+    const big = bits ? `Cheer${it.cost}` : String(it.cost);
+    const sub = left ? tr('overlay.bnAgainIn', 'wieder in {t}').replace('{t}', bnClock(left)) : bits ? tr('overlay.bnBits', 'Bits im Chat') : tr('overlay.bannerPoints', 'Kanalpunkte');
+    return `<div class="bn-price${bits ? ' bits' : ''}${left ? ' cool' : ''}" data-cool="${it.cool || 0}"><b>${bnEsc(big)}</b><small>${bnEsc(sub)}</small></div>`;
   }
-  function bnLabel(kind) {
+  const bnDirHtml = (dir, cls = 'bn-dir') => (dir === 'help' || dir === 'harm' ? `<span class="${cls} ${dir}">${bnEsc(dir === 'help' ? tr('overlay.bnHelp', 'Hilfe') : tr('overlay.bnHarm', 'Chaos'))}</span>` : '');
+  function bnCard(it, idx, all) {
     const o = bnOpt;
-    $('bnK').textContent = o.headline || (o.design === 'arcade' ? 'INSERT COIN' : kind === 'bits' ? tr('overlay.bannerBits', '◆ Bits') : tr('overlay.bannerPoints', 'Kanalpunkte'));
-    $('bnK').classList.toggle('bits', !o.headline && kind === 'bits');
+    const k = o.headline || tr('overlay.bnNow', 'Jetzt einlösbar');
+    const text = it.desc || it.flavor || '';
+    return `<div class="bn-body"><div class="bn-k">${bnEsc(k)}${all > 1 ? ` · ${idx + 1}/${all}` : ''}</div><div class="bn-row">${bnDirHtml(it.dir)}<span class="bn-name">${bnEsc(it.title)}</span></div>${text ? `<div class="bn-desc">${bnEsc(text)}</div>` : ''}</div>${bnPriceHtml(it)}`;
   }
-  function bnPerPage(o) { return o.design === 'spotlight' || o.design === 'arcade' ? 1 : o.design === 'neon' ? 3 : 0; }
-  function bnDraw(first) {
-    const ul = $('bnList'), o = bnOpt, all = bnItems.length;
+  function bnStripItem(it) {
+    const bits = it.kind === 'bits';
+    return `<span class="bn-i${bits ? ' bits' : ''}${bnCoolLeft(it) ? ' cool' : ''}">${bnDirHtml(it.dir, 'd')}<em>${bnEsc(bits ? `Cheer${it.cost}` : it.cost)}</em>${bnEsc(it.title)}</span>`;
+  }
+  function bnSwap(html, animate) {
+    const el = $('bnSwap');
+    const go = () => { el.innerHTML = html; el.classList.remove('a-out'); if (animate) { el.classList.remove('a-in'); void el.offsetWidth; el.classList.add('a-in'); } };
+    if (!animate || document.body.classList.contains('lite')) return go();
+    el.classList.add('a-out'); setTimeout(go, 360);
+  }
+  function bnDraw(animate) {
+    if (bnMoment) return;
+    const all = bnItems.length;
     if (!all) return;
-    const per = bnPerPage(o);
-    const items = [];
-    if (per) { for (let i = 0; i < Math.min(per, all); i++) items.push(bnItems[(bnPage + i) % all]); }
-    else {
-      const w = ul.clientWidth || 900; let used = 0;
-      for (let i = 0; i < all; i++) {
-        const it = bnItems[(bnPage + i) % all];
-        const est = (it.title.length + String(it.cost).length + 4) * 9 + 30 + (it.deal ? 50 : 0);
-        if (items.length && used + est > w) break;
-        used += est; items.push(it);
-      }
+    if (bnOpt.design === 'strip') {
+      const track = bnItems.map(bnStripItem).join('');
+      bnSwap(`<div class="bn-k" style="flex:none">${bnEsc(bnOpt.headline || tr('overlay.bnNow', 'Jetzt einlösbar'))}</div><div class="bn-strip"><div class="bn-track">${track}${track}</div></div>`, false);
+      requestAnimationFrame(() => { const t = document.querySelector('#bnSwap .bn-track'); if (t) t.style.setProperty('--tick', Math.max(8, t.scrollWidth / 2 / BN_TICK[(bnOpt.speed || 3) - 1]) + 's'); });
+      return;
     }
-    bnLabel(items[0]?.kind);
-    ul.replaceChildren(...items.map((it) => bnItem(it, o.design === 'spotlight')));
-    if (o.design === 'spotlight' || o.design === 'arcade') $('bnDots').textContent = `${(bnPage % all) + 1}/${all}`;
-    bnPage = (bnPage + items.length) % all;
-    clearInterval(bnTyping);
-    if (!first && o.anim === 'typewriter' && !document.body.classList.contains('lite')) {
-      const ts = [...ul.querySelectorAll('.bn-t')]; const full = ts.map((t) => t.textContent); ts.forEach((t) => { t.textContent = ''; t.classList.add('bn-caret'); });
-      let n = 0; const max = Math.max(...full.map((f) => f.length));
-      bnTyping = setInterval(() => { n++; ts.forEach((t, i) => { t.textContent = full[i].slice(0, n); }); if (n >= max) { clearInterval(bnTyping); ts.forEach((t) => t.classList.remove('bn-caret')); } }, 45);
-    }
-    ul.classList.remove('a-out');
-    if (!first) { ul.classList.remove('a-in'); void ul.offsetWidth; ul.classList.add('a-in'); }
+    const i = bnPage % all;
+    bnSwap(bnCard(bnItems[i], i, all), animate);
+    bnPage = (bnPage + 1) % all;
   }
-  function bnTicker() {
-    const ul = $('bnList'); const tr0 = document.createElement('div'); tr0.className = 'bn-track';
-    for (let k = 0; k < 2; k++) for (const it of bnItems) tr0.appendChild(bnItem(it));
-    ul.replaceChildren(tr0); bnLabel(bnItems[0]?.kind); $('bnDots').textContent = '';
-    requestAnimationFrame(() => { const half = tr0.scrollWidth / 2; tr0.style.setProperty('--tick', Math.max(8, half / BN_TICK[(bnOpt.speed || 3) - 1]) + 's'); });
+  // Abklingzeiten zählen live herunter, ohne neu zu zeichnen
+  function bnCoolTick() {
+    for (const el of document.querySelectorAll('#bnSwap .bn-price[data-cool]')) {
+      const until = Number(el.dataset.cool) || 0; const left = Math.max(0, until - Date.now());
+      if (!until) continue;
+      const sm = el.querySelector('small');
+      if (left) sm.textContent = tr('overlay.bnAgainIn', 'wieder in {t}').replace('{t}', bnClock(left));
+      else if (el.classList.contains('cool')) { el.classList.remove('cool'); sm.textContent = el.classList.contains('bits') ? tr('overlay.bnBits', 'Bits im Chat') : tr('overlay.bannerPoints', 'Kanalpunkte'); }
+    }
+  }
+  // Satz für Zuschauer aus der Lage (fitK vom Server) und dem Vornamen der Figur
+  function bnWhy(it) {
+    const full = HUD.data?.char?.name || '';
+    const n = full.split(' ')[0] || tr('overlay.bnFigure', 'Die Figur');
+    const k = String(it.fitK || '');
+    const T = { bleeding: ['overlay.bnWhyBleeding', '{n} blutet'], hungry: ['overlay.bnWhyHungry', '{n} hat Hunger'], thirst: ['overlay.bnWhyThirst', '{n} hat Durst'],
+      lowhp: ['overlay.bnWhyLowhp', '{n} hat wenig Leben'], cold: ['overlay.bnWhyCold', '{n} ist erkältet'], quiet: ['overlay.bnWhyQuiet', 'Gerade ist es sehr ruhig'] };
+    const t = T[k] || (k.startsWith('stat:') ? ['overlay.bnWhyStat', '{n}: {w}'] : null);
+    return t ? tr(t[0], t[1]).replace('{n}', n).replace('{w}', it.fit || '') : String(it.fit || '');
+  }
+  function bnTryMoment(menu, o) {
+    if (!o.moment) return;
+    const now = Date.now();
+    if (bnMoment || now - bnLastMoment < BN_MOMENT_GAP) return;
+    const it = (menu || []).find((m) => m.fitK && !bnCoolLeft(m) && (m.dir === 'help' || (o.momentChaos && m.dir === 'harm')) && now - (bnMomentSeen.get(m.title) || 0) > BN_MOMENT_REPEAT);
+    if (!it) return;
+    bnMoment = it; bnLastMoment = now; bnMomentSeen.set(it.title, now);
+    const box = $('banner');
+    box.classList.add('moment'); box.classList.toggle('harm', it.dir === 'harm'); box.classList.remove('bn-away');
+    const head = it.dir === 'harm' ? tr('overlay.bnMomentHarm', 'Zeit für {t}?') : tr('overlay.bnMomentHelp', '{t} würde jetzt helfen');
+    bnSwap(`<span class="bn-mark">${it.dir === 'harm' ? '!' : '✚'}</span><div class="bn-body"><div class="bn-why">${bnEsc(bnWhy(it))}</div><div class="bn-name">${bnEsc(head.replace('{t}', it.title))}</div>${it.desc ? `<div class="bn-desc">${bnEsc(it.desc)}</div>` : ''}</div>${bnPriceHtml(it)}`, true);
+    clearTimeout(bnMomentTimer);
+    bnMomentTimer = setTimeout(() => { bnMoment = null; box.classList.remove('moment', 'harm'); bnSchedKey = ''; bnSchedule(bnOpt); bnDraw(true); }, BN_MOMENT_MS);
   }
   function renderBanner(menu, opts) {
     const box = $('banner');
-    const o = { design: 'pages', anim: 'fade', speed: 3, sort: 'price', dir: 'all', maxCost: 0, show: 'always', showSec: 40, everyMin: 4, headline: '', highlight: true, hold: 8, ...(opts || {}) };
+    const o = { design: 'card', anim: 'fade', speed: 3, sort: 'price', dir: 'all', maxCost: 0, show: 'always', showSec: 40, everyMin: 4, headline: '', hold: 8, moment: true, momentChaos: false, ...(opts || {}) };
+    if (o.design !== 'strip') o.design = 'card';
     const list = bnPick(menu, o);
     box.classList.toggle('show', list.length > 0);
     box.dataset.design = o.design;
-    box.dataset.anim = document.body.classList.contains('lite') ? 'none' : o.anim === 'glitch' && state?.overlay?.reduceFlash ? 'fade' : o.anim;
-    bnSchedule(o);
-    const sig = JSON.stringify([list, o.design, o.anim, o.speed, o.hold, o.headline]);
+    box.dataset.anim = document.body.classList.contains('lite') ? 'none' : o.anim === 'slide' ? 'slide' : 'fade';
+    bnOpt = o;
+    if (!bnMoment) bnSchedule(o);
+    clearInterval(bnCoolTimer); bnCoolTimer = setInterval(bnCoolTick, 1000);
+    bnTryMoment(menu, o);
+    const look = JSON.stringify([o.design, o.speed, o.hold, o.headline]);
+    const sig = JSON.stringify(list) + look;
     if (sig === bnSig) return;
-    bnSig = sig; bnOpt = o; bnItems = list; bnPage = 0; clearInterval(bnTimer); clearInterval(bnTyping);
-    if (!list.length) return;
-    if (o.design === 'ticker') return bnTicker();
-    $('bnDots').textContent = '';
-    bnDraw(true);
-    if (list.length > 1) bnTimer = setInterval(() => { $('bnList').classList.add('a-out'); setTimeout(() => bnDraw(false), 360); }, Math.max(3, o.hold || 8) * 1000);
+    const lookChanged = !bnSig.endsWith(look) || !bnItems.length;
+    bnSig = sig;
+    // Neue Liste (z. B. Abklingzeit oder "Passt gerade" geändert): die gerade gezeigte Karte bleibt stehen,
+    // die Rotation läuft ab ihr weiter - so springt nichts doppelt oder wird übersprungen.
+    const shown = bnItems[(bnPage - 1 + bnItems.length) % Math.max(1, bnItems.length)]?.title;
+    bnItems = list;
+    if (!list.length) { clearInterval(bnTimer); bnTimer = null; $('bnSwap').innerHTML = ''; return; }
+    const at = list.findIndex((m) => m.title === shown);
+    const startTimer = () => { clearInterval(bnTimer); bnTimer = o.design === 'card' && list.length > 1 ? setInterval(() => bnDraw(true), Math.max(3, o.hold || 8) * 1000) : null; };
+    if (!lookChanged && at >= 0 && o.design === 'card') { bnPage = (at + 1) % list.length; if (!bnTimer) startTimer(); return; }
+    if (bnPage >= list.length) bnPage = 0;
+    bnDraw(false);
+    startTimer();
   }
   // Zeitplan: „immer“ oder „alle X Minuten für Y Sekunden“ (fährt von unten herein). Beim Anordnen immer sichtbar.
   let bnSchedTimer = null, bnSchedKey = '';
@@ -682,6 +717,7 @@
     if (key === bnSchedKey) return;
     bnSchedKey = key; clearInterval(bnSchedTimer);
     const tick = () => {
+      if (bnMoment) return;
       const always = o.show !== 'periodic' || ONLY || document.body.classList.contains('demo');
       const cycle = Math.max(o.showSec + 5, o.everyMin * 60) * 1000;
       $('banner').classList.toggle('bn-away', !always && (Date.now() % cycle) >= o.showSec * 1000);
@@ -1120,7 +1156,8 @@
       case 'overload': overload(f); break;
       case 'goal_honor': toast([tr('overlay.goalHonor', 'Danke an '), { b: (f.users || []).join(', ') || 'euch alle' }, ' – ' + (f.name || '')]); break;
       case 'goal_salvo': toast([tr('overlay.goalSalvo', 'Salve: '), { b: (f.titles || []).join(' → ') }]); break;
-      case 'contract': center(tr('overlay.contractComplete', 'Contract Complete'), tr('overlay.missionAccomplished', 'MISSION ERFÜLLT'), tr('overlay.communityDidIt', 'Die Community hat den Daily Contract geschafft.'), { ms: 4800, land: true }); beep([[523, .1], [659, .1], [784, .1], [1046, .25]]); break;
+      case 'contract': if (state?.gameTheme === 'zomboid') center(tr('overlay.dayGoalReached', 'Tagesziel erreicht'), tr('overlay.dayGoalTitle', 'GEMEINSAM'), tr('overlay.dayGoalDid', 'Die Community hat das Tagesziel geschafft.'), { ms: 4800, land: true });
+        else center(tr('overlay.contractComplete', 'Contract Complete'), tr('overlay.missionAccomplished', 'MISSION ERFÜLLT'), tr('overlay.communityDidIt', 'Die Community hat den Daily Contract geschafft.'), { ms: 4800, land: true }); beep([[523, .1], [659, .1], [784, .1], [1046, .25]]); break;
       case 'season_end':
         center(tr('overlay.seasonOver', 'Season beendet'), f.winner || tr('overlay.seasonNobody', 'Niemand hat teilgenommen'), f.winner ? tr('overlay.seasonWinnerChaos', '{n} Chaos-Score · neue Season gestartet').replace('{n}', f.chaos) : tr('overlay.seasonFreshStart', 'Neue Season gestartet.'), { ms: 5600, land: true });
         beep([[392, .1], [523, .1], [659, .1], [784, .25]]); break;

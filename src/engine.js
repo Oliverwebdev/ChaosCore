@@ -18,7 +18,7 @@ import { EngineScenes } from './engine-scenes.js';
 import { EngineFactions } from './engine-factions.js';
 import { EngineCommands } from './engine-commands.js';
 import { featureOn } from './features.js';
-import { fitsNow } from './showcase.js';
+import { bannerDesc, fitsNow } from './showcase.js';
 
 export { pickBitsTier } from './engine-shared.js';
 
@@ -89,7 +89,9 @@ export class Engine extends EventEmitter {
   setRewardMap(map) { this.rewardMap = map; }
   // Spiele mit eigener Mod (Project Zomboid): Verbindung für Spielzustand und Effekte (null bei CS2)
   setGameLink(link) { this.gameLink = link || null; this.emitState(); }
-  // Effekt-Banner im Overlay: einlösbare Effekte mit Preis (nur wenn das Banner an ist - spart Daten)
+  // Effekt-Banner im Overlay: einlösbare Effekte mit Preis, Beschreibung und Abklingzeit (nur wenn das Banner an ist - spart Daten)
+  // desc: Twitch-Prompt (das Feld „Beschreibung“), sonst die automatische Beschreibung aus den Effekt-Daten.
+  // cool: bis wann die Abklingzeit läuft (ms), das Overlay zählt selbst herunter.
   bannerMenu() {
     const ov = this.cfg.overlay;
     if (!(ov.optIn || []).includes('banner') || (ov.hidden || []).includes('banner')) return null;
@@ -98,7 +100,14 @@ export class Engine extends EventEmitter {
     const hud = featureOn(this.cfg, 'showcase') ? this.gameLink?.hud : null;
     const link = hud ? this.gameLink.status() : null;
     const loc = this.cfg.server.locale;
-    const row = (a, kind) => { const fit = hud ? fitsNow(a, hud, link, loc) : null; return { title: a.title, cost: a.cost, kind, dir: a.direction || null, ...(fit ? { fit } : {}), ...(a.prompt ? { desc: String((loc === 'en' && a.prompt_en) || a.prompt).slice(0, 90) } : {}) }; };
+    const now = Date.now();
+    const row = (a, kind) => {
+      const fit = hud ? fitsNow(a, hud, link, loc) : null;
+      const desc = bannerDesc(a, loc);
+      const flavor = String((loc === 'en' && a.flavor_en) || a.flavor || '').slice(0, 60);
+      const cool = this.cool.get(coolKey(a)) || 0;
+      return { title: a.title, cost: a.cost, kind, dir: a.direction || null, ...(fit ? { fit: fit.w, fitK: fit.k } : {}), ...(desc ? { desc } : {}), ...(flavor ? { flavor } : {}), ...(cool > now ? { cool } : {}) };
+    };
     const points = mode === 'bits' ? [] : (this.actions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.system).map((a) => row(a, 'points'));
     const bits = mode === 'points' ? [] : (this.bitsActions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.hardcore).map((a) => row(a, 'bits'));
     const byFit = (x, y) => (!!y.fit - !!x.fit) || x.cost - y.cost;
@@ -108,7 +117,7 @@ export class Engine extends EventEmitter {
   // Signatur der "Passt gerade"-Markierungen: ändert sie sich, bekommt das Overlay den neuen Zustand
   fitSignature() {
     const m = this.bannerMenu();
-    return m ? m.filter((x) => x.fit).map((x) => `${x.title}:${x.fit}`).join('|') : '';
+    return m ? m.filter((x) => x.fit).map((x) => `${x.title}:${x.fitK}`).join('|') : '';
   }
   setOverlayDemo(on, minutes = 10) { this.overlayDemoUntil = on ? Date.now() + Math.min(30, Math.max(1, minutes)) * 60000 : 0; this.emitState(); return this.overlayDemoUntil; }
 
