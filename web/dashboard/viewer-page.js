@@ -33,7 +33,6 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     msg.textContent = tr('dash.vp.downloaded', 'Heruntergeladen. Lade die Datei nach jeder größeren Änderung an den Effekten neu hoch.');
   });
-  $('vpOpen').addEventListener('click', () => { if (data) window.open(blobUrl(), '_blank', 'noopener'); });
   $('vpSave').addEventListener('click', () => save({ url: $('vpUrl').value.trim() }, $('vpUrl').value.trim()
     ? tr('dash.vp.urlSaved', 'Gespeichert. !effekte nennt jetzt diesen Link.') : tr('dash.vp.urlCleared', 'Link entfernt.')));
   $('vpMoments').addEventListener('change', () => save({ moments: $('vpMoments').checked }, tr('dash.queueSaved', 'Gespeichert.')));

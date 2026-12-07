@@ -2616,7 +2616,6 @@
       "heading": "Viewer page",
       "explain": "A page with all active effects, prices and descriptions. ChaosCore only runs on your PC, so you download the page as a single file and put it somewhere public (for example GitHub Pages). Enter the link here: it shows up in the panel text and in !effects.",
       "download": "Download page",
-      "open": "View in a new window",
       "urlL": "Public address of the page (optional)",
       "save": "Save",
       "moments": "Show the strongest moments of the last stream",

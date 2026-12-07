@@ -2286,13 +2286,12 @@ await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle
     return mock.st.chatMessages.at(-1);
   };
   yes(/Kanalpunkte einlösen/.test(await said('!wie')), 'Erklärung');
-  const ov = await said('!effekte');
-  yes(/Hilfe ab|Chaos ab/.test(ov) && ov.length <= 500, ov);
-  // mit öffentlicher Zuschauer-Seite: Link in der Übersicht, nicht auf den Einzelseiten
+  // mit öffentlicher Zuschauer-Seite hängt die Übersicht den Link an (jeder Befehl hat eine eigene Abklingzeit, darum nur einmal)
   await api('viewer-page/settings', { url: 'https://example.github.io/effekte.html' });
-  yes((await said('!effekte')).endsWith('Alle: https://example.github.io/effekte.html'), 'Link zur Zuschauer-Seite');
-  yes(!(await said('!effekte chaos')).includes('example.github.io'), 'kein Link auf Einzelseiten');
+  const ov = await said('!effekte');
   await api('viewer-page/settings', { url: '' });
+  yes(/Hilfe ab|Chaos ab/.test(ov) && ov.length <= 500, ov);
+  yes(ov.endsWith('Alle: https://example.github.io/effekte.html'), `Link zur Zuschauer-Seite fehlt: ${ov}`);
   const s0 = await st();
   const one = s0.actions.find((a) => a.enabled && a.cost > 0);
   yes((await said(`!effekt ${one.title.slice(0, 6)}`)).includes(one.title), 'Effekt per Teilname gefunden');

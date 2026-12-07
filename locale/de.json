@@ -2616,7 +2616,6 @@
       "heading": "Zuschauer-Seite",
       "explain": "Eine Seite mit allen aktiven Effekten, Preisen und Beschreibungen. ChaosCore läuft nur auf deinem PC, deshalb lädst du die Seite als eine Datei herunter und legst sie öffentlich ab (zum Beispiel bei GitHub Pages). Den Link trägst du hier ein: Er erscheint im Panel-Text und bei !effekte.",
       "download": "Seite herunterladen",
-      "open": "In neuem Fenster ansehen",
       "urlL": "Öffentliche Adresse der Seite (optional)",
       "save": "Speichern",
       "moments": "Die stärksten Momente des letzten Streams zeigen",
