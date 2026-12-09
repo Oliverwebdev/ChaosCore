@@ -63,3 +63,24 @@ Bereits getroffene Entscheidungen – nicht erneut diskutieren, ohne dass Oliver
 - Zufalls-Pools nur für Kanalpunkte (Bits wählen nie zufällig; Bits-Regeln von Twitch sind dazu unklar).
 - Sound-Namen der Spielversion sind nicht verifiziert: Mod probiert Alternativen und meldet, welcher lief.
 - Quittung: warten, solange der Herzschlag kommt (max. 60 s); erstatten, wenn er 10 s fehlt.
+
+## Ergänzt am 09.12. (Vision, Etappe B: Technik)
+
+- **`channel.bits.use` statt/zusätzlich zu `channel.cheer`: vorerst nein.** `channel.bits.use` meldet Cheers
+  *und* Bits für Power-ups (`type: cheer | power_up`), braucht ebenfalls `bits:read`. Ein Umstieg brächte nur
+  Power-up-Bits dazu; eigene „Custom Power-ups“ sind laut Twitch (01.05.2026) im Alpha-Test für wenige
+  Kanäle, ihre API/EventSub in offener Beta, und anlegen lassen sie sich per API nicht. Beide Abos gleichzeitig
+  würden Cheers doppelt zählen. Wieder prüfen, wenn Custom Power-ups für alle Partner/Affiliates offen sind:
+  dann `channel.bits.use` allein abonnieren, `type === 'cheer'` wie heute, `power_up` als eigene Effekt-Quelle.
+- **Versionswächter** (`src/games/pz-compat.js`): Die Mod meldet `getCore():getGameVersion()`. Anderer
+  Haupt-Build als 42 → Effekte abgelehnt; neuer als `testedUpTo` → Warnung. Die Sperrliste `disable` ist leer,
+  bis ein Ingame-Test einen Baustein in einer bestimmten Version als kaputt zeigt.
+- **Ereignis-Schicht** (`src/world-events.js`): eigene Tabelle ohne Migration (ältere Versionen öffnen die
+  Datenbank weiter). Nur feste Arten und Felder, kein freier Chat-Text.
+- **Spiel-Vertrag**: Mod-Spiele bringen `effects` und `compat` im Profil mit; `checkProfile()` prüft das.
+- **Update-Kanäle** (stabil/Beta/automatisch) und das **Ressourcen-Budget** (`src/resources.js`, Karte
+  „ChaosCore & PC“) gab es schon; nichts Neues nötig.
+- **`run-test.js` teilen: bewusst nicht in diesem Schritt.** Die Tests teilen sich einen laufenden Server und
+  bauen aufeinander auf; ein Umbau auf einzelne Dateien wäre groß und ohne neuen Schutz. Stattdessen
+  `UCC_TEST_GREP` zum Nachstellen einzelner Fehler. Die bekannten Wackel-Tests auf CI (Auto-Lebendig,
+  Bits-Vorrang, Szenen, Fokusverlust, Bits-Menü) hängen an festen Wartezeiten unter `UCC_TIME_SCALE=0.02`.
