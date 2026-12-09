@@ -5318,6 +5318,11 @@ await t('Risikoklassen je Effekt; Stream-Check im echten Spielstand lässt Nicht
   yes(r.out.includes('RISK-OK'), r.out.slice(-1500));
 });
 
+await t('Mod-Installation mit Rückweg: gesperrte Dateien lassen die alte Mod unverändert', async () => {
+  const r = await run('test/unit-mod-install.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('MODINSTALL-OK'), r.out.slice(-1500));
+});
+
 await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, keine Verschachtelung, keine Sondereffekte', async () => {
   const r = await run('test/unit-scenes.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('SCENE-OK'), r.out.slice(-1500));

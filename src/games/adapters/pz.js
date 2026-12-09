@@ -234,14 +234,34 @@ function copyDir(src, dst) {
 }
 
 // Kopiert die mitgelieferte Mod nach Zomboid\mods\ChaosCore. Ersetzt nur diesen einen Ordner.
-export function installMod(cfg, root) {
+// Ablauf mit Rückweg: neue Fassung neben das Ziel kopieren, alte Fassung zur Seite umbenennen, neue einsetzen,
+// erst dann die alte löschen. Scheitert ein Schritt (Windows sperrt Dateien, solange Zomboid läuft), bleibt die
+// alte Mod unverändert an ihrem Platz.
+const LOCKED = new Set(['EBUSY', 'EPERM', 'EACCES']);
+export function installMod(cfg, root, { fsx = fs } = {}) {
   const { base, mods } = pzDirs(cfg);
-  if (!fs.existsSync(base)) throw new Error(`Project-Zomboid-Ordner nicht gefunden (${base}). Starte das Spiel einmal oder trage den Ordner ein.`);
+  if (!fsx.existsSync(base)) throw new Error(`Project-Zomboid-Ordner nicht gefunden (${base}). Starte das Spiel einmal oder trage den Ordner ein.`);
   const target = path.join(mods, MOD_ID);
-  const tmp = `${target}.new`;
-  fs.rmSync(tmp, { recursive: true, force: true });
-  copyDir(bundledModDir(root), tmp);
-  fs.rmSync(target, { recursive: true, force: true });
-  fs.renameSync(tmp, target);
+  const tmp = `${target}.new`, old = `${target}.old`;
+  const hint = (e) => (LOCKED.has(e.code) ? ' Project Zomboid bitte vorher schließen – Windows sperrt die Mod-Dateien, solange das Spiel läuft.' : '');
+  fsx.rmSync(tmp, { recursive: true, force: true });
+  fsx.rmSync(old, { recursive: true, force: true });
+  try { copyDir(bundledModDir(root), tmp); } catch (e) {
+    fsx.rmSync(tmp, { recursive: true, force: true });
+    throw new Error(`Mod konnte nicht kopiert werden: ${e.message}.${hint(e)}`);
+  }
+  const had = fsx.existsSync(target);
+  if (had) {
+    try { fsx.renameSync(target, old); } catch (e) {
+      fsx.rmSync(tmp, { recursive: true, force: true });
+      throw new Error(`Die installierte Mod ließ sich nicht ersetzen (${e.code || e.message}); sie bleibt unverändert.${hint(e)}`);
+    }
+  }
+  try { fsx.renameSync(tmp, target); } catch (e) {
+    if (had) { try { fsx.renameSync(old, target); } catch { /* bleibt als .old liegen; nächster Versuch räumt auf */ } }
+    fsx.rmSync(tmp, { recursive: true, force: true });
+    throw new Error(`Die neue Mod ließ sich nicht einsetzen (${e.code || e.message}); die alte ist wiederhergestellt.${hint(e)}`);
+  }
+  fsx.rmSync(old, { recursive: true, force: true });
   return modState(cfg, root);
 }
