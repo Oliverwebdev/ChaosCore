@@ -117,7 +117,7 @@
     "pzLcHead": "Letzte Chance",
     "pzLcWin": "ÜBERLEBT",
     "pzLcBy": "Die Horde von {user} ist erledigt.",
-    "pzDeathHead": "Tod durch Chaos",
+    "pzDeathHead": "Tod nach Chaos-Effekt",
     "pzDeathWin": "GEFRESSEN",
     "pzDeathBy": "{effect} von {user} war zu viel.",
     "hcAbortHead": "Hardcore",
@@ -134,7 +134,7 @@
     "pzHarm": "Chaos",
     "pzKills": "Kills",
     "pzDeaths": "Tode",
-    "pzChaosDeaths": "Chaos-Tode",
+    "pzChaosDeaths": "Tode nach Chaos",
     "pzMercy": "Geschont",
     "pzWalked": "km zu Fuß",
     "pzDriven": "km gefahren",
@@ -177,7 +177,9 @@
     "bnWhyQuiet": "Gerade ist es sehr ruhig",
     "bnWhyStat": "{n}: {w}",
     "bnMomentHelp": "{t} würde jetzt helfen",
-    "bnMomentHarm": "Zeit für {t}?"
+    "bnMomentHarm": "Zeit für {t}?",
+    "pzDeathAfter": "{s} s nach „{effect}“ von {user}.",
+    "pzDeathBy2": "Kurz nach „{effect}“ von {user}."
   },
   "setup": {
     "pageTitle": "ChaosCore · Einrichtung",
@@ -2224,7 +2226,7 @@
     "chkWorldIs": "Testwelt: „{w}“.",
     "chkWorldOther": "Geladen ist gerade „{s}“ – bitte die Testwelt laden.",
     "chkWorldNone": "Noch keine Testwelt gemerkt. Neue Welt in Project Zomboid anlegen (z. B. „ChaosCore-Test“), laden und hier merken – oder einfach starten, dann merkt ChaosCore die geladene Welt.",
-    "chkWorldExplain": "Dein echter Spielstand: Die Figur ist geschützt, Lärm und Hubschrauber locken keine echten Zombies an, und am Ende wird alles zurückgesetzt (Werte, Wunden, Uhrzeit, Wetter, Waffenzustand, Batterien, Geschenke, Zombies, Fahrzeuge, Feuer).",
+    "chkWorldExplain": "Dein echter Spielstand: Die Figur ist geschützt, Lärm und Hubschrauber locken keine echten Zombies an, und am Ende wird alles zurückgesetzt (Werte, Wunden, Uhrzeit, Wetter, Waffenzustand, Batterien, Geschenke, Zombies, Fahrzeuge, Feuer). Effekte, die den Spielstand dauerhaft ändern (Umgebung, Fahrzeugschäden, Kleidung ablegen, Frisur, Erfahrung), lässt der Check hier aus – die prüft nur die Testwelt.",
     "testsSum": "· {ok} wirken · {fail} Fehler · {open} offen · {held} pausiert",
     "testsHowManual": "von Hand",
     "testsHowCheck": "Check im Spielstand",
@@ -2689,11 +2691,20 @@
     "chatTextsD": "Leer lassen = eingebauter Text. Platzhalter in geschweiften Klammern werden ersetzt.",
     "ctEffect": "Effekt ausgelöst",
     "ctEffectDef": "🎲 {user} hat „{effect}“ ausgelöst!",
-    "ctDeath": "Tod durch einen Effekt",
-    "ctDeathDef": "💀 {user} hat den Streamer mit „{effect}“ erledigt!",
+    "ctDeath": "Tod kurz nach einem Effekt",
+    "ctDeathDef": "💀 Kurz nach „{effect}“ von {user} war es vorbei!",
     "ctSeasonSoon": "Season endet bald",
     "ctSeasonSoonDef": "⏳ Die aktuelle Season endet bald - letzte Chance, Chaos-Punkte zu sammeln!",
     "ctSeasonWinner": "Season-Sieger",
-    "ctSeasonWinnerDef": "🏆 Season beendet! Sieger: {name} mit {chaos} Chaos-Punkten."
+    "ctSeasonWinnerDef": "🏆 Season beendet! Sieger: {name} mit {chaos} Chaos-Punkten.",
+    "chkTestOnly": "{n} nur in der Testwelt prüfbar",
+    "riskHarmless": "harmlos",
+    "riskExpires": "läuft aus",
+    "riskLasting": "bleibt im Spiel",
+    "riskCritical": "kritisch",
+    "riskNoUndo": "Ändert den Spielstand dauerhaft – der Stream-Check prüft ihn nur in der Testwelt.",
+    "riskCriticalHint": "Kann die Figur ernsthaft gefährden (Zombies, Schaden, Feuer). Die Gnadenregel bremst ihn.",
+    "fxGRisk": "Risiko:",
+    "pzInstallClose": "Project Zomboid dafür vorher schließen."
   }
 }

@@ -162,3 +162,13 @@ export function effectRisk(eff) {
   if (!steps.length) return { risk: 'harmless', undo: true };
   return { risk: RISKS[Math.max(...steps.map((s) => RISKS.indexOf(s.risk)))], undo: steps.every((s) => s.undo) };
 }
+
+// Druck-Effekt im Sinne von "Tod nach Chaos-Effekt": was die Figur wirklich in Gefahr bringen kann
+// (Zombies, Anlocken, Feuer, Schaden, Hardcore). "Hose fallen lassen" oder eine Frisur zählen nicht.
+const LURES = { noise: true, helicopter: true, world_mod: { alarm: true, windows_break: true, tvs: true }, mishap: { shout: true }, player_mod: { shout_loop: true, cough: true } };
+export function isPressureStep(game) {
+  if (!game?.cmd) return false;
+  if (blockRisk(game).risk === 'critical') return true;
+  const l = LURES[game.cmd];
+  return l === true || !!(l && l[game.args?.kind]);
+}

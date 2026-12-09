@@ -271,7 +271,7 @@ $('chatCommandAdd').onclick = async () => {
 // Eigene Ansage-Texte: ein Feld je Ansage, der eingebaute Text als Platzhalter
 const CHAT_TEXT_FIELDS = [
   ['effect', 'dash.ctEffect', 'Effekt ausgelöst', '🎲 {user} hat „{effect}“ ausgelöst!'],
-  ['chaosDeath', 'dash.ctDeath', 'Tod durch einen Effekt', '💀 {user} hat den Streamer mit „{effect}“ erledigt!'],
+  ['chaosDeath', 'dash.ctDeath', 'Tod kurz nach einem Effekt', '💀 Kurz nach „{effect}“ von {user} war es vorbei!'],
   ['seasonEndingSoon', 'dash.ctSeasonSoon', 'Season endet bald', '⏳ Die aktuelle Season endet bald - letzte Chance, Chaos-Punkte zu sammeln!'],
   ['seasonWinner', 'dash.ctSeasonWinner', 'Season-Sieger', '🏆 Season beendet! Sieger: {name} mit {chaos} Chaos-Punkten.'],
 ];

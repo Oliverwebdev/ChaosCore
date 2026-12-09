@@ -1,7 +1,7 @@
 // Risikoklassen je Effekt und Stream-Check im echten Spielstand (lässt Nicht-Rücksetzbares aus).
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-const { effectRisk, blockRisk, RISK_TABLES } = await import('../src/games/pz-effects.js');
+const { effectRisk, blockRisk, RISK_TABLES, isPressureStep } = await import('../src/games/pz-effects.js');
 const { PZ_BLOCKS } = await import('../src/games/pz-blocks.js');
 const { StreamCheck } = await import('../src/games/stream-check.js');
 
@@ -21,6 +21,13 @@ assert.deepEqual(effectRisk({ combo: [g('message', { text: 'x' }), g('vehicle_mo
 for (const cmd of Object.keys(PZ_BLOCKS)) assert.ok(RISK_TABLES.block[cmd], `Risikoklasse fehlt: ${cmd}`);
 for (const [cmd, kinds] of Object.entries(RISK_TABLES.kind)) for (const k of Object.keys(kinds)) assert.ok(PZ_BLOCKS[cmd].args.kind.includes(k), `${cmd}.${k} gibt es nicht`);
 assert.equal(blockRisk({ cmd: 'hardcore', args: { kind: 'death' } }).risk, 'critical');
+// "Tod nach Chaos-Effekt" zählt nur echten Druck
+assert.equal(isPressureStep({ cmd: 'zombies', args: {} }), true);
+assert.equal(isPressureStep({ cmd: 'noise', args: {} }), true);
+assert.equal(isPressureStep({ cmd: 'world_mod', args: { kind: 'alarm' } }), true);
+assert.equal(isPressureStep({ cmd: 'player_mod', args: { kind: 'drop_pants' } }), false);
+assert.equal(isPressureStep({ cmd: 'world_mod', args: { kind: 'lights_off' } }), false);
+assert.equal(isPressureStep({ cmd: 'stat', args: {} }), false);
 
 // Stream-Check: im bestehenden Spielstand werden nicht rücksetzbare Effekte nicht geschickt
 const calls = [];

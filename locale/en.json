@@ -117,7 +117,7 @@
     "pzLcHead": "Last chance",
     "pzLcWin": "SURVIVED",
     "pzLcBy": "{user}'s horde is down.",
-    "pzDeathHead": "Death by chaos",
+    "pzDeathHead": "Death after a chaos effect",
     "pzDeathWin": "EATEN",
     "pzDeathBy": "{effect} from {user} was too much.",
     "hcAbortHead": "Hardcore",
@@ -134,7 +134,7 @@
     "pzHarm": "Chaos",
     "pzKills": "Kills",
     "pzDeaths": "Deaths",
-    "pzChaosDeaths": "Chaos deaths",
+    "pzChaosDeaths": "Deaths after chaos",
     "pzMercy": "Spared",
     "pzWalked": "km on foot",
     "pzDriven": "km driven",
@@ -177,7 +177,9 @@
     "bnWhyQuiet": "Things are very quiet",
     "bnWhyStat": "{n}: {w}",
     "bnMomentHelp": "{t} would help right now",
-    "bnMomentHarm": "Time for {t}?"
+    "bnMomentHarm": "Time for {t}?",
+    "pzDeathAfter": "{s} s after \"{effect}\" from {user}.",
+    "pzDeathBy2": "Shortly after \"{effect}\" from {user}."
   },
   "setup": {
     "pageTitle": "ChaosCore · Setup",
@@ -2244,7 +2246,7 @@
     "chkWhere": "Where to check?",
     "chkWhich": "What?",
     "chkWorldExisting": "Existing save",
-    "chkWorldExplain": "Your real save: the character is protected, noise and the helicopter do not attract real zombies, and everything is reset at the end (stats, wounds, time, weather, weapon condition, batteries, gifts, zombies, vehicles, fire).",
+    "chkWorldExplain": "Your real save: the character is protected, noise and the helicopter do not attract real zombies, and everything is reset at the end (stats, wounds, time, weather, weapon condition, batteries, gifts, zombies, vehicles, fire). Effects that change the save for good (surroundings, vehicle damage, dropping clothes, haircut, experience) are skipped here; only the test world checks them.",
     "chkWorldForget": "Forget test world",
     "chkWorldIs": "Test world: “{w}”.",
     "chkWorldNone": "No test world remembered yet. Create a new world in Project Zomboid (e.g. “ChaosCore-Test”), load it and remember it here, or just start and ChaosCore remembers the loaded world.",
@@ -2689,11 +2691,20 @@
     "chatTextsD": "Leave empty for the built-in text. Placeholders in curly braces are filled in.",
     "ctEffect": "Effect triggered",
     "ctEffectDef": "🎲 {user} triggered \"{effect}\"!",
-    "ctDeath": "Death by an effect",
-    "ctDeathDef": "💀 {user} took the streamer out with \"{effect}\"!",
+    "ctDeath": "Death shortly after an effect",
+    "ctDeathDef": "💀 Shortly after \"{effect}\" from {user} it was over!",
     "ctSeasonSoon": "Season ending soon",
     "ctSeasonSoonDef": "⏳ The current season is ending soon - last chance to rack up Chaos points!",
     "ctSeasonWinner": "Season winner",
-    "ctSeasonWinnerDef": "🏆 Season over! Winner: {name} with {chaos} Chaos points."
+    "ctSeasonWinnerDef": "🏆 Season over! Winner: {name} with {chaos} Chaos points.",
+    "chkTestOnly": "{n} can only be checked in the test world",
+    "riskHarmless": "harmless",
+    "riskExpires": "wears off",
+    "riskLasting": "stays in the game",
+    "riskCritical": "critical",
+    "riskNoUndo": "Changes the save for good: the stream check only tests it in the test world.",
+    "riskCriticalHint": "Can seriously endanger the character (zombies, damage, fire). The mercy rule slows it down.",
+    "fxGRisk": "Risk:",
+    "pzInstallClose": "Close Project Zomboid first."
   }
 }

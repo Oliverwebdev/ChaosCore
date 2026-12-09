@@ -460,7 +460,7 @@ async function main() {
     // Überlebens-Chronik: Text kommt aus der Statistik der aktuellen Figur, gezeigt wird er im Spiel
     engine.chronicleText = (opts = {}) => chronicleText(rt.pzStats.figure, { locale: cfg.server.locale, ...opts });
     rt.pzStats.on('day', (d) => engine.showChronicle({ days: d.days, force: true }));
-    rt.pzStats.on('moment', (m) => { engine.emit('moment', m); engine.fx('pz_moment', { kind: m.type, user: m.user, effect: m.effect, hours: m.hours }); }); // Highlights + Overlay
+    rt.pzStats.on('moment', (m) => { engine.emit('moment', m); engine.fx('pz_moment', { kind: m.type, user: m.user, effect: m.effect, hours: m.hours, afterSec: m.afterSec ?? null }); }); // Highlights + Overlay
     // Spiele mit eigener Mod (Project Zomboid): Verbindung läuft nur, solange das Spiel aktiv ist.
     // Simulator (pz-sim.js): ersetzt die Verbindung zum Spiel, solange er läuft - nur im Arbeitsspeicher,
     // nach einem Neustart von ChaosCore ist er immer aus (kein erfundenes Spiel aus Versehen im Stream).

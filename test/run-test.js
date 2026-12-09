@@ -4900,7 +4900,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(JSON.stringify([ps.deaths, ps.fatal[0]?.user]), '[1,"bitsfan"]', 'wer dich erwischt hat');
     const pzAll = (await st()).game.pzStats;
     yes(pzAll.lastFigure?.track.walked === 1250 && pzAll.lastFigure.by === 'bitsfan' && pzAll.lastFigure.kills >= 3 && pzAll.figure.track.walked === 0, 'Nachruf der Figur, neue Figur beginnt bei null');
-    yes(events.slice(ne).some((e) => e.type === 'fx' && e.fx.type === 'pz_moment' && e.fx.user === 'bitsfan'), 'Overlay-Meldung');
+    yes(events.slice(ne).some((e) => e.type === 'fx' && e.fx.type === 'pz_moment' && e.fx.user === 'bitsfan' && Number.isInteger(e.fx.afterSec) && e.fx.afterSec >= 0), 'Overlay-Meldung mit Abstand in Sekunden');
     pzm.st.alive = true;
     await waitFor(async () => (await st()).game.link?.alive, 4000, 'Figur lebt wieder');
     yes((await st()).game.pzStats.season.chaosDeaths >= 1, 'Season zählt mit');

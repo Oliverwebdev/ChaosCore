@@ -840,7 +840,7 @@
   const PZ_LBL = {
     hours: ['overlay.pzHours', 'Überlebt'], help: ['overlay.pzHelp', 'Hilfe'], harm: ['overlay.pzHarm', 'Chaos'], sent: ['overlay.pzSent', 'Zombies geschickt'],
     down: ['overlay.pzDown', 'erledigt'], gifts: ['overlay.pzGifts', 'Geschenke'], lc: ['overlay.pzLc', 'Letzte Chance'], kills: ['overlay.pzKills', 'Kills'],
-    deaths: ['overlay.pzDeaths', 'Tode'], chaosDeaths: ['overlay.pzChaosDeaths', 'Chaos-Tode'], mercy: ['overlay.pzMercy', 'Geschont'],
+    deaths: ['overlay.pzDeaths', 'Tode'], chaosDeaths: ['overlay.pzChaosDeaths', 'Tode nach Chaos'], mercy: ['overlay.pzMercy', 'Geschont'],
     walked: ['overlay.pzWalked', 'km zu Fuß'], driven: ['overlay.pzDriven', 'km gefahren'], shots: ['overlay.pzShots', 'Schüsse'], hits: ['overlay.pzHits', 'Treffer'],
     scratches: ['overlay.pzScratches', 'Kratzer'], bites: ['overlay.pzBites', 'Bisse'], hpLost: ['overlay.pzHpLost', 'Schaden'], slept: ['overlay.pzSlept', 'Std. Schlaf'], xp: ['overlay.pzXp', 'XP'],
   };
@@ -1200,7 +1200,7 @@
       case 'pool_pick': toast([{ b: f.user }, ' · ' + f.title + ' → ' + f.pick]); break;
       case 'pz_moment':
         if (f.kind === 'pz_last_chance') { center(tr('overlay.pzLcHead', 'Letzte Chance'), tr('overlay.pzLcWin', 'ÜBERLEBT'), f.user ? tr('overlay.pzLcBy', 'Die Horde von {user} ist erledigt.').replace('{user}', f.user) : '', { ms: 5000, land: true }); beep([[392, .1], [523, .1], [659, .25]]); }
-        else if (f.kind === 'pz_chaos_death') { center(tr('overlay.pzDeathHead', 'Tod durch Chaos'), tr('overlay.pzDeathWin', 'GEFRESSEN'), tr('overlay.pzDeathBy', '{effect} von {user} war zu viel.').replace('{effect}', f.effect || '?').replace('{user}', f.user || '?'), { ms: 5000, bad: true }); beep([[160, .3, 'sawtooth', .08]]); }
+        else if (f.kind === 'pz_chaos_death') { center(tr('overlay.pzDeathHead', 'Tod nach Chaos-Effekt'), tr('overlay.pzDeathWin', 'GEFRESSEN'), (f.afterSec != null ? tr('overlay.pzDeathAfter', '{s} s nach „{effect}“ von {user}.').replace('{s}', f.afterSec) : tr('overlay.pzDeathBy2', 'Kurz nach „{effect}“ von {user}.')).replace('{effect}', f.effect || '?').replace('{user}', f.user || '?'), { ms: 5000, bad: true }); beep([[160, .3, 'sawtooth', .08]]); }
         break;
       case 'stats_chaos_death': statsPop('death', tr('overlay.stPopDeath', '💀 {user} hat zugeschlagen').replace('{user}', f.user || '?'), f.title || ''); break;
       case 'stats_streak': statsPop('streak', tr('overlay.stPopStreak', '🔥 {n} Kills in dieser Runde').replace('{n}', f.streak), ''); break;

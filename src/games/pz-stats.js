@@ -7,8 +7,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
+import { isPressureStep } from './pz-effects.js';
 
-const CHAOS_DEATH_MS = 90000; // Tod bis 90 s nach einem Chaos-Effekt = "Tod durch Chaos"
+// Tod bis 90 s nach einem Druck-Effekt = "Tod nach Chaos-Effekt" (ein zeitlicher Zusammenhang, keine Ursache;
+// darum zeigen Overlay und Statistik auch den Abstand in Sekunden)
+const CHAOS_DEATH_MS = 90000;
 const TOP = 10;
 // Mehr Statistik aus der Mod (ab 1.3.0, Herzschlag "track"): Zähler seit Mod-Start, wir rechnen Unterschiede.
 // Strecken in Metern, slept in Spielstunden. Wunden ohne die, die ChaosCore selbst zufügt.
@@ -42,7 +45,7 @@ export class PzStats extends EventEmitter {
     this.session = blank();
     this.prev = null;          // letzter Herzschlag
     this.hours = 0;            // aktuelle Überlebenszeit der Figur (Spielstunden)
-    this.lastHarm = null;      // { user, title, at } - für "Tod durch Chaos"
+    this.lastHarm = null;      // { user, title, at } - letzter Druck-Effekt, für "Tod nach Chaos-Effekt"
     this.lastChance = null;    // { user, at } - wer die Letzte Chance geschickt hat
     this.saveTimer = null;
     this.figure = blankFigure(); // die aktuelle Spielfigur (beginnt nach jedem Tod neu)
@@ -89,7 +92,7 @@ export class PzStats extends EventEmitter {
       const u = fu[r.user] || (fu[r.user] = { help: 0, harm: 0 });
       u[dir]++;
     }
-    if (dir === 'harm') this.lastHarm = { user: r.user, title: a.title, at: Date.now() };
+    if (dir === 'harm' && isPressureStep(r.step || a.effect?.game)) this.lastHarm = { user: r.user, title: a.title, at: Date.now() };
     if (cmd === 'last_chance') this.lastChance = { user: r.user, at: Date.now() };
     this.changed();
   }
@@ -131,9 +134,10 @@ export class PzStats extends EventEmitter {
     if (p.inGame && p.alive && st.inGame && !st.alive) {
       const chaos = this.lastHarm && Date.now() - this.lastHarm.at < CHAOS_DEATH_MS ? this.lastHarm : null;
       this.both((b) => { b.deaths++; if (chaos) { b.chaosDeaths++; addUser(b, chaos.user, 'fatal'); } });
-      if (chaos) this.emit('moment', { type: 'pz_chaos_death', user: chaos.user, effect: chaos.title, hours: Number(p.hours) || this.hours });
+      const afterSec = chaos ? Math.max(0, Math.round((Date.now() - chaos.at) / 1000)) : null;
+      if (chaos) this.emit('moment', { type: 'pz_chaos_death', user: chaos.user, effect: chaos.title, afterSec, hours: Number(p.hours) || this.hours });
       // Nachruf der Figur, dann beginnt die nächste bei null
-      this.lastFigure = { ...this.figure, hours: Number(p.hours) || this.figure.hours, diedAt: Date.now(), by: chaos ? chaos.user : '' };
+      this.lastFigure = { ...this.figure, hours: Number(p.hours) || this.figure.hours, diedAt: Date.now(), by: chaos ? chaos.user : '', afterSec };
       this.figure = blankFigure();
       dirty = true;
     }
