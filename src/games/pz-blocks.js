@@ -120,7 +120,7 @@ export function itemsOfActions(...lists) {
   const out = [];
   for (const l of lists) for (const a of l || []) {
     const e = a.effect || {};
-    const games = e.game ? [e.game] : [...(e.combo || []), ...(e.pool || [])].map((s) => s.game);
+    const games = e.game ? [e.game] : [...(e.combo || []).flatMap((s) => (s.else?.game ? [s, s.else] : [s])), ...(e.pool || [])].map((s) => s.game);
     for (const g of games) {
       if (g?.cmd === 'give' || g?.cmd === 'airdrop') for (const alts of g.args?.items || []) out.push(Array.isArray(alts) ? alts : [alts]);
     }

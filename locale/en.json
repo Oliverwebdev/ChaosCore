@@ -2743,6 +2743,19 @@
     "planCatalog": "Not on Twitch (off):",
     "planCatalogHint": "Show in the effect list",
     "luMix": "Keep the mix",
-    "luMixHint": "Picks from each kind in turn, so not just one sort of effect rotates."
+    "luMixHint": "Picks from each kind in turn, so not just one sort of effect rotates.",
+    "ifNone": "always",
+    "ifNight": "if it is night",
+    "ifDay": "if it is day",
+    "ifOutside": "if the character is outdoors",
+    "ifInside": "if the character is indoors",
+    "ifMinHp": "if health is at least …",
+    "ifMaxHp": "if health is at most …",
+    "ifMinZ": "if at least … zombies are near",
+    "ifMaxZ": "if at most … zombies are near",
+    "ifLabel": "If-then",
+    "ifElseNone": "otherwise: skip this step",
+    "ifElsePrefix": "otherwise:",
+    "ifHint": "Checked when the step's turn comes. If a value is missing (mod disconnected, value unreadable), it counts as \"not met\"."
   }
 }

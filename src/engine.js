@@ -8,7 +8,7 @@ import { CHAT_STATS_TRIGGER } from './config.js';
 import { hasGameEffect } from './validate.js';
 import { PZ_BLOCKS, PZ_REASONS, modSupports, withBalance } from './games/pz-blocks.js';
 import { versionBlocks } from './games/pz-compat.js';
-import { applyStrength, isModEffect, pickPool, whenProblem } from './games/pz-effects.js';
+import { applyStrength, isModEffect, pickPool, whenProblem, stepIfMet, describeStepIf } from './games/pz-effects.js';
 import { getProfile } from './games/index.js';
 import { CHUNK_MS, menuAction, menuChatText, templateTitle } from './bits-menu.js';
 import { ACCESS_CACHE_MS, CHAT_TEXT, FAIL_TRIGGER, GOLDEN, VOTE_RE, accessDeniedReason, chatLocale, chatText, coolKey, isBitsItem, isDry, isGolden, isOverlayOnly, pickBitsTier, real, withOverrides } from './engine-shared.js';
@@ -513,7 +513,7 @@ export class Engine extends EventEmitter {
     const eff = action.effect || {};
     const one = (g) => ({ cmd: g.cmd, label: PZ_BLOCKS[g.cmd]?.label || g.cmd, args: withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, eff.strength), this.cfg.pz?.balance, { mercy: this.cfg.pz?.mercy !== false }) });
     if (eff.game) return { ...one(eff.game), durationMs: eff.durationMs ?? 3000 };
-    if (eff.combo) return { cmd: 'combo', label: eff.combo.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' → '), args: {}, steps: eff.combo.map((c) => one(c.game)), durationMs: eff.durationMs ?? 3000 };
+    if (eff.combo) return { cmd: 'combo', label: eff.combo.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' → '), args: {}, steps: eff.combo.map((c) => ({ ...one(c.game), ...(c.if ? { if: c.if, else: c.else ? one(c.else.game) : null } : {}) })), durationMs: eff.durationMs ?? 3000 };
     if (eff.pool) return { cmd: 'pool', label: eff.pool.map((c) => c.label || PZ_BLOCKS[c.game.cmd]?.label).join(' | '), args: {}, steps: eff.pool.map((c) => one(c.game)), durationMs: eff.durationMs ?? 3000 };
     if (eff.shield) return { cmd: 'shield', label: 'Schutzengel', args: { minutes: eff.shield.minutes }, durationMs: eff.durationMs ?? 3000 };
     return null;
@@ -922,8 +922,18 @@ export class Engine extends EventEmitter {
     else if (eff.pool) { const p = pickPool(eff.pool); steps = [p]; item.poolPick = p.label || PZ_BLOCKS[p.game.cmd]?.label; this.fx('pool_pick', { user: item.user, title: item.action.title, pick: item.poolPick }); }
     for (const [i, stp] of steps.entries()) {
       if (stop || cur.aborted) break;
-      const g = stp.game;
+      let g = stp.game;
       if (i > 0 && stp.waitMs) { const until = Date.now() + real(stp.waitMs); while (Date.now() < until && !stop && !cur.aborted) await sleep(100); if (stop || cur.aborted) break; }
+      // Wenn-dann (ab Schritt 2): mit dem Zustand von jetzt, nicht dem beim Einlösen. Trocken: immer der Dann-Zweig.
+      if (stp.if && !isDry(item)) {
+        const m = stepIfMet(stp.if, this.gameLink?.status?.() || {});
+        if (!m.ok) {
+          const why = `${describeStepIf(stp.if, this.cfg.server.locale)}${m.unknown ? ' (Wert unbekannt)' : ''}`;
+          if (!stp.else) { this.db.event(item.dbId, 'game_skipped', `${g.cmd} (${i + 1}/${steps.length}): nicht ${why}`); logger.info(`${item.action.title}, Schritt ${i + 1} entfällt: nicht ${why}`); continue; }
+          logger.info(`${item.action.title}, Schritt ${i + 1}: nicht ${why} – stattdessen ${PZ_BLOCKS[stp.else.game.cmd]?.label || stp.else.game.cmd}`);
+          g = stp.else.game;
+        }
+      }
       let args = withBalance(g.cmd, applyStrength(g.cmd, g.args || {}, this.effStrength(item, eff)), this.cfg.pz?.balance, { mercy: this.cfg.pz?.mercy !== false });
       if (PZ_BLOCKS[g.cmd]?.hardcore) {
         const hc = this.cfg.pz?.hardcore || {};

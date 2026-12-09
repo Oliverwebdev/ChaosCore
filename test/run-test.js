@@ -5025,6 +5025,16 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
     await waitFor(() => pzm.st.calls.length >= n0c + 3, 8000, 'Kombi: drei Bausteine nacheinander');
     eq(JSON.stringify(pzm.st.calls.slice(n0c, n0c + 3).map((c) => c.cmd)), '["time","weather","zombies"]');
+    // Wenn-dann je Schritt: Spiel meldet 12 Uhr, draußen, 0 Zombies -> sonst-Zweig, Dann-Zweig, Schritt entfällt
+    eq((await api('action/update', { id: cb.id, modEffect: { combo: [{ game: { cmd: 'message', args: { text: 'a' } }, if: { night: true } }, { game: { cmd: 'message', args: { text: 'b' } } }] } })).status, 400, 'erster Schritt ohne Wenn-dann');
+    yes((await api('action/update', { id: cb.id, modEffect: { combo: [{ game: { cmd: 'message', args: { text: 'w1' } } }, { game: { cmd: 'message', args: { text: 'w2' } }, waitMs: 100, if: { night: true }, else: { game: { cmd: 'message', args: { text: 'w2else' } } } }, { game: { cmd: 'message', args: { text: 'w3' } }, if: { outside: true } }, { game: { cmd: 'zombies', args: { count: 2 } }, if: { minZombies: 5 } }] } })).json.ok, 'Wenn-dann gespeichert');
+    ca = (await st()).actions.find((a) => a.id === cb.id);
+    yes(/wenn nachts: .*sonst/.test(ca.describe) && ca.plan.steps[1].if?.night === true && ca.plan.steps[1].else?.cmd === 'message', ca.describe);
+    const n0w = pzm.st.calls.length;
+    await api('simulate', { kind: 'points', id: cb.id, user: 'WennFan', ignoreCooldown: true });
+    await waitFor(() => pzm.st.calls.slice(n0w).some((c) => c.args?.text === 'w3'), 8000, 'Wenn-dann gelaufen');
+    await sleep(400);
+    eq(JSON.stringify(pzm.st.calls.slice(n0w).map((c) => c.args?.text || c.cmd)), '["w1","w2else","w3"]', 'sonst-Zweig, Dann-Zweig, Zombies-Schritt entfällt');
     yes((await api('action/update', { id: cb.id, modEffect: { game: { cmd: 'message', args: { text: 'x' } }, when: { night: true } } })).json.ok, 'Bedingung gespeichert');
     await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
     await waitFor(() => rej('Apokalypse', /nur nachts/), 8000, 'Bedingung "nur nachts" (Spiel meldet 12 Uhr)');
@@ -5243,6 +5253,14 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         const wkShown = await page.$$eval('#actions .fx-card, #actions .fx-mini', (cs) => cs.filter((c) => !c.hidden && c.offsetParent).map((c) => c.dataset.wk));
         yes(wkShown.length >= 1 && wkShown.every((k) => k === 'heal'), `nur Heilung: ${wkShown.join(',')}`);
         await page.click('#fxKinds [data-k="all"]'); await page.waitForTimeout(150);
+        // Editor: Kombi mit Wenn-dann und Zeitleiste (nur Anzeige, wird nicht gespeichert)
+        await page.click('#actions .fx-card .fx-c-tools button.primary'); await page.waitForSelector('#fxDlg[open]', { timeout: 3000 });
+        await page.selectOption('#fxGForm', 'combo'); await page.waitForTimeout(100);
+        const ifSel = page.locator('#fxGSteps .fx-block').nth(1).locator('.fx-if select').first();
+        await ifSel.selectOption('minZombies'); await page.waitForTimeout(100);
+        await page.locator('#fxGSteps .fx-block').nth(1).locator('.fx-if select').nth(1).selectOption('heal'); await page.waitForTimeout(100);
+        yes(/^0 s: .* → 0 s: .*\(.*5.*\)/.test(await page.textContent('#fxGSentence')) && (await page.$$('#fxGSteps .fx-if')).length === 1, `Zeitleiste: ${await page.textContent('#fxGSentence')}`);
+        await page.click('#fxCancel'); await page.waitForTimeout(100);
         await page.click('#subtabs [data-tab="prep"]'); await page.waitForTimeout(150);
         await page.waitForFunction(() => document.querySelectorAll('#slotGrid .slot').length >= 50, null, { timeout: 5000 });
         yes((await page.$$('#slotGrid button.slot[class*="wk-"]')).length >= 1 && /\d+/.test(await page.textContent('#slotCatalog')), 'Platzplan mit 50 Feldern und Katalog');
@@ -5383,6 +5401,11 @@ await t('Überlebens-Chronik: Kopf, beide Seiten, höchstens 80 Zeichen, keine S
 await t('Risikoklassen je Effekt; Stream-Check im echten Spielstand lässt Nicht-Rücksetzbares aus', async () => {
   const r = await run('test/unit-risk.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('RISK-OK'), r.out.slice(-1500));
+});
+
+await t('Baukasten 2.0: Wenn-dann je Schritt (Prüfung, fail-closed, Klartext, Risiko des sonst-Zweigs)', async () => {
+  const r = await run('test/unit-builder.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('BUILDER-OK'), r.out.slice(-1500));
 });
 
 await t('Mod-Installation mit Rückweg: gesperrte Dateien lassen die alte Mod unverändert', async () => {

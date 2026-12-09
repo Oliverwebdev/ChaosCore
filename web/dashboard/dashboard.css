@@ -963,3 +963,6 @@ body.cockpit .lv-title { font-size: 2.2em; }
 .slot-catalog .warn { color: #ff8a80; }
 .slot-catalog .opt[class*="wk-"], .fx-kinds .opt[data-k] { border-left: 4px solid var(--wk, var(--line)); }
 .tag.wk[class*="wk-"] { border-color: var(--wk); }
+/* Baukasten: Wenn-dann je Schritt */
+.fx-if { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 8px; display: grid; gap: 6px; }
+.fx-if-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

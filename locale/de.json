@@ -2743,6 +2743,19 @@
     "planCatalog": "Nicht auf Twitch (aus):",
     "planCatalogHint": "In der Effektliste zeigen",
     "luMix": "Mischung halten",
-    "luMixHint": "Zieht reihum aus jeder Wirkungsart, damit nicht nur eine Sorte wechselt."
+    "luMixHint": "Zieht reihum aus jeder Wirkungsart, damit nicht nur eine Sorte wechselt.",
+    "ifNone": "immer",
+    "ifNight": "wenn es Nacht ist",
+    "ifDay": "wenn es Tag ist",
+    "ifOutside": "wenn die Figur draußen ist",
+    "ifInside": "wenn die Figur drinnen ist",
+    "ifMinHp": "wenn Leben mindestens …",
+    "ifMaxHp": "wenn Leben höchstens …",
+    "ifMinZ": "wenn mindestens … Zombies nah",
+    "ifMaxZ": "wenn höchstens … Zombies nah",
+    "ifLabel": "Wenn-dann",
+    "ifElseNone": "sonst: Schritt fällt aus",
+    "ifElsePrefix": "sonst:",
+    "ifHint": "Geprüft, wenn der Schritt dran ist. Fehlt ein Wert (Mod getrennt, Wert nicht lesbar), gilt „nicht erfüllt“."
   }
 }
