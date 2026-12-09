@@ -2821,6 +2821,19 @@
     "itemsChat": "Auch im Chat melden",
     "itemsFallen": "fiel nach {n} Zombies · von {user}",
     "itemsKills": "{n} Zombies · von {user}",
-    "itemsNone": "Noch keine – die erste Geschichte beginnt beim 10. Zombie mit einem gewidmeten Gegenstand."
+    "itemsNone": "Noch keine – die erste Geschichte beginnt beim 10. Zombie mit einem gewidmeten Gegenstand.",
+    "svList": "Meine Layouts",
+    "svApply": "Laden",
+    "svDel": "Löschen",
+    "svName": "Aktuelles Bild speichern als",
+    "svNamePh": "z. B. Horror-Nacht",
+    "svSave": "Speichern",
+    "svNone": "– noch keins –",
+    "svNeedName": "Bitte einen Namen eingeben.",
+    "svOverwrite": "Layout „{name}“ überschreiben?",
+    "svSaved": "Layout „{name}“ gespeichert.",
+    "svApplied": "Layout „{name}“ geladen - in OBS sofort zu sehen.",
+    "svDelQ": "Layout „{name}“ löschen? Das aktuelle Overlay bleibt, wie es ist.",
+    "svDeleted": "Gelöscht."
   }
 }

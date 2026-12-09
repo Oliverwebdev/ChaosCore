@@ -3045,6 +3045,35 @@ await t('Overlay-Fenster einzeln ausschalten: gespeichert, im Zustand, im Overla
   yes(/classList\.toggle\('off-' \+ id/.test(ovl), 'Overlay setzt die Klassen aus dem Zustand');
   eq((await api('overlay/hidden', { hidden: [] })).json.hidden.length, 0);
 });
+await t('Meine Layouts: speichern, umschalten, umbenennen, löschen, Prüfung, Obergrenze', async () => {
+  eq((await api('overlay/saved')).json.list.length, 0, 'ab Werk leer');
+  const ov0 = (await st()).state.overlay;
+  const vis0 = (await api('overlay/describe')).json.windows.filter((w) => w.visible).map((w) => w.id);
+  eq((await api('overlay/saved', { op: 'save', name: '  ' })).status, 400, 'ohne Namen abgelehnt');
+  eq((await api('overlay/saved', { op: 'apply', name: 'Gibtsnicht' })).status, 400, 'unbekannt abgelehnt');
+  eq((await api('overlay/saved', { op: 'boom', name: 'x' })).status, 400, 'unbekannte Aktion');
+  await api('overlay/arrange', { layout: { chaos: { x: 10, y: 20, scale: 1.5 } }, visible: ['chaos', 'queue', 'banner'], options: { statsLayout: 'column' } });
+  const a = await api('overlay/saved', { op: 'save', name: 'Horror<b>-Nacht' });
+  eq(a.status, 200); eq(a.json.list[0].name, 'Horrorb-Nacht', 'Name ohne spitze Klammern'); eq(a.json.list[0].windows, 3, 'drei sichtbare Fenster');
+  await api('overlay/arrange', { layout: {}, visible: ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits'], options: { statsLayout: 'row' } });
+  eq((await api('overlay/saved', { op: 'save', name: 'Standard' })).json.list.length, 2);
+  const ap = await api('overlay/saved', { op: 'apply', name: 'horrorb-nacht' });
+  eq(ap.status, 200, 'Name ohne Groß/klein');
+  const ov = (await st()).state.overlay;
+  yes(ov.layout.chaos?.x === 10 && ov.layout.chaos.scale === 1.5 && ov.statsLayout === 'column' && ov.optIn.includes('banner') && ov.hidden.includes('history'), `geladen: ${JSON.stringify({ l: ov.layout, h: ov.hidden, o: ov.optIn })}`);
+  yes(ap.json.overlay?.windows?.some((w) => w.id === 'chaos' && w.position.custom), 'Antwort beschreibt das neue Overlay');
+  eq((await api('overlay/saved', { op: 'rename', name: 'Standard', to: 'horrorb-nacht' })).status, 400, 'Umbenennen auf vorhandenen Namen abgelehnt');
+  eq((await api('overlay/saved', { op: 'rename', name: 'Standard', to: 'Ruhig' })).json.list.map((x) => x.name).join(','), 'Horrorb-Nacht,Ruhig');
+  await api('overlay/saved', { op: 'apply', name: 'Ruhig' });
+  yes(!(await st()).state.overlay.layout.chaos && (await st()).state.overlay.statsLayout === 'row', 'zurückgeschaltet');
+  for (let i = 0; i < 10; i++) await api('overlay/saved', { op: 'save', name: `L${i}` });
+  eq((await api('overlay/saved', { op: 'save', name: 'Zuviel' })).status, 400, 'höchstens 12');
+  eq((await api('overlay/saved', { op: 'save', name: 'L3' })).status, 200, 'gleicher Name überschreibt auch bei voller Liste');
+  for (const x of (await api('overlay/saved')).json.list) await api('overlay/saved', { op: 'remove', name: x.name });
+  eq((await api('overlay/saved')).json.list.length, 0, 'alle gelöscht');
+  eq(JSON.parse(fs.readFileSync(cfgFile, 'utf8')).overlay.saved.length, 0, 'in config.json gespeichert');
+  await api('overlay/arrange', { layout: ov0.layout, visible: vis0, options: { statsLayout: ov0.statsLayout } }); // Ausgangszustand für spätere Tests
+});
 await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Banner, Statistik als Spalte, Beispieldaten, kein Überlappen', async () => {
   const d = (await api('overlay/describe')).json;
   eq(JSON.stringify(d.canvas), '{"width":1920,"height":1080}');
@@ -5328,6 +5357,13 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
         await page.click('[data-nav="overlay"]'); await page.waitForTimeout(300);
         yes(/Zomboid/.test(await page.textContent('#layoutCanvas')), 'Bühne mit Zomboid-Anzeigen');
+        // Meine Layouts im Studio: speichern über das Namensfeld, Liste zeigt das Spiel, löschen
+        await page.fill('#svName', 'Browser-Test'); await page.click('#svSave'); await page.waitForTimeout(300);
+        yes(/Browser-Test · Zomboid/.test(await page.textContent('#svList')) && /gespeichert|saved/.test(await page.textContent('#arMsg')), `Layout gespeichert: ${await page.textContent('#svList')}`);
+        await page.click('#svApply'); await page.waitForTimeout(300);
+        yes(/geladen|loaded/.test(await page.textContent('#arMsg')), 'Layout geladen');
+        page.once('dialog', (d) => d.accept()); await page.click('#svDel'); await page.waitForTimeout(300);
+        yes(!/Browser-Test/.test(await page.textContent('#svList')) && (await api('overlay/saved')).json.list.length === 0, 'Layout gelöscht');
         if (process.env.UCC_SHOTS) {
           for (const [w, h] of [[390, 844], [1440, 900]]) {
             await page.setViewportSize({ width: w, height: h });

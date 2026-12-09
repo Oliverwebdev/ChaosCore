@@ -26,7 +26,7 @@ import { UPLOADS_DEFAULT, normalizeUploads } from './upload-settings.js';
 import { AI_DEFAULT, normalizeAi } from './ai-settings.js';
 import { HARDCORE_DEFAULT, normalizeHardcore } from './games/pz-effects.js';
 import { DIRECTION_MODES } from './config-actions.js';
-import { OPT_IN_PANELS, normalizeHidden, normalizeStyles } from './config-overlay.js';
+import { OPT_IN_PANELS, normalizeHidden, normalizeStyles, normalizeSavedLayouts } from './config-overlay.js';
 import { FACTIONS_DEFAULT, normalizeBitsPriority, normalizeFactions, normalizeGames, normalizeModeLock, normalizeStats, validateKeys } from './config-settings.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -306,6 +306,7 @@ export function loadConfig() {
     .filter((v) => v && typeof v.id === 'string' && v.id.length <= 64).slice(0, 500).map((v) => ({ id: v.id, name: String(v.name || '').slice(0, 40) })) };
   try { cfg.overlay.styles = normalizeStyles(cfg.overlay.styles); } catch { cfg.overlay.styles = {}; }
   if (typeof cfg.overlay.customCss !== 'string') cfg.overlay.customCss = '';
+  cfg.overlay.saved = normalizeSavedLayouts(cfg.overlay.saved); // Meine Layouts
   try { cfg.bitsMenu = normalizeBitsMenu(cfg.bitsMenu); } catch (e) { console.warn(`Bits-Menü ungültig, Standard wird benutzt: ${e.message}`); cfg.bitsMenu = normalizeBitsMenu(BITS_MENU_DEFAULT); }
   // Früher gab es nur den Schalter "Verlauf anzeigen" - der lebt jetzt als ausgeblendetes Fenster weiter.
   if (cfg.overlay.history === false) { cfg.overlay.hidden = normalizeHidden([...cfg.overlay.hidden, 'history']); cfg.overlay.history = true; }

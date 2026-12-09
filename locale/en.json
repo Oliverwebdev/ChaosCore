@@ -2821,6 +2821,19 @@
     "itemsChat": "Also announce in chat",
     "itemsFallen": "fell after {n} zombies · from {user}",
     "itemsKills": "{n} zombies · from {user}",
-    "itemsNone": "None yet – the first story starts at the 10th zombie with a dedicated item."
+    "itemsNone": "None yet – the first story starts at the 10th zombie with a dedicated item.",
+    "svList": "My layouts",
+    "svApply": "Load",
+    "svDel": "Delete",
+    "svName": "Save current look as",
+    "svNamePh": "e.g. Horror night",
+    "svSave": "Save",
+    "svNone": "– none yet –",
+    "svNeedName": "Please enter a name.",
+    "svOverwrite": "Overwrite layout “{name}”?",
+    "svSaved": "Layout “{name}” saved.",
+    "svApplied": "Layout “{name}” loaded - visible in OBS right away.",
+    "svDelQ": "Delete layout “{name}”? The current overlay stays as it is.",
+    "svDeleted": "Deleted."
   }
 }

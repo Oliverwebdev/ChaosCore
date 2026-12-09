@@ -2,7 +2,7 @@
 // Aus config.js ausgelagert; config.js reicht alles weiter, Aufrufer importieren wie bisher aus config.js.
 
 import { writeFileAtomic } from './atomic-file.js';
-import { HISTORY_MAX, applyWindowOpts } from './overlay-windows.js';
+import { HISTORY_MAX, applyWindowOpts, loadWindowOpts } from './overlay-windows.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { OVERLAY_ASSET_EXT, OVERLAY_ASSET_MAX_BYTES, OVERLAY_ASSET_MIME, UPLOADS_DIR, saveConfig } from './config.js';
@@ -236,4 +236,72 @@ export function removeOverlayAsset(cfg, kind) {
 export function readOverlayAsset(meta) {
   if (!meta?.filename) return null;
   try { return fs.readFileSync(overlayAssetFile(meta.filename)); } catch { return null; }
+}
+
+// ---------- Eigene, benannte Layouts ("Meine Layouts") ----------
+// Ein Layout ist ein Schnappschuss von allem, was das Overlay-Bild ausmacht: Positionen, sichtbare Fenster,
+// Aussehen und Fenster-Einstellungen. Speichern, umschalten, löschen - nie eigenes CSS und keine Dateien.
+// Beim Laden wird jedes Feld wie eine neue Eingabe geprüft; kaputte Einträge fallen still heraus.
+export const SAVED_MAX = 12;
+const SAVED_KEYS = ['layout', 'hidden', 'optIn', 'styles', 'historyOpts', 'pzStats', 'banner', 'historyCount', 'topCount', 'statsLayout', 'bannerMode', 'autoStack'];
+const savedName = (n) => {
+  const s = String(n ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 40);
+  if (!s) throw new Error('Bitte einen Namen für das Layout angeben.');
+  return s;
+};
+// Prüft einen Schnappschuss und gibt eine saubere Kopie zurück (wirft bei ungültigen Werten)
+function cleanSnapshot(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('Layout ist ungültig.');
+  const w = { historyOpts: raw.historyOpts, pzStats: raw.pzStats, banner: raw.banner, historyCount: raw.historyCount };
+  loadWindowOpts(w);
+  const topCount = Math.round(Number(raw.topCount));
+  return {
+    layout: normalizeLayout(raw.layout), hidden: normalizeHidden(raw.hidden),
+    optIn: Array.isArray(raw.optIn) ? OPT_IN_PANELS.filter((id) => raw.optIn.includes(id)) : [],
+    styles: normalizeStyles(raw.styles), ...w,
+    topCount: topCount >= 1 && topCount <= 15 ? topCount : 5,
+    statsLayout: ['row', 'column'].includes(raw.statsLayout) ? raw.statsLayout : 'row',
+    bannerMode: ['both', 'points', 'bits'].includes(raw.bannerMode) ? raw.bannerMode : 'both',
+    autoStack: raw.autoStack !== false,
+  };
+}
+export function normalizeSavedLayouts(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const e of list) {
+    try {
+      const name = savedName(e?.name);
+      if (out.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue;
+      out.push({ name, game: ['pz', 'cs2'].includes(e.game) ? e.game : null, at: Number(e.at) || 0, ...cleanSnapshot(e) });
+    } catch { /* kaputter Eintrag fällt heraus */ }
+    if (out.length >= SAVED_MAX) break;
+  }
+  return out;
+}
+export const savedLayoutList = (ov) => (ov.saved || []).map((s) => ({ name: s.name, game: s.game, at: s.at, windows: ALL_PANELS.filter((id) => (LAYOUT_PANELS.includes(id) ? !s.hidden.includes(id) : s.optIn.includes(id))).length }));
+
+// op: save (aktuelles Bild unter Namen; gleicher Name = überschreiben), apply, remove, rename (to)
+export function applySavedLayout(cfg, { op, name, to } = {}) {
+  const ov = cfg.overlay;
+  const list = [...(ov.saved || [])];
+  const nm = savedName(name);
+  const i = list.findIndex((s) => s.name.toLowerCase() === nm.toLowerCase());
+  if (op === 'save') {
+    const snap = cleanSnapshot(Object.fromEntries(SAVED_KEYS.map((k) => [k, structuredClone(ov[k])])));
+    const entry = { name: nm, game: cfg.game?.profile === 'pz' ? 'pz' : 'cs2', at: Date.now(), ...snap };
+    if (i >= 0) list[i] = entry;
+    else { if (list.length >= SAVED_MAX) throw new Error(`Höchstens ${SAVED_MAX} eigene Layouts. Lösche zuerst eins.`); list.push(entry); }
+  } else {
+    if (i < 0) throw new Error(`Kein Layout „${nm}“ gespeichert.`);
+    if (op === 'apply') Object.assign(ov, cleanSnapshot(list[i])); // nimmt nur die bekannten Felder
+    else if (op === 'remove') list.splice(i, 1);
+    else if (op === 'rename') {
+      const nn = savedName(to);
+      if (list.some((s, j) => j !== i && s.name.toLowerCase() === nn.toLowerCase())) throw new Error(`Es gibt schon ein Layout „${nn}“.`);
+      list[i] = { ...list[i], name: nn };
+    } else throw new Error('Unbekannte Aktion für eigene Layouts.');
+  }
+  ov.saved = list;
+  saveConfig(cfg);
+  return savedLayoutList(ov);
 }

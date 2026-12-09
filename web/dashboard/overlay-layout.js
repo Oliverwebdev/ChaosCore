@@ -346,9 +346,9 @@ function paintArrange(ov) {
   $('arDemo').textContent = on ? tr('dash.arDemoOff2', 'Beispieldaten in OBS ausblenden') : tr('dash.arDemoOn2', 'Beispieldaten in OBS zeigen (10 Min.)');
   $('arDemo').dataset.on = on ? '1' : '';
 }
-async function arrange(body, msg) {
+async function arrange(body, msg, path = 'overlay/arrange') {
   try {
-    const r = await api('overlay/arrange', body);
+    const r = await api(path, body);
     const ov = r.overlay;
     layoutData = Object.fromEntries(ov.windows.filter((w) => w.position.custom).map((w) => [w.id, { x: w.position.x, y: w.position.y, ...(w.position.scale !== 1 ? { scale: w.position.scale } : {}) }]));
     hiddenPanels = ov.windows.filter((w) => !w.visible).map((w) => w.id);
@@ -360,6 +360,33 @@ $('arPresetApply').onclick = () => {
   if (!confirm(tr('dash.arPresetConfirm', 'Vorlage übernehmen? Deine bisherigen Positionen und sichtbaren Fenster werden ersetzt.'))) return;
   arrange({ preset: $('arPreset').value }, tr('dash.arPresetDone', 'Vorlage übernommen - in OBS sofort zu sehen.'));
 };
+// Meine Layouts: aktuelles Bild unter Namen speichern, umschalten, löschen
+let svData = [];
+function paintSaved(list) {
+  svData = list || [];
+  const cur = $('svList').value;
+  $('svList').replaceChildren(...(svData.length ? svData.map((x) => el('option', { value: x.name }, `${x.name}${x.game ? ` · ${x.game === 'pz' ? 'Zomboid' : 'CS2'}` : ''}`))
+    : [el('option', { value: '' }, tr('dash.svNone', '– noch keins –'))]));
+  if (svData.some((x) => x.name === cur)) $('svList').value = cur;
+  $('svApply').disabled = $('svDel').disabled = !svData.length;
+}
+async function loadSaved() { try { paintSaved((await api('overlay/saved')).list); } catch { /* ältere Version */ } }
+async function savedOp(op, name) {
+  try { const r = await api('overlay/saved', { op, name }); paintSaved(r.list); return r; }
+  catch (e) { $('arMsg').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); return null; }
+}
+$('svSave').onclick = async () => {
+  const name = $('svName').value.trim();
+  if (!name) { $('svName').focus(); $('arMsg').textContent = tr('dash.svNeedName', 'Bitte einen Namen eingeben.'); return; }
+  if (svData.some((x) => x.name.toLowerCase() === name.toLowerCase()) && !confirm(tr('dash.svOverwrite', 'Layout „{name}“ überschreiben?').replace('{name}', name))) return;
+  if (await savedOp('save', name)) { $('svList').value = name; $('svName').value = ''; $('arMsg').textContent = tr('dash.svSaved', 'Layout „{name}“ gespeichert.').replace('{name}', name); }
+};
+$('svApply').onclick = () => { const name = $('svList').value; if (name) arrange({ op: 'apply', name }, tr('dash.svApplied', 'Layout „{name}“ geladen - in OBS sofort zu sehen.').replace('{name}', name), 'overlay/saved'); };
+$('svDel').onclick = async () => {
+  const name = $('svList').value;
+  if (name && confirm(tr('dash.svDelQ', 'Layout „{name}“ löschen? Das aktuelle Overlay bleibt, wie es ist.').replace('{name}', name)) && await savedOp('remove', name)) $('arMsg').textContent = tr('dash.svDeleted', 'Gelöscht.');
+};
+setTimeout(loadSaved, 1200);
 $('arStats').onchange = () => arrange({ options: { statsLayout: $('arStats').value } });
 $('arStack').onchange = () => arrange({ options: { autoStack: $('arStack').checked } });
 $('arDemo').onclick = async () => {
