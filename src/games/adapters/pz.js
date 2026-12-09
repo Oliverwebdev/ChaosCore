@@ -175,7 +175,7 @@ export class PzLink extends EventEmitter {
       this.hudEvN.n = Math.max(this.hudEvN.n, Number(h.evN) || 0);
     }
     const { ev, evN, boot, ...rest } = h;
-    this.hud = { ...rest, at: Date.now() };
+    this.hud = { ...rest, hp: st.hp, zombiesNear: st.zombiesNear, hours: st.hours, kills: st.kills, track: st.track, at: Date.now() }; // Leben und Zombies im selben Takt wie der Rest
     this.emit('hud', this.hud);
   }
 

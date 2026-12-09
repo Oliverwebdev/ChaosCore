@@ -4,15 +4,15 @@
 // verdeckt werden sollten, und die fertigen Vorlagen. POST /api/overlay/arrange setzt Layout, sichtbare
 // Fenster und Optionen in einem Schritt. Anleitung: docs/OBS-LAYOUT.md.
 import { LAYOUT_PANELS, OPT_IN_PANELS } from './config.js';
-import { PZ_STAT_KEYS, BANNER_DESIGNS, BANNER_ANIMS, BANNER_SORTS, BANNER_DIRS, BANNER_PRESETS, HISTORY_MAX } from './overlay-windows.js';
+import { PZ_STAT_KEYS, BANNER_DESIGNS, BANNER_ANIMS, BANNER_SORTS, BANNER_DIRS, HISTORY_MAX } from './overlay-windows.js';
 
 export const CANVAS = { width: 1920, height: 1080 };
 
 // Ungefähre Größe in Pixeln bei 1920 x 1080 (gleich wie PANEL_SIZE im Dashboard)
-export const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 48], hud: [300, 230], chatbox: [360, 200] };
+export const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 80], hud: [300, 230], chatbox: [360, 200] };
 
-export const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 94.6 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
-export const PZ_DEFAULT_LAYOUT = { ...DEFAULT_LAYOUT, effect: { x: 24, y: 79 }, bits: { x: 56, y: 79 }, banner: { x: 21.9, y: 86 } };
+export const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
+export const PZ_DEFAULT_LAYOUT = { ...DEFAULT_LAYOUT, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 } };
 
 const PANEL_INFO = {
   chaos: { de: ['Chaos-Meter', 'Füllt sich mit jedem Effekt; bei Zomboid „Hilfe gegen Chaos“.'], en: ['Chaos meter', 'Fills with every effect; in Zomboid "help vs. chaos".'], when: 'always' },
@@ -43,8 +43,8 @@ export const PRESETS = {
   'banner-stats': {
     de: 'Banner unten mit den Effekten, Statistik als Spalte rechts', en: 'Effect banner at the bottom, stats as a column on the right',
     visible: ['chaos', 'queue', 'history', 'effect', 'stats', 'bits', 'banner'],
-    layout: { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, queue: { x: 82.3, y: 21 }, stats: { x: 84.5, y: 44 }, effect: { x: 23, y: 80 }, bits: { x: 56, y: 80 }, banner: { x: 21.9, y: 94.6 } },
-    pz: { effect: { x: 24, y: 72 }, bits: { x: 56, y: 72 }, banner: { x: 21.9, y: 85 }, stats: { x: 84.5, y: 56 } },
+    layout: { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, queue: { x: 82.3, y: 21 }, stats: { x: 84.5, y: 44 }, effect: { x: 23, y: 80 }, bits: { x: 56, y: 80 }, banner: { x: 21.9, y: 92.4 } },
+    pz: { chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, queue: { x: 81.5, y: 12 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, stats: { x: 84.5, y: 56 } },
     options: { statsLayout: 'column' },
   },
   minimal: {
@@ -91,7 +91,7 @@ export function describeOverlay(cfg, { base = '', locale = 'de' } = {}) {
     windowSettings: {
       history: { count: ov.historyCount, ...ov.historyOpts, choices: { count: `1-${HISTORY_MAX}`, time: 'bool (Zeit „vor 3 Min“)', effect: 'bool (Effektname)', compact: 'bool (eine Zeile je Eintrag)', fade: 'bool (ältere Einträge blasser)', newest: 'bool (neuester Eintrag hervorgehoben)' } },
       pzStats: { ...ov.pzStats, choices: { scope: 'session|season|figure', show: Object.entries(PZ_STAT_KEYS).map(([k, sc]) => `${k} (${sc.join('/')})`), fatal: 'bool (Hat dich erwischt)', limit: '1-8 Werte' } },
-      banner: { ...ov.banner, choices: { preset: Object.keys(BANNER_PRESETS), design: BANNER_DESIGNS, anim: BANNER_ANIMS, speed: '1-5', sort: BANNER_SORTS, dir: BANNER_DIRS, maxCost: '0 = alle', show: 'always|periodic', showSec: '10-300', everyMin: '1-30', hold: '3-30 Sek. je Seite', headline: 'Text, max. 30', highlight: 'bool (günstigstes als Angebot)' } },
+      banner: { ...ov.banner, choices: { design: BANNER_DESIGNS, anim: BANNER_ANIMS, speed: '1-5', sort: BANNER_SORTS, dir: BANNER_DIRS, maxCost: '0 = alle', show: 'always|periodic', showSec: '10-300', everyMin: '1-30', hold: '3-30 Sek. je Seite', headline: 'Text, max. 30', moment: 'bool (Passt-gerade-Moment)', momentChaos: 'bool (Moment auch für Chaos-Effekte)' } },
     },
     hudZones: HUD_ZONES[game].map(([id, x, y, w, h]) => ({ id, x, y, w, h })),
     presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: pick(p, locale), visible: p.visible })),

@@ -60,7 +60,7 @@ export async function runChecks(mode = 'cli') {
   // Programm gar nicht erst (siehe readiness() in server.js) - wenn dieser Check überhaupt läuft,
   // ist sie also eigentlich immer vorhanden; trotzdem hier sichtbar, nicht nur stillschweigend.
   if (cfg.consent.riskAcknowledgedAt) add('ok', `Zustimmung zur Eigenverantwortung gegeben (${cfg.consent.riskAcknowledgedAt})`);
-  else add('fail', 'Zustimmung zur Eigenverantwortung fehlt', hint('Führe "npm run setup" aus.', 'Öffne das Einrichtungsfenster und setze den Haken.'));
+  else add('fail', 'Zustimmung zur Eigenverantwortung fehlt', hint('Führe "npm run setup" aus.', 'Einrichtung, Schritt 1 „Willkommen“: den Haken zur Eigenverantwortung setzen.'));
 
   if (looksLikeClientId(cfg.twitch.clientId)) add('ok', 'Twitch-Client-ID eingetragen');
   else { add('fail', 'Twitch-Client-ID fehlt oder ist ungültig', hint('Führe "npm run setup" aus.', 'Öffne das Einrichtungsfenster und trage deine Client-ID ein.')); return out; }
@@ -79,7 +79,9 @@ export async function runChecks(mode = 'cli') {
         // diese drei Scopes sind optional - ohne sie läuft ChaosCore
         // normal weiter, nur Zugriffsregeln ("Nur Abonnenten/VIPs/Moderatoren") greifen dann nie.
         const missingAccess = ACCESS_SCOPES.split(' ').filter((s) => !v.scopes?.includes(s));
-        if (missingAccess.length) add('warn', `Zugriffsregeln (Abo/VIP/Mod) brauchen zusätzliche Rechte (${missingAccess.join(', ')})`, hint('Nur nötig, falls du "Nur Abonnenten/VIPs/Moderatoren" bei einer Aktion nutzt - dann "npm run login" erneut ausführen.', 'Nur nötig, falls du „Nur Abonnenten/VIPs/Moderatoren" bei einer Aktion nutzt - dann im Einrichtungsfenster erneut anmelden.'));
+        // Nur melden, wenn eine eingeschaltete Aktion eine Zugriffsregel hat - sonst ist das Standard-Recht genau richtig.
+        const usesAccess = [...loadActions(cfg.game.profile).list].some((a) => a.enabled !== false && a.access && a.access !== 'everyone');
+        if (missingAccess.length && usesAccess) add('warn', `Zugriffsregeln (Abo/VIP/Mod) brauchen zusätzliche Rechte (${missingAccess.join(', ')})`, hint('Nur nötig, falls du "Nur Abonnenten/VIPs/Moderatoren" bei einer Aktion nutzt - dann "npm run login" erneut ausführen.', 'Nur nötig, falls du „Nur Abonnenten/VIPs/Moderatoren" bei einer Aktion nutzt - dann im Einrichtungsfenster erneut anmelden.'));
       }
     } catch (e) {
       add(e.code === 'network' ? 'warn' : 'fail', `Twitch-Login: ${e.message}`, e.code === 'network' ? 'Internetverbindung prüfen.' : hint('Führe "npm run login" aus.', 'Öffne das Einrichtungsfenster und melde dich erneut an.'));
@@ -136,7 +138,8 @@ export async function runChecks(mode = 'cli') {
     else add('warn', 'AutoHotkey v2 fehlt (Effekte laufen nur als Simulation)', hint('Führe "npm run setup" aus oder installiere es: winget install AutoHotkey.AutoHotkey', 'Öffne das Einrichtungsfenster und klicke auf „AutoHotkey jetzt installieren".'));
   } else add('warn', 'Kein Windows: Effekte laufen nur als Simulation');
 
-  if (await portBusy(cfg.server.port, cfg.server.host)) add('ok', `Port ${cfg.server.port} ist belegt (läuft ChaosCore schon?)`);
+  // Im Fenster (gui) fragt der laufende Server selbst: dann ist der Port natürlich belegt - das wäre nur verwirrend.
+  if (!gui && await portBusy(cfg.server.port, cfg.server.host)) add('ok', `Port ${cfg.server.port} ist belegt (läuft ChaosCore schon?)`);
   else add('ok', `Port ${cfg.server.port} ist frei`);
   return out;
 }

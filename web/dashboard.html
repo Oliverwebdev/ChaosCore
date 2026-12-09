@@ -44,6 +44,8 @@
     <div class="brand"><i></i><span id="brand">CHAOSCORE</span></div>
     <div class="chips" id="chips" aria-live="polite"></div>
     <button type="button" id="updateBadge" class="ghostBtn" style="display:none;border-color:var(--accent);color:var(--accent)"></button>
+    <button type="button" id="searchBtn" class="ghostBtn" data-i18n-title="dash.search.btnTitle" title="Alle Einstellungen durchsuchen (Strg+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span data-i18n="dash.search.btn">Suchen</span><kbd data-i18n="dash.search.kbd">Strg K</kbd></button>
+    <div class="levelSwitch" role="group" aria-label="Ansicht" data-i18n-aria="dash.level.aria"><button type="button" data-level-btn="simple" data-i18n="dash.level.simple" data-i18n-title="dash.level.simpleTitle" title="Nur das Wichtigste je Bereich">Einfach</button><button type="button" data-level-btn="pro" data-i18n="dash.level.pro" data-i18n-title="dash.level.proTitle" title="Alle Reiter und Einstellungen">Alles</button></div>
     <button type="button" id="miniToggle" class="ghostBtn" data-i18n="dash.miniToggle" data-i18n-title="dash.miniToggleTitle" title="Wechselt in eine kleine Ansicht mit Warteliste und den wichtigsten Knöpfen">Mini-Ansicht</button>
     <select id="gameProfile" aria-label="Spiel-Profil" data-i18n-aria="dash.gameProfileAria" hidden></select>
     <button type="button" id="openSetup" class="ghostBtn" data-i18n="dash.openSetup">⚙ Einrichtung</button>
@@ -90,7 +92,7 @@
   </div>
   <div class="banner show" id="confidentialBox" hidden>
     <b data-i18n="setup.s3.confT">Login hält nur rund 4 Stunden</b>
-    <div data-i18n="setup.s3.confD" style="margin:4px 0 8px">Deine Twitch-App ist als „Vertraulich“ angelegt. Dann verlängert Twitch den Login nicht, und du musst dich etwa alle 4 Stunden neu anmelden. So wird er dauerhaft: auf dev.twitch.tv eine neue Anwendung registrieren (Kategorie Application Integration, Client-Typ „Öffentlich“, Weiterleitung http://localhost), deren Client-ID in der Einrichtung (Schritt 2) eintragen und einmal anmelden. Wichtig: Belohnungen, die mit der alten App angelegt wurden, kann die neue nicht verwalten - lösche sie vorher im Twitch-Dashboard unter Kanalpunkte, ChaosCore legt sie in Schritt 5 neu an.</div>
+    <div data-i18n="setup.s3.confD" style="margin:4px 0 8px">Deine Twitch-App ist als „Vertraulich“ angelegt. Dann verlängert Twitch den Login nicht, und du musst dich etwa alle 4 Stunden neu anmelden. Am einfachsten: in der Einrichtung (Schritt 2) auf „ChaosCore-App verwenden“ wechseln und einmal anmelden. ChaosCore zieht deine Belohnungen dabei mit um.</div>
     <button type="button" id="confidentialFix" data-i18n="dash.confFix">Client-ID ändern</button>
   </div>
   <!-- Läuft ChaosCore schon in einem anderen Fenster, schließt sich das ältere. -->
@@ -152,6 +154,18 @@
       <ul class="ready-list" id="readyList"><li class="muted" data-i18n="dash.checking">Prüfe …</li></ul>
       <button type="button" class="ghostBtn" id="cockpitToggle" style="margin-top:8px" data-i18n="dash.cockpitOn">Cockpit-Ansicht (zweiter Monitor)</button>
     </div>
+    <div class="card full" id="recipeCard">
+      <h2 data-i18n="dash.recipe.heading">Wie soll der Stream heute werden?</h2>
+      <div class="muted" id="rcExplain" data-i18n="dash.recipe.explain">Ein Stream-Rezept stellt Balance, Helfer, Community-Ziel, Warteschlange und Auto-Lebendig passend zum Abend ein. Preise und die Auswahl der Effekte bleiben, wie sie sind.</div>
+      <div class="rc-grid" id="rcList"></div>
+      <div class="rc-preview" id="rcPreview" hidden></div>
+      <div class="rc-foot">
+        <input id="rcName" class="ss-input" maxlength="40" placeholder="z. B. Freitagabend" data-i18n-ph="dash.recipe.namePh" aria-label="Name für das eigene Rezept" data-i18n-aria="dash.recipe.nameAria">
+        <button type="button" class="ghostBtn" id="rcSave" data-i18n="dash.recipe.save">Aktuellen Stand als Rezept speichern</button>
+        <button type="button" class="ghostBtn" id="rcUndo" hidden>Zurück zu vorher</button>
+      </div>
+      <span class="muted" id="rcMsg" role="status" style="display:block;margin-top:6px"></span>
+    </div>
     <div class="card full" id="streamInfoCard">
         <h2 data-i18n="dash.siHeading">Stream-Infos</h2>
         <div class="muted" data-i18n="dash.siExplain">Titel, Kategorie und Tags direkt bei Twitch ändern - ohne die Twitch-Seite zu öffnen.</div>
@@ -180,6 +194,18 @@
     </details>
       </section>
       <section class="section wide" data-section="session" data-area="stats">
+      <div data-tab="review" class="card" style="grid-column:1/-1" id="reviewCard">
+        <h3 class="q" data-i18n="dash.review.q">Was hat im letzten Stream funktioniert, und was sollte sich ändern?</h3>
+        <div class="ss-head">
+          <h2 style="margin:0" data-i18n="dash.review.heading">Rückblick</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="rvSession" class="ss-input" style="width:auto;min-height:34px" aria-label="Stream wählen" data-i18n-aria="dash.review.pick"></select>
+            <button type="button" id="rvReload" class="ghostBtn" data-i18n="dash.review.reload">Neu laden</button>
+          </div>
+        </div>
+        <div id="rvBody" class="rv-body"><span class="muted" data-i18n="dash.review.loading">Lädt …</span></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0" data-i18n="dash.review.how">Die Chat-Reaktion vergleicht die Nachrichten in der Minute ab dem Effekt mit dem üblichen Chat davor (Bots und !Befehle zählen nicht). „5×“ heißt: fünfmal so viel los wie sonst, „+12“: vorher war es still, danach kamen 12 Nachrichten. Vorschläge ändern nichts von selbst.</p>
+      </div>
       <div data-tab="survive" class="card" style="grid-column:1/-1" data-only="pz" id="pzsCard">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.pzsHeading">Überleben mit Chat</h2>
@@ -421,50 +447,57 @@
       </div>
       </section>
       <section class="section" data-section="overlay" data-area="overlay">
-      <!-- Bühne: das Overlay über einem CS2-Bild. Gestrichelt = Anzeigen von CS2 (Radar, Killfeed, …),
-           die ein Overlay-Fenster nicht verdecken sollte. Fenster anklicken = Steckbrief rechts, ziehen = verschieben. -->
-      <div data-tab="layout" class="card full">
-        <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
-          <div style="flex:1;min-width:240px"><h2 data-i18n="dash.layoutHeading">Overlay-Layout</h2>
-            <div class="muted" data-i18n="dash.stageHint">Fenster anklicken, um es einzustellen. Ziehen verschiebt es - alles ist sofort in OBS zu sehen. Die gestrichelten Flächen sind Anzeigen von CS2.</div></div>
-          <button id="layoutReset" data-i18n="dash.layoutReset">Positionen zurücksetzen</button>
-        </div>
-        <div class="stage-wrap">
-          <div id="layoutCanvas" class="stage" role="group" aria-label="Overlay-Vorschau" data-i18n-aria="dash.layoutPreviewLabel"></div>
-        </div>
-        <div id="layoutWarn" class="stack" style="margin-top:12px"></div>
-        <div class="muted" style="margin-top:12px" data-i18n="dash.layoutVisibleHint">Welche Fenster im Overlay zu sehen sind. Ausgeschaltete Fenster verschwinden sofort aus OBS.</div>
-        <div class="ss-pick" id="layoutVisible" style="margin-top:6px"></div>
-        <span class="muted" id="layoutMsg"></span>
-      </div>
-      <div data-tab="layout" class="card" id="arrangeCard">
-        <h3 data-i18n="dash.arHeading">Vorlagen &amp; Anordnen</h3>
-        <div class="muted" data-i18n="dash.arHint">Eine fertige Anordnung wählen, Beispieldaten einblenden, damit jedes Fenster sichtbar ist, und die Quellen direkt in OBS anlegen.</div>
-        <div class="stack" style="margin-top:10px">
-          <div class="row2" style="align-items:end">
+      <!-- Overlay-Studio: links Bausteine, Mitte Bühne (echtes Overlay mit Beispieldaten über einem Spielbild,
+           gestrichelt = Anzeigen des Spiels), rechts der Steckbrief mit allem zum gewählten Baustein. -->
+      <div data-tab="studio" class="card full" id="studioCard">
+        <div class="studio-head">
+          <div style="flex:1;min-width:240px"><h2 data-i18n="dash.stuHeading">Overlay-Studio</h2>
+            <div class="muted" data-i18n="dash.stuHint">Links einen Baustein wählen, rechts alles dazu einstellen. In der Mitte siehst du das echte Overlay mit Beispieldaten (nur hier, OBS bleibt unberührt). Ziehen verschiebt ein Fenster, das ist sofort in OBS zu sehen.</div></div>
+          <div class="studio-tools">
             <div><label class="muted" for="arPreset" data-i18n="dash.arPreset">Vorlage</label>
               <select id="arPreset" class="ss-input"><option value="standard" data-i18n="dash.arPresetStandard">Standard: alles an den Rändern</option><option value="banner-stats" data-i18n="dash.arPresetBanner">Banner unten, Statistik rechts als Spalte</option><option value="minimal" data-i18n="dash.arPresetMinimal">Schlicht: Chaos-Meter, Effekt, Bits</option></select></div>
             <button id="arPresetApply" data-i18n="dash.arPresetApplyBtn">Übernehmen</button>
+            <div class="seg-view" role="group" aria-label="Ansicht" data-i18n-aria="dash.stuView"><button type="button" class="on" data-view="full" data-i18n="dash.stuViewFull">Ganzes Bild</button><button type="button" data-view="phone" data-i18n="dash.stuViewPhone">Wie auf dem Handy</button></div>
           </div>
-          <div class="row2">
-            <div><label class="muted" for="arStats" data-i18n="dash.arStats">Statistik</label><select id="arStats" class="ss-input"><option value="row" data-i18n="dash.arStatsRow">als Zeile</option><option value="column" data-i18n="dash.arStatsCol">als Spalte</option></select></div>
-            <div><label class="muted" for="arBanner" data-i18n="dash.arBanner">Effekt-Banner zeigt</label><select id="arBanner" class="ss-input"><option value="both" data-i18n="dash.arBannerBoth">Kanalpunkte und Bits</option><option value="points" data-i18n="dash.arBannerPoints">nur Kanalpunkte</option><option value="bits" data-i18n="dash.arBannerBits">nur Bits</option></select></div>
-          </div>
-          <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="arStack"><span></span></span> <span data-i18n="dash.arStack">Fenster nie überlappen (rutschen automatisch nach unten)</span></label>
-          <button id="arDemo" data-i18n="dash.arDemoOn">Beispieldaten zeigen (10 Min.)</button>
-          <div class="row2"><button id="arObsSingle" data-i18n="dash.arObsSingle">In OBS anlegen: eine Quelle</button><button id="arObsSplit" data-i18n="dash.arObsSplit">In OBS anlegen: je Fenster eine Quelle</button></div>
-          <span class="muted" id="arMsg" aria-live="polite"></span>
         </div>
-      </div>
-      <div data-tab="layout" class="card" id="selCard" aria-live="polite">
+        <div class="studio-grid">
+          <aside class="studio-blocks">
+            <div class="lbl" data-i18n="dash.stuBlocks">Bausteine</div>
+            <div id="layoutVisible" class="stu-list" role="listbox" aria-label="Bausteine" data-i18n-aria="dash.stuBlocks"></div>
+            <div class="lbl" style="margin-top:12px" data-i18n="dash.stuMore">Außerdem</div>
+            <div id="stuExtra" class="stu-list"></div>
+            <small class="muted" style="display:block;margin-top:10px" data-i18n="dash.stuDotHint">Gelber Punkt: liegt über einer Anzeige des Spiels, ragt über den Rand oder hat sehr kleine Schrift.</small>
+          </aside>
+          <div class="studio-stage">
+            <div class="stage-wrap" id="stuWrap">
+              <div class="stage" id="stuStage">
+                <iframe id="stuFrame" title="Overlay-Vorschau" data-i18n-title="dash.stuFrame" tabindex="-1" aria-hidden="true"></iframe>
+                <div id="layoutCanvas" class="stage-layer" role="group" aria-label="Overlay-Vorschau" data-i18n-aria="dash.layoutPreviewLabel"></div>
+              </div>
+            </div>
+            <div class="studio-foot">
+              <label style="display:flex;gap:8px;align-items:center"><span class="switch"><input type="checkbox" id="arStack"><span></span></span> <span data-i18n="dash.arStack">Fenster nie überlappen (rutschen automatisch nach unten)</span></label>
+              <button id="arDemo" data-i18n="dash.arDemoOn">Beispieldaten in OBS zeigen (10 Min.)</button>
+              <button id="layoutReset" data-i18n="dash.layoutReset">Positionen zurücksetzen</button>
+              <span class="muted" id="layoutMsg"></span><span class="muted" id="arMsg" aria-live="polite"></span>
+            </div>
+            <div id="layoutWarn" class="stack" style="margin-top:10px"></div>
+          </div>
+      <aside class="studio-insp" id="selCard" aria-live="polite">
         <div class="lbl" style="color:var(--accent-text)" data-i18n="dash.selPicked">Ausgewählt</div>
         <div style="display:flex;gap:10px;align-items:center;margin:6px 0 4px">
           <h3 id="selName" style="font:600 24px var(--font-display);margin:0;flex:1"></h3>
           <label class="switch" title="Im Stream sichtbar" data-i18n-title="dash.selVisible"><input type="checkbox" id="selVisible" aria-label="Im Stream sichtbar" data-i18n-aria="dash.selVisible"><span></span></label>
         </div>
         <div class="muted" id="selDesc" style="font-size:14px;margin-bottom:12px"></div>
+        <div class="itabs" role="tablist">
+          <button type="button" role="tab" class="on" data-itab="set" data-i18n="dash.stuTabSet">Einstellungen</button>
+          <button type="button" role="tab" data-itab="look" data-i18n="dash.stuTabLook">Größe &amp; Aussehen</button>
+        </div>
+        <div id="inspSet"><div class="muted" id="inspNone" data-i18n="dash.stuNoSettings">Dieses Fenster hat keine eigenen Einstellungen. Größe und Aussehen findest du im zweiten Reiter.</div></div>
+        <div id="inspLook" hidden>
         <div class="stack">
-          <div><label class="muted" for="stPanel" data-i18n="dash.stylePanel">Fenster</label><select id="stPanel" class="ss-input"></select></div>
+          <div hidden><label class="muted" for="stPanel" data-i18n="dash.stylePanel">Fenster</label><select id="stPanel" class="ss-input"></select></div>
           <div><label class="muted" for="selScale"><span data-i18n="dash.layoutScaleAria">Größe</span> <b id="selScaleV"></b></label><input id="selScale" type="range" min="0.5" max="2" step="0.1"></div>
           <div class="muted" id="selPos" style="font-size:13px"></div>
           <div id="selStyleBox" class="stack">
@@ -494,20 +527,20 @@
           </div>
           <div class="muted" id="selStatsNote" hidden data-i18n="dash.selStatsNote">Das Aussehen von Session Stats stellst du unter Statistik ein.</div>
         </div>
-      </div>
-      <div data-tab="windows" class="card full" id="owBannerCard">
+        </div>
+      </aside>
+        </div>
+        <div id="inspPool" hidden>
+      <div data-for="banner" class="card full" id="owBannerCard">
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
           <h2 style="margin:0;flex:1" data-i18n="dash.owBannerHeading">Effekt-Banner</h2>
-          <label class="ow-sw"><span class="switch"><input type="checkbox" id="owBannerOn"><span></span></span> <span data-i18n="dash.owBannerOn">Im Stream zeigen</span></label>
         </div>
-        <div class="muted" data-i18n="dash.owBannerExplain">Zeigt, was man gerade einlösen kann. Damit es nicht nebenbei untergeht: verschiedene Designs, Übergänge und auf Wunsch nur alle paar Minuten groß hereinfahrend.</div>
-        <div class="ow-presets" id="owPresets" style="margin-top:10px"></div>
-        <div class="ow-preview"><iframe id="owBannerPrev" title="Vorschau Effekt-Banner" data-src="/overlay?only=banner&amp;demo=1" loading="lazy"></iframe></div>
+        <div class="muted" data-i18n="dash.owBannerExplain2">Zeigt Zuschauern, was sie gerade einlösen können: Name, Preis, wie man es einlöst und was der Effekt tut. Der Text kommt aus der Beschreibung des Effekts (dieselbe wie bei Twitch).</div>
         <div class="ow-grid">
-          <div><label class="muted" for="owDesign" data-i18n="dash.owDesign">Design</label><select id="owDesign" class="ss-input">
-            <option value="pages" data-i18n="dash.owDPages">Seiten (mehrere nebeneinander)</option><option value="ticker" data-i18n="dash.owDTicker">Laufband (endlos)</option><option value="spotlight" data-i18n="dash.owDSpot">Spotlight (einer groß)</option><option value="neon" data-i18n="dash.owDNeon">Neon-Schilder</option><option value="arcade" data-i18n="dash.owDArcade">Arcade</option><option value="minimal" data-i18n="dash.owDMin">Dezent (nur Text)</option></select></div>
+          <div><label class="muted" for="owDesign" data-i18n="dash.owDesign2">Darstellung</label><select id="owDesign" class="ss-input">
+            <option value="card" data-i18n="dash.owDCard">Karte: ein Effekt mit Beschreibung</option><option value="strip" data-i18n="dash.owDStrip">Leiste: alle Effekte als Laufzeile</option></select></div>
           <div><label class="muted" for="owAnim" data-i18n="dash.owAnim">Übergang</label><select id="owAnim" class="ss-input">
-            <option value="fade" data-i18n="dash.owAFade">Überblenden</option><option value="slide" data-i18n="dash.owASlide">Hereinschieben</option><option value="flip" data-i18n="dash.owAFlip">Umklappen</option><option value="pop" data-i18n="dash.owAPop">Aufploppen</option><option value="typewriter" data-i18n="dash.owAType">Schreibmaschine</option><option value="glitch" data-i18n="dash.owAGlitch">Glitch</option></select></div>
+            <option value="fade" data-i18n="dash.owAFade">Überblenden</option><option value="slide" data-i18n="dash.owASlide">Hereinschieben</option></select></div>
           <div><label class="muted" for="owHold"><span data-i18n="dash.owHold">Wechsel alle (Sek.)</span> <b id="owHoldV"></b></label><input id="owHold" type="range" min="3" max="30"></div>
           <div><label class="muted" for="owSpeed"><span data-i18n="dash.owSpeed">Tempo Laufband</span> <b id="owSpeedV"></b></label><input id="owSpeed" type="range" min="1" max="5"></div>
           <div><label class="muted" for="owMode" data-i18n="dash.arBanner">Effekt-Banner zeigt</label><select id="owMode" class="ss-input"><option value="both" data-i18n="dash.arBannerBoth">Kanalpunkte und Bits</option><option value="points" data-i18n="dash.arBannerPoints">nur Kanalpunkte</option><option value="bits" data-i18n="dash.arBannerBits">nur Bits</option></select></div>
@@ -519,10 +552,11 @@
           <div class="ow-per"><label class="muted" for="owEvery" data-i18n="dash.owEvery">Alle (Min.)</label><input id="owEvery" type="number" min="1" max="30" class="ss-input"></div>
           <div class="ow-per"><label class="muted" for="owShowSec" data-i18n="dash.owShowSec">Für (Sek.)</label><input id="owShowSec" type="number" min="10" max="300" class="ss-input"></div>
         </div>
-        <label class="ow-sw"><span class="switch"><input type="checkbox" id="owHighlight"><span></span></span> <span data-i18n="dash.owHighlight">Günstigsten Effekt als „Tipp“ hervorheben</span></label>
+        <label class="ow-sw" data-only="pz"><span class="switch"><input type="checkbox" id="owMoment"><span></span></span> <span data-i18n="dash.owMoment">„Würde jetzt helfen“: passt ein Effekt zur Lage der Figur, erscheint er kurz mit Grund</span></label>
+        <label class="ow-sw" data-only="pz"><span class="switch"><input type="checkbox" id="owMomentChaos"><span></span></span> <span data-i18n="dash.owMomentChaos">Auch Chaos-Effekte („Zeit für …?“)</span></label>
         <span class="muted" id="owBannerMsg" aria-live="polite"></span>
       </div>
-      <div data-tab="windows" class="card" id="owHistCard">
+      <div data-for="history" class="card" id="owHistCard">
         <h2 data-i18n="dash.owHistHeading">Verlauf</h2>
         <div><label class="muted" for="owHCount"><span data-i18n="dash.historyCount">Verlauf: Einträge</span> <b id="owHCountV"></b></label><input id="owHCount" type="range" min="1" max="30"></div>
         <div class="stack" style="margin-top:8px">
@@ -535,7 +569,7 @@
         <div class="ow-preview tall"><iframe id="owHistPrev" title="Vorschau Verlauf" data-src="/overlay?only=history&amp;demo=1" loading="lazy"></iframe></div>
         <span class="muted" id="owHistMsg" aria-live="polite"></span>
       </div>
-      <div data-tab="windows" class="card" id="owStatsCard" data-only="pz">
+      <div data-for="stats" class="card" id="owStatsCard" data-only="pz">
         <h2 data-i18n="dash.owStatsHeading">Statistik im Overlay</h2>
         <div class="muted" data-i18n="dash.owStatsExplain">Bis zu 8 Werte auswählen. „Diese Figur“ zeigt die laufende Figur (z. B. km, Kills, Bisse).</div>
         <div style="margin-top:8px"><label class="muted" for="owSScope" data-i18n="dash.owSScope">Werte aus</label><select id="owSScope" class="ss-input"><option value="session" data-i18n="dash.owSSession">diesem Stream</option><option value="season" data-i18n="dash.owSSeason">der Season</option><option value="figure" data-i18n="dash.owSFigure">dieser Figur</option></select></div>
@@ -544,13 +578,83 @@
         <div class="ow-preview"><iframe id="owStatsPrev" title="Vorschau Statistik" data-src="/overlay?only=stats&amp;demo=1" loading="lazy"></iframe></div>
         <span class="muted" id="owStatsMsg" aria-live="polite"></span>
       </div>
-      <div data-tab="windows" class="card" data-only="cs2">
+      <div data-for="stats" id="owStatsCs2Card" class="card" data-only="cs2">
         <h2 data-i18n="dash.owStatsHeading">Statistik im Overlay</h2>
         <div class="muted" data-i18n="dash.owStatsCs2">Bei CS2 wählst du die Werte unter Statistik → Einstellungen (Session Stats).</div>
       </div>
-      <div data-tab="look" class="card">
-        <h2 data-i18n="dash.customizeHeading">Overlay anpassen</h2>
-        <div class="stack">
+      <div data-for="stats" class="card" id="statsLayoutCard">
+        <div><label class="muted" for="arStats" data-i18n="dash.arStats">Statistik</label><select id="arStats" class="ss-input"><option value="row" data-i18n="dash.arStatsRow">als Zeile</option><option value="column" data-i18n="dash.arStatsCol">als Spalte</option></select></div>
+      </div>
+      <div data-for="hud" class="card full" id="hudCard" data-only="pz">
+        <h2 data-i18n="dash.hudHeading">Spieler-HUD</h2>
+        <div class="muted" data-i18n="dash.hudIntro2">Zeigt, was das Spiel verbirgt: genaue Werte, Körperstelle jeder Wunde, Infektion, Zustand der Waffe. Oben stehen höchstens vier Dinge, das gefährlichste zuerst. Pro Feld wählst du „Immer“, „Bei Bedarf“ (nur wenn es wichtig ist) oder „Nie“. Zuschauer rufen mit !figur und !akte zwei Karten auf.</div>
+        <div id="hudLive" class="explain" style="margin-top:10px"></div>
+        <div class="hud-scenes" id="hudScenes" hidden>
+          <button type="button" class="ghostBtn" data-scene="calm" data-i18n="dash.simSceneCalm">Ruhe</button>
+          <button type="button" class="ghostBtn" data-scene="fight" data-i18n="dash.simSceneFight">Kampf</button>
+          <button type="button" class="ghostBtn" data-scene="bitten" data-i18n="dash.simSceneBitten">Gebissen</button>
+          <button type="button" class="ghostBtn" data-scene="critical" data-i18n="dash.simSceneCritical">Kritisch</button>
+          <button type="button" class="ghostBtn" data-scene="bandaged" data-i18n="dash.simSceneBandaged">Verbunden</button>
+        </div>
+        <div id="hudFields" class="hud-fields"></div>
+        <div class="row2" style="margin-top:10px">
+          <div><label class="muted" for="hudNeed" data-i18n="dash.hudNeed">Zustände „bei Bedarf“ ab Stufe</label>
+            <select id="hudNeed" class="ss-input"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+          <div><label class="muted" for="hudZombies" data-i18n="dash.hudZombies">Zombies „bei Bedarf“ ab</label><input id="hudZombies" class="ss-input" type="number" min="1" max="100"></div>
+        </div>
+        <div class="row2">
+          <div><label class="muted" for="hudMomentSec" data-i18n="dash.hudMomentSec">Moment-Einblendung (Sek.)</label><input id="hudMomentSec" class="ss-input" type="number" min="2" max="30"></div>
+        </div>
+        <div class="row2" style="align-items:center"><label class="muted" for="hudMoments" data-i18n="dash.hudMoments">Momente einblenden (neue Wunde, Infektion, wenig Leben)</label><label class="switch"><input id="hudMoments" type="checkbox"><span></span></label></div>
+        <div class="row2" style="align-items:center"><label class="muted" for="hudCards" data-i18n="dash.hudCards">Karten auf Abruf (!figur, !akte)</label><label class="switch"><input id="hudCards" type="checkbox"><span></span></label></div>
+        <div class="row2" style="align-items:center"><label class="muted" for="hudFigure" data-i18n="dash.hudFigure">Körperfigur bei Wunden</label><label class="switch"><input id="hudFigure" type="checkbox"><span></span></label></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" id="hudCardFigure" data-i18n="dash.hudShowFigure">Charakterkarte zeigen</button>
+          <button type="button" id="hudCardFile" data-i18n="dash.hudShowFile">Überlebensakte zeigen</button>
+        </div>
+        <span class="muted" id="hudMsg"></span>
+      </div>
+      <div data-for="chatbox" class="card" id="chatBoxCard">
+        
+        <div class="muted" data-i18n="dash.chatBoxIntro">Zeigt die letzten Chatnachrichten im Bild. Befehle und Bots lassen sich ausblenden, gesperrte Zuschauer erscheinen nie, gelöschte Nachrichten verschwinden auch im Overlay.</div>
+        <div class="row2" style="align-items:center;margin-top:8px"><label class="muted" for="cbOn" data-i18n="dash.chatBoxOn">Chat im Overlay zeigen</label><label class="switch"><input id="cbOn" type="checkbox"><span></span></label></div>
+        <div class="row2">
+          <div><label class="muted" for="cbMax" data-i18n="dash.chatBoxMax">Nachrichten</label><input id="cbMax" class="ss-input" type="number" min="1" max="15"></div>
+          <div><label class="muted" for="cbFade" data-i18n="dash.chatBoxFade">Ausblenden nach (Sek., 0 = nie)</label><input id="cbFade" class="ss-input" type="number" min="0" max="600"></div>
+        </div>
+        <div class="row2" style="align-items:center"><label class="muted" for="cbCmds" data-i18n="dash.chatBoxCmds">Befehle (!…) ausblenden</label><label class="switch"><input id="cbCmds" type="checkbox"><span></span></label></div>
+        <div><label class="muted" for="cbBots" data-i18n="dash.chatBoxBots">Bots ausblenden (Namen, mit Komma)</label><input id="cbBots" class="ss-input"></div>
+        <div style="margin-top:8px"><button type="button" class="primary" id="cbSave" data-i18n="dash.save">Speichern</button><span class="muted" id="cbMsg"></span></div>
+      </div>
+      <div data-for="info" class="card" id="extrasCard">
+                <div class="muted" data-i18n="dash.infoIntro">Erklärt neuen Zuschauern, dass sie mitspielen: Hilfe gegen Chaos in diesem Stream, der letzte echte Eingriff und die Befehle. Bei einem Raid erscheint es automatisch.</div>
+        <div class="row2" style="margin-top:10px">
+          <div><label class="muted" for="infoMode" data-i18n="dash.infoMode">Wann</label>
+            <select id="infoMode" class="ss-input"><option value="interval" data-i18n="dash.infoInterval">Regelmäßig</option><option value="always" data-i18n="dash.infoAlways">Immer</option><option value="manual" data-i18n="dash.infoManual">Nur auf Knopfdruck</option></select></div>
+          <div><label class="muted" for="infoEvery" data-i18n="dash.infoEvery">Alle (Minuten)</label><input id="infoEvery" class="ss-input" type="number" min="2" max="120"></div>
+        </div>
+        <div class="row2">
+          <div><label class="muted" for="infoShow" data-i18n="dash.infoShowSec">Sichtbar (Sekunden)</label><input id="infoShow" class="ss-input" type="number" min="5" max="120"></div>
+          <div><label class="muted" for="infoHeadline" data-i18n="dash.infoHeadline">Eigene Überschrift (leer = Standard)</label><input id="infoHeadline" class="ss-input" maxlength="80"></div>
+        </div>
+        <div class="row2" style="align-items:center"><label class="muted" for="infoRaid" data-i18n="dash.infoRaid">Bei einem Raid zeigen</label><label class="switch"><input id="infoRaid" type="checkbox"><span></span></label></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="primary" id="infoSave" data-i18n="dash.save">Speichern</button><button type="button" id="infoNow" data-i18n="dash.infoNow">Jetzt zeigen</button><span class="muted" id="infoMsg"></span></div>
+      </div>
+      <div data-for="vstyle" class="card" id="vsCard">
+        
+        <div class="muted" data-i18n="dash.vsIntro">Zuschauer ändern mit !look ruhig oder !look zomboid den Stil und mit !farbe 1 bis 5 die Akzentfarbe. Nur diese vorbereiteten Möglichkeiten, jede Wahl gilt nur eine Zeit lang. Moderatoren setzen mit !cc reset sofort zurück.</div>
+        <div class="row2" style="align-items:center;margin-top:8px"><label class="muted" for="vsOn" data-i18n="dash.vsOn">Mitgestalten erlauben</label><label class="switch"><input id="vsOn" type="checkbox"><span></span></label></div>
+        <div class="row2">
+          <div><label class="muted" for="vsHold" data-i18n="dash.vsHold">Gilt für (Minuten)</label><input id="vsHold" class="ss-input" type="number" min="1" max="60"></div>
+          <div><label class="muted" for="vsCool" data-i18n="dash.vsCool">Abklingzeit (Sekunden)</label><input id="vsCool" class="ss-input" type="number" min="10" max="3600"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="primary" id="vsSave" data-i18n="dash.save">Speichern</button><button type="button" id="vsReset" data-i18n="dash.vsReset">Jetzt zurücksetzen</button><span class="muted" id="vsMsg"></span></div>
+      </div>
+      <div data-for="all" class="card" id="ovGlobalCard">
+        <div class="muted" data-i18n="dash.stuAllIntro">Gilt für alle Fenster. Einzelne Fenster stellst du links in der Liste ein.</div>
+        <div class="stack" style="margin-top:10px">
+          <div><label class="muted" for="stuLook" data-i18n="dash.hudLook2">Stil des Overlays</label>
+            <select id="stuLook" class="ss-input"><option value="auto" data-i18n="dash.hudLookAuto">Wie das Spiel</option><option value="calm" data-i18n="dash.hudLookCalm">Ruhig und gut lesbar</option><option value="zomboid" data-i18n="dash.hudLookZomboid">Zomboid-Stil</option></select></div>
           <div class="row2" style="align-items:center">
             <label class="muted" for="ovAccent" data-i18n="dash.accent">Akzentfarbe</label>
             <input id="ovAccent" type="color">
@@ -559,10 +663,36 @@
             <label class="muted" for="ovSound" data-i18n="dash.sound">Sound</label>
             <label class="switch"><input id="ovSound" type="checkbox"><span></span></label>
           </div>
+          <span class="muted" id="ovMsg"></span>
+        </div>
+      </div>
+      <div data-for="hall" class="card" id="ovHallCard">
+        <div class="stack">
           <div class="row2" style="align-items:center">
             <label class="muted" for="ovTop" data-i18n="dash.showTop">Top-Einlöser anzeigen</label>
             <label class="switch"><input id="ovTop" type="checkbox"><span></span></label>
           </div>
+          <div class="row2">
+            <div><label class="muted" for="ovTopCount" data-i18n="dash.topCount">Top: Einträge</label><input id="ovTopCount" type="number" min="1" max="15" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
+            <div><label class="muted" for="ovTopRotateSec" data-i18n="dash.topRotate">Wechsel alle (Sek.)</label><input id="ovTopRotateSec" type="number" min="4" max="120" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
+          </div>
+          <div><label class="muted" for="ovTopMode" data-i18n="dash.topMode">Top-Anzeige</label>
+              <select id="ovTopMode" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px">
+                <option value="both" data-i18n="dash.topModeBoth">Heute + Gesamt (wechselnd)</option>
+                <option value="today" data-i18n="dash.topModeToday">Nur heute</option>
+                <option value="all" data-i18n="dash.topModeAll">Nur gesamt</option>
+              </select></div>
+          <span class="muted" id="ovHallMsg"></span>
+        </div>
+      </div>
+        </div>
+      </div>
+      <!-- OBS & Technik: Quellen anlegen, Leistung, Barrierefreiheit, eigenes CSS -->
+      <div data-tab="tech" class="card full" id="techCard">
+        <h2 data-i18n="dash.techHeading">OBS &amp; Technik</h2>
+        <div class="muted" data-i18n="dash.arObsHint">Das Overlay ist eine Browser-Quelle in OBS (1920 × 1080). ChaosCore kann sie für dich anlegen, als eine Quelle oder als eine Quelle je Fenster.</div>
+        <div class="row2" style="margin-top:10px"><button id="arObsSingle" data-i18n="dash.arObsSingle">In OBS anlegen: eine Quelle</button><button id="arObsSplit" data-i18n="dash.arObsSplit">In OBS anlegen: je Fenster eine Quelle</button></div>
+        <div class="stack" style="margin-top:14px">
           <div class="row2" style="align-items:center">
             <label class="muted" for="ovLite" data-i18n="dash.ovLite">Sparmodus für schwächere PCs (keine Leucht- und Bewegungseffekte)</label>
             <label class="switch"><input id="ovLite" type="checkbox"><span></span></label>
@@ -575,22 +705,6 @@
                Schalter oben - Streamer UND Zuschauer (Overlay) sollen das Risiko kennen, nicht
                nur eine still mitigierende Einstellung vorfinden. -->
           <div class="muted" style="font-size:12px" data-i18n="dash.reduceFlashWarning">Hinweis: Einige Effekte blitzen/flackern schnell und können bei Fotosensibilität (z. B. Epilepsie) ein Risiko darstellen. Diese Option mildert das deutlich ab, ersetzt aber keine eigene Vorsicht.</div>
-          <div class="row2">
-            <div><label class="muted" for="ovHistoryCount" data-i18n="dash.historyCount">Verlauf: Einträge</label><input id="ovHistoryCount" type="number" min="1" max="30" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
-            <div><label class="muted" for="ovTopCount" data-i18n="dash.topCount">Top: Einträge</label><input id="ovTopCount" type="number" min="1" max="15" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
-          </div>
-          <div class="row2">
-            <div><label class="muted" for="ovTopMode" data-i18n="dash.topMode">Top-Anzeige</label>
-              <select id="ovTopMode" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px">
-                <option value="both" data-i18n="dash.topModeBoth">Heute + Gesamt (wechselnd)</option>
-                <option value="today" data-i18n="dash.topModeToday">Nur heute</option>
-                <option value="all" data-i18n="dash.topModeAll">Nur gesamt</option>
-              </select>
-            </div>
-            <div><label class="muted" for="ovTopRotateSec" data-i18n="dash.topRotate">Wechsel alle (Sek.)</label><input id="ovTopRotateSec" type="number" min="4" max="120" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
-          </div>
-          <button class="primary" id="ovSave" data-i18n="dash.ovSave">Overlay-Einstellungen speichern</button>
-          <span class="muted" id="ovMsg"></span>
         </div>
         <details style="margin-top:14px">
           <summary class="muted" data-i18n="dash.cssHeading">Eigenes CSS (für Profis, nur auf diesem PC)</summary>
@@ -599,71 +713,6 @@
           <button id="customCssSave" style="margin-top:8px" data-i18n="dash.cssSave">CSS speichern</button>
           <span class="muted" id="customCssMsg"></span>
         </details>
-      </div>
-      <!-- Info-Banner, Chat im Overlay, Zuschauer gestalten mit (overlay-extras.js) -->
-      <div data-tab="extras" class="card full" id="extrasCard">
-        <h2 data-i18n="dash.infoHeading">Info-Banner „Wer spielt hier eigentlich?“</h2>
-        <div class="muted" data-i18n="dash.infoIntro">Erklärt neuen Zuschauern, dass sie mitspielen: Hilfe gegen Chaos in diesem Stream, der letzte echte Eingriff und die Befehle. Bei einem Raid erscheint es automatisch.</div>
-        <div class="row2" style="margin-top:10px">
-          <div><label class="muted" for="infoMode" data-i18n="dash.infoMode">Wann</label>
-            <select id="infoMode" class="ss-input"><option value="interval" data-i18n="dash.infoInterval">Regelmäßig</option><option value="always" data-i18n="dash.infoAlways">Immer</option><option value="manual" data-i18n="dash.infoManual">Nur auf Knopfdruck</option></select></div>
-          <div><label class="muted" for="infoEvery" data-i18n="dash.infoEvery">Alle (Minuten)</label><input id="infoEvery" class="ss-input" type="number" min="2" max="120"></div>
-        </div>
-        <div class="row2">
-          <div><label class="muted" for="infoShow" data-i18n="dash.infoShowSec">Sichtbar (Sekunden)</label><input id="infoShow" class="ss-input" type="number" min="5" max="120"></div>
-          <div><label class="muted" for="infoHeadline" data-i18n="dash.infoHeadline">Eigene Überschrift (leer = Standard)</label><input id="infoHeadline" class="ss-input" maxlength="80"></div>
-        </div>
-        <div class="row2" style="align-items:center"><label class="muted" for="infoRaid" data-i18n="dash.infoRaid">Bei einem Raid zeigen</label><label class="switch"><input id="infoRaid" type="checkbox"><span></span></label></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="primary" id="infoSave" data-i18n="dash.save">Speichern</button><button type="button" id="infoNow" data-i18n="dash.infoNow">Jetzt zeigen</button><span class="muted" id="infoMsg"></span></div>
-        <h3 style="margin-top:18px" data-i18n="dash.chatBoxHeading">Chat im Overlay</h3>
-        <div class="muted" data-i18n="dash.chatBoxIntro">Zeigt die letzten Chatnachrichten im Bild. Befehle und Bots lassen sich ausblenden, gesperrte Zuschauer erscheinen nie, gelöschte Nachrichten verschwinden auch im Overlay.</div>
-        <div class="row2" style="align-items:center;margin-top:8px"><label class="muted" for="cbOn" data-i18n="dash.chatBoxOn">Chat im Overlay zeigen</label><label class="switch"><input id="cbOn" type="checkbox"><span></span></label></div>
-        <div class="row2">
-          <div><label class="muted" for="cbMax" data-i18n="dash.chatBoxMax">Nachrichten</label><input id="cbMax" class="ss-input" type="number" min="1" max="15"></div>
-          <div><label class="muted" for="cbFade" data-i18n="dash.chatBoxFade">Ausblenden nach (Sek., 0 = nie)</label><input id="cbFade" class="ss-input" type="number" min="0" max="600"></div>
-        </div>
-        <div class="row2" style="align-items:center"><label class="muted" for="cbCmds" data-i18n="dash.chatBoxCmds">Befehle (!…) ausblenden</label><label class="switch"><input id="cbCmds" type="checkbox"><span></span></label></div>
-        <div><label class="muted" for="cbBots" data-i18n="dash.chatBoxBots">Bots ausblenden (Namen, mit Komma)</label><input id="cbBots" class="ss-input"></div>
-        <div style="margin-top:8px"><button type="button" class="primary" id="cbSave" data-i18n="dash.save">Speichern</button><span class="muted" id="cbMsg"></span></div>
-        <h3 style="margin-top:18px" data-i18n="dash.vsHeading">Zuschauer gestalten mit</h3>
-        <div class="muted" data-i18n="dash.vsIntro">Zuschauer ändern mit !look ruhig oder !look zomboid den Stil und mit !farbe 1 bis 5 die Akzentfarbe. Nur diese vorbereiteten Möglichkeiten, jede Wahl gilt nur eine Zeit lang. Moderatoren setzen mit !cc reset sofort zurück.</div>
-        <div class="row2" style="align-items:center;margin-top:8px"><label class="muted" for="vsOn" data-i18n="dash.vsOn">Mitgestalten erlauben</label><label class="switch"><input id="vsOn" type="checkbox"><span></span></label></div>
-        <div class="row2">
-          <div><label class="muted" for="vsHold" data-i18n="dash.vsHold">Gilt für (Minuten)</label><input id="vsHold" class="ss-input" type="number" min="1" max="60"></div>
-          <div><label class="muted" for="vsCool" data-i18n="dash.vsCool">Abklingzeit (Sekunden)</label><input id="vsCool" class="ss-input" type="number" min="10" max="3600"></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="primary" id="vsSave" data-i18n="dash.save">Speichern</button><button type="button" id="vsReset" data-i18n="dash.vsReset">Jetzt zurücksetzen</button><span class="muted" id="vsMsg"></span></div>
-      </div>
-      <!-- Spieler-HUD (Zomboid): was wann im Overlay erscheint. Werte kommen live aus der Mod (CCHud.lua). -->
-      <div data-tab="hud" class="card full" id="hudCard" data-only="pz">
-        <h2 data-i18n="dash.hudHeading">Spieler-HUD</h2>
-        <div class="muted" data-i18n="dash.hudIntro">Live-Werte deiner Figur im Overlay. Wenig dauerhaft, viel nur bei Bedarf: Pro Feld wählst du „Immer“, „Bei Bedarf“ (nur wenn es wichtig ist) oder „Nie“. Zuschauer rufen mit !figur und !akte zwei Karten auf.</div>
-        <div class="row2" style="align-items:center;margin-top:10px">
-          <label class="muted" for="hudShow" data-i18n="dash.hudShow">HUD im Overlay zeigen</label>
-          <label class="switch"><input id="hudShow" type="checkbox"><span></span></label>
-        </div>
-        <div id="hudFields" class="hud-fields"></div>
-        <div class="row2" style="margin-top:10px">
-          <div><label class="muted" for="hudNeed" data-i18n="dash.hudNeed">Zustände „bei Bedarf“ ab Stufe</label>
-            <select id="hudNeed" class="ss-input"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
-          <div><label class="muted" for="hudZombies" data-i18n="dash.hudZombies">Zombies „bei Bedarf“ ab</label><input id="hudZombies" class="ss-input" type="number" min="1" max="100"></div>
-        </div>
-        <div class="row2">
-          <div><label class="muted" for="hudLook" data-i18n="dash.hudLook">Look</label>
-            <select id="hudLook" class="ss-input"><option value="auto" data-i18n="dash.hudLookAuto">Wie das Spiel</option><option value="calm" data-i18n="dash.hudLookCalm">Ruhig und gut lesbar</option><option value="zomboid" data-i18n="dash.hudLookZomboid">Zomboid-Stil</option></select></div>
-          <div><label class="muted" for="hudMomentSec" data-i18n="dash.hudMomentSec">Moment-Einblendung (Sek.)</label><input id="hudMomentSec" class="ss-input" type="number" min="2" max="30"></div>
-        </div>
-        <div class="row2" style="align-items:center"><label class="muted" for="hudMoments" data-i18n="dash.hudMoments">Momente einblenden (neue Wunde, Infektion, wenig Leben)</label><label class="switch"><input id="hudMoments" type="checkbox"><span></span></label></div>
-        <div class="row2" style="align-items:center"><label class="muted" for="hudCards" data-i18n="dash.hudCards">Karten auf Abruf (!figur, !akte)</label><label class="switch"><input id="hudCards" type="checkbox"><span></span></label></div>
-        <div class="row2" style="align-items:center"><label class="muted" for="hudFigure" data-i18n="dash.hudFigure">Körperfigur bei Wunden</label><label class="switch"><input id="hudFigure" type="checkbox"><span></span></label></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          <button type="button" id="hudCardFigure" data-i18n="dash.hudShowFigure">Charakterkarte zeigen</button>
-          <button type="button" id="hudCardFile" data-i18n="dash.hudShowFile">Überlebensakte zeigen</button>
-          <button type="button" id="hudPhone" data-i18n="dash.hudPhone">Handy-Vorschau</button>
-        </div>
-        <span class="muted" id="hudMsg"></span>
-        <div id="hudLive" class="hud-live muted" style="margin-top:10px"></div>
-        <iframe id="hudPhoneFrame" title="Handy-Vorschau" hidden style="margin-top:10px;width:390px;height:220px;border:1px solid var(--line);border-radius:12px;background:#000"></iframe>
       </div>
       </section>
       <section class="section" data-section="goal" data-area="community">
@@ -719,7 +768,7 @@
       <div data-tab="look" class="card full" id="lookCard">
         <h3 class="q" data-i18n="dash.q.look">Wie soll ChaosCore aussehen?</h3>
         <h2 data-i18n="dash.lookHeading">Aussehen</h2>
-        <div class="muted" data-i18n="dash.lookExplain">Das Design des Dashboards. Das Aussehen des Overlays (ruhig oder Zomboid) stellst du unter Overlay → Spieler-HUD ein.</div>
+        <div class="muted" data-i18n="dash.lookExplain">Das Design des Dashboards. Das Aussehen des Overlays (ruhig oder Zomboid) stellst du unter Overlay → Studio im Reiter „Größe &amp; Aussehen“ ein.</div>
         <div style="margin-top:10px">
           <div class="themeSwitch" role="group" aria-label="Design">
       <button type="button" class="themeBtn t-dark" data-theme-btn="dark" aria-pressed="false" data-i18n="dash.themeDark">Dunkel</button>
@@ -728,18 +777,23 @@
       <button type="button" class="themeBtn t-zomboid" data-theme-btn="zomboid" aria-pressed="false" data-i18n="dash.themeZomboid" title="Project Zomboid">Zomboid</button>
     </div>
         </div>
+        <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <label for="langSel" data-i18n="dash.langLabel">Sprache</label>
+          <select id="langSel" class="ss-input" style="width:auto"><option value="de">Deutsch</option><option value="en">English</option></select>
+          <span class="muted" id="langMsg" data-i18n="dash.langNote">Gilt für Dashboard, Overlay und Chat-Antworten. Effektnamen und Twitch-Belohnungen behalten ihre Sprache.</span>
+        </div>
       </div>
       <div data-tab="areas" class="card full" id="featCard">
         <h2 data-i18n="dash.featHeading">Bereiche an und aus</h2>
-        <div class="muted" data-i18n="dash.featIntro">Jeder neue Bereich lässt sich einzeln abschalten. Macht einer Ärger, schaltest du nur ihn aus und der Rest läuft weiter.</div>
+        <div class="muted" data-i18n="dash.featIntro">Jeder neue Bereich lässt sich einzeln abschalten. Macht einer Ärger, schaltest du nur ihn aus und der Rest läuft weiter. Spieler-HUD und Chat im Overlay sind derselbe Schalter wie „Im Stream sichtbar“ im Overlay-Studio.</div>
         <div id="featList" style="margin-top:10px"></div>
         <span class="muted" id="featMsg"></span>
       </div>
-      <!-- Erst-Test in echtem CS2: Schritt für Schritt vom Offline-Spiel bis zum offiziellen Casual-Server. -->
+      <!-- Erst-Test in echtem CS2: Schritt für Schritt vom Offline-Spiel bis zum Stream-Abend auf dem eigenen Server. -->
       <div data-tab="games" class="card full" id="vtCard" style="order:3" data-only="cs2">
         <h3 class="q" data-i18n="dash.vtQ">Hast du ChaosCore schon in echtem CS2 getestet?</h3>
         <h2 data-i18n="dash.vtHeading">Erst-Test in CS2</h2>
-        <div class="muted" data-i18n="dash.vtExplain">ChaosCore drückt Tasten für dich. Valve erlaubt das nicht ausdrücklich - darum in dieser Reihenfolge testen: erst offline mit Bots, dann auf einem Community-Server, zuletzt in Casual. In Competitive und Premier laufen ab Werk keine Effekte. Hake jeden Schritt ab - so siehst du, was schon sicher funktioniert.</div>
+        <div class="muted" data-i18n="dash.vtExplain">ChaosCore drückt Tasten für dich. Valve erlaubt das nicht ausdrücklich - darum in dieser Reihenfolge testen: erst offline mit Bots, dann auf einem Community-Server. Offizielle Valve-Server sind nicht Teil des Tests: dort spielst du mit ChaosCore auf eigenes Risiko. Hake jeden Schritt ab - so siehst du, was schon sicher funktioniert.</div>
         <div id="vtList" class="vt-list"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
           <button type="button" id="vtCopy" data-i18n="dash.vtCopy">Ergebnis kopieren</button>
@@ -765,6 +819,7 @@
         <div class="muted" data-i18n="dash.mlExplain">In gesperrten Modi laufen keine Effekte - dort würden fremde Mitspieler mitverlieren. Kanalpunkte werden erstattet, Bits gutgeschrieben und laufen später weiter.</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="switch"><input id="mlEnabled" type="checkbox"><span></span></span><span data-i18n="dash.mlEnabled">Effekte in gesperrten Modi aussetzen</span></label>
         <div id="mlModes" class="ml-modes"></div>
+        <div class="riskNote" id="valveNote"><b data-i18n="dash.valveT">Offizielle Valve-Server</b> <span data-i18n="dash.valveD">Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software Bewegung oder Schießen automatisiert. ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht geprüft. Am sichersten: nur offline, auf eigenen oder auf Community-Servern spielen. Offizielle Server, auch Casual und Deathmatch, auf eigenes Risiko. ChaosCore kann offizielle und Community-Server nicht unterscheiden (CS2 meldet nur den Modus), darum sperrt die Liste oben nur Modi.</span></div>
         <span class="muted" id="mlMsg" style="display:block;margin-top:6px"></span>
       </div>
       <div data-tab="auto" class="card" style="order:4">
@@ -822,9 +877,9 @@
       </section>
       <section class="section" data-section="chat" data-area="community">
       <!-- Automatische Chatbefehle und Moderatorrechte (chat-commands.js) -->
-      <div data-tab="goal" class="card full" id="autoCmdCard">
+      <div data-tab="goal" class="card full" id="autoCmdCard" data-search="Chat-Antworten Chatbefehle chat replies commands !wie !effekte !effekt !cc Moderatoren">
         <h2 data-i18n="dash.acHeading">Befehle, die ChaosCore mitbringt</h2>
-        <div class="muted" data-i18n="dash.acIntro">Diese Befehle kommen automatisch mit. Jeden kannst du umbenennen oder abschalten. Antworten im Chat brauchen eingeschaltete Chat-Antworten; !figur und !akte zeigen ihre Karte im Overlay auch ohne.</div>
+        <div class="muted" data-i18n="dash.acIntro">Diese Befehle kommen automatisch mit und antworten im Chat, solange der Bereich „Automatische Chatbefehle“ an ist. Jeden kannst du umbenennen oder abschalten. Die Chat-Ansagen unten (Effekt angekündigt, Season) sind davon getrennt.</div>
         <div id="acList" style="margin-top:10px"></div>
         <div class="row2" style="margin-top:8px">
           <div><label class="muted" for="acCool" data-i18n="dash.acCool">Abklingzeit je Befehl (Sek.)</label><input id="acCool" class="ss-input" type="number" min="5" max="600"></div>
@@ -847,6 +902,11 @@
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="chatAnnounceSeasonEndingSoon"> <span data-i18n="dash.chatAnnounceSeasonEndingSoon">Ankündigen, wenn die Season bald endet</span></label>
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="chatAnnounceSeasonWinner"> <span data-i18n="dash.chatAnnounceSeasonWinner">Neuen Season-Sieger ankündigen</span></label>
         </div>
+        <details style="margin-top:10px" id="chatTextsBox">
+          <summary data-i18n="dash.chatTextsT">Eigene Texte für die Ansagen</summary>
+          <div class="muted" style="margin:6px 0" data-i18n="dash.chatTextsD">Leer lassen = eingebauter Text. Platzhalter in geschweiften Klammern werden ersetzt.</div>
+          <div class="stack" id="chatTexts"></div>
+        </details>
         <div class="row2" style="margin-top:8px">
           <button class="primary" id="chatSave" data-i18n="dash.chatSave">Chat-Einstellungen speichern</button>
         </div>
@@ -952,9 +1012,9 @@
         <h2 data-i18n="dash.dirHeading">Hilfe und Chaos</h2>
         <div class="muted" data-i18n="dash.dirExplain">Jeder Zomboid-Effekt hilft dir (♥) oder macht dir das Leben schwer (☠) – und es gibt ihn für Kanalpunkte und für Bits. Wähle eine Vorgabe; danach kannst du jeden Effekt einzeln an- und ausschalten.</div>
         <div class="dir-modes" role="radiogroup">
+          <label class="dir-mode"><input type="radio" name="dirMode" value="all"> <span><b data-i18n="dash.dirAll">Beides für alle (empfohlen)</b><small data-i18n="dash.dirAlld">Mit Kanalpunkten und mit Bits kann man dir helfen oder schaden. Wer cheert, wählt per Nachricht: Effektname („Cheer500 Hubschrauber“) oder „hilfe“, sonst kommt Chaos.</small></span></label>
           <label class="dir-mode"><input type="radio" name="dirMode" value="points-help"> <span><b data-i18n="dash.dirPH">Kanalpunkte helfen, Bits schaden</b><small data-i18n="dash.dirPHd">Zuschauer retten dich mit Punkten, wer cheert, schickt Zombies.</small></span></label>
           <label class="dir-mode"><input type="radio" name="dirMode" value="points-harm"> <span><b data-i18n="dash.dirPX">Kanalpunkte schaden, Bits helfen</b><small data-i18n="dash.dirPXd">Chaos für alle, Rettung kostet Bits.</small></span></label>
-          <label class="dir-mode"><input type="radio" name="dirMode" value="all"> <span><b data-i18n="dash.dirAll">Beides überall</b><small data-i18n="dash.dirAlld">Alle Effekte für Punkte und Bits. Bei gleichem Bits-Betrag entscheidet die Cheer-Nachricht („hilfe“ oder „chaos“).</small></span></label>
           <label class="dir-mode" id="dirCustomOpt"><input type="radio" name="dirMode" value="custom"> <span><b data-i18n="dash.dirCustom">Eigene Auswahl</b><small data-i18n="dash.dirCustomd">Du hast Effekte einzeln umgeschaltet. Eine Vorgabe oben setzt alles wieder passend.</small></span></label>
         </div>
         <span class="muted" id="dirMsg" style="display:block;margin-top:6px"></span>
@@ -1016,6 +1076,16 @@
           <button type="button" id="simReset" data-i18n="dash.simReset">Von vorn</button>
           <button type="button" id="simPause" data-i18n="dash.simPause">Anhalten</button>
           <span class="muted" id="simMsg"></span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center" id="simScenes">
+          <span class="muted" data-i18n="dash.simScene">Springen zu:</span>
+          <button type="button" class="ghostBtn" data-scene="calm" data-i18n="dash.simSceneCalm">Ruhe</button>
+          <button type="button" class="ghostBtn" data-scene="scratch" data-i18n="dash.simSceneScratch">Kratzer</button>
+          <button type="button" class="ghostBtn" data-scene="fight" data-i18n="dash.simSceneFight">Kampf</button>
+          <button type="button" class="ghostBtn" data-scene="storm" data-i18n="dash.simSceneStorm">Horde im Gewitter</button>
+          <button type="button" class="ghostBtn" data-scene="bitten" data-i18n="dash.simSceneBitten">Gebissen</button>
+          <button type="button" class="ghostBtn" data-scene="critical" data-i18n="dash.simSceneCritical">Kritisch</button>
+          <button type="button" class="ghostBtn" data-scene="bandaged" data-i18n="dash.simSceneBandaged">Verbunden</button>
         </div>
         <div id="simCalls" class="muted" style="margin-top:8px;font-size:12px"></div>
       </div>
@@ -1150,6 +1220,45 @@
       </div>
       </section>
       <section class="section" data-section="history" data-area="community">
+      <div data-tab="page" class="card full" id="viewerPageCard">
+        <h3 class="q" data-i18n="dash.vp.q">Wie erfahren Zuschauer, was sie alles auslösen können?</h3>
+        <h2 data-i18n="dash.vp.heading">Zuschauer-Seite</h2>
+        <div class="muted" data-i18n="dash.vp.explain">Eine Seite mit allen aktiven Effekten, Preisen und Beschreibungen. ChaosCore läuft nur auf deinem PC, deshalb lädst du die Seite als eine Datei herunter und legst sie öffentlich ab (zum Beispiel bei GitHub Pages). Den Link trägst du hier ein: Er erscheint im Panel-Text und bei !effekte.</div>
+        <div class="vp-grid">
+          <div class="vp-side">
+            <div class="vp-counts muted" id="vpCounts"></div>
+            <div class="vp-acts">
+              <button type="button" class="primary" id="vpDownload" data-i18n="dash.vp.download">Seite herunterladen</button>
+            </div>
+            <label class="muted" for="vpUrl" style="display:block;margin-top:14px" data-i18n="dash.vp.urlL">Öffentliche Adresse der Seite (optional)</label>
+            <div class="vp-url"><input id="vpUrl" class="ss-input" maxlength="300" placeholder="https://name.github.io/effekte.html"><button type="button" class="ghostBtn" id="vpSave" data-i18n="dash.vp.save">Speichern</button></div>
+            <label class="vp-check"><input type="checkbox" id="vpMoments"> <span data-i18n="dash.vp.moments">Die stärksten Momente des letzten Streams zeigen</span></label>
+            <label class="vp-check"><input type="checkbox" id="vpNames"> <span data-i18n="dash.vp.names">Dabei die Namen der Zuschauer nennen</span></label>
+            <label class="muted" for="vpPanel" style="display:block;margin-top:14px" data-i18n="dash.vp.panelL">Text für ein Twitch-Panel</label>
+            <textarea id="vpPanel" class="ss-input" rows="8" readonly></textarea>
+            <button type="button" class="ghostBtn" id="vpCopy" data-i18n="dash.vp.copy">Panel-Text kopieren</button>
+            <span class="muted" id="vpMsg" role="status" style="display:block;margin-top:6px"></span>
+          </div>
+          <iframe id="vpFrame" class="vp-frame" title="Vorschau der Zuschauer-Seite" sandbox="allow-scripts" data-i18n-title="dash.vp.frameT"></iframe>
+        </div>
+      </div>
+      <div data-tab="people" class="card full" id="chatNowCard">
+        <h2 data-i18n="dash.cnHeading">Gerade im Chat</h2>
+        <div class="muted" data-i18n="dash.cnIntro">Nur für dich, nie im Overlay. Twitch zählt, wer mit dem Chat verbunden ist (nicht jeden, der zuschaut), und aktualisiert das mit ein paar Minuten Verzögerung.</div>
+        <div id="cnScope" class="explain" style="margin-top:10px" hidden><span data-i18n="dash.cnScope">Dafür braucht ChaosCore ein zusätzliches Twitch-Recht („Chatter lesen“). Einmal neu anmelden, dann erscheint hier die Liste.</span> <button type="button" id="cnRelogin" data-i18n="dash.reloginBtn">Jetzt neu anmelden</button></div>
+        <div class="cn-bar">
+          <b id="cnSum"></b>
+          <input id="cnSearch" class="ss-input" maxlength="40" data-i18n-ph="dash.viewerSearchPh" placeholder="Name suchen …" aria-label="Name suchen">
+          <label class="cn-bots"><input type="checkbox" id="cnBots"> <span data-i18n="dash.cnBots">Bots zeigen</span></label>
+          <button type="button" class="ghostBtn" id="cnRefresh" data-i18n="dash.cnRefresh">Aktualisieren</button>
+        </div>
+        <div class="cn-filters" id="cnFilters" role="group" aria-label="Filter"></div>
+        <div class="cn-grid">
+          <div id="cnList" class="cn-list" role="listbox" aria-label="Zuschauer im Chat"></div>
+          <aside id="cnDetail" class="cn-detail" aria-live="polite"></aside>
+        </div>
+        <span class="muted" id="cnMsg"></span>
+      </div>
       <div data-tab="people" class="card" id="viewersCard">
         <h2 data-i18n="dash.viewersHeading">Zuschauer</h2>
         <div class="muted" data-i18n="dash.viewersExplain">Einen Zuschauer sperren (er kann keine Effekte mehr auslösen, Kanalpunkte gehen zurück, Bits landen als Guthaben bei dir) oder auf Wunsch alle seine Daten löschen.</div>
@@ -1170,7 +1279,7 @@
       <div data-tab="games" class="card" style="order:1" id="gamesCard">
         <h3 class="q" data-i18n="dash.q.games">Welche Spiele streamst du?</h3>
         <h2 data-i18n="dash.gmHeading">Deine Spiele</h2>
-        <div class="muted" data-i18n="dash.gmExplain">Jedes Spiel hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Beim Wechsel schaltet ChaosCore die Belohnungen des alten Spiels auf Twitch aus und die des neuen an – mit einem Klick, oben neben „Einrichtung“.</div>
+        <div class="muted" data-i18n="dash.gmExplain">Jedes Spiel hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Beim Wechsel löscht ChaosCore die Belohnungen des alten Spiels auf Twitch (Twitch erlaubt nur 50 pro Kanal) und legt die des neuen an. Preise und Schalter jedes Spiels bleiben in ChaosCore gespeichert und kommen beim Zurückwechseln wieder – mit einem Klick, oben neben „Einrichtung“.</div>
         <div id="gmList" class="gm-list" style="margin-top:8px"></div>
         <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="gmTwitch" checked> <span><span data-i18n="dash.gmTwitchSwitch">Beim Wechsel Twitch-Belohnungen umstellen</span><br><small class="muted" data-i18n="dash.gmTwitchSwitchHint">Zum Testen ausschalten: Dann wechselt nur ChaosCore das Spiel, deine Belohnungen auf Twitch bleiben, wie sie sind. Einlösungen von Belohnungen des anderen Spiels werden dann ignoriert.</small></span></label>
         <span class="muted" id="gmMsg" style="display:block;margin-top:6px"></span>
@@ -1345,6 +1454,25 @@
         <div id="selftestList" class="muted" data-only="cs2"></div>
         <button id="selftestBtn" style="margin-top:6px" data-only="cs2" data-i18n="dash.selftestBtn">Profil-Selbsttest</button>
       </div>
+      <div data-tab="pc" class="card" style="order:8" id="perfCard">
+        <h3 class="q" data-i18n="dash.perf.q">Was kostet ChaosCore deinen PC?</h3>
+        <h2 data-i18n="dash.perf.heading">Leistung</h2>
+        <div id="perfBody" class="perf-body"><span class="muted" data-i18n="dash.checking">Prüfe …</span></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0" data-i18n="dash.perf.note">ChaosCore misst sich selbst (alle 10 Sekunden) und jedes Overlay misst sich in OBS (einmal pro Minute). Spiel und OBS selbst misst ChaosCore nicht. Die Gesamtlast zeigt OBS unter Docks → Statistiken.</p>
+      </div>
+      <div data-tab="pc" class="card" style="order:9" id="accessCard" data-search="Admin-Schlüssel Schlüssel Token Stream Deck OBS-Dock Dock Skript API">
+        <h3 class="q" data-i18n="dash.q.access">ChaosCore aus OBS, vom Stream Deck oder einem Skript steuern?</h3>
+        <h2 data-i18n="dash.accessHeading">Zugang für andere Programme</h2>
+        <div class="muted" data-i18n="dash.accessExplain">Diese Adresse öffnet das Dashboard ohne Einrichtung, z. B. als benutzerdefiniertes Browser-Dock in OBS (Docks → Benutzerdefinierte Browser-Docks). Skripte und Stream-Deck-Plugins schicken den Schlüssel im Kopf „x-admin-token“. Wer den Schlüssel kennt, darf alles im Dashboard: nie im Stream zeigen.</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <input id="accessUrl" class="ss-input" readonly style="flex:1;min-width:220px" value="••••••••" aria-label="Dock-Adresse">
+          <button type="button" id="accessShow" data-i18n="dash.accessShow">Anzeigen</button>
+          <button type="button" id="accessCopy" data-i18n="dash.accessCopy">Adresse kopieren</button>
+          <button type="button" id="accessKey" data-i18n="dash.accessKey">Nur Schlüssel kopieren</button>
+        </div>
+        <div style="margin-top:10px"><button type="button" class="danger" id="accessRotate" data-i18n="dash.accessRotate">Neuen Schlüssel erzeugen</button></div>
+        <span class="muted" id="accessMsg" style="display:block;margin-top:6px"></span>
+      </div>
       <div data-tab="pc" class="card" style="order:9" id="hkCard">
         <h3 class="q" data-i18n="dash.q.hotkeys">Mit Tasten steuern, ohne aus dem Spiel zu gehen?</h3>
         <h2 data-i18n="dash.hkHeading">Hotkeys</h2>
@@ -1488,6 +1616,7 @@
     <h3 class="fx-h3" data-i18n="dash.fxForViewers">Was Zuschauer sehen</h3>
     <label class="muted" for="fxPrompt" data-i18n="dash.fxPrompt">Beschreibung für Zuschauer (steht bei Twitch an der Belohnung)</label>
     <input id="fxPrompt" class="ss-input" maxlength="200">
+    <div class="muted" style="font-size:12px" data-i18n="dash.fxPromptHint">Erscheint auch im Effekt-Banner des Overlays (der erste Satz, bis 90 Zeichen). Schreib, was passiert, z. B. „Drei Zombies tauchen hinter der Figur auf.“</div>
     <label class="muted" for="fxFlavor" style="margin-top:8px;display:block" data-i18n="dash.fxFlavor">Text im Overlay, wenn der Effekt startet</label>
     <input id="fxFlavor" class="ss-input" maxlength="300">
 
@@ -1576,6 +1705,14 @@
   </div>
 </dialog>
 <div id="toast" class="toast" role="status"></div>
+<div id="searchBox" class="searchBox" hidden>
+  <div class="searchPanel" role="dialog" aria-modal="true" aria-labelledby="searchInput">
+    <input type="search" id="searchInput" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="searchList" aria-label="Dashboard durchsuchen" data-i18n-aria="dash.search.aria" placeholder="Was suchst du? z. B. Cooldown, Not-Aus, Sicherung" data-i18n-ph="dash.search.ph">
+    <ul id="searchList" role="listbox"></ul>
+    <p id="searchEmpty" class="muted" hidden data-i18n="dash.search.empty">Nichts gefunden. Versuch ein anderes Wort.</p>
+    <p class="searchHint muted" data-i18n="dash.search.hint">↑ ↓ wählen · Enter öffnen · Esc schließen</p>
+  </div>
+</div>
 <input type="file" id="fxImportFile" accept=".json,application/json" hidden>
 <script src="/i18n.js"></script>
 <script>
@@ -1608,6 +1745,13 @@
   //@include dashboard/library.js
   //@include dashboard/rules.js
   //@include dashboard/cockpit.js
+  //@include dashboard/viewers-now.js
+  //@include dashboard/search.js
+  //@include dashboard/review.js
+  //@include dashboard/recipes.js
+  //@include dashboard/viewer-page.js
+  //@include dashboard/perf.js
+  //@include dashboard/access.js
 })();
 </script>
 </body>

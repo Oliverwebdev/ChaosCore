@@ -51,7 +51,7 @@ export const get = {
     live: { stream: !!rt.stats?.streamLive, since: rt.highlights?.streamStart ?? null },
   }),
   '/api/hud': async ({ res, json, cfg, rt }) => json(res, 200, {
-    hud: rt.gameLink?.hud || null, sim: !!rt.gameLink?.sim, on: cfg.features.hud !== false, config: cfg.overlay.hud,
+    hud: rt.gameLink?.hud || null, sim: !!rt.gameLink?.sim, save: rt.gameLink?.status?.()?.save || '', on: cfg.features.hud !== false, config: cfg.overlay.hud,
     fields: Object.entries(HUD_FIELDS).map(([id, f]) => ({ id, label: cfg.server.locale === 'en' ? f.labelEn : f.label, def: f.def })),
   }),
   '/api/sim': async ({ res, json, cfg, rt }) => json(res, 200, simState(cfg, rt)),
@@ -77,6 +77,10 @@ export const post = {
     }
     if (on && body.reset) rt.gameLink?.reset?.();
     if (on && body.paused !== undefined) rt.gameLink?.setPaused?.(!!body.paused);
+    if (on && body.scene !== undefined) {
+      if (!rt.gameLink?.scene) return json(res, 409, { error: 'Simulator läuft nicht.' });
+      try { rt.gameLink.scene(String(body.scene)); } catch (e) { return json(res, 400, { error: e.message }); }
+    }
     rt.engine.emitState();
     return json(res, 200, { ok: true, ...simState(cfg, rt) });
   },

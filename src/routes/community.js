@@ -3,6 +3,17 @@
 import { addChatCommand, applyChatSettings, applySeasonConfig, applyStatsConfig, removeChatCommand, setChatCommandEnabled, setViewerBlocked } from '../config.js';
 
 export const post = {
+  // Wer gerade im Chat ist (nur Dashboard): höchstens einmal pro Minute bei Twitch, force nur per Knopf
+  '/api/viewers/now': async ({ body, res, json, rt, deps }) => {
+    if (!deps.needReady(res)) return;
+    if (!rt.viewersNow) return json(res, 200, { ok: false, reason: 'offline' });
+    try { return json(res, 200, await rt.viewersNow.list({ force: !!body.force })); } catch (e) { return json(res, 502, { error: e.message }); }
+  },
+  '/api/viewers/person': async ({ body, res, json, rt, deps }) => {
+    if (!deps.needReady(res)) return;
+    if (!rt.viewersNow) return json(res, 409, { error: 'Twitch ist nicht verbunden.' });
+    try { return json(res, 200, await rt.viewersNow.person(body.id)); } catch (e) { return json(res, 400, { error: e.message }); }
+  },
   '/api/viewers/block': async ({ body, res, json, cfg, logger }) => {
     try { setViewerBlocked(cfg, body); } catch (e) { return json(res, 400, { error: e.message }); }
     logger.info(`Zuschauer ${String(body.name || body.id).slice(0, 40)} ${body.blocked ? 'gesperrt' : 'entsperrt'}.`);

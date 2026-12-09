@@ -47,9 +47,10 @@ frei bleibt.
 ## Schnittstelle (für Helfer und Skripte)
 
 Alle Aufrufe gehen an `http://localhost:<port>/api/…` mit dem Admin-Schlüssel im Kopf
-`x-admin-token: <token>` (bei POST zusätzlich `Content-Type: application/json`). Der Schlüssel steht in der
-Adresse des Dashboard-Fensters hinter `#token=`. Er erlaubt alles im Dashboard – ein Helfer fragt dich
-danach und gibt ihn nicht weiter.
+`x-admin-token: <token>` (bei POST zusätzlich `Content-Type: application/json`). Den Schlüssel findest du im
+Dashboard unter ChaosCore & PC → **Zugang für andere Programme** (anzeigen, kopieren, erneuern). Er erlaubt
+alles im Dashboard – ein Helfer fragt dich danach und gibt ihn nicht weiter. War er im Stream zu sehen:
+„Neuen Schlüssel erzeugen“, der alte gilt dann sofort nicht mehr.
 
 1. **Ansehen:** `GET /api/overlay/describe` liefert Bildgröße, alle Fenster mit Zweck, Sichtbarkeit,
    Position (Prozent und Pixel), ungefährer Größe und Einzel-URL, die Anzeigen des aktiven Spiels

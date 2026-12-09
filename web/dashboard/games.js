@@ -122,7 +122,7 @@ $('pzIdeaGo').onclick = async () => {
 
 // Hilfe und Chaos: Vorgabe wählen (Kanalpunkte/Bits passend an/aus, Twitch-Abgleich)
 function paintDirection(g) {
-  const mode = g?.directionMode || 'points-help';
+  const mode = g?.directionMode || 'all';
   for (const r of document.querySelectorAll('input[name="dirMode"]')) r.checked = r.value === mode;
 }
 for (const r of document.querySelectorAll('input[name="dirMode"]')) {

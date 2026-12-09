@@ -17,7 +17,7 @@ import { DATA } from './config.js';
 export const KEEP = 10;
 const SECRET_FILES = new Set(['tokens.json', 'upload-tokens.json', 'upload-apps.json', 'obs-secret.json', 'ai-key.json']);
 const DB_FILE = 'ucc.db';
-const REASONS = new Set(['manual', 'update', 'import', 'preset', 'game', 'restore', 'start', 'migrate']);
+const REASONS = new Set(['manual', 'update', 'import', 'preset', 'game', 'restore', 'start', 'migrate', 'recipe']);
 const ID_RE = /^\d{8}-\d{6}-\d{3}-[a-z]+$/;
 
 const dir = () => path.join(DATA, 'backups');

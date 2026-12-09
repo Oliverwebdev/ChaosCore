@@ -37,7 +37,8 @@ function paintLibrary() {
       el('span', { class: 'chk-ico' }, r.direction === 'help' ? '♥' : r.direction === 'harm' ? '☠' : '·'),
       el('div', {},
         el('b', {}, r.title), el('span', { class: 'muted' }, ` · ${r.kind === 'bits' ? `${r.cost} Bits` : `${r.cost} ${tr('dash.thPoints', 'Punkte')}`}${r.used ? ` · ${r.used}×` : ''}${r.invalid ? ' · ⚠' : ''}`),
-        r.prompt ? el('small', {}, r.prompt) : '',
+        r.prompt ? el('small', {}, r.prompt) : el('small', { class: 'lib-nodesc' }, tr('dash.libNoDesc', '⚠ Ohne Beschreibung: Zuschauer sehen im Effekt-Banner nur die automatische Kurzbeschreibung. Im Effekt-Editor ergänzen.')),
+        r.prompt && r.prompt.split(/(?<=[.!?])\s/)[0].length > 90 ? el('small', { class: 'lib-nodesc' }, tr('dash.libLongDesc', '⚠ Erster Satz länger als 90 Zeichen: im Effekt-Banner wird er gekürzt.')) : '',
         el('span', { class: 'tests-acts' },
           el('label', { class: 'switch', title: tr('dash.libToggle', 'An/aus') }, el('input', { type: 'checkbox', checked: r.enabled, disabled: r.invalid && !r.enabled, onchange: (e) => libToggle(r, e.target.checked) }), el('span', {})),
           r.kind === 'points' ? el('button', { type: 'button', class: `ghostBtn mini${libPool.has(r.id) ? ' on' : ''}`, title: tr('dash.libPool', 'Für den wechselnden Vorrat merken'), onclick: () => { if (libPool.has(r.id)) libPool.delete(r.id); else libPool.add(r.id); saveLibPool(); paintLibrary(); } }, libPool.has(r.id) ? '↻ ✓' : '↻') : '')))));
