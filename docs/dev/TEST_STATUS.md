@@ -3,6 +3,21 @@
 Ergebnis-Begriffe: `BESTANDEN` · `TEILWEISE` · `NICHT GETESTET` · `NICHT AUSFÜHRBAR` ·
 `FEHLGESCHLAGEN` · `BLOCKIERT (Umgebung/Zugang)`
 
+## Abnahme im echten Spiel (je Version)
+
+Eine Zeile je Version. Erst wenn hier „BESTANDEN“ steht, gilt eine Version als im echten Spiel geprüft;
+bis dahin bleibt jedes Release eine Vorabversion (Beta). CS2 und OBS wurden vor 2.3 live getestet, die Version
+ist nicht festgehalten. Ablauf: [INGAME-TESTPLAN.md](INGAME-TESTPLAN.md).
+
+| Version (App / Mod) | CS2 | Project Zomboid (Build) | OBS | Installer | Datum, wer |
+| --- | --- | --- | --- | --- | --- |
+| 2.3.0-beta.1 / 1.4.1 | nicht eingetragen | nicht eingetragen | nicht eingetragen | nicht eingetragen | – |
+| 2.4.0-beta.1 / 1.5.0 | nicht eingetragen | nicht eingetragen | nicht eingetragen | nicht eingetragen | – |
+| 2.5.0-beta.1 / 1.5.0 | nicht eingetragen | nicht eingetragen | nicht eingetragen | nicht eingetragen | – |
+| nächste (dieser Branch) | offen | offen (Testplan Abschnitte 7–10) | offen | offen | – |
+
+## Automatische Tests (Verlauf)
+
 | Datum | Abschnitt | Test | Ergebnis | Hinweise |
 | --- | --- | --- | --- | --- |
 | 2026-11-30 | Ausgang (main 429b3dd) | `npm test` (174 Tests) | BESTANDEN | auch auf GitHub (Linux) |
@@ -34,6 +49,4 @@ Ergebnis-Begriffe: `BESTANDEN` · `TEILWEISE` · `NICHT GETESTET` · `NICHT AUSF
 
 - Echte Dienste: Google, TikTok, KI-Anbieter, echte Bits – BLOCKIERT (Zugangsdaten / Olivers Konto)
 - Ingame CS2 / Project Zomboid – BLOCKIERT (nur auf Olivers PC)
-- CI (GitHub): Lua-Mod-Test wird dort übersprungen, solange Python-lupa fehlt
 - Installer/Update/Deinstallation automatisiert – NICHT GETESTET
-- Lasttest (viele Einlösungen gleichzeitig) – NICHT GETESTET

@@ -1,10 +1,13 @@
-# Ingame-Testplan (Roadmap Phase 3)
+# Ingame-Testplan
 
-Abnahme auf dem echten Windows-PC, bevor ein Release 2.3 gebaut wird. Was die automatischen Tests nicht
-können: echtes Project Zomboid (Build 42), echtes CS2, AutoHotkey, DPAPI, NSIS-Installer.
+Abnahme auf dem echten Windows-PC. Gilt für die nächste Version nach 2.5.0-beta.1 (Mod ab 1.5.0). Was die
+automatischen Tests nicht können: echtes Project Zomboid (Build 42), echtes CS2, AutoHotkey, DPAPI, NSIS-Installer.
 
-Ergebnis je Zeile in die Spalte **Ergebnis** eintragen (`ok`, `Fehler: …`, `nicht geprüft`) und am Ende
-`TEST_STATUS.md` um eine Zeile mit Datum, Build und Zusammenfassung ergänzen.
+Ergebnis je Zeile in die Spalte **Ergebnis** eintragen (`ok`, `Fehler: …`, `nicht geprüft`) und am Ende in
+`TEST_STATUS.md` die Abnahmezeile der Version ausfüllen (eine Zeile je Version, oben in der Datei).
+
+Für die nächste Version reichen die Abschnitte 7 bis 10; 1 bis 6 sind Regression aus älteren Versionen und
+nur nötig, wenn dort etwas auffällt.
 
 Vorher festhalten: ChaosCore-Build ____, Windows ____, Zomboid-Build ____ (42.21 oder 42.22?), CS2-Stand ____.
 
@@ -185,3 +188,23 @@ den Simulator getestet.
 | 9.12 | Community → Chat → Eigene Texte: „Effekt ausgelöst“ = `>> {user}: {effect}`, dann einlösen | Ansage im Chat mit Name und Effekt; Feld leeren → wieder der eingebaute Text | |
 | 9.13 | CS2: Einstellungen → Erst-Test | Letzter Schritt ist „Ein echter Stream-Abend auf deinem Server“, kein offizielles Casual mehr | |
 | 9.14 | Zomboid im Mehrspieler (auch selbst gehostet) laden | Live zeigt „meldet sich nicht“ mit dem Hinweis „nur Einzelspieler“ | |
+
+## 10. Spielstand-Sicherheit (Gutachten-Paket)
+
+Reihenfolge: 10.1 bis 10.3 zuerst, sie schützen den echten Spielstand. Mod vorher neu installieren
+(Einstellungen → Project Zomboid → „Neu installieren“). Alles hier ist bisher nur gegen die Lua-Attrappe und das
+nachgebaute Twitch getestet.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 10.1 | Effekte → Teststand → Stream-Check mit „Bestehender Spielstand“, alle Effekte | Umgebung, Fahrzeugschäden, Schuhe/Hose ablegen, Frisur, Erfahrung und Zombie-Kleidung stehen als „nur in der Testwelt prüfbar“ in der Liste und laufen nicht; nach dem Check sind Türen, Fenster, Licht, Reifen, Tank, Frisur und Erfahrung unverändert | |
+| 10.2 | Derselbe Check mit „Testwelt“ | Alles läuft, auch Umgebung und Fahrzeug; abgelegte Schuhe/Hose trägt die Figur am Ende wieder | |
+| 10.3 | Figur mit echter Infektion (Testwelt: Debug → infizieren), dann Effekt „Scheinbiss“ | Infektion bleibt (Gesundheitsmenü), keine „Entwarnung“ nach Ablauf | |
+| 10.4 | Gesunde Figur, „Scheinbiss“ | Bisswunde mit Infektionsangst, nach der eingestellten Zeit Entwarnung, nie echt infiziert | |
+| 10.5 | „Hitzewelle“ (z. B. 5 Min.), nach 1 Min. „Kälteeinbruch“ (5 Min.) | Kälte hält volle 5 Minuten, endet nicht nach 4 Minuten mit der Hitze | |
+| 10.6 | Zomboid läuft, Einstellungen → Project Zomboid → „Neu installieren“ | Klare Meldung „Project Zomboid bitte vorher schließen“; die alte Mod funktioniert weiter. Nach dem Schließen klappt es | |
+| 10.7 | Chaos-Effekt mit Zombies, Figur stirbt danach | Overlay „Tod nach Chaos-Effekt“ mit Abstand in Sekunden; „Hose fallen lassen“ vor einem Tod zählt nicht | |
+| 10.8 | Statistik → Figur: Schläge, Treffer, Erfahrung, Stufen | Zählen im echten Spiel; falls ein Ereignis fehlt, steht „–“ und der Hinweis nennt das Ereignis (dann bitte melden) | |
+| 10.9 | Effekte → Bibliothek und Effekt-Editor | Jeder Effekt zeigt eine Risikoklasse (harmlos, läuft aus, bleibt im Spiel, kritisch); die Klasse passt zum Gefühl | |
+| 10.10 | ChaosCore während eines laufenden Effekts hart beenden (Task-Manager), neu starten | Effekte, die im Spiel schon gewirkt haben, werden nicht erstattet; nur die nicht gelaufenen | |
+| 10.11 | Zombie-Effekte „Einfrieren“ und „Schwarmwissen“ in voller Stadt (z. B. Louisville-Rand), FPS beobachten | Kein spürbares Ruckeln; sonst FPS-Wert notieren | |

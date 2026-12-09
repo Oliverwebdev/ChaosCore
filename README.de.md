@@ -61,7 +61,8 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 
 > **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.5 Beta**). CS2 ist live in CS2 und OBS
-> unter Windows getestet, Project Zomboid im echten Spiel. Die neuesten Funktionen (Overlay-Studio, Spieler-HUD,
+> unter Windows getestet. Für Project Zomboid läuft der echte Mod-Code in automatischen Tests gegen ein nachgebautes
+> Spiel; die Abnahme im echten Spiel steht in [TEST_STATUS](docs/dev/TEST_STATUS.md). Die neuesten Funktionen (Overlay-Studio, Spieler-HUD,
 > Effekt-Tests, Rückblick, Stream-Rezepte, Zuschauer-Seite) sind bisher nur gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet. Rechne mit Ecken und Kanten —
 > [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
 > Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist (siehe unten).

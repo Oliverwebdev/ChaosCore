@@ -61,7 +61,8 @@ No Git, no commands — just click the big download button at the top.
 Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 
 > **Early access:** ChaosCore is in active development (current: **2.5 beta**). CS2 has been tested live in
-> CS2 and OBS on Windows; Project Zomboid has been tested in the real game. The newest features
+> CS2 and OBS on Windows. For Project Zomboid the real mod code runs in automated tests against a simulated game;
+> the in-game acceptance on Windows is tracked in [TEST_STATUS](docs/dev/TEST_STATUS.md). The newest features
 > (overlay studio, player HUD, effect tests, post-stream review, stream recipes, viewer page) are tested against a simulated game and a simulated Twitch so far.
 > Expect rough edges — [bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) are very
 > welcome. Windows SmartScreen may warn because the installer isn't code-signed yet (see below).
