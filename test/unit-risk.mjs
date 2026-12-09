@@ -61,4 +61,8 @@ assert.equal(sc.results['points:a'].status, 'ok');
 assert.ok(!calls.some((c) => c.cmd === 'world_mod'), 'Lagerfeuer nie geschickt');
 // nur Nicht-Rücksetzbares gewählt -> klare Meldung
 assert.throws(() => sc.start({ kinds: ['points'], only: ['points:b'], world: 'existing' }), /Testwelt/);
+// Mod-Diagnose: fehlende Spielereignisse -> betroffene Zähler "nicht verfügbar"
+const { trackUnavailable } = await import('../src/games/pz-stats.js');
+assert.deepEqual(trackUnavailable(['LevelPerk', 'OnWeaponSwing']).sort(), ['levels', 'shots', 'swings']);
+assert.deepEqual(trackUnavailable({}), []);
 console.log('RISK-OK');

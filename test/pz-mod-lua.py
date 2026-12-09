@@ -757,6 +757,17 @@ r = runS("weather", {"kind": "fog", "strength": 0.7, "seconds": 60})
 check(r and r["ok"] and L.eval("climate[5].modded") is True and L.eval("climate[5].interp") == 1, f"zweiter Nebel bleibt an: {r}")
 runS("stop", {})
 
+# Gutachten 8: Herzschlag meldet Spielereignisse, die sich nicht anmelden ließen
+tick(3.5)
+b = beat()
+check(b.get("trackMissing") in ([], {}, None), f"alle Ereignisse da: {b.get('trackMissing')}")
+L.execute("_lp = Events.LevelPerk; Events.LevelPerk = nil; package.loaded['ChaosCore/CCTrack'] = nil; require 'ChaosCore/CCTrack'")
+tick(3.5)
+b = beat()
+tm = b.get("trackMissing")
+check(isinstance(tm, list) and tm == ["LevelPerk"], f"fehlendes Ereignis gemeldet: {tm}")
+L.execute("Events.LevelPerk = _lp; package.loaded['ChaosCore/CCTrack'] = nil; require 'ChaosCore/CCTrack'")
+
 if fails:
     print("PZ-LUA-FAIL")
     for f in fails: print("  -", f)

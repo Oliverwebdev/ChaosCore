@@ -115,4 +115,11 @@ end
 C.trackHandlers = C.trackHandlers or {}
 for ev, fn in pairs(C.trackHandlers) do if Events[ev] then Events[ev].Remove(fn) end end
 C.trackHandlers = { OnTick = onTick, OnWeaponSwing = onSwing, OnWeaponHitCharacter = onHit, AddXP = onXp, LevelPerk = onLevel }
-for ev, fn in pairs(C.trackHandlers) do if Events[ev] then pcall(Events[ev].Add, fn) end end
+-- Welche Spielereignisse sich anmelden ließen: fehlt eins in einer Spielversion, meldet der Herzschlag es
+-- (trackMissing), und das Dashboard zeigt "nicht verfügbar" statt stiller Nullen.
+C.trackMissing = {}
+for ev, fn in pairs(C.trackHandlers) do
+    local ok = Events[ev] ~= nil and pcall(Events[ev].Add, fn)
+    if not ok then C.trackMissing[#C.trackMissing + 1] = ev end
+end
+table.sort(C.trackMissing)

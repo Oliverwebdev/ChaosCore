@@ -2705,6 +2705,7 @@
     "riskNoUndo": "Changes the save for good: the stream check only tests it in the test world.",
     "riskCriticalHint": "Can seriously endanger the character (zombies, damage, fire). The mercy rule slows it down.",
     "fxGRisk": "Risk:",
-    "pzInstallClose": "Close Project Zomboid first."
+    "pzInstallClose": "Close Project Zomboid first.",
+    "pzlMissing": "\"–\" = not available: this game version does not know the events {ev}."
   }
 }

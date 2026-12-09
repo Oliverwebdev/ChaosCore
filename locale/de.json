@@ -2705,6 +2705,7 @@
     "riskNoUndo": "Ändert den Spielstand dauerhaft – der Stream-Check prüft ihn nur in der Testwelt.",
     "riskCriticalHint": "Kann die Figur ernsthaft gefährden (Zombies, Schaden, Feuer). Die Gnadenregel bremst ihn.",
     "fxGRisk": "Risiko:",
-    "pzInstallClose": "Project Zomboid dafür vorher schließen."
+    "pzInstallClose": "Project Zomboid dafür vorher schließen.",
+    "pzlMissing": "„–“ = nicht verfügbar: Diese Spielversion kennt die Ereignisse {ev} nicht."
   }
 }

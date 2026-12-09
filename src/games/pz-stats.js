@@ -16,6 +16,12 @@ const TOP = 10;
 // Mehr Statistik aus der Mod (ab 1.3.0, Herzschlag "track"): Zähler seit Mod-Start, wir rechnen Unterschiede.
 // Strecken in Metern, slept in Spielstunden. Wunden ohne die, die ChaosCore selbst zufügt.
 export const TRACK = ['walked', 'driven', 'shots', 'swings', 'hits', 'scratches', 'cuts', 'bites', 'bullets', 'fractures', 'burns', 'hpLost', 'xp', 'levels', 'slept'];
+// Welche Zähler an welchem Spielereignis hängen (meldet die Mod ein Ereignis als fehlend, sind sie "nicht verfügbar")
+const TRACK_EVENTS = { OnTick: ['walked', 'driven', 'scratches', 'cuts', 'bites', 'bullets', 'fractures', 'burns', 'hpLost', 'slept'], OnWeaponSwing: ['shots', 'swings'], OnWeaponHitCharacter: ['hits'], AddXP: ['xp'], LevelPerk: ['levels'] };
+export function trackUnavailable(missing) {
+  if (!Array.isArray(missing)) return [];
+  return [...new Set(missing.flatMap((ev) => TRACK_EVENTS[ev] || []))];
+}
 const blankTrack = () => Object.fromEntries(TRACK.map((k) => [k, 0]));
 const blankFigure = () => ({ since: Date.now(), kills: 0, hours: 0, track: blankTrack(), users: {} }); // users: Chronik (wer half, wer schadete)
 
@@ -178,7 +184,7 @@ export class PzStats extends EventEmitter {
   }
 
   publicState() {
-    return { hours: this.hours, session: this.view(this.session), season: this.view(this.season), figure: this.figure, lastFigure: this.lastFigure, tracking: !!this.prev?.track };
+    return { hours: this.hours, session: this.view(this.session), season: this.view(this.season), figure: this.figure, lastFigure: this.lastFigure, tracking: !!this.prev?.track, trackMissing: Array.isArray(this.prev?.trackMissing) ? this.prev.trackMissing.slice(0, 20) : [], unavailable: trackUnavailable(this.prev?.trackMissing) };
   }
 
   close() { if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; this.save(); } }
