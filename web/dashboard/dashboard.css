@@ -69,6 +69,7 @@ h3 { font: 600 15px/1.3 var(--font); color: var(--ink-strong); margin: 0 0 8px; 
 .topbar .chips { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .topbar .chips .chip { flex: none; }
 .topbar .chips::-webkit-scrollbar { display: none; }
+.topbar #gameProfile { width: auto; flex: none; max-width: 220px; min-height: 38px; padding: 0 30px 0 12px; border-radius: 10px; border: 1px solid var(--line2); background-color: var(--panel); color: var(--ink); font: 600 13px var(--font); } /* zwei Spiele: Wahl in der Zeile statt eigener Zeile */
 .navside { grid-area: nav; position: sticky; top: 61px; height: calc(100vh - 61px); display: flex; flex-direction: column; gap: 2px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); overflow-y: auto; }
 .navlist { display: flex; flex-direction: column; gap: 2px; }
 .navbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--dim); font: 500 15px var(--font); text-align: left; cursor: pointer; }

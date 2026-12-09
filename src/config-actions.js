@@ -54,7 +54,7 @@ function syncGameCatalog(raw, defFile, file, locale, kind) {
     if (d.hardcore) a.hardcore = true; else delete a.hardcore;
     if (!a.customEffect) a.effect = structuredClone(d.effect);
   }
-  const mode = loadConfig().pz?.directionMode || 'points-help';
+  const mode = loadConfig().pz?.directionMode || 'all';
   if (mode !== 'custom') for (const a of raw.actions) { if (a.custom) continue; const on = presetState(mode, kind, a); if (on !== null) a.enabled = on; }
   raw.catalogVersion = def0.catalogVersion;
   writeJsonAtomic(file, raw);
@@ -62,8 +62,9 @@ function syncGameCatalog(raw, defFile, file, locale, kind) {
 }
 
 // Richtungs-Vorgabe: welche Effekte bei Kanalpunkten (kind 'points') bzw. Bits ('bits') an sind.
-//   points-help: Kanalpunkte helfen, Bits schaden · points-harm: umgekehrt · all: alles an · custom: frei
-export const DIRECTION_MODES = ['points-help', 'points-harm', 'all', 'custom'];
+//   all (ab Werk): Kanalpunkte und Bits helfen und schaden (Bits ohne Wort in der Cheer-Nachricht: Chaos)
+//   points-help: Kanalpunkte helfen, Bits schaden · points-harm: umgekehrt · custom: frei
+export const DIRECTION_MODES = ['all', 'points-help', 'points-harm', 'custom'];
 export function directionEnabled(mode, kind, direction) {
   if (mode === 'all') return true;
   const helpSide = mode === 'points-harm' ? 'bits' : 'points';

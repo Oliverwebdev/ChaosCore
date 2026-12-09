@@ -163,3 +163,25 @@ Die eingebaute Client-ID konnte aus der Testumgebung nicht gegen Twitch geprüft
 | 8.14 | Datei öffentlich ablegen (z. B. GitHub Pages), Adresse eintragen, im Chat `!effekte` | Antwort endet mit „Alle: <Adresse>“; `!effekte chaos` ohne Link; Panel-Text nennt die Adresse | |
 | 8.15 | ChaosCore & PC → Leistung, Overlay in OBS offen | Nach etwa 20 Sekunden eine Zeile pro Overlay-Quelle mit Bildern/s nahe der OBS-Bildrate; CPU von ChaosCore im Leerlauf unter ca. 2 % | |
 | 8.16 | Sparmodus über den Knopf oder unter Overlay → OBS & Technik | Overlay ohne Leucht- und Bewegungseffekte; nach etwa einer Minute steht „Sparmodus“ in der Leistungs-Zeile | |
+
+## 9. Nach der Prüfung aus Nutzersicht (Einrichtung, Ab-Werk-Werte, Bits per Name, Zugang, Sprache)
+
+Reihenfolge: 9.1 zuerst (betrifft jeden neuen Nutzer). Alles hier ist bisher nur gegen das nachgebaute Twitch und
+den Simulator getestet.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 9.1 | Frische Installation (oder `data` umbenennen), Einrichtung starten | Beginnt bei Schritt 1 „Willkommen“ mit Spielauswahl und Haken; ohne Haken geht es nicht weiter; nur Zomboid gewählt → keine CS2-Fragen, keine CS2-Belohnungen; „ChaosCore starten“ klappt | |
+| 9.2 | Schritt 3: „Standard“ anmelden, danach im Dashboard Highlights → Rechte ergänzen | Twitch fragt beim ersten Mal nur Belohnungen, Bits und Chat ab; Ergänzen fragt die erweiterten Rechte ab | |
+| 9.3 | Chat-Ansagen aus, im Chat `!wie`, `!effekte`, `!effekt Taschenlampe`, als Moderator `!cc status` und `!cc pause` | Alle antworten trotzdem; `!cc status` nennt Pause, laufenden Effekt und Warteschlange | |
+| 9.4 | Frische Zomboid-Installation: Effekte → Hilfe und Chaos | „Beides für alle (empfohlen)“ gewählt, 20 Kern-Belohnungen auf Twitch (10 Hilfe, 10 Chaos) | |
+| 9.5 | Cheer mit `Cheer2000 Taschenlampe vom Chat` (oder simulieren mit Nachricht) | Genau die Taschenlampe kommt, nicht die höchste Stufe; `Cheer2000 hilfe` gibt die höchste Hilfe-Stufe; ohne Wort Chaos | |
+| 9.6 | Overlay frisch in OBS (neue Installation) | Effekt-Banner und Spieler-HUD sind sichtbar, Chat im Overlay nicht | |
+| 9.7 | Einstellungen → Aussehen → Sprache „English“ | Dashboard lädt neu auf Englisch, Overlay und `!wie` antworten englisch; Effektnamen bleiben wie sie sind; zurück auf Deutsch klappt | |
+| 9.8 | ChaosCore & PC → Zugang für andere Programme → Adresse kopieren, in OBS als benutzerdefiniertes Browser-Dock einfügen | Dock zeigt das Dashboard (schmale Ansicht); „Neuen Schlüssel erzeugen“ → Dock zeigt beim nächsten Klick „Nicht erlaubt“, neue Adresse klappt | |
+| 9.9 | ChaosCore starten, Statusleiste die erste Minute beobachten | Kein roter Punkt wegen CPU beim Start | |
+| 9.10 | Zomboid-Effekt mit Gegenstand (z. B. Bohnen) im Dashboard und per `!effekt` | Text nennt „Dose Bohnen“ statt `TinnedBeans`; Werte-Effekte sagen „(Skala 0–100)“ | |
+| 9.11 | Beide Spiele eingerichtet, Dashboard bei 1280 und 1920 Pixel Breite | Spielauswahl steht in der Kopfzeile, keine zusätzlichen Zeilen | |
+| 9.12 | Community → Chat → Eigene Texte: „Effekt ausgelöst“ = `>> {user}: {effect}`, dann einlösen | Ansage im Chat mit Name und Effekt; Feld leeren → wieder der eingebaute Text | |
+| 9.13 | CS2: Einstellungen → Erst-Test | Letzter Schritt ist „Ein echter Stream-Abend auf deinem Server“, kein offizielles Casual mehr | |
+| 9.14 | Zomboid im Mehrspieler (auch selbst gehostet) laden | Live zeigt „meldet sich nicht“ mit dem Hinweis „nur Einzelspieler“ | |

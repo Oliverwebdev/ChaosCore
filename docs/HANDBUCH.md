@@ -37,7 +37,10 @@ In der Mitte der gewählte Bereich, rechts das
 **Live-Feld**: was gerade läuft, die Warteschlange, das Chaos-Level und der Not-Aus — in jedem
 Bereich sichtbar. Das Fenster passt sich jeder Breite an: als OBS-Dock (schmal) stehen die Bereiche
 als Leiste unten, auf breiten Bildschirmen (auch Ultrawide) verteilen sich die Karten auf mehrere
-Spalten, ohne leere Ränder. Oben rechts wählst du das Design: Dunkel, Unknown (Neon) oder Hell.
+Spalten, ohne leere Ränder. Design (Dunkel, Unknown, Hell, Zomboid) und **Sprache** (Deutsch/English)
+wählst du unter Einstellungen → Aussehen. Die Adresse für ein OBS-Dock (Docks → Benutzerdefinierte
+Browser-Docks) steht unter ChaosCore & PC → **Zugang für andere Programme**: anzeigen, kopieren und bei
+Bedarf einen neuen Schlüssel erzeugen (der alte gilt dann sofort nicht mehr).
 - **Live:** großer Ring mit der Restzeit des laufenden Effekts, darunter **„Braucht dich“** — nur
   Dinge, die gerade eine Handlung von dir brauchen (Login abgelaufen, CS2 meldet sich nicht, offenes
   Bits-Guthaben …), jeweils mit dem passenden Knopf. Dazu die Zahlen der Session und die letzten Highlights.
@@ -187,8 +190,10 @@ Bits als Guthaben gehalten.
 **Offizielle Valve-Server:** Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software
 Bewegung oder Schießen automatisiert ([Bericht bei PC Gamer](https://www.pcgamer.com/games/fps/valve-says-weve-decided-to-draw-a-clear-line-and-bans-snap-tap-keyboard-automation-from-counter-strike-2)).
 ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht
-geprüft. Am sichersten: Competitive und Premier gesperrt lassen und Chaos auf Casual, Deathmatch oder
-eigenen bzw. Community-Servern spielen. Die Karte „Spielmodi“ zeigt denselben Hinweis.
+geprüft. Am sichersten: nur offline, auf eigenen oder auf Community-Servern spielen. Offizielle Server,
+auch Casual und Deathmatch, auf eigenes Risiko. ChaosCore kann offizielle und Community-Server nicht
+unterscheiden (CS2 meldet über den Spielzustand nur den Modus), darum sperrt die Karte „Spielmodi“ nur Modi
+und zeigt denselben Hinweis.
 
 ## Zuschauer
 Community → Zuschauer: suchen, **sperren** (lösen nichts mehr aus, Kanalpunkte zurück, Bits als
@@ -390,7 +395,7 @@ anfühlt: Balance, Gnadenregel und Helfer gegen Chaos (nur Project Zomboid), Art
 Länge der Warteschlange und Auto-Lebendig. Ein Klick zeigt zuerst, was sich ändert, erst „Anwenden“
 stellt es um.
 - Mitgeliefert: für Project Zomboid „Gemütlicher Überlebensabend“, „Helfer gegen Chaos“, „Chaos-Nacht“
-  und „Kurzer Stream mit Endspurt“, für CS2 „Lockerer Casual-Abend“, „Konzentriert spielen“ und
+  und „Kurzer Stream mit Endspurt“, für CS2 „Lockerer Abend“, „Konzentriert spielen“ und
   „Party mit dem Chat“. Die Gnadenregel bleibt in allen mitgelieferten Rezepten an.
 - **Eigene Rezepte:** Stell alles von Hand ein und speichere den Stand unter einem Namen (höchstens 12).
 - **Zurück zu vorher:** Ein Schritt zurück stellt den Stand vor dem letzten Rezept wieder her. Dazu legt
@@ -471,14 +476,14 @@ Presets" und lassen sich mit einem Klick übernehmen.
 ## Erst-Test in CS2
 Einstellungen → „Hast du ChaosCore schon in echtem CS2 getestet?“. ChaosCore drückt Tasten für dich;
 Valve erlaubt das nicht ausdrücklich. Darum führt eine Liste Schritt für Schritt vom sicheren
-Offline-Spiel bis zum offiziellen Server:
+Offline-Spiel bis zum Stream-Abend auf deinem eigenen oder einem Community-Server:
 1. CS2 meldet sich bei ChaosCore (hakt sich selbst ab).
 2. Offline mit Bots: ein harmloser Effekt („Echt testen“, 5 Sekunden Vorlauf).
 3. Offline: Effekt mit Rückstellung (Fadenkreuz riesig — kommt das normale zurück?).
 4. Offline: Tasten-Sperre (Bewegungssperre — läufst du danach normal?).
 5. Not-Aus mitten im Effekt.
 6. Community-Server.
-7. Offizielles Casual.
+7. Ein echter Stream-Abend auf deinem Server (offizielle Valve-Server sind nicht Teil des Tests).
 
 Zu jedem Schritt „Klappt“ oder „Problem“ (mit kurzer Notiz). Die Häkchen bleiben auf deinem PC;
 „Ergebnis kopieren“ gibt dir eine Zusammenfassung für eine Fehlermeldung. In Competitive, Premier
@@ -497,7 +502,8 @@ Fail zählen **Strg+Alt+F**. Entf/Rücktaste schaltet einen Hotkey aus (Not-Aus 
 
 ## Leistung (ab 2.5)
 ChaosCore & PC → Programm & PC → „Was kostet ChaosCore deinen PC?“. Zeigt die CPU-Last von ChaosCore
-(Anteil am ganzen PC, wie im Task-Manager), die Spitze seit dem Start und den Arbeitsspeicher.
+(Anteil am ganzen PC, wie im Task-Manager), die Spitze seit dem Start (ohne die erste Minute, in der
+ChaosCore lädt) und den Arbeitsspeicher. Der rote Punkt kommt erst bei 30 Sekunden Last am Stück.
 Jedes Overlay in OBS misst sich einmal pro Minute selbst: Bilder pro Sekunde, wie lange es den Browser
 in OBS blockiert hat (in Millisekunden pro Minute) und wie viele Elemente es hat. Läuft ein Overlay
 schwer, erscheint ein roter Punkt in der Statusleiste und der Knopf „Sparmodus einschalten“

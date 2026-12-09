@@ -196,18 +196,36 @@ const WM_EN = { unlock_doors: (a) => `Doors within ${a.radius || 15} tiles are u
   open_doors: (a) => `Doors and windows within ${a.radius || 15} tiles swing open.`, lights_off: (a) => `Lights within ${a.radius || 15} tiles go out.`, alarm: () => 'The nearest house alarm goes off.' };
 const VM_DE = { keys: () => 'Schlüssel für bis zu 3 Autos in der Nähe.', flat_tire: () => 'Ein Reifen deines Autos (oder des nächsten) ist platt.', empty_tank: () => 'Der Tank deines Autos (oder des nächsten) ist leer.' };
 const VM_EN = { keys: () => 'Keys for up to 3 cars nearby.', flat_tire: () => 'A tire of your car (or the nearest) is flat.', empty_tank: () => 'The tank of your car (or the nearest) is empty.' };
-const itemName = (alts) => String((Array.isArray(alts) ? alts[0] : alts) || '').replace(/^Base\./, '');
+// Lesbare Namen für Gegenstände in Effekt-Texten (Chat, Dashboard, Zuschauer-Seite) statt Spiel-IDs wie "TinnedBeans".
+// Unbekannte IDs werden aus der Schreibweise abgeleitet ("BaseballBat_Nails" -> "Baseball Bat Nails").
+export const ITEM_NAMES = {
+  Bandage: ['Verband', 'bandage'], Bandaid: ['Pflaster', 'adhesive bandage'], TinnedBeans: ['Dose Bohnen', 'tin of beans'],
+  TinnedSoup: ['Dose Suppe', 'tin of soup'], CannedCorn: ['Dose Mais', 'can of corn'], HandTorch: ['Taschenlampe', 'flashlight'],
+  Torch: ['Taschenlampe', 'flashlight'], Flashlight: ['Taschenlampe', 'flashlight'], BaseballBat: ['Baseballschläger', 'baseball bat'],
+  BaseballBat_Nails: ['Nagel-Baseballschläger', 'nailed baseball bat'], PetrolCan: ['Benzinkanister', 'gas can'], JerryCan: ['Benzinkanister', 'jerry can'],
+  Bag_BigHikingBag: ['großer Wanderrucksack', 'big hiking bag'], Bag_NormalHikingBag: ['Wanderrucksack', 'hiking bag'], Bag_Schoolbag: ['Schulrucksack', 'school bag'],
+  Hammer: ['Hammer', 'hammer'], Saw: ['Säge', 'saw'], NailsBox: ['Schachtel Nägel', 'box of nails'], Nails: ['Nägel', 'nails'],
+  Axe: ['Axt', 'axe'], WoodAxe: ['Holzfälleraxt', 'wood axe'], WaterBottleFull: ['Flasche Wasser', 'bottle of water'], WaterBottle: ['Wasserflasche', 'water bottle'],
+  Pills: ['Schmerztabletten', 'painkillers'], PillsBeta: ['Betablocker', 'beta blockers'],
+};
+export function itemDisplay(id, locale = 'de') {
+  const key = String(id || '').replace(/^Base\./, '');
+  const known = ITEM_NAMES[key];
+  if (known) return known[locale === 'en' ? 1 : 0];
+  return key.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+}
+const itemName = (alts, locale) => itemDisplay(Array.isArray(alts) ? alts[0] : alts, locale);
 export function describeGameEffect(eff, locale = 'de') {
   const en = locale === 'en';
   const g = eff?.game || {};
   const a = g.args || {};
   const named = a.name ? (en ? ` named "${a.name.replace('{user}', '<viewer>')}"` : ` mit Namen „${a.name.replace('{user}', '<Zuschauer>')}“`) : '';
   switch (g.cmd) {
-    case 'give': return en ? `Gives ${a.count || 1}× ${(a.items || []).map(itemName).join(', ')}${named}.` : `Schenkt ${a.count || 1}× ${(a.items || []).map(itemName).join(', ')}${named}.`;
+    case 'give': return en ? `Gives ${a.count || 1}× ${(a.items || []).map((x) => itemName(x, locale)).join(', ')}${named}.` : `Schenkt ${a.count || 1}× ${(a.items || []).map((x) => itemName(x, locale)).join(', ')}${named}.`;
     case 'stat': {
-      const one = (st, d) => { const pct = Math.round(Math.abs(d || 0) * 100); const up = (d || 0) > 0; return en ? `${up ? 'raises' : 'lowers'} ${STAT_EN[st] || st} by ${pct} %` : `${STAT_DE[st] || st} ${up ? 'steigt' : 'sinkt'} um ${pct} %`; };
+      const one = (st, d) => { const pct = Math.round(Math.abs(d || 0) * 100); const up = (d || 0) > 0; return en ? `${up ? 'raises' : 'lowers'} ${STAT_EN[st] || st} by ${pct}` : `${STAT_DE[st] || st} ${up ? 'steigt' : 'sinkt'} um ${pct}`; };
       const t = one(a.stat, a.delta) + (a.stat2 ? (en ? ', ' : ', ') + one(a.stat2, a.delta2) : '');
-      return (en ? t.charAt(0).toUpperCase() + t.slice(1) : t) + (en ? ' of the range.' : ' des Bereichs.');
+      return (en ? t.charAt(0).toUpperCase() + t.slice(1) : t) + (en ? ' (scale 0–100).' : ' (Skala 0–100).');
     }
     case 'heal': return en ? 'Stops bleeding, a little health, less pain. Does not cure infection.' : 'Stoppt Blutungen, etwas Gesundheit, weniger Schmerz. Heilt keine Infektion.';
     case 'injury': return en ? 'A light scratch on an arm or leg, never infected. Not when health is low (mercy rule).' : 'Leichter Kratzer an Arm oder Bein, nie infiziert. Nicht bei wenig Leben (Gnadenregel).';
@@ -231,7 +249,7 @@ export function describeGameEffect(eff, locale = 'de') {
     case 'surgery': return en ? 'Bandages every wound, splints fractures, removes bullets, stops bleeding. Does not cure infection.' : 'Verbindet alle Wunden, schient Brüche, entfernt Kugeln, stoppt Blutungen. Heilt keine Infektion.';
     case 'xp': return en ? `${a.amount || 50} experience in ${a.perk}.` : `${a.amount || 50} Erfahrung in ${a.perk}.`;
     case 'fire': return en ? `A fire ${a.dist || 12} tiles away, outdoors, never on you or in a building.` : `Feuer ${a.dist || 12} Felder entfernt, draußen, nie an dir oder in einem Gebäude.`;
-    case 'vehicle': return en ? `A car (${(a.cars || []).map(itemName).join(' / ')}) with ${Math.round((a.fuel ?? 0.3) * 100)} % fuel appears nearby.` : `Ein Auto (${(a.cars || []).map(itemName).join(' / ')}) mit ${Math.round((a.fuel ?? 0.3) * 100)} % Tank steht in der Nähe.`;
+    case 'vehicle': return en ? `A car (${(a.cars || []).map((x) => itemName(x, locale)).join(' / ')}) with ${Math.round((a.fuel ?? 0.3) * 100)} % fuel appears nearby.` : `Ein Auto (${(a.cars || []).map((x) => itemName(x, locale)).join(' / ')}) mit ${Math.round((a.fuel ?? 0.3) * 100)} % Tank steht in der Nähe.`;
     case 'airdrop': return en ? `${(a.items || []).length} items land ${a.dist || 7} tiles away.` : `${(a.items || []).length} Gegenstände landen ${a.dist || 7} Felder entfernt.`;
     case 'zombie_mod': return (en ? ZM_EN : ZM_DE)[a.kind]?.(a) || '';
     case 'player_mod': return (en ? PM_EN : PM_DE)[a.kind]?.(a) || '';

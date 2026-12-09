@@ -100,7 +100,8 @@ ChaosCore removes the old game's rewards on Twitch and creates the new game's.
 - **Help or chaos.** Gifts with the viewer's name (*"Lena's Axe"*), water, coffee, first aid, a field surgeon,
   a supply drop or an escape car — or hunger, sneezing fits, noise, zombies from behind, fog, a thunderstorm,
   a helicopter, fire, a fake bite and the **Last Chance** waves. One choice decides the default:
-  *channel points help, Bits hurt* (or the other way round, or both everywhere).
+  *both for everyone* (or channel points help and Bits hurt, or the other way round). Cheerers pick an
+  exact effect by naming it in their message (*Cheer500 Helicopter*).
 - **Built for Twitch's limits.** Twitch allows 50 rewards per channel, so presets switch on 20 **core**
   effects for channel points; the **Twitch slots** card shows what's used and what's free.
 - **Over 90 effects** (mod 1.5.0), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,

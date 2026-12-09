@@ -35,6 +35,40 @@
         }
       }
     }
+    // Studio: die Fenster des Overlays (Spieler-HUD, Effekt-Banner, Chat …) und ihre Einstellungen liegen nicht als
+    // eigene Karten im Bereich, sondern im Inspektor des Studios. Ein Treffer öffnet das Studio und wählt das Fenster.
+    const studio = $('studioCard');
+    if (studio && cardShown(studio)) {
+      const sec = studio.closest('.section[data-area]');
+      const where = [areaName(sec?.dataset.area), tabName(sec?.dataset.area, studio.dataset.tab)].filter(Boolean).join(' › ');
+      const g = document.documentElement.dataset.game || 'cs2';
+      const wins = [...Object.entries(typeof layoutLabels === 'function' ? layoutLabels() : {}), ...(typeof STU_EXTRA === 'function' ? STU_EXTRA().map(([id, label]) => [id, label]) : [])]
+        .filter(([id]) => id !== 'hud' || g === 'pz');
+      for (const [id, label] of wins) {
+        const text = clean(label);
+        if (!text || seen.has('studio|' + text)) continue;
+        seen.add('studio|' + text);
+        out.push({ studio: id, text, title: '', where, kind: 'card', n: norm(text + ' overlay fenster') });
+      }
+      for (const card of document.querySelectorAll('.card[data-for]')) {
+        if (card.dataset.only && card.dataset.only !== g) continue;
+        const win = wins.find(([id]) => id === card.dataset.for);
+        for (const e of card.querySelectorAll('h2, h3, label, summary')) {
+          const text = clean(e.textContent);
+          if (!text || text.length < 3 || text.length > 140 || seen.has('studio|' + text)) continue;
+          seen.add('studio|' + text);
+          out.push({ studio: card.dataset.for, text, title: win ? clean(win[1]) : '', where, kind: 'item', n: norm(text + ' ' + (win ? win[1] : '')) });
+        }
+      }
+    }
+    // Zusätzliche Suchwörter an Karten (data-search), z. B. „Chat-Antworten“ für die Chatbefehle
+    for (const card of document.querySelectorAll('.card[data-search]')) {
+      if (!cardShown(card)) continue;
+      const sec = card.closest('.section[data-area]');
+      const head = clean((card.querySelector('h2') || card.querySelector('h3'))?.textContent);
+      const where = [areaName(sec?.dataset.area), card.dataset.tab ? tabName(sec?.dataset.area, card.dataset.tab) : ''].filter(Boolean).join(' › ');
+      out.push({ el: card, card, text: head, title: '', where, kind: 'card', n: norm(head + ' ' + card.dataset.search) });
+    }
     // Bereiche selbst
     for (const b of navButtons) out.push({ nav: b.dataset.nav, text: areaName(b.dataset.nav), where: tr('dash.search.area', 'Bereich'), kind: 'area', n: norm(areaName(b.dataset.nav) + ' ' + (AREAS[b.dataset.nav]?.[1] || '')) });
     return out;
@@ -71,6 +105,7 @@
   function go(e) {
     close();
     if (e.nav) { document.querySelector(`.navbtn[data-nav="${e.nav}"]`)?.click(); return; }
+    if (e.studio) { reveal('studioCard'); setTimeout(() => { selectPanel(e.studio); $('selCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); return; }
     const target = e.el && e.el.isConnected ? e.el : e.card;
     reveal(target);
     const card = e.card;

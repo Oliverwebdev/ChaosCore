@@ -112,7 +112,11 @@ export function effectText(a, { loc, bits = false, coolLeftMs = 0 } = {}) {
   const desc = (loc === 'en' ? a.prompt_en || a.prompt : a.prompt) || '';
   const price = `${fmt(a.cost, loc)} ${bits ? 'Bits' : (loc === 'en' ? 'points' : 'Punkte')}`;
   const cool = coolLeftMs > 0 ? ` ${loc === 'en' ? 'Cooling down, still' : 'Gerade in Abklingzeit, noch'} ${Math.floor(coolLeftMs / 60000)}:${String(Math.floor((coolLeftMs % 60000) / 1000)).padStart(2, '0')}.` : '';
-  return `${a.title}, ${price}${desc ? `: ${desc}` : '.'}${cool}`.slice(0, MAX);
+  const how = bits ? (loc === 'en' ? ` Cheer ${a.cost} with "${a.title}" in the message.` : ` Cheer ${a.cost} mit „${a.title}“ in der Nachricht.`) : '';
+  const head = `${a.title}, ${price}`, tail = `${cool}${how}`;
+  const room = MAX - head.length - tail.length - 3; // die Anleitung soll nicht abgeschnitten werden, eher die Beschreibung
+  const d = desc && room > 10 ? `: ${desc.length > room ? desc.slice(0, room - 1) + '…' : desc}` : '.';
+  return `${head}${d}${tail}`.slice(0, MAX);
 }
 
 // ---------- Moderatorbefehle ----------

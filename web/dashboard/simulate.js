@@ -8,14 +8,25 @@ const simPlanText = (a) => {
   if (a.plan) t += ` → ${tr('dash.simSends', 'an das Spiel geht')}: ${a.plan.label} ${JSON.stringify(a.plan.args)}`;
   return t;
 };
-// wie engine.pickBitsTier: höchste erreichte Stufe, bei Gleichstand entscheidet die Cheer-Nachricht, sonst die Vorgabe
+// wie pickBitsTier (src/engine-shared.js): Effektname in der Nachricht, sonst höchste Stufe der gewünschten Richtung
+const simNorm = (x) => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\b[a-z]+\d+\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 function simTier(bits, message = '') {
   const list = (simData?.bitsActions || []).filter((a) => a.enabled && a.cost <= bits);
   if (!list.length) return null;
-  const top = Math.max(...list.map((a) => a.cost));
-  const at = list.filter((a) => a.cost === top);
-  const msg = String(message).toLowerCase();
-  const want = /\b(hilfe|help|hilf|heal|rette?)\b/.test(msg) ? 'help' : /\b(chaos|harm|schaden|zombies?)\b/.test(msg) ? 'harm' : (simData?.game?.directionMode === 'points-harm' ? 'help' : 'harm');
+  const msg = simNorm(message);
+  let named = null, len = 0;
+  for (const a of list) {
+    const t = simNorm(a.title);
+    if (t.length < 4 || !` ${msg} `.includes(` ${t} `)) continue;
+    if (t.length > len || (t.length === len && a.cost > named.cost)) { named = a; len = t.length; }
+  }
+  if (named) return named;
+  const want = /\b(hilfe|help|hilf|heal|rette?|rettung)\b/.test(msg) ? 'help' : /\b(chaos|harm|schaden|zombies?)\b/.test(msg) ? 'harm' : (simData?.game?.directionMode === 'points-harm' ? 'help' : 'harm');
+  const fits = list.filter((a) => !a.direction || a.direction === want);
+  const pool = fits.length ? fits : list;
+  const top = Math.max(...pool.map((a) => a.cost));
+  const at = pool.filter((a) => a.cost === top);
   return at.find((a) => a.direction === want) || at[0];
 }
 function simPaint(card) {

@@ -8,6 +8,17 @@ export const real = (ms) => ms * TIME_SCALE;
 // statt über locale/*.json (das sind UI-Strings für die eigenen Fenster; Chat-Text ist wie die
 // Aktionstexte eher Zuschauer-sichtbarer Inhalt, aber hier so kurz und spezifisch,
 // dass eine eigene kleine Tabelle klarer ist als der _en-Mechanismus der Aktionsdateien).
+// Ansagen mit eigenem Text (Community → Chat): Platzhalter je Ansage. Leer = eingebauter Text in der Sprache.
+export const CUSTOM_TEXTS = { effect: ['user', 'effect'], chaosDeath: ['user', 'effect'], seasonEndingSoon: [], seasonWinner: ['name', 'chaos'] };
+export const CUSTOM_TEXT_MAX = 300;
+export function chatText(cfg, key, ...args) {
+  const own = cfg.chat?.texts?.[key];
+  if (CUSTOM_TEXTS[key] && typeof own === 'string' && own.trim()) {
+    const names = CUSTOM_TEXTS[key];
+    return own.replace(/\{(\w+)\}/g, (m, n) => (names.includes(n) ? String(args[names.indexOf(n)] ?? '') : m)).slice(0, 450);
+  }
+  return CHAT_TEXT[key][chatLocale(cfg)](...args);
+}
 export const CHAT_TEXT = {
   clipDone: { de: (u) => `🎬 ${u} hat den Moment geclippt - danke!`, en: (u) => `🎬 ${u} clipped the moment - thanks!` },
   clipRefund: { de: (u, r) => `🎬 ${u}, gerade geht kein Clip (${r}) - deine Punkte sind zurück.`, en: (u, r) => `🎬 ${u}, no clip possible right now (${r}) - your points are back.` },
@@ -72,18 +83,37 @@ export function amountText(unit, remaining, loc) {
 // Trocken = nichts im Spiel auslösen: Dashboard-Testlauf "Trocken" oder Simulation "ohne Spiel".
 export const isDry = (item) => !!(item.test?.dry || item.simDry);
 
-// Bits-Stufe für einen Betrag: die höchste erreichte. Liegen dort mehrere Stufen mit verschiedener Richtung
-// (Spiel-Pakete, Vorgabe "alles an"), entscheidet die Cheer-Nachricht ("hilfe"/"help" bzw. "chaos"), sonst die
-// Richtung, die Bits laut Vorgabe haben. Kein Zufall.
-export function pickBitsTier(list, bits, message = '', mode = 'points-help') {
+// Bits-Stufe für einen Betrag, ohne Zufall:
+// 1. Nennt die Cheer-Nachricht einen Effekt beim Namen ("Cheer500 Hubschrauber") und reicht der Betrag, kommt genau der.
+// 2. Sonst die höchste erreichte Stufe in der gewünschten Richtung: "hilfe"/"help" bzw. "chaos" in der Nachricht,
+//    ohne Wort die Richtung, die Bits laut Vorgabe haben (Chaos, bei "Kanalpunkte schaden" Hilfe).
+//    Gibt es in dieser Richtung nichts Erreichbares, die höchste Stufe überhaupt.
+const bitsNorm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\b[a-z]+\d+\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); // Cheermotes wie "Cheer100" fallen weg
+export function bitsWish(message, mode = 'all') {
+  const msg = bitsNorm(message);
+  const kw = /\b(hilfe|help|hilf|heal|rette?|rettung)\b/.test(msg) ? 'help' : /\b(chaos|harm|schaden|zombies?)\b/.test(msg) ? 'harm' : null;
+  return { msg, direction: kw || (mode === 'points-harm' ? 'help' : 'harm'), keyword: !!kw };
+}
+export function pickBitsTier(list, bits, message = '', mode = 'all') {
   const cands = list.filter((a) => a.enabled && a.cost <= bits);
   if (!cands.length) return null;
-  const top = Math.max(...cands.map((a) => a.cost));
-  const atTop = cands.filter((a) => a.cost === top);
-  if (atTop.length === 1 || !atTop.some((a) => a.direction)) return atTop[0];
-  const msg = String(message || '').toLowerCase();
-  const want = /\b(hilfe|help|hilf|heal|rette?)\b/.test(msg) ? 'help' : /\b(chaos|harm|schaden|zombies?)\b/.test(msg) ? 'harm' : (mode === 'points-harm' ? 'help' : 'harm');
-  return atTop.find((a) => a.direction === want) || atTop[0];
+  const wish = bitsWish(message, mode);
+  if (wish.msg) {
+    const padded = ` ${wish.msg} `;
+    let named = null, len = 0;
+    for (const a of cands) {
+      const t = bitsNorm(a.title);
+      if (t.length < 4 || !padded.includes(` ${t} `)) continue;
+      if (t.length > len || (t.length === len && a.cost > named.cost)) { named = a; len = t.length; }
+    }
+    if (named) return named;
+  }
+  const fits = cands.filter((a) => !a.direction || a.direction === wish.direction);
+  const pool = fits.length ? fits : cands;
+  const top = Math.max(...pool.map((a) => a.cost));
+  const atTop = pool.filter((a) => a.cost === top);
+  return atTop.find((a) => a.direction === wish.direction) || atTop[0];
 }
 
 export function isOverlayOnly(action) {
