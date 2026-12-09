@@ -167,7 +167,7 @@ for (const [id, fmt] of [['hlTxt', 'txt'], ['hlCsv', 'csv']]) {
 // Neu anmelden, um fehlende Rechte zu ergänzen (Highlights, Ereignisse).
 async function addScopesLogin(codeEl, after) {
   try {
-    const v = await setupApi('login/start', {});
+    const v = await setupApi('login/start', { level: 'extended' }); // fehlende Rechte = Erweitert
     codeEl.textContent = tr('dash.reloginCode', 'Öffne twitch.tv/activate und gib diesen Code ein:') + ' ' + (v.userCode || '');
     setupApi('open', { url: v.uri || 'https://www.twitch.tv/activate' }).catch(() => {});
     const t = setInterval(async () => {

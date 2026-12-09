@@ -96,6 +96,13 @@ export { EVENT_SCOPES };
 // zeigt der Reiter einen Knopf zum Neu-Anmelden, alles andere läuft weiter.
 export const VIEWER_SCOPES = 'moderator:read:chatters';
 export const LOGIN_SCOPES = `${SCOPES} ${ACCESS_SCOPES} ${CHAT_SCOPES} ${HIGHLIGHT_SCOPES} ${EVENT_SCOPES} ${VIEWER_SCOPES}`;
+// Zwei Stufen bei der Anmeldung (Einrichtung, Schritt 3):
+//   standard  = Kanalpunkte, Bits, Chat lesen und schreiben (Effekte, !wie, !effekte, Moderatorbefehle)
+//   extended  = alles (dazu Clips/Marker, Stream-Titel, Abo/VIP/Mod-Regeln, Follow/Hype Train, Chatliste)
+// Ältere Logins ohne gespeicherte Stufe galten als "alles" und bleiben dabei.
+export const STANDARD_SCOPES = `${SCOPES} ${CHAT_SCOPES}`;
+export const SCOPE_LEVELS = ['standard', 'extended'];
+export const scopesFor = (level) => (level === 'standard' ? STANDARD_SCOPES : LOGIN_SCOPES);
 // Eingebaute Bremse: Obergrenze gleichzeitig aktiver, selbst angelegter
 // Chat-Befehle - verhindert eine endlos wachsende Liste, die den Chat bei vielen Auslösungen
 // zuspammen könnte. Der eingebaute Statistik-Befehl zählt NICHT dazu (fest im Code, kein Eintrag

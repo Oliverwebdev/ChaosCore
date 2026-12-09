@@ -663,7 +663,7 @@ async function main() {
               try { return json(res, 200, await setup.setClientId({ value: body.value, builtin: body.builtin === true, removeOld: body.removeOld === true })); }
               catch (e) { if (e.code === 'rewards_owned') return json(res, 409, { error: e.message, code: e.code, count: e.count }); throw e; }
             }
-            case 'POST login/start': return json(res, 200, await setup.startLogin());
+            case 'POST login/start': return json(res, 200, await setup.startLogin(body.level));
             case 'GET login/status': {
               // Läuft ChaosCore schon (z. B. erneute Anmeldung über die Einrichtung), den neuen Login sofort übernehmen.
               if (rt.ready && setup.login?.state === 'ok' && rt.reloadedLogin !== setup.login) { rt.reloadedLogin = setup.login; reloadTwitchLogin(); }

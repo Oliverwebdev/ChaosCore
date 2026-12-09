@@ -79,7 +79,9 @@ export async function runChecks(mode = 'cli') {
         // diese drei Scopes sind optional - ohne sie läuft ChaosCore
         // normal weiter, nur Zugriffsregeln ("Nur Abonnenten/VIPs/Moderatoren") greifen dann nie.
         const missingAccess = ACCESS_SCOPES.split(' ').filter((s) => !v.scopes?.includes(s));
-        if (missingAccess.length) add('warn', `Zugriffsregeln (Abo/VIP/Mod) brauchen zusätzliche Rechte (${missingAccess.join(', ')})`, hint('Nur nötig, falls du "Nur Abonnenten/VIPs/Moderatoren" bei einer Aktion nutzt - dann "npm run login" erneut ausführen.', 'Nur nötig, falls du „Nur Abonnenten/VIPs/Moderatoren" bei einer Aktion nutzt - dann im Einrichtungsfenster erneut anmelden.'));
+        // Nur melden, wenn eine eingeschaltete Aktion eine Zugriffsregel hat - sonst ist das Standard-Recht genau richtig.
+        const usesAccess = [...loadActions(cfg.game.profile).list].some((a) => a.enabled !== false && a.access && a.access !== 'everyone');
+        if (missingAccess.length && usesAccess) add('warn', `Zugriffsregeln (Abo/VIP/Mod) brauchen zusätzliche Rechte (${missingAccess.join(', ')})`, hint('Nur nötig, falls du "Nur Abonnenten/VIPs/Moderatoren" bei einer Aktion nutzt - dann "npm run login" erneut ausführen.', 'Nur nötig, falls du „Nur Abonnenten/VIPs/Moderatoren" bei einer Aktion nutzt - dann im Einrichtungsfenster erneut anmelden.'));
       }
     } catch (e) {
       add(e.code === 'network' ? 'warn' : 'fail', `Twitch-Login: ${e.message}`, e.code === 'network' ? 'Internetverbindung prüfen.' : hint('Führe "npm run login" aus.', 'Öffne das Einrichtungsfenster und melde dich erneut an.'));

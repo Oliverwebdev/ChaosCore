@@ -44,8 +44,11 @@ for (const cb of await page.$$('#gameChoice input')) { const v = await cb.getAtt
 await page.click('#consentCheck');
 await page.click('#go1');
 await page.waitForSelector('#s3:not([hidden])', { timeout: 5000 }).catch(() => fail('Nach Schritt 1 geht es nicht zur Anmeldung (eingebaute App)'));
+if (!(await page.isChecked('#lvlStandard'))) await fail('Neue Nutzer starten nicht mit Standard-Rechten');
+if (!(await page.textContent('#l-idle')).includes('Clips')) await fail('Erweiterte Rechte werden nicht erklärt');
 await page.click('#startLogin');
 await page.waitForSelector('#l-ok:not([hidden])', { timeout: 10000 }).catch(() => fail('Anmeldung mit der eingebauten App klappt nicht'));
+if (!/Standard/.test(await page.textContent('#okLevel'))) await fail('Gewählte Rechte-Stufe wird nicht angezeigt');
 await page.click('#next3');
 await page.waitForSelector('#s4:not([hidden])');
 if (await page.isVisible('#s4cs2')) await fail('Zomboid-Streamer wird nach CS2-Ordnern gefragt');
