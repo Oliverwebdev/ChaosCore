@@ -10,7 +10,7 @@
 //
 // Keine Abhängigkeit zu config.js (kein Dateizugriff, kein Zustand).
 import { compile } from './steps.js';
-import { modEffectProblem, isModEffect } from './games/pz-effects.js';
+import { anyModEffectProblem as modEffectProblem, isAnyModEffect as isModEffect } from './games/index.js';
 
 export const ACCESS_LEVELS = ['everyone', 'subscriber', 'vip', 'moderator'];
 // Bedingungen an den Spielzustand und Sonderaktionen, die die Engine kennt (engine.js: evaluate(),

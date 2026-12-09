@@ -85,8 +85,14 @@ export const MY_PROFILE = {
   theme: 'default',        // Dashboard-/Overlay-Thema
   keyDefaults: {},         // Vorlage für cfg.keys (füllt nur fehlende Tasten)
   extraKeyCheck(keys) {},  // eigene Tastenregeln, wirft bei Fehler
+  // nur kind 'mod':
+  effects: { isOwn, problem, risk, describe }, // Effekt-Schnittstelle, der Kern kennt kein Spiel beim Namen
+  compat(gameVersion) {},  // Versionswächter: { level: ok|untested|unsupported|unknown, blocked }
 };
 ```
+
+`checkProfile()` prüft den Vertrag (Test in `test/unit-risk.mjs`). `validate.js` fragt Mod-Effekte nur
+über `isAnyModEffect`/`anyModEffectProblem` ab, nicht über Zomboid-Code.
 
 Dazu die mitgelieferten Aktionen `config/actions.<id>.default.json` (und Bits-Stufen). Die
 Engine braucht für ein Tasten-Spiel keine neue Logik.
@@ -141,7 +147,11 @@ Wiederherstellung nach einem Absturz. Alles Spielspezifische bleibt in dieser Da
   Sicherung geholt und als `.broken-<Zeit>` aufbewahrt.
 - Zugangsdaten (Twitch, OBS, KI, Uploads) unter Windows per DPAPI verschlüsselt; Klartext wird in
   der Diagnose gemeldet.
-- SQLite (`node:sqlite`): Schema-Änderungen nur als neue Migration in `db.js: MIGRATIONS`
+- Ereignis-Schicht (`src/world-events.js`, Tabelle `world_events`): feste Ereignisarten (effect, gift,
+  rescue, death, day) mit festen Feldern, 365 Tage / höchstens 50 000 Einträge, nie aus Simulationen.
+  Grundlage für Zuschauer-Legenden und Gegenstände mit Geschichte. Eigenständige neue Tabellen wie diese
+  entstehen mit `CREATE TABLE IF NOT EXISTS` im Modul, damit ältere Versionen die Datenbank weiter öffnen.
+- SQLite (`node:sqlite`): Änderungen an bestehenden Tabellen nur als neue Migration in `db.js: MIGRATIONS`
   (`PRAGMA user_version`), jede in einer Transaktion. Eine Datenbank einer neueren Version wird abgelehnt.
 
 ## 7. Tests

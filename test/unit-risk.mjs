@@ -79,4 +79,8 @@ PZ_COMPAT.disable.push({ from: '42.30.0', blocks: ['weather'] });
 assert.match(versionBlocks('weather', '42.31.0'), /abgeschaltet/);
 assert.equal(versionBlocks('weather', '42.21.0'), null);
 PZ_COMPAT.disable.pop();
+// Spiel-Vertrag: jedes Profil erfüllt ihn, ein unvollständiges wird erkannt
+const { PROFILES, checkProfile } = await import('../src/games/index.js');
+for (const p of Object.values(PROFILES)) assert.equal(checkProfile(p), null, p.id);
+assert.match(checkProfile({ id: 'x', name: 'X', kind: 'mod', supportsGsi: false, theme: 'default', keyDefaults: {}, extraKeyCheck() {} }), /effects\.isOwn.*compat/);
 console.log('RISK-OK');
