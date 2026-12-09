@@ -561,7 +561,10 @@ export class Engine extends EventEmitter {
       try { list = await this.twitch.listRedemptions(rid); } catch (e) { unreadable.push({ rid, msg: e.message }); continue; }
       for (const r of list) {
         // Spiele mit Mod: lief der Effekt laut Quittung noch im Spiel, gilt die Einlösung als erledigt
-        const ran = this.gameLink?.recovered?.[r.id] === true;
+        // Zweite Quelle: die eigene Datenbank. Stürzt ChaosCore zwischen Quittung und Twitch-Abschluss ab,
+        // steht dort schon "game_ok" - dann nicht erstatten, der Effekt hat ja gewirkt.
+        let ran = this.gameLink?.recovered?.[r.id] === true;
+        if (!ran) { try { ran = this.db?.gameRan?.(r.id) === true; } catch { /* Datenbank nicht lesbar: wie bisher */ } }
         try { await this.twitch.setRedemption(r.id, rid, ran ? 'FULFILLED' : 'CANCELED'); if (ran) logger.info(`Einlösung von ${r.user_name || r.user_login || '?'} lief vor dem Neustart noch im Spiel - als erledigt markiert.`); else n++; } catch { /* egal */ }
       }
     }

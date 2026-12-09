@@ -74,6 +74,15 @@ db.addSeasonViewer('u2', 'Ben', 5);
 assert.deepEqual(db.endSeason(), { name: 'Ben', chaos: 5 });
 assert.notEqual(db.currentSeason(), s1);
 assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM seasons WHERE ended_at IS NULL').get().n, 1, 'genau eine offene Season');
+
+// 7. Neustart nach Absturz: game_ok in der Zeitleiste heißt "lief schon" (nicht erstatten)
+const gr = db.record({ redemptionId: 'tw-ran', userId: 'u9', userName: 'Cleo', rewardId: 'rw', actionId: 'a', category: 's', cost: 5 });
+assert.equal(db.gameRan('tw-ran'), false);
+db.event(gr, 'game_failed', 'zombies: mercy');
+assert.equal(db.gameRan('tw-ran'), false, 'abgelehnt zählt nicht');
+db.event(gr, 'game_ok', 'zombies');
+assert.equal(db.gameRan('tw-ran'), true);
+assert.equal(db.gameRan('gibt-es-nicht'), false);
 db.raw.close();
 
 console.log('DB-OK');

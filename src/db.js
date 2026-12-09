@@ -120,6 +120,8 @@ export function openDb(file) {
     evAdd: db.prepare('INSERT INTO redemption_events (red_id, ts, step, detail) VALUES (?, ?, ?, ?)'),
     evList: db.prepare('SELECT ts, step, detail FROM redemption_events WHERE red_id = ? ORDER BY id ASC LIMIT 200'),
     evPrune: db.prepare('DELETE FROM redemption_events WHERE ts < ?'),
+    gameRan: db.prepare(`SELECT 1 AS ran FROM redemptions r JOIN redemption_events e ON e.red_id = r.id
+      WHERE r.redemption_id = ? AND e.step = 'game_ok' LIMIT 1`),
     redById: db.prepare(`SELECT id, redemption_id, ts, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at
       FROM redemptions WHERE id = ?`),
     // Zuschauer-Statistik für den eingebauten Chat-Befehl - Daten, die
@@ -192,6 +194,8 @@ export function openDb(file) {
     },
     // Zusätzlicher Schritt in der Zeitleiste (z. B. Twitch-Rückmeldung, Quittung der Spiel-Mod)
     event,
+    // Hat die Spiel-Mod für diese Twitch-Einlösung schon eine Wirkung quittiert? (Neustart nach Absturz)
+    gameRan(redemptionId) { return !!q.gameRan.get(String(redemptionId)); },
     // Eine Einlösung mit allen Schritten, für die Fehlersuche im Dashboard
     timeline(id) {
       const r = q.redById.get(Number(id));
