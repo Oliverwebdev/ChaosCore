@@ -1,9 +1,22 @@
-**ChaosCore 2.4 beta — your chat plays along, and you see what it does: player HUD, effect tests, library and a live cockpit.**
+**ChaosCore 2.5 beta — an overlay studio, setup without your own Twitch app, and a look back after every stream.**
 *Deutsch weiter unten.*
 
-> **Test release (beta):** everything new in 2.4 is tested against a simulated game and mocked Twitch, not yet in the real game. Please report anything odd. Windows SmartScreen may warn because the installer isn't code-signed yet ("More info" → "Run anyway"). Every new area can be turned off under Settings → Areas, and the first start saves a backup of your old settings. Update the Zomboid mod to **1.5.0** ("Reinstall" in the dashboard).
+> **Test release (beta):** everything new in 2.5 is tested against a simulated game and mocked Twitch, not yet in the real game. Please report anything odd. Windows SmartScreen may warn because the installer isn't code-signed yet ("More info" → "Run anyway"). The Zomboid mod stays at **1.5.0**, and existing installs keep their settings.
 
-### New in 2.4
+### New in 2.5
+- **Overlay studio:** blocks on the left, the real overlay with sample data on a 16:9 stage, every setting of the selected block next to it. The effect banner now shows descriptions, the HUD comes in layers.
+- **Built-in Twitch app:** setup no longer asks you to register your own Twitch app; sign in and go. Switching apps moves your existing rewards along.
+- **Simple view and search:** "Simple" shows only what you need for a stream, Ctrl+K finds every setting.
+- **Look back after the stream:** a review of what happened, with the best moments rated.
+- **Stream recipes:** ready-made plans for a stream that never change your prices, effects or Hardcore.
+- **Viewer page:** an HTML page that explains your effects to viewers; `!effekte` links to it.
+- **Performance view, language switch, access token you can show and renew.**
+- **Bits:** naming an effect in the cheer message picks exactly that effect.
+- **Better defaults for new installs:** 20 core effects in both directions and all Bits tiers, banner and HUD on, chat answers to `!wie`/`!effekte` work out of the box, custom chat texts.
+- **Fixes:** setup no longer skips consent and game choice, correct Twitch permission text, a clearer Valve note for CS2.
+
+### Also new since 2.0
+#### 2.4
 - **Player HUD (Zomboid, mod 1.5.0):** health, moodles, wounds per body part, infection, hands, load and weather in the overlay — little permanent, more on demand; `!figur` and `!akte` for viewers. Two looks: calm and Zomboid.
 - **Simulator:** an invented game run to set up overlay, HUD and effects without starting the game.
 - **Effect tests:** the stream check remembers a result per effect, failed effects can be paused on Twitch with one click. Runs in a test world or in your existing save, which now gets weapon condition, batteries, dropped items, sleep and weather back.
@@ -15,7 +28,6 @@
 - **Community goals:** together, sprint and tug of war; rewards effect, salvo of 3 or shout-out.
 - **Adopt foreign rewards** as ChaosCore effects, and an OBS tab that explains what the connection is for.
 
-### Also new since 2.0
 #### 2.3
 - **Scenes:** any effect can become a short sequence: a warning with countdown in overlay, chat and the game, the effect, an optional aftermath and a cleanup that always runs. Skipping during the warning refunds the viewer.
 - **Helpers vs. chaos** (off by default): helpers collect points as a team; with enough points the next chaos effect hits one level softer.
@@ -43,11 +55,24 @@ All changes: [CHANGELOG.md](https://github.com/Oliverwebdev/ChaosCore/blob/main/
 
 ---
 
-**ChaosCore 2.4 Beta — dein Chat spielt mit, und du siehst, was er tut: Spieler-HUD, Effekt-Tests, Bibliothek und Live-Cockpit.**
+**ChaosCore 2.5 Beta — Overlay-Studio, Einrichtung ohne eigene Twitch-App und ein Rückblick nach jedem Stream.**
 
-> **Test-Release (Beta):** Alles Neue in 2.4 ist gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet, noch nicht im echten Spiel. Bitte alles Merkwürdige melden. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Jeder neue Bereich lässt sich unter Einstellungen → Bereiche abschalten, und der erste Start sichert deine alten Einstellungen. Die Zomboid-Mod auf **1.5.0** bringen („Neu installieren“ im Dashboard).
+> **Test-Release (Beta):** Alles Neue in 2.5 ist gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet, noch nicht im echten Spiel. Bitte alles Merkwürdige melden. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Die Zomboid-Mod bleibt bei **1.5.0**, bestehende Installationen behalten ihre Einstellungen.
 
-### Neu in 2.4
+### Neu in 2.5
+- **Overlay-Studio:** Bausteine links, das echte Overlay mit Beispieldaten auf einer 16:9-Bühne, alle Einstellungen des gewählten Bausteins daneben. Das Effekt-Banner zeigt jetzt Beschreibungen, das HUD kommt in Ebenen.
+- **Eingebaute Twitch-App:** Die Einrichtung verlangt keine eigene Twitch-App mehr, anmelden und los. Beim Wechsel ziehen deine Belohnungen mit um.
+- **Ansicht Einfach und Suche:** „Einfach“ zeigt nur, was du für den Stream brauchst, Strg+K findet jede Einstellung.
+- **Rückblick nach dem Stream:** was passiert ist, mit bewerteten Momenten.
+- **Stream-Rezepte:** fertige Abläufe für einen Stream, die nie Preise, Effekte oder Hardcore ändern.
+- **Zuschauer-Seite:** eine HTML-Seite, die Zuschauern deine Effekte erklärt; `!effekte` verlinkt sie.
+- **Leistungsanzeige, Sprachwahl, Zugangsschlüssel zum Anzeigen und Erneuern.**
+- **Bits:** Wer in der Cheer-Nachricht einen Effekt nennt, bekommt genau diesen Effekt.
+- **Bessere Werte für neue Installationen:** 20 Kern-Effekte in beide Richtungen und alle Bits-Stufen, Banner und HUD an, Chat-Antworten auf `!wie`/`!effekte` funktionieren ab Werk, eigene Chat-Texte.
+- **Korrekturen:** Die Einrichtung überspringt Zustimmung und Spielauswahl nicht mehr, richtiger Text zu den Twitch-Rechten, klarerer Valve-Hinweis für CS2.
+
+### Außerdem neu seit 2.0
+#### 2.4
 - **Spieler-HUD (Zomboid, Mod 1.5.0):** Gesundheit, Moodles, Wunden je Körperstelle, Infektion, Hände, Beladung und Wetter im Overlay — wenig dauerhaft, mehr bei Bedarf; `!figur` und `!akte` für Zuschauer. Zwei Looks: ruhig und Zomboid.
 - **Simulator:** ein erfundener Spielverlauf, um Overlay, HUD und Effekte ohne laufendes Spiel einzurichten.
 - **Effekt-Tests:** Der Stream-Check merkt sich ein Ergebnis je Effekt, fehlerhafte Effekte lassen sich mit einem Klick auf Twitch pausieren. Läuft in einer Testwelt oder in deinem bestehenden Spielstand, der jetzt auch Waffenzustand, Batterien, fallengelassene Gegenstände, Schlaf und Wetter zurückbekommt.
@@ -59,7 +84,7 @@ All changes: [CHANGELOG.md](https://github.com/Oliverwebdev/ChaosCore/blob/main/
 - **Community-Ziele:** Gemeinsam, Sprint und Tauziehen; Belohnung Effekt, Salve aus 3 oder Ehrung.
 - **Fremde Belohnungen übernehmen** als ChaosCore-Effekt, und ein OBS-Reiter, der erklärt, wozu die Verbindung da ist.
 
-### Außerdem neu seit 2.0
+#### 2.1 bis 2.3
 #### 2.3
 - **Szenen:** Jeder Effekt kann zur kurzen Abfolge werden: Warnung mit Countdown in Overlay, Chat und Spiel, der Effekt, ein optionales Nachspiel und ein Aufräumen, das immer läuft. Überspringst du während der Warnung, bekommt der Zuschauer seine Punkte zurück.
 - **Helfer gegen Chaos** (ab Werk aus): Helfer sammeln gemeinsam Punkte; mit genug Punkten trifft der nächste Chaos-Effekt eine Stufe sanfter.
