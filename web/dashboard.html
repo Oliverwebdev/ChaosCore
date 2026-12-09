@@ -44,6 +44,8 @@
     <div class="brand"><i></i><span id="brand">CHAOSCORE</span></div>
     <div class="chips" id="chips" aria-live="polite"></div>
     <button type="button" id="updateBadge" class="ghostBtn" style="display:none;border-color:var(--accent);color:var(--accent)"></button>
+    <button type="button" id="searchBtn" class="ghostBtn" data-i18n-title="dash.search.btnTitle" title="Alle Einstellungen durchsuchen (Strg+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span data-i18n="dash.search.btn">Suchen</span><kbd data-i18n="dash.search.kbd">Strg K</kbd></button>
+    <div class="levelSwitch" role="group" aria-label="Ansicht" data-i18n-aria="dash.level.aria"><button type="button" data-level-btn="simple" data-i18n="dash.level.simple" data-i18n-title="dash.level.simpleTitle" title="Nur das Wichtigste je Bereich">Einfach</button><button type="button" data-level-btn="pro" data-i18n="dash.level.pro" data-i18n-title="dash.level.proTitle" title="Alle Reiter und Einstellungen">Alles</button></div>
     <button type="button" id="miniToggle" class="ghostBtn" data-i18n="dash.miniToggle" data-i18n-title="dash.miniToggleTitle" title="Wechselt in eine kleine Ansicht mit Warteliste und den wichtigsten Knöpfen">Mini-Ansicht</button>
     <select id="gameProfile" aria-label="Spiel-Profil" data-i18n-aria="dash.gameProfileAria" hidden></select>
     <button type="button" id="openSetup" class="ghostBtn" data-i18n="dash.openSetup">⚙ Einrichtung</button>
@@ -90,7 +92,7 @@
   </div>
   <div class="banner show" id="confidentialBox" hidden>
     <b data-i18n="setup.s3.confT">Login hält nur rund 4 Stunden</b>
-    <div data-i18n="setup.s3.confD" style="margin:4px 0 8px">Deine Twitch-App ist als „Vertraulich“ angelegt. Dann verlängert Twitch den Login nicht, und du musst dich etwa alle 4 Stunden neu anmelden. So wird er dauerhaft: auf dev.twitch.tv eine neue Anwendung registrieren (Kategorie Application Integration, Client-Typ „Öffentlich“, Weiterleitung http://localhost), deren Client-ID in der Einrichtung (Schritt 2) eintragen und einmal anmelden. Wichtig: Belohnungen, die mit der alten App angelegt wurden, kann die neue nicht verwalten - lösche sie vorher im Twitch-Dashboard unter Kanalpunkte, ChaosCore legt sie in Schritt 5 neu an.</div>
+    <div data-i18n="setup.s3.confD" style="margin:4px 0 8px">Deine Twitch-App ist als „Vertraulich“ angelegt. Dann verlängert Twitch den Login nicht, und du musst dich etwa alle 4 Stunden neu anmelden. Am einfachsten: in der Einrichtung (Schritt 2) auf „ChaosCore-App verwenden“ wechseln und einmal anmelden. ChaosCore zieht deine Belohnungen dabei mit um.</div>
     <button type="button" id="confidentialFix" data-i18n="dash.confFix">Client-ID ändern</button>
   </div>
   <!-- Läuft ChaosCore schon in einem anderen Fenster, schließt sich das ältere. -->
@@ -152,6 +154,18 @@
       <ul class="ready-list" id="readyList"><li class="muted" data-i18n="dash.checking">Prüfe …</li></ul>
       <button type="button" class="ghostBtn" id="cockpitToggle" style="margin-top:8px" data-i18n="dash.cockpitOn">Cockpit-Ansicht (zweiter Monitor)</button>
     </div>
+    <div class="card full" id="recipeCard">
+      <h2 data-i18n="dash.recipe.heading">Wie soll der Stream heute werden?</h2>
+      <div class="muted" id="rcExplain" data-i18n="dash.recipe.explain">Ein Stream-Rezept stellt Balance, Helfer, Community-Ziel, Warteschlange und Auto-Lebendig passend zum Abend ein. Preise und die Auswahl der Effekte bleiben, wie sie sind.</div>
+      <div class="rc-grid" id="rcList"></div>
+      <div class="rc-preview" id="rcPreview" hidden></div>
+      <div class="rc-foot">
+        <input id="rcName" class="ss-input" maxlength="40" placeholder="z. B. Freitagabend" data-i18n-ph="dash.recipe.namePh" aria-label="Name für das eigene Rezept" data-i18n-aria="dash.recipe.nameAria">
+        <button type="button" class="ghostBtn" id="rcSave" data-i18n="dash.recipe.save">Aktuellen Stand als Rezept speichern</button>
+        <button type="button" class="ghostBtn" id="rcUndo" hidden>Zurück zu vorher</button>
+      </div>
+      <span class="muted" id="rcMsg" role="status" style="display:block;margin-top:6px"></span>
+    </div>
     <div class="card full" id="streamInfoCard">
         <h2 data-i18n="dash.siHeading">Stream-Infos</h2>
         <div class="muted" data-i18n="dash.siExplain">Titel, Kategorie und Tags direkt bei Twitch ändern - ohne die Twitch-Seite zu öffnen.</div>
@@ -180,6 +194,18 @@
     </details>
       </section>
       <section class="section wide" data-section="session" data-area="stats">
+      <div data-tab="review" class="card" style="grid-column:1/-1" id="reviewCard">
+        <h3 class="q" data-i18n="dash.review.q">Was hat im letzten Stream funktioniert, und was sollte sich ändern?</h3>
+        <div class="ss-head">
+          <h2 style="margin:0" data-i18n="dash.review.heading">Rückblick</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="rvSession" class="ss-input" style="width:auto;min-height:34px" aria-label="Stream wählen" data-i18n-aria="dash.review.pick"></select>
+            <button type="button" id="rvReload" class="ghostBtn" data-i18n="dash.review.reload">Neu laden</button>
+          </div>
+        </div>
+        <div id="rvBody" class="rv-body"><span class="muted" data-i18n="dash.review.loading">Lädt …</span></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0" data-i18n="dash.review.how">Die Chat-Reaktion vergleicht die Nachrichten in der Minute ab dem Effekt mit dem üblichen Chat davor (Bots und !Befehle zählen nicht). „5×“ heißt: fünfmal so viel los wie sonst, „+12“: vorher war es still, danach kamen 12 Nachrichten. Vorschläge ändern nichts von selbst.</p>
+      </div>
       <div data-tab="survive" class="card" style="grid-column:1/-1" data-only="pz" id="pzsCard">
         <div class="ss-head">
           <h2 style="margin:0" data-i18n="dash.pzsHeading">Überleben mit Chat</h2>
@@ -742,7 +768,7 @@
       <div data-tab="look" class="card full" id="lookCard">
         <h3 class="q" data-i18n="dash.q.look">Wie soll ChaosCore aussehen?</h3>
         <h2 data-i18n="dash.lookHeading">Aussehen</h2>
-        <div class="muted" data-i18n="dash.lookExplain">Das Design des Dashboards. Das Aussehen des Overlays (ruhig oder Zomboid) stellst du unter Overlay → Spieler-HUD ein.</div>
+        <div class="muted" data-i18n="dash.lookExplain">Das Design des Dashboards. Das Aussehen des Overlays (ruhig oder Zomboid) stellst du unter Overlay → Studio im Reiter „Größe &amp; Aussehen“ ein.</div>
         <div style="margin-top:10px">
           <div class="themeSwitch" role="group" aria-label="Design">
       <button type="button" class="themeBtn t-dark" data-theme-btn="dark" aria-pressed="false" data-i18n="dash.themeDark">Dunkel</button>
@@ -751,18 +777,23 @@
       <button type="button" class="themeBtn t-zomboid" data-theme-btn="zomboid" aria-pressed="false" data-i18n="dash.themeZomboid" title="Project Zomboid">Zomboid</button>
     </div>
         </div>
+        <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <label for="langSel" data-i18n="dash.langLabel">Sprache</label>
+          <select id="langSel" class="ss-input" style="width:auto"><option value="de">Deutsch</option><option value="en">English</option></select>
+          <span class="muted" id="langMsg" data-i18n="dash.langNote">Gilt für Dashboard, Overlay und Chat-Antworten. Effektnamen und Twitch-Belohnungen behalten ihre Sprache.</span>
+        </div>
       </div>
       <div data-tab="areas" class="card full" id="featCard">
         <h2 data-i18n="dash.featHeading">Bereiche an und aus</h2>
-        <div class="muted" data-i18n="dash.featIntro">Jeder neue Bereich lässt sich einzeln abschalten. Macht einer Ärger, schaltest du nur ihn aus und der Rest läuft weiter.</div>
+        <div class="muted" data-i18n="dash.featIntro">Jeder neue Bereich lässt sich einzeln abschalten. Macht einer Ärger, schaltest du nur ihn aus und der Rest läuft weiter. Spieler-HUD und Chat im Overlay sind derselbe Schalter wie „Im Stream sichtbar“ im Overlay-Studio.</div>
         <div id="featList" style="margin-top:10px"></div>
         <span class="muted" id="featMsg"></span>
       </div>
-      <!-- Erst-Test in echtem CS2: Schritt für Schritt vom Offline-Spiel bis zum offiziellen Casual-Server. -->
+      <!-- Erst-Test in echtem CS2: Schritt für Schritt vom Offline-Spiel bis zum Stream-Abend auf dem eigenen Server. -->
       <div data-tab="games" class="card full" id="vtCard" style="order:3" data-only="cs2">
         <h3 class="q" data-i18n="dash.vtQ">Hast du ChaosCore schon in echtem CS2 getestet?</h3>
         <h2 data-i18n="dash.vtHeading">Erst-Test in CS2</h2>
-        <div class="muted" data-i18n="dash.vtExplain">ChaosCore drückt Tasten für dich. Valve erlaubt das nicht ausdrücklich - darum in dieser Reihenfolge testen: erst offline mit Bots, dann auf einem Community-Server, zuletzt in Casual. In Competitive und Premier laufen ab Werk keine Effekte. Hake jeden Schritt ab - so siehst du, was schon sicher funktioniert.</div>
+        <div class="muted" data-i18n="dash.vtExplain">ChaosCore drückt Tasten für dich. Valve erlaubt das nicht ausdrücklich - darum in dieser Reihenfolge testen: erst offline mit Bots, dann auf einem Community-Server. Offizielle Valve-Server sind nicht Teil des Tests: dort spielst du mit ChaosCore auf eigenes Risiko. Hake jeden Schritt ab - so siehst du, was schon sicher funktioniert.</div>
         <div id="vtList" class="vt-list"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
           <button type="button" id="vtCopy" data-i18n="dash.vtCopy">Ergebnis kopieren</button>
@@ -788,6 +819,7 @@
         <div class="muted" data-i18n="dash.mlExplain">In gesperrten Modi laufen keine Effekte - dort würden fremde Mitspieler mitverlieren. Kanalpunkte werden erstattet, Bits gutgeschrieben und laufen später weiter.</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="switch"><input id="mlEnabled" type="checkbox"><span></span></span><span data-i18n="dash.mlEnabled">Effekte in gesperrten Modi aussetzen</span></label>
         <div id="mlModes" class="ml-modes"></div>
+        <div class="riskNote" id="valveNote"><b data-i18n="dash.valveT">Offizielle Valve-Server</b> <span data-i18n="dash.valveD">Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software Bewegung oder Schießen automatisiert. ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht geprüft. Am sichersten: nur offline, auf eigenen oder auf Community-Servern spielen. Offizielle Server, auch Casual und Deathmatch, auf eigenes Risiko. ChaosCore kann offizielle und Community-Server nicht unterscheiden (CS2 meldet nur den Modus), darum sperrt die Liste oben nur Modi.</span></div>
         <span class="muted" id="mlMsg" style="display:block;margin-top:6px"></span>
       </div>
       <div data-tab="auto" class="card" style="order:4">
@@ -845,9 +877,9 @@
       </section>
       <section class="section" data-section="chat" data-area="community">
       <!-- Automatische Chatbefehle und Moderatorrechte (chat-commands.js) -->
-      <div data-tab="goal" class="card full" id="autoCmdCard">
+      <div data-tab="goal" class="card full" id="autoCmdCard" data-search="Chat-Antworten Chatbefehle chat replies commands !wie !effekte !effekt !cc Moderatoren">
         <h2 data-i18n="dash.acHeading">Befehle, die ChaosCore mitbringt</h2>
-        <div class="muted" data-i18n="dash.acIntro">Diese Befehle kommen automatisch mit. Jeden kannst du umbenennen oder abschalten. Antworten im Chat brauchen eingeschaltete Chat-Antworten; !figur und !akte zeigen ihre Karte im Overlay auch ohne.</div>
+        <div class="muted" data-i18n="dash.acIntro">Diese Befehle kommen automatisch mit und antworten im Chat, solange der Bereich „Automatische Chatbefehle“ an ist. Jeden kannst du umbenennen oder abschalten. Die Chat-Ansagen unten (Effekt angekündigt, Season) sind davon getrennt.</div>
         <div id="acList" style="margin-top:10px"></div>
         <div class="row2" style="margin-top:8px">
           <div><label class="muted" for="acCool" data-i18n="dash.acCool">Abklingzeit je Befehl (Sek.)</label><input id="acCool" class="ss-input" type="number" min="5" max="600"></div>
@@ -870,6 +902,11 @@
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="chatAnnounceSeasonEndingSoon"> <span data-i18n="dash.chatAnnounceSeasonEndingSoon">Ankündigen, wenn die Season bald endet</span></label>
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="chatAnnounceSeasonWinner"> <span data-i18n="dash.chatAnnounceSeasonWinner">Neuen Season-Sieger ankündigen</span></label>
         </div>
+        <details style="margin-top:10px" id="chatTextsBox">
+          <summary data-i18n="dash.chatTextsT">Eigene Texte für die Ansagen</summary>
+          <div class="muted" style="margin:6px 0" data-i18n="dash.chatTextsD">Leer lassen = eingebauter Text. Platzhalter in geschweiften Klammern werden ersetzt.</div>
+          <div class="stack" id="chatTexts"></div>
+        </details>
         <div class="row2" style="margin-top:8px">
           <button class="primary" id="chatSave" data-i18n="dash.chatSave">Chat-Einstellungen speichern</button>
         </div>
@@ -975,9 +1012,9 @@
         <h2 data-i18n="dash.dirHeading">Hilfe und Chaos</h2>
         <div class="muted" data-i18n="dash.dirExplain">Jeder Zomboid-Effekt hilft dir (♥) oder macht dir das Leben schwer (☠) – und es gibt ihn für Kanalpunkte und für Bits. Wähle eine Vorgabe; danach kannst du jeden Effekt einzeln an- und ausschalten.</div>
         <div class="dir-modes" role="radiogroup">
+          <label class="dir-mode"><input type="radio" name="dirMode" value="all"> <span><b data-i18n="dash.dirAll">Beides für alle (empfohlen)</b><small data-i18n="dash.dirAlld">Mit Kanalpunkten und mit Bits kann man dir helfen oder schaden. Wer cheert, wählt per Nachricht: Effektname („Cheer500 Hubschrauber“) oder „hilfe“, sonst kommt Chaos.</small></span></label>
           <label class="dir-mode"><input type="radio" name="dirMode" value="points-help"> <span><b data-i18n="dash.dirPH">Kanalpunkte helfen, Bits schaden</b><small data-i18n="dash.dirPHd">Zuschauer retten dich mit Punkten, wer cheert, schickt Zombies.</small></span></label>
           <label class="dir-mode"><input type="radio" name="dirMode" value="points-harm"> <span><b data-i18n="dash.dirPX">Kanalpunkte schaden, Bits helfen</b><small data-i18n="dash.dirPXd">Chaos für alle, Rettung kostet Bits.</small></span></label>
-          <label class="dir-mode"><input type="radio" name="dirMode" value="all"> <span><b data-i18n="dash.dirAll">Beides überall</b><small data-i18n="dash.dirAlld">Alle Effekte für Punkte und Bits. Bei gleichem Bits-Betrag entscheidet die Cheer-Nachricht („hilfe“ oder „chaos“).</small></span></label>
           <label class="dir-mode" id="dirCustomOpt"><input type="radio" name="dirMode" value="custom"> <span><b data-i18n="dash.dirCustom">Eigene Auswahl</b><small data-i18n="dash.dirCustomd">Du hast Effekte einzeln umgeschaltet. Eine Vorgabe oben setzt alles wieder passend.</small></span></label>
         </div>
         <span class="muted" id="dirMsg" style="display:block;margin-top:6px"></span>
@@ -1183,6 +1220,28 @@
       </div>
       </section>
       <section class="section" data-section="history" data-area="community">
+      <div data-tab="page" class="card full" id="viewerPageCard">
+        <h3 class="q" data-i18n="dash.vp.q">Wie erfahren Zuschauer, was sie alles auslösen können?</h3>
+        <h2 data-i18n="dash.vp.heading">Zuschauer-Seite</h2>
+        <div class="muted" data-i18n="dash.vp.explain">Eine Seite mit allen aktiven Effekten, Preisen und Beschreibungen. ChaosCore läuft nur auf deinem PC, deshalb lädst du die Seite als eine Datei herunter und legst sie öffentlich ab (zum Beispiel bei GitHub Pages). Den Link trägst du hier ein: Er erscheint im Panel-Text und bei !effekte.</div>
+        <div class="vp-grid">
+          <div class="vp-side">
+            <div class="vp-counts muted" id="vpCounts"></div>
+            <div class="vp-acts">
+              <button type="button" class="primary" id="vpDownload" data-i18n="dash.vp.download">Seite herunterladen</button>
+            </div>
+            <label class="muted" for="vpUrl" style="display:block;margin-top:14px" data-i18n="dash.vp.urlL">Öffentliche Adresse der Seite (optional)</label>
+            <div class="vp-url"><input id="vpUrl" class="ss-input" maxlength="300" placeholder="https://name.github.io/effekte.html"><button type="button" class="ghostBtn" id="vpSave" data-i18n="dash.vp.save">Speichern</button></div>
+            <label class="vp-check"><input type="checkbox" id="vpMoments"> <span data-i18n="dash.vp.moments">Die stärksten Momente des letzten Streams zeigen</span></label>
+            <label class="vp-check"><input type="checkbox" id="vpNames"> <span data-i18n="dash.vp.names">Dabei die Namen der Zuschauer nennen</span></label>
+            <label class="muted" for="vpPanel" style="display:block;margin-top:14px" data-i18n="dash.vp.panelL">Text für ein Twitch-Panel</label>
+            <textarea id="vpPanel" class="ss-input" rows="8" readonly></textarea>
+            <button type="button" class="ghostBtn" id="vpCopy" data-i18n="dash.vp.copy">Panel-Text kopieren</button>
+            <span class="muted" id="vpMsg" role="status" style="display:block;margin-top:6px"></span>
+          </div>
+          <iframe id="vpFrame" class="vp-frame" title="Vorschau der Zuschauer-Seite" sandbox="allow-scripts" data-i18n-title="dash.vp.frameT"></iframe>
+        </div>
+      </div>
       <div data-tab="people" class="card full" id="chatNowCard">
         <h2 data-i18n="dash.cnHeading">Gerade im Chat</h2>
         <div class="muted" data-i18n="dash.cnIntro">Nur für dich, nie im Overlay. Twitch zählt, wer mit dem Chat verbunden ist (nicht jeden, der zuschaut), und aktualisiert das mit ein paar Minuten Verzögerung.</div>
@@ -1220,7 +1279,7 @@
       <div data-tab="games" class="card" style="order:1" id="gamesCard">
         <h3 class="q" data-i18n="dash.q.games">Welche Spiele streamst du?</h3>
         <h2 data-i18n="dash.gmHeading">Deine Spiele</h2>
-        <div class="muted" data-i18n="dash.gmExplain">Jedes Spiel hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Beim Wechsel schaltet ChaosCore die Belohnungen des alten Spiels auf Twitch aus und die des neuen an – mit einem Klick, oben neben „Einrichtung“.</div>
+        <div class="muted" data-i18n="dash.gmExplain">Jedes Spiel hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Beim Wechsel löscht ChaosCore die Belohnungen des alten Spiels auf Twitch (Twitch erlaubt nur 50 pro Kanal) und legt die des neuen an. Preise und Schalter jedes Spiels bleiben in ChaosCore gespeichert und kommen beim Zurückwechseln wieder – mit einem Klick, oben neben „Einrichtung“.</div>
         <div id="gmList" class="gm-list" style="margin-top:8px"></div>
         <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="gmTwitch" checked> <span><span data-i18n="dash.gmTwitchSwitch">Beim Wechsel Twitch-Belohnungen umstellen</span><br><small class="muted" data-i18n="dash.gmTwitchSwitchHint">Zum Testen ausschalten: Dann wechselt nur ChaosCore das Spiel, deine Belohnungen auf Twitch bleiben, wie sie sind. Einlösungen von Belohnungen des anderen Spiels werden dann ignoriert.</small></span></label>
         <span class="muted" id="gmMsg" style="display:block;margin-top:6px"></span>
@@ -1394,6 +1453,25 @@
         <div class="muted" style="margin-top:10px" data-only="cs2" data-i18n="dash.selftestHint">Profil-Selbsttest: prüft jede konfigurierte Aktion des aktiven Spiel-Profils gegen deine Tastenbelegung (ohne tatsächlich Tasten zu senden) — findet Tippfehler, bevor ein Zuschauer sie auslöst.</div>
         <div id="selftestList" class="muted" data-only="cs2"></div>
         <button id="selftestBtn" style="margin-top:6px" data-only="cs2" data-i18n="dash.selftestBtn">Profil-Selbsttest</button>
+      </div>
+      <div data-tab="pc" class="card" style="order:8" id="perfCard">
+        <h3 class="q" data-i18n="dash.perf.q">Was kostet ChaosCore deinen PC?</h3>
+        <h2 data-i18n="dash.perf.heading">Leistung</h2>
+        <div id="perfBody" class="perf-body"><span class="muted" data-i18n="dash.checking">Prüfe …</span></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0" data-i18n="dash.perf.note">ChaosCore misst sich selbst (alle 10 Sekunden) und jedes Overlay misst sich in OBS (einmal pro Minute). Spiel und OBS selbst misst ChaosCore nicht. Die Gesamtlast zeigt OBS unter Docks → Statistiken.</p>
+      </div>
+      <div data-tab="pc" class="card" style="order:9" id="accessCard" data-search="Admin-Schlüssel Schlüssel Token Stream Deck OBS-Dock Dock Skript API">
+        <h3 class="q" data-i18n="dash.q.access">ChaosCore aus OBS, vom Stream Deck oder einem Skript steuern?</h3>
+        <h2 data-i18n="dash.accessHeading">Zugang für andere Programme</h2>
+        <div class="muted" data-i18n="dash.accessExplain">Diese Adresse öffnet das Dashboard ohne Einrichtung, z. B. als benutzerdefiniertes Browser-Dock in OBS (Docks → Benutzerdefinierte Browser-Docks). Skripte und Stream-Deck-Plugins schicken den Schlüssel im Kopf „x-admin-token“. Wer den Schlüssel kennt, darf alles im Dashboard: nie im Stream zeigen.</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <input id="accessUrl" class="ss-input" readonly style="flex:1;min-width:220px" value="••••••••" aria-label="Dock-Adresse">
+          <button type="button" id="accessShow" data-i18n="dash.accessShow">Anzeigen</button>
+          <button type="button" id="accessCopy" data-i18n="dash.accessCopy">Adresse kopieren</button>
+          <button type="button" id="accessKey" data-i18n="dash.accessKey">Nur Schlüssel kopieren</button>
+        </div>
+        <div style="margin-top:10px"><button type="button" class="danger" id="accessRotate" data-i18n="dash.accessRotate">Neuen Schlüssel erzeugen</button></div>
+        <span class="muted" id="accessMsg" style="display:block;margin-top:6px"></span>
       </div>
       <div data-tab="pc" class="card" style="order:9" id="hkCard">
         <h3 class="q" data-i18n="dash.q.hotkeys">Mit Tasten steuern, ohne aus dem Spiel zu gehen?</h3>
@@ -1627,6 +1705,14 @@
   </div>
 </dialog>
 <div id="toast" class="toast" role="status"></div>
+<div id="searchBox" class="searchBox" hidden>
+  <div class="searchPanel" role="dialog" aria-modal="true" aria-labelledby="searchInput">
+    <input type="search" id="searchInput" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="searchList" aria-label="Dashboard durchsuchen" data-i18n-aria="dash.search.aria" placeholder="Was suchst du? z. B. Cooldown, Not-Aus, Sicherung" data-i18n-ph="dash.search.ph">
+    <ul id="searchList" role="listbox"></ul>
+    <p id="searchEmpty" class="muted" hidden data-i18n="dash.search.empty">Nichts gefunden. Versuch ein anderes Wort.</p>
+    <p class="searchHint muted" data-i18n="dash.search.hint">↑ ↓ wählen · Enter öffnen · Esc schließen</p>
+  </div>
+</div>
 <input type="file" id="fxImportFile" accept=".json,application/json" hidden>
 <script src="/i18n.js"></script>
 <script>
@@ -1660,6 +1746,12 @@
   //@include dashboard/rules.js
   //@include dashboard/cockpit.js
   //@include dashboard/viewers-now.js
+  //@include dashboard/search.js
+  //@include dashboard/review.js
+  //@include dashboard/recipes.js
+  //@include dashboard/viewer-page.js
+  //@include dashboard/perf.js
+  //@include dashboard/access.js
 })();
 </script>
 </body>

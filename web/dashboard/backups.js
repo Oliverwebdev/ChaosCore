@@ -2,7 +2,7 @@
 const BK_REASONS = {
   manual: ['dash.bkWhyManual', 'von dir angelegt'], start: ['dash.bkWhyStart', 'täglich beim Start'], migrate: ['dash.bkWhyMigrate', 'vor dem Umbau der Einstellungen'], update: ['dash.bkWhyUpdate', 'vor einem Update'],
   import: ['dash.bkWhyImport', 'vor einem Import'], preset: ['dash.bkWhyPreset', 'vor einem Preset'], game: ['dash.bkWhyGame', 'vor einem Spielwechsel'],
-  restore: ['dash.bkWhyRestore', 'vor dem Wiederherstellen'],
+  restore: ['dash.bkWhyRestore', 'vor dem Wiederherstellen'], recipe: ['dash.bkWhyRecipe', 'vor einem Stream-Rezept'],
 };
 const bkSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 

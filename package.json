@@ -25,6 +25,7 @@
     "doctor": "node --disable-warning=ExperimentalWarning scripts/doctor.js",
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "test": "node --disable-warning=ExperimentalWarning test/run-test.js",
+    "test:unit": "node --disable-warning=ExperimentalWarning test/run-unit.mjs",
     "lint": "eslint .",
     "test:windows": "node --disable-warning=ExperimentalWarning test/windows-test.js",
     "dashboard": "node --disable-warning=ExperimentalWarning scripts/dashboard.js",

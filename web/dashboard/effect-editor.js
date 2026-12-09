@@ -117,6 +117,12 @@ const fx = (() => {
   };
   const OPTIONAL_ENUM = new Set(['stat2', 'form']);
   const itemsText = (v) => (Array.isArray(v) ? v.map((alts) => (Array.isArray(alts) ? alts.join('|') : alts)).join(', ') : '');
+  // wie itemDisplay (src/games/pz-blocks.js): bekannte Gegenstände mit Namen, sonst aus der Schreibweise abgeleitet
+  const itemsReadable = (v) => (Array.isArray(v) ? v.map((alts) => {
+    const key = String((Array.isArray(alts) ? alts[0] : alts) || '').replace(/^Base\./, '');
+    const known = S.game.itemNames?.[key];
+    return known ? known[document.documentElement.lang === 'en' ? 1 : 0] : key.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+  }).join(', ') : '');
   const itemsParse = (t) => String(t || '').split(',').map((x) => x.split('|').map((y) => y.trim()).filter(Boolean)).filter((x) => x.length);
   const namesParse = (t) => String(t || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4);
   // Wertefelder eines Bausteins in einen Container zeichnen
@@ -203,8 +209,8 @@ const fx = (() => {
     // Klartext wie auf der Effekt-Karte (lokal, ohne Balance-Werte)
     const g = m.steps[0].game, a = g.args;
     const sentence = {
-      give: () => tr('dash.fxGsGive', 'Schenkt {n}× {items}.').replace('{n}', a.count || 1).replace('{items}', itemsText(a.items).replace(/Base\./g, '') || '…'),
-      stat: () => tr('dash.fxGsStat', '{stat} ändert sich um {p} % des Bereichs.').replace('{stat}', a.stat || '…').replace('{p}', Math.round((a.delta || 0) * 100)),
+      give: () => tr('dash.fxGsGive', 'Schenkt {n}× {items}.').replace('{n}', a.count || 1).replace('{items}', itemsReadable(a.items) || '…'),
+      stat: () => tr('dash.fxGsStat', '{stat} ändert sich um {p} (Skala 0–100).').replace('{stat}', a.stat || '…').replace('{p}', Math.round((a.delta || 0) * 100)),
       heal: () => tr('dash.fxGsHeal', 'Stoppt Blutungen, etwas Gesundheit, weniger Schmerz. Heilt keine Infektion.'),
       injury: () => tr('dash.fxGsInjury', 'Leichter Kratzer an Arm oder Bein, nie infiziert.'),
       noise: () => tr('dash.fxGsNoise', 'Lauter Lärm (Umkreis {r} Felder) lockt Zombies an.').replace('{r}', a.radius || 25),

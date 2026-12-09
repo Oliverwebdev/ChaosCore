@@ -29,6 +29,77 @@ Overlay rework, part 2 (after feedback on 2.4.0). Tested against the simulator a
   with role, subscription, chat colour, account age, follow date on click and what the person triggered in
   ChaosCore. Needs the new Twitch permission `moderator:read:chatters`: log in again once.
 
+Further work after the review from all perspectives. Tested against mocked Twitch and the simulator only;
+the acceptance checklist is section 8 of `docs/dev/INGAME-TESTPLAN.md`.
+
+### Added
+- **Built-in Twitch app:** ChaosCore ships its own public client ID, so setup no longer needs a Twitch developer
+  app. Switching from an own app asks first and removes only the rewards the old app created.
+- **Simple and full view** in the dashboard: "Simple" shows the everyday tabs of each area, "+N more" the rest.
+  **Search** across all settings (Ctrl+K) jumps to the right tab.
+- **Post-stream review** (Stats → Review): duration, effects, viewers, refunds, the strongest moments and
+  suggestions for prices and selection, each with its reason and a button. Nothing changes on its own.
+- **Moment rating:** the chat messages in the minute after an effect, compared with the usual chat before it.
+  Only counts are stored, no texts; bots and `!commands` don't count; no chat data means no rating.
+- **Stream recipes** (Live): set balance, mercy rule, helpers, goal kind, queue length and auto-alive for an
+  evening in one click, with a preview, own recipes and one step back. Prices, effect selection and hardcore are
+  never changed. A backup is made first (at most every 6 hours).
+- **Viewer page** (Community → Viewer page): all active effects with price and description as one HTML file to
+  put online (ChaosCore itself is not reachable from outside), a Twitch panel text, and `!effekte` appends the
+  public link. Viewer names only when turned on.
+- **Performance** (ChaosCore & PC): ChaosCore's own CPU and memory, and every OBS overlay measures itself (frames
+  per second, time blocking the browser). A heavy overlay gets a status dot and a "low-power mode" button.
+- CS2: note on Valve's automation rule (since August 2024) next to the game mode lock.
+
+### Changed
+- Installer warning (unsigned) explained in the README, including how to check the checksum with `certutil`.
+
+### Fixed
+- Flaky test "game switch … real redemption in the simulator is refunded": the Twitch mock now sends keepalives.
+
+Fixes and defaults after the review from ten user perspectives. Tested against mocked Twitch and the simulator
+only; the acceptance checklist is section 9 of `docs/dev/INGAME-TESTPLAN.md`.
+
+### Fixed
+- **Setup with the built-in Twitch app skipped step 1:** a new user landed directly at the login, without game
+  choice and consent, got CS2 rewards and could not start at the end. Step 1 can no longer be skipped. A browser
+  test walks through the setup of a new user.
+- Chat commands (`!wie`, `!effekte`, `!effekt`) and moderator confirmations (`!cc …`) stayed silent while chat
+  announcements were off. They now always answer; the switch only controls announcements.
+- The permission text in setup listed the wrong permissions. Setup now offers **standard** (rewards, Bits, chat)
+  or **extended** permissions (also clips, follows, moderation) and says which one is active.
+- The player HUD no longer appears in the CS2 overlay (it only has data in Project Zomboid).
+- The CPU warning fired on every start: the first minute no longer counts, and the status dot needs 30 seconds of
+  load in a row.
+
+### Changed
+- **New installs start with sensible defaults:** effect banner and player HUD are on; Project Zomboid starts with
+  "both for everyone" (20 core effects for channel points, help and chaos; all Bits tiers). Existing installs keep
+  their settings.
+- **Bits in Project Zomboid:** naming an effect in the cheer message picks exactly that effect if the amount
+  covers it (`Cheer500 Helicopter`); "help"/"chaos" picks the direction; otherwise the highest tier as before.
+  `!effekt <name>` explains how to cheer for it.
+- CS2: the Valve note and the first-test checklist no longer recommend official Casual servers. ChaosCore cannot
+  tell official and community servers apart (CS2 only reports the mode); the safe path is offline, own or
+  community servers.
+- Effect texts use readable item names ("tin of beans" instead of `TinnedBeans`) and "scale 0–100" instead of
+  "% of the range".
+- Effect pickers (raid, follow, automation) are grouped by channel points/Bits and help/chaos.
+- With two games the game picker sits in the top bar instead of taking two extra rows.
+- Search also finds overlay studio windows and their settings (player HUD, banner, chat), language and chat replies.
+- Overlay sample data shows help vs. chaos, survival and helpers instead of zeros.
+- Outdated texts: game switch (rewards are deleted, not turned off), setup step 5, Settings → Look, the
+  `start.bat` window title, the dashboard handbook section.
+
+### Added
+- **Language switch** (Settings → Look): German or English for dashboard, overlay and chat replies.
+- **Access for other programs** (ChaosCore & PC): show and copy the dashboard address for an OBS dock or the
+  admin key for Stream Deck plugins and scripts, and create a new key if it was ever visible.
+- **Own texts for chat announcements** (effect triggered, death by an effect, season ending, season winner) with
+  placeholders.
+- `!cc status` for moderators: paused or not, what is running, queue length.
+- Hint in the app that ChaosCore works in Project Zomboid single player only.
+
 
 Overlay and usability rework, Zomboid mod 1.5.0. Published as a test release: everything below is tested against a simulated game and mocked Twitch, not yet in the real game. Every new
 area can be turned off on its own under Settings → Areas. The first start creates a backup "before the settings

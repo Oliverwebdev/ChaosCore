@@ -112,6 +112,11 @@ export function openDb(file) {
       SUM(status = 'failed') AS failed, MAX(ts) AS last FROM redemptions GROUP BY action_id`),
     waits: db.prepare(`SELECT AVG(started_at - queued_at) AS avg FROM redemptions WHERE status = 'done' AND started_at IS NOT NULL AND queued_at IS NOT NULL AND ts > ?`),
     recent: db.prepare('SELECT id, ts, user_name, action_id, cost, status, reason FROM redemptions ORDER BY id DESC LIMIT ?'),
+    // Rückblick (stream-review.js): Sitzungen mit Einlösungen und alle Zeilen einer Sitzung
+    sessionList: db.prepare(`SELECT s.id, s.started_at, s.last_seen, COUNT(r.id) AS n FROM sessions s JOIN redemptions r ON r.session_id = s.id
+      GROUP BY s.id ORDER BY s.id DESC LIMIT ?`),
+    sessionRows: db.prepare(`SELECT id, ts, user_id, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at
+      FROM redemptions WHERE session_id = ? ORDER BY id ASC LIMIT 5000`),
     evAdd: db.prepare('INSERT INTO redemption_events (red_id, ts, step, detail) VALUES (?, ?, ?, ?)'),
     evList: db.prepare('SELECT ts, step, detail FROM redemption_events WHERE red_id = ? ORDER BY id ASC LIMIT 200'),
     evPrune: db.prepare('DELETE FROM redemption_events WHERE ts < ?'),
@@ -208,6 +213,11 @@ export function openDb(file) {
     perAction: () => q.perAction.all().map((r) => ({ id: r.action_id, n: Number(r.n), done: Number(r.done), refunded: Number(r.refunded), failed: Number(r.failed), last: Number(r.last) })),
     avgWaitMs: () => Math.round(Number(q.waits.get(Date.now() - 14 * 86400000).avg) || 0),
     recentDone: (n = 8) => q.recentDone.all(n).map((r) => ({ user: r.user_name, actionId: r.action_id, ts: Number(r.finished_at) })),
+    sessionList: (n = 10) => q.sessionList.all(n).map((r) => ({ id: Number(r.id), startedAt: Number(r.started_at), lastSeen: Number(r.last_seen), n: Number(r.n) })),
+    sessionRows: (sid) => q.sessionRows.all(sid).map((r) => ({
+      id: Number(r.id), ts: Number(r.ts), userId: r.user_id, user: r.user_name, actionId: r.action_id, category: r.category, cost: Number(r.cost) || 0,
+      status: r.status, reason: r.reason, queuedAt: Number(r.queued_at) || null, startedAt: Number(r.started_at) || null, finishedAt: Number(r.finished_at) || null,
+    })),
     recent: (n = 15) => q.recent.all(n).map((r) => ({ ...r, ts: Number(r.ts), cost: Number(r.cost) })),
     kvGet(k, d = null) { const r = q.kvGet.get(k); return r ? JSON.parse(r.v) : d; },
     kvSet(k, v) { q.kvSet.run(k, JSON.stringify(v)); },

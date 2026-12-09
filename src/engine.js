@@ -10,7 +10,7 @@ import { PZ_BLOCKS, PZ_REASONS, modSupports, withBalance } from './games/pz-bloc
 import { applyStrength, isModEffect, pickPool, whenProblem } from './games/pz-effects.js';
 import { getProfile } from './games/index.js';
 import { CHUNK_MS, menuAction, menuChatText, templateTitle } from './bits-menu.js';
-import { ACCESS_CACHE_MS, CHAT_TEXT, FAIL_TRIGGER, GOLDEN, VOTE_RE, accessDeniedReason, chatLocale, coolKey, isBitsItem, isDry, isGolden, isOverlayOnly, pickBitsTier, real, withOverrides } from './engine-shared.js';
+import { ACCESS_CACHE_MS, CHAT_TEXT, FAIL_TRIGGER, GOLDEN, VOTE_RE, accessDeniedReason, chatLocale, chatText, coolKey, isBitsItem, isDry, isGolden, isOverlayOnly, pickBitsTier, real, withOverrides } from './engine-shared.js';
 import { EngineBits } from './engine-bits.js';
 import { EngineGoals } from './engine-goals.js';
 import { EngineSpecials } from './engine-specials.js';
@@ -198,7 +198,7 @@ export class Engine extends EventEmitter {
     this.fx('season_end', winner ? { winner: winner.name, chaos: winner.chaos } : {});
     // "neuer Season-Sieger" im Chat - nur wenn es wirklich einen Sieger
     // gab (niemand teilgenommen -> keine Nachricht, die nur verwirren würde).
-    if (winner && this.cfg.chat?.announceSeasonWinner) this.sendChat(CHAT_TEXT.seasonWinner[chatLocale(this.cfg)](winner.name, winner.chaos));
+    if (winner && this.cfg.chat?.announceSeasonWinner) this.sendChat(chatText(this.cfg, 'seasonWinner', winner.name, winner.chaos));
     this.emitState();
     return winner;
   }
@@ -220,7 +220,7 @@ export class Engine extends EventEmitter {
     const endingSoonMs = Number(process.env.UCC_SEASON_ENDING_SOON_MS) || 3600000;
     if (this.cfg.chat?.announceSeasonEndingSoon && remainMs <= endingSoonMs && this._seasonEndingSoonAnnouncedFor !== this.season.startedAt) {
       this._seasonEndingSoonAnnouncedFor = this.season.startedAt;
-      this.sendChat(CHAT_TEXT.seasonEndingSoon[chatLocale(this.cfg)]());
+      this.sendChat(chatText(this.cfg, 'seasonEndingSoon'));
     }
   }
 
@@ -283,17 +283,20 @@ export class Engine extends EventEmitter {
   fx(type, data = {}) { this.emit('fx', { type, ...data }); }
 
   announceChaosDeath(user, title) {
-    if (this.cfg.stats?.announceChaosDeath && user && title) this.sendChat(CHAT_TEXT.chaosDeath[chatLocale(this.cfg)](user, title));
+    if (this.cfg.stats?.announceChaosDeath && user && title) this.sendChat(chatText(this.cfg, 'chaosDeath', user, title));
   }
 
   // ---------- Chat ----------
   // Ein Fehlschlag beim Senden (z. B. Scope fehlt, Twitch kurz nicht erreichbar) darf nie den
   // laufenden Betrieb stören - deshalb hier bewusst gefangen statt durchgereicht, wie schon beim
   // Status-Update einer Einlösung an Twitch.
-  sendChat(text) {
-    if (!this.cfg.chat?.enabled) return;
+  // always: Antwort auf einen Befehl (!wie, !cc …) - kommt auch ohne eingeschaltete Chat-Ansagen.
+  sendChat(text, always = false) {
+    if (!always && !this.cfg.chat?.enabled) return;
     this.twitch.sendChatMessage(text).catch((e) => logger.warn(`Chat-Nachricht konnte nicht gesendet werden: ${e.message}`));
   }
+
+  replyChat(text) { this.sendChat(text, true); }
 
   // Eingebaute Bremse: Mindest-Abklingzeit zwischen zwei Antworten auf
   // DENSELBEN Befehl (statisch oder der eingebaute Statistik-Befehl), damit viele gleichzeitige
@@ -674,7 +677,8 @@ export class Engine extends EventEmitter {
   async runFast(item) {
     const { action, cat } = item;
     const eff = action.effect || {};
-    if (item.dbId) this.db.set(item.dbId, 'running', { started: Date.now() });
+    item.startedAt = Date.now();
+    if (item.dbId) this.db.set(item.dbId, 'running', { started: item.startedAt });
     try {
       if (eff.overlay) {
         const choice = pick(eff.options);
@@ -723,6 +727,7 @@ export class Engine extends EventEmitter {
     const { action, cat } = item;
     const now = Date.now();
     this.current = { item, title: action.title, user: item.user, color: cat.color, flavor: action.flavor, startedAt: now, endsAt: null, untilStop: false, handle: null };
+    item.startedAt ??= now;
     if (item.dbId) this.db.set(item.dbId, 'running', { started: now });
     // Bits bekommen einen größeren Auftritt - der Betrag nur beim ersten Abschnitt eines Kaufs.
     this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, test: !!item.test,
@@ -822,6 +827,8 @@ export class Engine extends EventEmitter {
     }
     if (item.creditId) { this.db.creditDelete(item.creditId); item.creditId = null; this.refreshCredits(); }
     this.db.set(item.dbId, 'done', { finished: Date.now() });
+    // Moment-Wertung (moments.js): wie stark reagiert der Chat in der Minute ab dem Effekt?
+    this.moments?.track({ redId: item.dbId, sessionId: this.db.session(), actionId: action.id, startTs: item.startedAt });
     this.factionCount(item);
     this.checkMilestone(action);
     if (item.userId) { // anonyme Cheers und der Gemeinschaftstopf haben keinen Zuschauer
@@ -836,7 +843,7 @@ export class Engine extends EventEmitter {
     // "ChaosCore meldet sich selbst im Chat" bei eigenen Ereignissen -
     // nur für echte, von einem Zuschauer ausgelöste Effekte (die obige Prüfung auf item.test/
     // item.system hat test/system-Fälle schon vorher verlassen), nicht für Dashboard-Testläufe.
-    if (this.cfg.chat?.announceEffect) this.sendChat(CHAT_TEXT.effect[chatLocale(this.cfg)](item.user, action.title));
+    if (this.cfg.chat?.announceEffect) this.sendChat(chatText(this.cfg, 'effect', item.user, action.title));
     this.history.unshift({ user: item.user, title: action.title, color: cat.color, ts: Date.now() });
     this.history.length = Math.min(this.history.length, 10);
     if (!item.bits && !item.bitsMenu) await this.setStatus(item, 'FULFILLED');
@@ -1097,6 +1104,7 @@ export class Engine extends EventEmitter {
   refreshCredits() { if (!this.closed) { this.credits = this.db.creditList(); this.emitState(); } }
 
   close() {
+    this.moments?.close();
     this.closed = true;
     clearInterval(this.creditTick);
     clearInterval(this.decay);

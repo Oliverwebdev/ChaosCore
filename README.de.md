@@ -35,8 +35,8 @@ Sie geben Twitch-**Kanalpunkte** oder **Bits** aus, und in deinem Spiel passiert
 Läuft komplett auf deinem PC. Keine Cloud, kein Konto bei uns, kein Stream-Key, kein Speicherzugriff aufs Spiel.
 
 <p align="center">
-  <img src="docs/images/overlay.png" alt="ChaosCore OBS overlay: alert, queue, history, chaos meter and session stats" width="100%">
-  <br><sub>Das OBS-Overlay im CS2-Stream: Alert, Warteschlange, letzte Effekte, Chaos-Level, Top-Einlöser und Session Stats (Beispieldaten).</sub>
+  <img src="docs/images/overlay.png" alt="ChaosCore-OBS-Overlay in CS2: Effekt-Banner, Warteschlange, letzte Effekte, Chaos-Level, Season-Rangliste, Bits-Moment und Session Stats" width="100%">
+  <br><sub>Das OBS-Overlay in CS2: Effekt-Banner mit dem, was Zuschauer gerade einlösen können, Warteschlange, letzte Effekte, Chaos-Level, Season-Rangliste, Bits-Moment und Session Stats (Beispieldaten).</sub>
 </p>
 
 ## Warum es ChaosCore gibt
@@ -54,17 +54,31 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 
 1. Die `Setup.exe` herunterladen und doppelklicken. Keine Administrator-Rechte, nichts
    nachzuinstallieren — Node.js und AutoHotkey sind dabei.
-2. Das Einrichtungs-Fenster führt dich in etwa fünf Minuten durch alles: Twitch-App, Anmeldung, welche
-   Spiele du streamst, Spieldateien bzw. die Zomboid-Mod, Belohnungen. Jeder Schritt wird geprüft und erklärt.
+2. Das Einrichtungs-Fenster führt dich in etwa fünf Minuten durch alles: welche Spiele du streamst, Anmeldung bei Twitch (ohne
+   eigene Twitch-App, mit Standard- oder erweiterten Rechten), Spieldateien bzw. die Zomboid-Mod, Belohnungen. Jeder Schritt wird geprüft und erklärt.
 3. In OBS eine **Browser-Quelle** anlegen: `http://127.0.0.1:7788/overlay`, 1920 × 1080. Fertig.
 
 Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 
 > **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.4 Beta**). CS2 ist live in CS2 und OBS
-> unter Windows getestet, Project Zomboid im echten Spiel. Die neuesten Funktionen (Spieler-HUD, Effekt-Tests,
-> Bibliothek, Live-Cockpit, Szenen, Helfer gegen Chaos) sind bisher nur gegen ein simuliertes Spiel getestet. Rechne mit Ecken und Kanten —
+> unter Windows getestet, Project Zomboid im echten Spiel. Die neuesten Funktionen (Overlay-Studio, Spieler-HUD,
+> Effekt-Tests, Rückblick, Stream-Rezepte, Zuschauer-Seite) sind bisher nur gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet. Rechne mit Ecken und Kanten —
 > [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
-> Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist.
+> Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist (siehe unten).
+
+<details>
+<summary><b>Windows warnt „Der Computer wurde durch Windows geschützt“?</b></summary>
+
+Das passiert bei Programmen ohne kostenpflichtiges Code-Signing-Zertifikat, die noch wenige Leute
+heruntergeladen haben. Es heißt nicht, dass etwas mit der Datei nicht stimmt. Klicke auf
+**Weitere Informationen** und dann auf **Trotzdem ausführen**.
+
+Wer sichergehen will: Jedes Release enthält `SHA256SUMS.txt` mit den Prüfsummen aller Dateien, vom
+Entwickler signiert (`SHA256SUMS.txt.sig`). In der Eingabeaufforderung zeigt
+`certutil -hashfile ChaosCore-…-Setup.exe SHA256` die Prüfsumme deiner Datei, sie muss mit der Zeile in
+`SHA256SUMS.txt` übereinstimmen. Updates aus dem Dashboard prüft ChaosCore selbst, Prüfsumme und
+Signatur. Details in [SECURITY.md](SECURITY.md).
+</details>
 
 ## Spiele
 
@@ -88,10 +102,11 @@ Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt
 - **Hilfe oder Chaos.** Geschenke mit Zuschauernamen (*„Lenas Axt“*), Wasser, Kaffee, Erste Hilfe, ein
   Feldchirurg, ein Versorgungsabwurf oder ein Fluchtwagen — oder Heißhunger, Niesanfälle, Lärm, Zombies von
   hinten, Nebel, Gewitter, ein Hubschrauber, Feuer, ein Fake-Biss und die Wellen der **Letzten Chance**.
-  Eine Vorgabe entscheidet: *Kanalpunkte helfen, Bits schaden* (oder umgekehrt, oder beides überall).
+  Eine Vorgabe entscheidet: ab Werk *Beides für alle* (oder Kanalpunkte helfen und Bits schaden, oder umgekehrt).
+  Wer cheert, wählt einen Effekt genau, indem er ihn in der Nachricht nennt (*Cheer500 Hubschrauber*).
 - **Passt zu Twitchs Grenzen.** Twitch erlaubt 50 Belohnungen pro Kanal, deshalb schalten die Vorgaben bei
   Kanalpunkten 20 **Kern**-Effekte ein; die Karte **Twitch-Plätze** zeigt, was belegt und was frei ist.
-- **Über 90 Effekte** (Mod 1.4.1), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
+- **Über 90 Effekte** (Mod 1.5.0), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
   *Zombie-Hydra*, *Zombie-Regen*, Sprinter, Spiegelschaden, *Beweg dich oder blute*, Alarmanlage, platter
   Reifen — und zum Helfen *Erstarrt!*, *Zweiter Atem*, ein Schlüsselbund oder ein Lagerfeuer.
 - **Effekt-Baukasten ohne Code.** Einzelne Bausteine, **Kombis** (Lärm, 10 s später Zombies),
@@ -141,20 +156,23 @@ Ausführlich: [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 | **Ausprobieren vor dem Stream** | „Zuschauer simulieren“ löst Belohnungen und Bits wie echt aus, ohne Twitch oder deine Statistik zu berühren; für CS2 gibt es eine Erst-Test-Checkliste, für Zomboid den Stream-Check. |
 | **Highlights & Clips** | Starke Momente werden Stream-Marker, Twitch-Clips und lokale OBS-Clips — auch hochkant mit deinem Logo (ffmpeg per Klick). Optional Upload zu YouTube Shorts und TikTok, optional KI für Titel und Hashtags. |
 | **Raid, Follow, Abo, Hype Train** | Können selbst einen Effekt auslösen — als Begrüßung oder Dankeschön. |
-| **OBS** | Ein eigener Bereich: Verbindung, Overlay-Quelle, Clips & Aufnahme und System-Aktionen (Szene wechseln, Quelle ein/aus, Stream nach Countdown beenden, Spiel starten) — nur freigeschaltet, auf Wunsch mit deinem OK. |
-| **OBS-Overlay** | Alerts, Warteschlange, Verlauf (bis 30), Chaos-Level bzw. *Hilfe gegen Chaos*, Community-Ziel, frei wählbare Statistik, Bits-Momente, Hardcore-Countdown und ein **Effekt-Banner** mit sechs Designs, sechs Übergängen und Zeitplan. Auf einer Bühne anordnen, die die Spielanzeigen markiert, mit Vorlagen und Beispieldaten; Fenster überlappen nie; OBS-Quellen per Klick anlegen. Über eine lokale Schnittstelle kann ein Helfer (z. B. ein KI-Assistent auf deinem PC) das Layout bauen — siehe [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md). |
-| **Dashboard für jeden Bildschirm** | Zehn Bereiche, jeder in Unterreiter geteilt, damit nichts zur endlosen Liste wird, und ein Live-Feld mit Not-Aus — vom schmalen OBS-Dock bis zum Ultrawide-Monitor. Vier Designs: Dunkel, Unknown, Hell und Zomboid. |
+| **OBS** | Ein eigener Bereich: Verbindung, Overlay-Quelle, Clips & Aufnahme und System-Aktionen (Szene wechseln, Quelle ein/aus, Stream nach Countdown beenden, Spiel starten) — nur freigeschaltet, auf Wunsch mit deinem OK. Das Dashboard läuft auch als OBS-Dock; Adresse und Schlüssel für Stream-Deck-Plugins und Skripte stehen unter *ChaosCore & PC*. |
+| **OBS-Overlay** | Alerts, Warteschlange, Verlauf (bis 30), Chaos-Level bzw. *Hilfe gegen Chaos*, Community-Ziel, frei wählbare Statistik, Bits-Momente, Hardcore-Countdown und ein **Effekt-Banner** (Karte oder Leiste), das zeigt, was ein Effekt tut, mit demselben Text, den Zuschauer auf Twitch sehen. Alles im **Overlay-Studio** auf einer Bühne anordnen, die die Spielanzeigen markiert, mit Vorlagen und Beispieldaten; Fenster überlappen nie; OBS-Quellen per Klick anlegen. Über eine lokale Schnittstelle kann ein Helfer (z. B. ein KI-Assistent auf deinem PC) das Layout bauen — siehe [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md). |
+| **Dashboard für jeden Bildschirm** | Zehn Bereiche mit Unterreitern, eine Ansicht *Einfach* mit nur den Alltags-Reitern, Suche über alle Einstellungen (Strg+K) und ein Live-Feld mit Not-Aus — vom schmalen OBS-Dock bis zum Ultrawide-Monitor. Vier Designs: Dunkel, Unknown, Hell und Zomboid. |
 | **Updates, Sicherungen, Diagnose** | Signierte Updates per Klick (auch Wechsel auf jede andere Version), automatische Sicherungen, ein Systemcheck mit Ampel pro Dienst und „Beheben“-Knopf, der an die richtige Stelle springt. |
 | **Bibliothek, Aufstellungen, Regeln** | Alle Effekte auf einer Karte (Wirkung × Preis), gespeicherte Aufstellungen mit Rotation (z. B. 40 feste + 10 wechselnde) und Tauschvorschläge; Cooldown und Limit pro Gruppe, Sammeländerungen mit Vorschau und Rückgängig — keine 50 Effekte einzeln einstellen. Von Hand angelegte Belohnungen lassen sich übernehmen. |
 | **Live-Cockpit** | Bereit-Check vor dem Stream, wer gerade im Chat aktiv ist (nur im Dashboard), große Cockpit-Ansicht für den zweiten Monitor, Stream-Infos und eine schlanke Statusleiste (Twitch, Live, Spiel — alles andere nur als roter Punkt bei Problemen). |
+| **Rückblick nach dem Stream** | Welche Effekte den Chat wirklich bewegt haben (Nachrichten in der Minute danach gegen den üblichen Chat), was oft gewollt und erstattet wurde, was nie lief — mit begründeten Vorschlägen für Preise und Auswahl, die erst ein Klick übernimmt. |
+| **Stream-Rezepte** | Wie soll der Abend werden? Ein Klick stellt Balance, Helfer, Ziel-Art, Warteschlange und Auto-Lebendig passend ein, mit Vorschau, eigenen Rezepten und einem Schritt zurück. |
+| **Zuschauer-Seite** | Alle aktiven Effekte mit Preis und Beschreibung als eine Datei zum Hochladen, dazu ein fertiger Twitch-Panel-Text; `!effekte` nennt den Link. |
 | **Overlay für Neue** | Info-Banner *„Wer spielt hier eigentlich?“*, Chat im Overlay, „Passt gerade“ im Effekt-Banner, und Zuschauer dürfen das Overlay in vorbereiteten Grenzen umgestalten. |
-| **Chat-Befehle** | `!wie`, `!effekte`, `!effekt <Name>` eingebaut; Moderatoren bekommen `!cc`-Befehle in zwei Stufen — den Not-Aus gibt es nie per Chat. Auto-Pause pausiert deine Belohnungen auf Twitch, solange das Spiel nicht bereit ist. |
+| **Chat-Befehle** | `!wie`, `!effekte`, `!effekt <Name>` eingebaut; Moderatoren bekommen `!cc`-Befehle in zwei Stufen (Pause, Weiter, Status …) — den Not-Aus gibt es nie per Chat. Chat-Ansagen gehen auch mit eigenen Texten. Auto-Pause pausiert deine Belohnungen auf Twitch, solange das Spiel nicht bereit ist. |
 | **Community** | Community-Ziel (Chaos, Gemeinsam, Sprint oder Tauziehen, mit Salve oder Ehrung), Seasons, Daily Contract, Auto-Lebendig, Chat-Befehle, teilbare Presets mit Vorschau vor dem Import. |
-| **Deutsch & Englisch** | Einrichtung, Dashboard, Overlay und Chat-Nachrichten. |
+| **Deutsch & Englisch** | Einrichtung, Dashboard, Overlay und Chat-Nachrichten, im Dashboard umschaltbar. |
 
 <p align="center">
-  <img src="docs/images/dashboard.png" alt="Das ChaosCore-Dashboard: Live-Bereich mit laufendem Effekt, Session-Zahlen und letzten Highlights" width="100%">
-  <br><sub>Das Dashboard mit CS2: laufender Effekt mit Restzeit, Session-Zahlen, letzte Highlights und das Live-Feld mit Not-Aus (Beispieldaten).</sub>
+  <img src="docs/images/dashboard.png" alt="Das ChaosCore-Dashboard: Live-Bereich mit laufendem Effekt, Warteschlange, Session-Zahlen und Not-Aus" width="100%">
+  <br><sub>Das Dashboard, während Project Zomboid im Simulator läuft: laufender Effekt mit Restzeit, Warteschlange, Session-Zahlen und das Live-Feld mit Not-Aus.</sub>
 </p>
 
 ## Sicher im Stream
@@ -225,6 +243,7 @@ Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funk
 - [x] 2.2: mehrere Spiele, **Project Zomboid** (Mod, 95 Effekte, Hilfe & Chaos, Baukasten, geschützter Stream-Check, Hardcore, Statistik), Preisstufen für kleine Kanäle, sauberer Twitch-Abgleich, Effekt-Banner und OBS-Layout-Schnittstelle, Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
 - [x] 2.3 (Beta, erstes Release seit 2.0, enthält 2.1 und 2.2): Zuverlässigkeit (Erstattungen, Twitch-Ausfälle, Mod-Neustarts), Verlauf jeder Einlösung, Zomboid-Szenen, Helfer gegen Chaos, Überlebens-Chronik, Spenderspuren
 - [x] 2.4 (Beta, Test-Release, Mod 1.5.0): Spieler-HUD und Simulator, Effekt-Tests je Effekt, Bibliothek mit Aufstellungen und Rotation, Regeln mit Rückgängig, Live-Cockpit, Info-Banner und Chat im Overlay, Chat- und Moderatoren-Befehle, Auto-Pause, neue Community-Ziel-Arten — gegen ein simuliertes Spiel getestet, der Ingame-Test steht noch aus
+- [x] Nächste Version (noch nicht veröffentlicht): Overlay-Studio, Effekt-Banner mit Beschreibung, eingebaute Twitch-App, Ansicht Einfach und Suche, Rückblick nach dem Stream, Stream-Rezepte, Zuschauer-Seite, Leistungsanzeige, Sprachwahl, Bits-Effekte per Name, bessere Werte für neue Installationen — gegen nachgebautes Twitch und Spiel getestet, der Ingame-Test steht noch aus
 - [ ] Weitere Spiele
 - [ ] Signierter Installer
 

@@ -2,6 +2,7 @@
 // Aus config.js ausgelagert; config.js reicht alles weiter, Aufrufer importieren wie bisher aus config.js.
 
 import { normalizeAi } from './ai-settings.js';
+import { CUSTOM_TEXTS, CUSTOM_TEXT_MAX } from './engine-shared.js';
 import { normalizeBitsMenu } from './bits-menu.js';
 import { getProfile, isKnownProfile, profileIds } from './games/index.js';
 import { normalizeHardcore } from './games/pz-effects.js';
@@ -361,6 +362,19 @@ export function applyStatsConfig(cfg, patch) {
   return cfg.stats;
 }
 
+// Eigene Texte für die Chat-Ansagen: nur bekannte Ansagen, einzeilig, ohne Steuerzeichen. Leer = eingebauter Text.
+export function normalizeChatTexts(texts) {
+  if (texts === null) return {};
+  if (!texts || typeof texts !== 'object' || Array.isArray(texts)) throw new Error('texts muss ein Objekt sein.');
+  const out = {};
+  for (const [k, v] of Object.entries(texts)) {
+    if (!CUSTOM_TEXTS[k]) throw new Error(`Unbekannte Chat-Ansage: ${String(k).slice(0, 30)}`);
+    const t = String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+    if (t.length > CUSTOM_TEXT_MAX) throw new Error(`Chat-Text ist zu lang (höchstens ${CUSTOM_TEXT_MAX} Zeichen).`);
+    if (t) out[k] = t;
+  }
+  return out;
+}
 export function applyChatSettings(cfg, patch) {
   const cooldownSec = Math.round(Number(patch?.cooldownSec ?? cfg.chat.cooldownSec));
   if (!(cooldownSec >= 0 && cooldownSec <= 300)) throw new Error('Abklingzeit muss zwischen 0 und 300 Sekunden liegen.');
@@ -371,6 +385,7 @@ export function applyChatSettings(cfg, patch) {
     announceSeasonEndingSoon: !!(patch?.announceSeasonEndingSoon ?? cfg.chat.announceSeasonEndingSoon),
     announceSeasonWinner: !!(patch?.announceSeasonWinner ?? cfg.chat.announceSeasonWinner),
     cooldownSec,
+    texts: patch?.texts !== undefined ? normalizeChatTexts(patch.texts) : (cfg.chat.texts || {}),
   };
   saveConfig(cfg);
   return cfg.chat;

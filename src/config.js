@@ -5,6 +5,7 @@ import { normalizeChatBox, normalizeInfo, normalizeViewerStyle } from './overlay
 import { COMMANDS_DEFAULT, normalizeCommands } from './chat-commands.js';
 import { loadWindowOpts } from './overlay-windows.js';
 import { BITS_MENU_DEFAULT, normalizeBitsMenu } from './bits-menu.js';
+import { VIEWER_PAGE_DEFAULT, normalizeViewerPage } from './viewer-page.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -95,6 +96,13 @@ export { EVENT_SCOPES };
 // zeigt der Reiter einen Knopf zum Neu-Anmelden, alles andere läuft weiter.
 export const VIEWER_SCOPES = 'moderator:read:chatters';
 export const LOGIN_SCOPES = `${SCOPES} ${ACCESS_SCOPES} ${CHAT_SCOPES} ${HIGHLIGHT_SCOPES} ${EVENT_SCOPES} ${VIEWER_SCOPES}`;
+// Zwei Stufen bei der Anmeldung (Einrichtung, Schritt 3):
+//   standard  = Kanalpunkte, Bits, Chat lesen und schreiben (Effekte, !wie, !effekte, Moderatorbefehle)
+//   extended  = alles (dazu Clips/Marker, Stream-Titel, Abo/VIP/Mod-Regeln, Follow/Hype Train, Chatliste)
+// Ältere Logins ohne gespeicherte Stufe galten als "alles" und bleiben dabei.
+export const STANDARD_SCOPES = `${SCOPES} ${CHAT_SCOPES}`;
+export const SCOPE_LEVELS = ['standard', 'extended'];
+export const scopesFor = (level) => (level === 'standard' ? STANDARD_SCOPES : LOGIN_SCOPES);
 // Eingebaute Bremse: Obergrenze gleichzeitig aktiver, selbst angelegter
 // Chat-Befehle - verhindert eine endlos wachsende Liste, die den Chat bei vielen Auslösungen
 // zuspammen könnte. Der eingebaute Statistik-Befehl zählt NICHT dazu (fest im Code, kein Eintrag
@@ -147,8 +155,8 @@ export const DEFAULTS = {
   // bevor erstattet wird. Ein bestehender Nutzer merkt beim Update nichts (Standard = altes Verhalten).
   engine: { maxQueue: 3, holdTimeoutSec: 180, roundMaxSec: 125, autoRefund: true, queueWaitSec: 0 },
   contract: { distinctViewers: 2 },
-  overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], optIn: [], statsLayout: 'row', bannerMode: 'both', autoStack: true, styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
-  pz: { balance: 'balanced', mercy: true, pzDir: '', directionMode: 'points-help', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
+  overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], optIn: ['banner', 'hud'], statsLayout: 'row', bannerMode: 'both', autoStack: true, styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
+  pz: { balance: 'balanced', mercy: true, pzDir: '', directionMode: 'all', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
   season: { lengthDays: 7 }, // Zeitraum für das Season-Chaos-Score-Ranking (Alleinstellungsmerkmal ggü. Crowd Control); läuft automatisch ab, im Dashboard auch jederzeit von Hand eine neue Season starten.
   // das bisher fest "Chaos Overload" genannte Ziel bei 100% ist jetzt ein
   // frei benennbares, aus mehreren Schwellen bestehendes "Community-Ziel" - die Standard-Einstellung
@@ -178,6 +186,8 @@ export const DEFAULTS = {
   autoIdle: { enabled: false, idleSec: 300, whitelist: [] },
   // Helfer gegen Chaos (siehe config-settings.js: normalizeFactions) - ab Werk aus
   factions: { enabled: false, softenCost: 3 },
+  // Zuschauer-Seite (viewer-page.js): öffentliche Adresse der exportierten Seite, Momente/Namen zeigen
+  viewerPage: { ...VIEWER_PAGE_DEFAULT },
   // ChaosCore meldet sich selbst im Chat (ausgelöster Effekt, Season
   // endet in Kürze, neuer Season-Sieger) und beantwortet eigene, statische Befehle - bewusst KEIN
   // Nachbau von Nightbot/StreamElements (keine Moderation, keine Verlosungen). Standardmäßig AUS
@@ -279,6 +289,7 @@ export function loadConfig() {
   try { cfg.bitsPriority = normalizeBitsPriority(cfg.bitsPriority); } catch { cfg.bitsPriority = structuredClone(DEFAULTS.bitsPriority); }
   try { cfg.modeLock = normalizeModeLock(cfg.modeLock); } catch { cfg.modeLock = structuredClone(DEFAULTS.modeLock); }
   try { cfg.factions = normalizeFactions(cfg.factions); } catch { cfg.factions = { ...FACTIONS_DEFAULT }; }
+  try { cfg.viewerPage = normalizeViewerPage(cfg.viewerPage); } catch { cfg.viewerPage = { ...VIEWER_PAGE_DEFAULT }; }
   cfg.highlights = normalizeHighlights(cfg.highlights);
   cfg.events = normalizeStreamEvents(cfg.events);
   // 2.0: Fortnite-Profil entfernt - frühere Fortnite-Einstellung wird wieder CS2.
@@ -316,7 +327,7 @@ export function validatePortable(cfg) {
   cfg.game.games = normalizeGames(cfg.game.games, cfg.game.profile);
   if (!['gentle', 'balanced', 'hard'].includes(cfg.pz?.balance)) cfg.pz = { ...(cfg.pz || {}), balance: 'balanced' };
   if (typeof cfg.pz.pzDir !== 'string') cfg.pz.pzDir = '';
-  if (!DIRECTION_MODES.includes(cfg.pz.directionMode)) cfg.pz.directionMode = 'points-help';
+  if (!DIRECTION_MODES.includes(cfg.pz.directionMode)) cfg.pz.directionMode = 'all';
   cfg.pz.hardcore = normalizeHardcore(cfg.pz.hardcore);
   cfg.pz.overlayLite = cfg.pz.overlayLite === true;
   validateKeys(cfg.keys, cfg.game.profile);

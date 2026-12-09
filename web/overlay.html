@@ -537,7 +537,9 @@
     document.body.classList.toggle('no-history', ov.history === false);
     document.body.classList.toggle('no-top', ov.top === false);
     applyLayout(ov.layout);
-    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
+    // Das Spieler-HUD lebt von den Spielwerten der Zomboid-Mod; in CS2 gibt es dafür keine Daten
+    const noHud = s.gameTheme !== 'zomboid';
+    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || (id === 'hud' && noHud) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
     applyStyles(ov.styles || {});
     if ($('customCss').textContent !== (ov.customCss || '')) $('customCss').textContent = ov.customCss || '';
     renderHall(s);
@@ -578,6 +580,16 @@
     if (!d.hallToday?.length) d.hallToday = names.slice(2, 7).map((n, i) => ({ name: n, total: 6 - i }));
     if (!d.season?.chaosHall?.length) d.season = { chaosHall: names.slice(0, 5).map((n, i) => ({ name: n, chaos: 1240 - i * 180 })), endsAt: now + 9 * 86400000 };
     d.bitsStage = d.bitsStage?.current ? d.bitsStage : { ...(d.bitsStage || {}), current: { title: fx[3], user: 'Kai', unit: 'minute', endsAt: now + 50000, totalMs: 60000 }, top: { name: 'Kai', bits: 500 } };
+    // Zomboid: Hilfe gegen Chaos, Überleben und Helfer mit Beispielwerten statt lauter Nullen
+    const ses = d.pz?.session;
+    if (pz && (!ses || !(ses.help + ses.harm))) {
+      const rank = (list) => list.map(([user, n]) => ({ user, n }));
+      const demoSes = { help: 14, harm: 9, zombiesSent: 37, zombiesDown: 29, gifts: 8, lcSurvived: 2, lcFailed: 1, deaths: 1, chaosDeaths: 0, mercy: 3,
+        helpers: rank([['Lena', 5], ['Mia', 4], ['Noah', 3]]), harmers: rank([['Tom', 4], ['Kai', 3], ['Ben', 2]]), gifters: rank([['Lena', 3]]), zombieSenders: rank([['Tom', 12]]), fatal: rank([['Kai', 1]]), track: {} };
+      d.pz = { ...(d.pz || {}), hours: d.pz?.hours || 31, session: demoSes, season: d.pz?.season?.help ? d.pz.season : demoSes };
+    }
+    if (!pz && !d.chaos) d.chaos = 68;
+    if (!pz && !((d.factions?.help || 0) + (d.factions?.chaos || 0))) d.factions = { ...(d.factions || {}), help: 12, chaos: 17 };
     if (!d.stats?.active && !d.pz) d.stats = { enabled: true, active: true, show: ['kills', 'deaths', 'kd', 'deathsChaos'], totals: { kills: 18, deaths: 11, kd: 1.64, deathsChaos: 3, deathsNatural: 8 }, torture: [{ name: 'Lena', n: 2 }], overlay: {} };
     const more = pz ? ['Schwarmgeist', 'Proviant-Zombies', 'Hose runter', 'Erstarrt!', 'Alarmanlage', 'Schlüsselbund', 'Zombie-Regen'] : ['Shift-Polizei', 'Nur Pistole', 'Kein Zoom', 'Bunny Hop', 'Drehwurm', 'Taschenlampe', 'Stumm'];
     const descs = pz ? ['Zwei Verbände mit deinem Namen landen im Inventar.', 'Drei Zombies tauchen hinter der Figur auf.', 'Panik und Stress sinken.', 'Ein lauter Alarm lockt alles in der Nähe an.', 'Die Müdigkeit sinkt.', 'Die Hose rutscht, rennen wird schwer.']
@@ -743,11 +755,26 @@
         const xo = Math.min(it.r.right, p.right) - Math.max(it.r.left, p.left);
         if (xo > 20 && top < p.bottom + 8 && top + it.r.height > p.top) top = p.bottom + 8;
       }
-      if (top !== it.r.top) {
-        if (it.el.dataset.baseTop === undefined) it.el.dataset.baseTop = it.el.style.top;
-        it.el.style.top = ((top / H) * 100).toFixed(3) + '%';
+      placed.push({ it, left: it.r.left, right: it.r.right, top, bottom: top + it.r.height });
+    }
+    // Zweiter Schritt: was unten aus dem Bild rutscht, wandert nach oben zurück und schiebt die Fenster darüber
+    // in derselben Spalte mit (von unten nach oben). Sonst verschwände z. B. das Effekt-Banner unter dem Bildrand.
+    const fromBottom = [...placed].sort((a, b) => b.top - a.top);
+    const done = [];
+    for (const p of fromBottom) {
+      let limit = H - 4;
+      for (const q of done) {
+        const xo = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+        if (xo > 20 && q.top < p.bottom + 8 && q.top >= p.top) limit = Math.min(limit, q.top - 8);
       }
-      placed.push({ left: it.r.left, right: it.r.right, top, bottom: top + it.r.height });
+      if (p.bottom > limit) { const h = p.bottom - p.top; p.top = Math.max(0, limit - h); p.bottom = p.top + h; }
+      done.push(p);
+    }
+    for (const p of placed) {
+      if (p.top !== p.it.r.top) {
+        if (p.it.el.dataset.baseTop === undefined) p.it.el.dataset.baseTop = p.it.el.style.top;
+        p.it.el.style.top = ((p.top / H) * 100).toFixed(3) + '%';
+      }
     }
     void W;
   }
@@ -1212,6 +1239,31 @@
     };
     es.onerror = () => { $('conn').classList.add('show'); es.close(); setTimeout(connect, 2000); };
   }
+  // ---------- Leistung in OBS (overlay-perf.js) ----------
+  // Einmal pro Minute: Bilder pro Sekunde (5 Sekunden gezählt), Zeit in langen Aufgaben (>50 ms, blockieren den
+  // Browser), Anzahl der Elemente. Nicht in der Dashboard-Vorschau (Rahmen) und nicht in der Demo.
+  const PERF = { longMs: 0 };
+  function perfStart() {
+    if (window.self !== window.top || qs.has('preview') || URL_DEMO || !window.fetch) return;
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) PERF.longMs += e.duration; }).observe({ type: 'longtask', buffered: false }); } catch { /* ältere Browser: dann nur Bilder pro Sekunde */ }
+    const sample = () => {
+      let frames = 0; const t0 = performance.now();
+      const tick = () => {
+        frames++;
+        if (performance.now() - t0 < 5000) requestAnimationFrame(tick);
+        else {
+          const fps = frames / ((performance.now() - t0) / 1000);
+          const body = { id: qs.get('only') || 'all', fps: Math.round(fps * 10) / 10, longMs: Math.round(PERF.longMs), nodes: document.getElementsByTagName('*').length, lite: document.body.classList.contains('lite') };
+          PERF.longMs = 0;
+          fetch('/overlay-perf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+        }
+      };
+      requestAnimationFrame(tick);
+    };
+    setTimeout(sample, 20000);
+    setInterval(sample, 60000);
+  }
+  perfStart();
   window.__ucc = { render, onFx, hud: HUD, extras: EXTRAS }; // für Vorschau/Tests
   connect();
 })();

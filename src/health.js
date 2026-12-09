@@ -27,7 +27,7 @@ export function healthReport(s, now = Date.now()) {
   const gname = s.game?.name || 'Spiel';
   if (s.game?.kind === 'mod') {
     const l = s.game.link;
-    if (!l?.connected) add('game', 'warn', 'modOff', '{game}: Die ChaosCore-Mod meldet sich nicht – Spiel starten und die Mod im Spielstand aktivieren', 'effects', { game: gname });
+    if (!l?.connected) add('game', 'warn', 'modOff', '{game}: Die ChaosCore-Mod meldet sich nicht – Spiel starten und die Mod im Spielstand aktivieren (nur Einzelspieler, nicht auf Mehrspieler-Servern)', 'effects', { game: gname });
     else if (l.paused) add('game', 'ok', 'modPaused', '{game}: verbunden, Spiel pausiert – Effekte warten', null, { game: gname });
     else if (!l.alive) add('game', 'warn', 'modDead', '{game}: verbunden, aber keine lebende Spielfigur', 'effects', { game: gname });
     else if (l.missing?.length) add('game', 'warn', 'modMissing', '{game}: verbunden, {n} Gegenstand/Gegenstände fehlen in dieser Spielversion', 'effects', { game: gname, n: l.missing.length });

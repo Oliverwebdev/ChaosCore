@@ -4,7 +4,7 @@
 Beim ersten Start öffnet sich das Einrichtungs-Fenster. Es fragt zuerst, welche Spiele du streamst
 (Counter-Strike 2, Project Zomboid oder beide), und führt dich dann durch diese Schritte:
 1. **Willkommen:** Übersicht, was schon passt.
-2. **Twitch-App:** Du legst auf dev.twitch.tv eine kostenlose Anwendung an und trägst die Client-ID ein (Client-Typ "Öffentlich"). Wird geprüft.
+2. **Twitch-App:** ChaosCore bringt eine eigene Twitch-Anwendung mit, du musst nichts anlegen. Wer lieber eine eigene App nutzt, findet den Weg unter „Eigene Twitch-Anwendung verwenden (für Profis)“.
 3. **Anmelden:** Du bestätigst die Anmeldung bei Twitch mit einem Code. Dein Stream-Key wird nie gebraucht.
 4. **Spiel:** Für CS2 Spielordner, Mausempfindlichkeit (Konsole: `sensitivity`) und Taste deiner Blendgranate – die nötigen CS2-Dateien werden installiert. Für Project Zomboid installiert ChaosCore seine kleine Mod in deinen Zomboid-Ordner (Details: [ZOMBOID.md](ZOMBOID.md)).
 5. **Belohnungen:** Die Kanalpunkte-Belohnungen werden auf deinem Kanal angelegt (seit Mai 2026 für jeden Twitch-Kanal möglich, kein Affiliate nötig).

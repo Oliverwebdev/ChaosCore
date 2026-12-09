@@ -102,6 +102,7 @@ function paint(s) {
     $('chatAnnounceEffect').checked = !!s.chat.announceEffect;
     $('chatAnnounceSeasonEndingSoon').checked = !!s.chat.announceSeasonEndingSoon;
     $('chatAnnounceSeasonWinner').checked = !!s.chat.announceSeasonWinner;
+    window.__uccChatTexts?.(s.chat.texts || {});
   }
   // Die Befehlsliste selbst wird (anders als die Schalter oben) bei JEDER Statusaktualisierung
   // neu gemalt, nicht nur einmal - sie wird ja außerhalb dieser Karte sofort bei jeder
@@ -128,6 +129,8 @@ function paint(s) {
   if (!s.game?.kind || s.game.kind !== 'mod') { if (s.bridge.kind !== 'ahk') probs.push(tr('dash.effectsSim', 'Effekte: Simulation')); }
   if (s.state.autoPause?.paused) probs.push(tr('dash.probAutoPause', 'Auto-Pause: Belohnungen pausiert ({r})').replace('{r}', s.state.autoPause.reason || ''));
   if (s.game?.check?.held) probs.push(tr('dash.probHeld', '{n} Effekte nach Test pausiert').replace('{n}', s.game.check.held));
+  window.__uccPerf?.(s.resources, s.state?.lite);
+  if ((s.resources?.overlayPerf || []).some((o) => o.verdict !== 'ok' && !o.lite)) probs.push(tr('dash.probOverlay', 'Ein Overlay in OBS läuft schwer: Sparmodus hilft'));
   if (s.resources?.level === 'warn') probs.push(tr('dash.probRes', 'ChaosCore braucht viel: {c} % CPU, {m} MB').replace('{c}', s.resources.cpuPct).replace('{m}', s.resources.rssMb));
   if (probs.length) {
     const dot = el('button', { type: 'button', class: 'chip bad probdot', title: probs.join('\n'), 'aria-label': probs.join(', '), onclick: () => banner(probs.join(' · '), true) }, el('i'), String(probs.length));
@@ -145,6 +148,7 @@ function paint(s) {
       $('gameProfile').hidden = mine.length < 2;
     }
     if ($('gameProfile').value !== s.game.profile) $('gameProfile').value = s.game.profile;
+    if (document.body.dataset.game && document.body.dataset.game !== s.game.profile) window.__uccRecipes?.load(); // Rezepte gelten je Spiel
     document.body.dataset.game = s.game.profile;
     if (window.__I18N_GAME__ !== undefined && window.__I18N_GAME__ !== s.game.profile) { window.__I18N_GAME__ = s.game.profile; window.reloadI18n?.(); } // Begriffe des Spiels
     if (typeof paintGames === 'function') paintGames(s.game);

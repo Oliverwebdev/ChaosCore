@@ -22,6 +22,11 @@ Overlay, OBS, Bits (optional), Einstellungen und ChaosCore & PC. Jeder Bereich i
 **Unterreiter** geteilt (z. B. Einstellungen: Spiele · Automatik · Sicherheit), damit nie eine endlose
 Liste entsteht; ChaosCore merkt sich pro Fenster, welcher Reiter offen war. Reiter, die nur für ein
 anderes Spiel gelten, erscheinen nicht.
+- **Einfach oder Alles** (oben rechts): „Einfach“ zeigt je Bereich nur die Reiter für den Alltag
+  (z. B. Einstellungen: Spiele · Sicherheit · Aussehen). Der Rest steckt hinter „+N weitere“; ein Klick
+  darauf schaltet auf „Alles“. Neue Installationen starten mit „Einfach“, die Wahl wird gemerkt.
+- **Suchen** (Knopf oben oder **Strg+K**): findet Karten, Felder und Schalter in allen Bereichen, auch
+  in Reitern, die gerade verborgen sind. Enter öffnet den Treffer und hebt die Karte kurz hervor.
 - **OBS:** Verbindung (WebSocket), Overlay als Browserquelle einbinden, Clips & Aufnahme (Zielordner,
   ffmpeg), Szenen & Programme (System-Aktionen).
 - **ChaosCore & PC:** Aktualisierung (Version, alle Versionen), Programm & PC (Neustart/Beenden,
@@ -32,7 +37,10 @@ In der Mitte der gewählte Bereich, rechts das
 **Live-Feld**: was gerade läuft, die Warteschlange, das Chaos-Level und der Not-Aus — in jedem
 Bereich sichtbar. Das Fenster passt sich jeder Breite an: als OBS-Dock (schmal) stehen die Bereiche
 als Leiste unten, auf breiten Bildschirmen (auch Ultrawide) verteilen sich die Karten auf mehrere
-Spalten, ohne leere Ränder. Oben rechts wählst du das Design: Dunkel, Unknown (Neon) oder Hell.
+Spalten, ohne leere Ränder. Design (Dunkel, Unknown, Hell, Zomboid) und **Sprache** (Deutsch/English)
+wählst du unter Einstellungen → Aussehen. Die Adresse für ein OBS-Dock (Docks → Benutzerdefinierte
+Browser-Docks) steht unter ChaosCore & PC → **Zugang für andere Programme**: anzeigen, kopieren und bei
+Bedarf einen neuen Schlüssel erzeugen (der alte gilt dann sofort nicht mehr).
 - **Live:** großer Ring mit der Restzeit des laufenden Effekts, darunter **„Braucht dich“** — nur
   Dinge, die gerade eine Handlung von dir brauchen (Login abgelaufen, CS2 meldet sich nicht, offenes
   Bits-Guthaben …), jeweils mit dem passenden Knopf. Dazu die Zahlen der Session und die letzten Highlights.
@@ -179,6 +187,14 @@ Einstellungen → „In welchen Spielmodi sollen keine Effekte laufen?“. In ge
 laufen keine Effekte, weil dort fremde Mitspieler mitverlieren würden. Kanalpunkte werden erstattet,
 Bits als Guthaben gehalten.
 
+**Offizielle Valve-Server:** Seit August 2024 wirft Valve Spieler von offiziellen Servern, wenn Software
+Bewegung oder Schießen automatisiert ([Bericht bei PC Gamer](https://www.pcgamer.com/games/fps/valve-says-weve-decided-to-draw-a-clear-line-and-bans-snap-tap-keyboard-automation-from-counter-strike-2)).
+ChaosCore-Effekte drücken Tasten über AutoHotkey. Ob Valve das bei ChaosCore erkennt, ist nicht
+geprüft. Am sichersten: nur offline, auf eigenen oder auf Community-Servern spielen. Offizielle Server,
+auch Casual und Deathmatch, auf eigenes Risiko. ChaosCore kann offizielle und Community-Server nicht
+unterscheiden (CS2 meldet über den Spielzustand nur den Modus), darum sperrt die Karte „Spielmodi“ nur Modi
+und zeigt denselben Hinweis.
+
 ## Zuschauer
 Community → Zuschauer: suchen, **sperren** (lösen nichts mehr aus, Kanalpunkte zurück, Bits als
 Guthaben zur Entscheidung) und auf Wunsch alle Daten eines Zuschauers löschen.
@@ -191,6 +207,18 @@ Bots sind ausgeblendet. Twitch zählt nur, wer mit dem Chat verbunden ist (nicht
 aktualisiert die Liste mit Verzögerung. ChaosCore fragt höchstens einmal pro Minute und nur, solange die
 Karte offen ist; nichts davon wird gespeichert. Braucht das Twitch-Recht `moderator:read:chatters`: wer vor
 dieser Version angemeldet war, meldet sich einmal neu an (Knopf in der Karte).
+
+## Zuschauer-Seite (ab 2.5)
+Community → Zuschauer-Seite. Eine Seite für deine Zuschauer mit allen aktiven Effekten, Preisen,
+Beschreibungen (der Text aus der Twitch-Beschreibung, sonst eine automatische), Abklingzeiten,
+Bits-Stufen und Stichworten des Bits-Menüs. Ausgeschaltete und Hardcore-Effekte fehlen.
+- ChaosCore läuft nur auf deinem PC und ist von außen nicht erreichbar. Deshalb gibt es die Seite als
+  **eine Datei** zum Herunterladen. Leg sie öffentlich ab, zum Beispiel bei GitHub Pages, und trag die
+  Adresse ein (nur `https://`). Dann hängt `!effekte` den Link an und der Panel-Text nennt ihn.
+- **Panel-Text:** fertiger Text für ein Twitch-Panel (Kanal → Über → Panels bearbeiten).
+- **Momente:** Auf Wunsch zeigt die Seite die stärksten Momente des letzten Streams (Moment-Wertung).
+  Namen von Zuschauern stehen nur dort, wenn du das ausdrücklich einschaltest.
+- Nach größeren Änderungen an den Effekten die Datei neu herunterladen und hochladen.
 
 ## Raid, Follow, Abo, Hype Train
 Einstellungen → „Was soll bei Raid, Follow, Abo oder Hype Train passieren?“. Jedes Ereignis kann einen Effekt auslösen (fester Effekt
@@ -361,6 +389,20 @@ Design-Knöpfe liegen unter Einstellungen → Aussehen. Jeder neue Bereich läss
 **Bereiche** einzeln abschalten. Beim ersten Start nach dem Umbau entsteht eine Sicherung „vor dem Umbau der
 Einstellungen“, die nie automatisch gelöscht wird.
 
+## Stream-Rezepte (ab 2.5)
+Live → „Wie soll der Stream heute werden?“. Ein Rezept stellt mit einem Klick ein, wie sich ein Abend
+anfühlt: Balance, Gnadenregel und Helfer gegen Chaos (nur Project Zomboid), Art des Community-Ziels,
+Länge der Warteschlange und Auto-Lebendig. Ein Klick zeigt zuerst, was sich ändert, erst „Anwenden“
+stellt es um.
+- Mitgeliefert: für Project Zomboid „Gemütlicher Überlebensabend“, „Helfer gegen Chaos“, „Chaos-Nacht“
+  und „Kurzer Stream mit Endspurt“, für CS2 „Lockerer Abend“, „Konzentriert spielen“ und
+  „Party mit dem Chat“. Die Gnadenregel bleibt in allen mitgelieferten Rezepten an.
+- **Eigene Rezepte:** Stell alles von Hand ein und speichere den Stand unter einem Namen (höchstens 12).
+- **Zurück zu vorher:** Ein Schritt zurück stellt den Stand vor dem letzten Rezept wieder her. Dazu legt
+  ChaosCore vor einem Rezept eine Sicherung an (höchstens eine alle 6 Stunden).
+- Nie geändert werden Preise, die Auswahl der Effekte (dafür gibt es Bibliothek und Regeln), Hardcore
+  und die Sicherheitsregeln.
+
 ## Chat- und Moderatoren-Befehle
 Eingebaut (umbenennbar, abschaltbar, Community → Ziel & Chat): `!wie` (so spielst du mit), `!effekte`
 (Liste in Seiten), `!effekt <Name>` (Preis und Wirkung), `!figur` und `!akte` (Karten im Overlay).
@@ -392,6 +434,22 @@ Zuschauer-Effekts oder bis zu 5 Sekunden danach, bekommt der Zuschauer den Tod g
 Tode umbuchen, Historie, CSV-Export. Im Overlay als eigenes Panel (drei Designs, eigene OBS-Quelle
 mit `?only=stats`). Nach dem Update CS2 einmal neu starten (neue GSI-Datei).
 
+## Rückblick nach dem Stream (ab 2.5)
+Statistik → Rückblick beantwortet nach dem Stream: Was hat funktioniert, was sollte sich ändern?
+- **Zahlen:** Dauer, gelaufene Effekte, beteiligte Zuschauer, Erstattungen, ausgegebene Kanalpunkte
+  (bei Project Zomboid stattdessen Hilfe : Chaos).
+- **Die stärksten Momente:** Zu jedem Effekt misst ChaosCore, wie viele Chat-Nachrichten in der Minute
+  danach kamen, verglichen mit dem üblichen Chat davor (die 5 Minuten vorher, ohne die letzte halbe).
+  „5×“ heißt: fünfmal so viel los wie sonst. „+12“ heißt: vorher war es still, danach kamen
+  12 Nachrichten. Bots und `!Befehle` zählen nicht. Gespeichert werden nur Zahlen, keine Texte.
+  Ohne Chat-Rechte gibt es keine Wertung statt einer falschen.
+- **Vorschläge:** Effekte, die oft wegen Cooldown oder Limit erstattet wurden, sollten teurer werden.
+  Effekte, die oft liefen, aber den Chat kalt ließen, ebenfalls. Effekte, die nie eingelöst wurden,
+  sollten günstiger oder ausgetauscht werden. Kaputte Effekte solltest du testen.
+  „Nie eingelöst“ wird erst ab 45 Minuten Stream oder mit früheren Streams zum Vergleich bewertet.
+  Ein Vorschlag ändert nichts von selbst, erst der Knopf „Auf … setzen“.
+- Oben wählst du den Stream, auch frühere.
+
 ## Overlay-Layout anpassen
 Overlay → Studio: die **Bühne** zeigt das echte Overlay mit Beispieldaten. Gestrichelt sind die Anzeigen
 des Spiels (CS2: Radar, Geld, Rundenzeit, Killfeed, Leben, Munition; Zomboid: Seitenleiste, Uhr, Moodles,
@@ -418,14 +476,14 @@ Presets" und lassen sich mit einem Klick übernehmen.
 ## Erst-Test in CS2
 Einstellungen → „Hast du ChaosCore schon in echtem CS2 getestet?“. ChaosCore drückt Tasten für dich;
 Valve erlaubt das nicht ausdrücklich. Darum führt eine Liste Schritt für Schritt vom sicheren
-Offline-Spiel bis zum offiziellen Server:
+Offline-Spiel bis zum Stream-Abend auf deinem eigenen oder einem Community-Server:
 1. CS2 meldet sich bei ChaosCore (hakt sich selbst ab).
 2. Offline mit Bots: ein harmloser Effekt („Echt testen“, 5 Sekunden Vorlauf).
 3. Offline: Effekt mit Rückstellung (Fadenkreuz riesig — kommt das normale zurück?).
 4. Offline: Tasten-Sperre (Bewegungssperre — läufst du danach normal?).
 5. Not-Aus mitten im Effekt.
 6. Community-Server.
-7. Offizielles Casual.
+7. Ein echter Stream-Abend auf deinem Server (offizielle Valve-Server sind nicht Teil des Tests).
 
 Zu jedem Schritt „Klappt“ oder „Problem“ (mit kurzer Notiz). Die Häkchen bleiben auf deinem PC;
 „Ergebnis kopieren“ gibt dir eine Zusammenfassung für eine Fehlermeldung. In Competitive, Premier
@@ -441,6 +499,16 @@ Statistik automatisch: einmal am Tag beim Start und vor jedem Update, Import, Pr
 ChaosCore & PC → Programm & PC → **Hotkeys**: ins Feld klicken und die Tasten drücken. Standard:
 Not-Aus **Strg+Alt+Ende**, Pausieren/Weiter **Strg+Alt+Pos1**, aktuellen Effekt beenden **Strg+Alt+Bild↓**,
 Fail zählen **Strg+Alt+F**. Entf/Rücktaste schaltet einen Hotkey aus (Not-Aus bleibt immer an). Läuft nur mit AutoHotkey.
+
+## Leistung (ab 2.5)
+ChaosCore & PC → Programm & PC → „Was kostet ChaosCore deinen PC?“. Zeigt die CPU-Last von ChaosCore
+(Anteil am ganzen PC, wie im Task-Manager), die Spitze seit dem Start (ohne die erste Minute, in der
+ChaosCore lädt) und den Arbeitsspeicher. Der rote Punkt kommt erst bei 30 Sekunden Last am Stück.
+Jedes Overlay in OBS misst sich einmal pro Minute selbst: Bilder pro Sekunde, wie lange es den Browser
+in OBS blockiert hat (in Millisekunden pro Minute) und wie viele Elemente es hat. Läuft ein Overlay
+schwer, erscheint ein roter Punkt in der Statusleiste und der Knopf „Sparmodus einschalten“
+(keine Leucht- und Bewegungseffekte). Spiel und OBS selbst misst ChaosCore nicht. Die Gesamtlast zeigt
+OBS unter Docks → Statistiken. Die Overlay-Meldung nimmt ChaosCore nur von Seiten des eigenen PCs an.
 
 ## Diagnose & Fehlerbericht
 Einstellungen → „Läuft alles, wie es soll?“ zeigt ab 2.2 oben eine **Ampel pro Dienst** (Twitch, Spiel,
@@ -503,9 +571,10 @@ Einstellungen, Statistiken und dein Twitch-Login bleiben erhalten.
 - Wer gar keine Anfrage ins Netz möchte: `githubRepo` in `product.json` leeren.
 
 ## Fehlersuche
-- **Twitch-Login hält nur ein paar Stunden?** Dann ist deine Twitch-App als „Vertraulich“ angelegt. ChaosCore erkennt das und zeigt einen Hinweis. Lösung: auf dev.twitch.tv eine neue Anwendung mit Client-Typ „Öffentlich“ anlegen (Weiterleitung `http://localhost`), Client-ID in der Einrichtung (Schritt 2) eintragen, einmal anmelden. Belohnungen der alten App vorher im Twitch-Dashboard unter Kanalpunkte löschen; ChaosCore legt sie in Schritt 5 neu an. Ist der Login abgelaufen, startet ChaosCore trotzdem im Dashboard – dort reicht „Jetzt neu anmelden“.
+- **Twitch-Login hält nur ein paar Stunden?** Dann nutzt du eine eigene Twitch-App, die als „Vertraulich“ angelegt ist. ChaosCore erkennt das und zeigt einen Hinweis. Lösung: in der Einrichtung (Schritt 2) auf **„ChaosCore-App verwenden“** wechseln und einmal anmelden. Gehören deiner alten App schon Belohnungen, fragt ChaosCore nach, löscht sie mit dem alten Login und legt sie mit der neuen App wieder an (offene Einlösungen vorher abarbeiten). Ist der Login abgelaufen, startet ChaosCore trotzdem im Dashboard – dort reicht „Jetzt neu anmelden“.
 - Nach einem Update einmal „⚙ Einrichtung" im Dashboard öffnen und bei Schritt 4/5 auf „Speichern und CS2-Dateien installieren" bzw. „Auf Twitch anlegen" klicken: erneuert die CS2-Dateien und gleicht die Belohnungen ab. (Ohne Installer: `npm run setup` bzw. `npm run cs2`.)
 - Seit 2.2 heißt die CS2-Datei `chaoscore.cfg` (vorher `unknown_chat_control.cfg`). ChaosCore stellt die eigene Zeile in `autoexec.cfg` selbst um; von Hand: `exec chaoscore`.
+- **Valve-Server:** siehe „Spielmodi sperren“. Auf offiziellen Servern kann Valve bei automatisierten Eingaben vom Server werfen.
 - **FACEIT:** FACEIT verbietet externe Skripte/Makros, die einen Vorteil verschaffen. ChaosCore-Effekte behindern dich eher, aber ob ein Anti-Cheat auf AutoHotkey reagiert, kann niemand garantieren. Empfehlung: ChaosCore während FACEIT-Matches beenden.
 - Maustaste im Spiel plötzlich tot? In der CS2-Konsole `ucc_restore` eingeben. Das stellt linke/rechte Maustaste und Crosshair zurück.
 - Blick-Effekt dreht zu weit oder zu wenig: `game.sensitivity` prüfen.

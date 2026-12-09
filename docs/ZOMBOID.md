@@ -53,9 +53,11 @@ Effekte → **Hilfe und Chaos**:
 
 | Vorgabe | Kanalpunkte | Bits |
 | --- | --- | --- |
-| Kanalpunkte helfen, Bits schaden (Standard) | ♥ Kern-Effekte an, ☠ aus | ♥ aus, ☠ alle an |
+| Beides für alle (Standard ab 2.5) | Kern-Effekte beider Richtungen an | alle an |
+| Kanalpunkte helfen, Bits schaden | ♥ Kern-Effekte an, ☠ aus | ♥ aus, ☠ alle an |
 | Kanalpunkte schaden, Bits helfen | ♥ aus, ☠ Kern-Effekte an | ♥ alle an, ☠ aus |
-| Beides überall | Kern-Effekte beider Richtungen an | alle an |
+
+Bestehende Installationen behalten ihre bisherige Vorgabe.
 
 **Kern-Effekte** (Abzeichen „Kern“) sind die 10 Hilfe- und 10 Chaos-Effekte, die eine Vorgabe für
 Kanalpunkte einschaltet. Grund: Twitch erlaubt höchstens 50 Belohnungen pro Kanal, und ausgeschaltete
@@ -68,10 +70,13 @@ liegen je Richtung in einer zugeklappten **Schublade** („34 weitere Chaos-Effe
 kurze Zeilen mit Schalter, Preis und Bearbeiten. Suche und die Filter „Aus“ / „Eigene“ klappen sie
 automatisch auf.
 
-**Gleiche Bits-Summe, zwei Effekte?** Bei „Beides überall“ liegen Hilfe und Chaos teils auf demselben
-Betrag (z. B. 300 Bits: Taschenlampe oder Stolperfalle). Dann entscheidet die Cheer-Nachricht:
-„hilfe“/„help“ → Hilfe, „chaos“/„zombies“ → Chaos. Ohne Stichwort gilt die Bits-Richtung der Vorgabe.
-Innerhalb einer Richtung hat jede Stufe einen eigenen Betrag – es läuft immer die höchste erreichte, ohne Zufall.
+**Welcher Bits-Effekt kommt?** Ohne Zufall, in dieser Reihenfolge:
+1. Nennt die Cheer-Nachricht einen Effekt beim Namen und reicht der Betrag, kommt genau der
+   (`Cheer2000 Taschenlampe vom Chat` → Taschenlampe, auch wenn 2.000 Bits für mehr reichen würden).
+   `!effekt Name` im Chat zeigt Preis und genau diese Schreibweise.
+2. Sonst die höchste erreichte Stufe der gewünschten Richtung: „hilfe“/„help“/„rettung“ → Hilfe,
+   „chaos“/„zombies“ → Chaos. Ohne Stichwort gilt die Bits-Richtung der Vorgabe (bei „Beides für alle“: Chaos).
+3. Gibt es in dieser Richtung keine erreichbare Stufe, die höchste erreichte überhaupt.
 
 ## Was die Effekte tun
 

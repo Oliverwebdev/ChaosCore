@@ -27,14 +27,32 @@ const AREAS = {
 const TABS = {
   effects: [['list', 'Effekte'], ['library', 'Bibliothek'], ['rules', 'Regeln'], ['prep', 'Vorbereitung'], ['try', 'Ausprobieren'], ['hardcore', 'Hardcore']],
   highlights: [['list', 'Highlights'], ['rules', 'Automatik'], ['ai', 'KI-Assistent'], ['uploads', 'Uploads']],
-  stats: [['survive', 'Überleben'], ['figure', 'Figur'], ['ranks', 'Ranglisten'], ['session', 'Session'], ['season', 'Season'], ['history', 'Verlauf'], ['opts', 'Einstellungen']],
-  community: [['goal', 'Ziel & Chat'], ['people', 'Zuschauer'], ['log', 'Protokoll']],
+  stats: [['survive', 'Überleben'], ['figure', 'Figur'], ['ranks', 'Ranglisten'], ['session', 'Session'], ['season', 'Season'], ['history', 'Verlauf'], ['review', 'Rückblick'], ['opts', 'Einstellungen']],
+  community: [['goal', 'Ziel & Chat'], ['people', 'Zuschauer'], ['page', 'Zuschauer-Seite'], ['log', 'Protokoll']],
   overlay: [['studio', 'Studio'], ['tech', 'OBS & Technik']],
   obs: [['conn', 'Verbindung'], ['clips', 'Clips & Aufnahme'], ['scenes', 'Szenen & Programme']],
   bits: [['ladder', 'Bits-Leiter'], ['try', 'Ausprobieren'], ['more', 'Menü & Guthaben']],
   settings: [['games', 'Spiele'], ['auto', 'Automatik'], ['safety', 'Sicherheit'], ['areas', 'Bereiche'], ['look', 'Aussehen']],
   system: [['update', 'Aktualisierung'], ['pc', 'Programm & PC'], ['backup', 'Sicherungen & Presets'], ['extra', 'Erweitert']],
 };
+// Einfach oder Alles: "Einfach" zeigt je Bereich nur die Reiter, die man im Alltag braucht; der Rest ist
+// einen Klick entfernt ("+N weitere"). Gemerkt im Fenster-Profil (localStorage). Neue Nutzer starten einfach.
+const SIMPLE_TABS = {
+  effects: ['list', 'prep', 'try'], highlights: ['list'], stats: ['review', 'survive', 'figure', 'session'], community: ['goal', 'people', 'page'],
+  overlay: ['studio'], obs: ['conn'], bits: ['ladder', 'try'], settings: ['games', 'safety', 'look'], system: ['update', 'pc', 'backup'],
+};
+let uiLevel = 'simple';
+try { uiLevel = localStorage.getItem('ucc_level') === 'pro' ? 'pro' : 'simple'; } catch { /* Speicher gesperrt */ }
+// Per Sprung (reveal) geöffnete Reiter bleiben sichtbar, auch wenn sie in "Einfach" sonst fehlen
+const pinnedTab = {};
+function setUiLevel(level) {
+  uiLevel = level === 'pro' ? 'pro' : 'simple';
+  try { localStorage.setItem('ucc_level', uiLevel); } catch { /* egal */ }
+  document.body.dataset.level = uiLevel;
+  for (const b of document.querySelectorAll('[data-level-btn]')) b.setAttribute('aria-pressed', String(b.dataset.levelBtn === uiLevel));
+  if ($('subtabs')) $('subtabs').dataset.key = '';
+  paintTabs();
+}
 const activeTab = {};
 try { Object.assign(activeTab, JSON.parse(sessionStorage.getItem('ucc_tabs') || '{}')); } catch { /* egal */ }
 const cardShown = (c) => {
@@ -46,9 +64,13 @@ function paintTabs() {
   const area = document.body.dataset.section || 'live';
   const bar = $('subtabs');
   const cards = sections.filter((s) => s.dataset.area === area).flatMap((s) => Array.from(s.querySelectorAll(':scope > .card[data-tab]')));
-  const tabs = (TABS[area] || []).filter(([k]) => cards.some((c) => c.dataset.tab === k && cardShown(c)));
+  const all = (TABS[area] || []).filter(([k]) => cards.some((c) => c.dataset.tab === k && cardShown(c)));
+  const simple = SIMPLE_TABS[area];
+  let tabs = uiLevel === 'pro' || !simple ? all : all.filter(([k]) => simple.includes(k) || pinnedTab[area] === k);
+  if (!tabs.length) tabs = all;
+  const more = all.length - tabs.length;
   if (!bar) return;
-  if (tabs.length < 2) {
+  if (tabs.length < 2 && !more) {
     bar.hidden = true;
     for (const c of cards) c.classList.add('tab-on');
     return;
@@ -56,7 +78,7 @@ function paintTabs() {
   let cur = activeTab[area];
   if (!tabs.some(([k]) => k === cur)) cur = tabs[0][0];
   for (const c of cards) c.classList.toggle('tab-on', c.dataset.tab === cur);
-  const key = area + ':' + tabs.map(([k]) => k).join() + ':' + cur;
+  const key = area + ':' + tabs.map(([k]) => k).join() + ':' + cur + ':' + more;
   if (bar.dataset.key === key && !bar.hidden) return;
   bar.dataset.key = key;
   bar.hidden = false;
@@ -71,6 +93,14 @@ function paintTabs() {
     b.onclick = () => showTab(area, k);
     return b;
   }));
+  if (more) {
+    const m = document.createElement('button');
+    m.type = 'button'; m.className = 'subtab more'; m.id = 'moreTabs';
+    m.textContent = tr('dash.level.more', '+{n} weitere').replace('{n}', more);
+    m.title = tr('dash.level.moreTitle', 'Zeigt alle Reiter (Ansicht „Alles“). Zurück zu „Einfach“ oben rechts.');
+    m.onclick = () => setUiLevel('pro');
+    bar.append(m);
+  }
 }
 function showTab(area, tab) {
   activeTab[area] = tab;
@@ -85,7 +115,7 @@ function reveal(id) {
   const card = t.closest('.card[data-tab]');
   // über den Navi-Knopf, damit der Bereich seine Daten lädt
   if (sec) { const nb = document.querySelector(`.navbtn[data-nav="${sec.dataset.area}"]`); if (nb) nb.click(); else showSection(sec.dataset.area); }
-  if (sec && card) showTab(sec.dataset.area, card.dataset.tab);
+  if (sec && card) { pinnedTab[sec.dataset.area] = card.dataset.tab; showTab(sec.dataset.area, card.dataset.tab); }
   setTimeout(() => t.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
 }
 window.__uccReveal = reveal; // auch für den Browser-Test
@@ -100,9 +130,13 @@ function showSection(name) {
   if ($('subtabs')) $('subtabs').dataset.key = '';
   paintTabs();
   if (area === 'stats') window.__uccStatsRefresh?.();
+  if (area === 'live') window.__uccRecipes?.load();
   try { sessionStorage.setItem('ucc_section', area); } catch { /* Speicher gesperrt */ }
 }
 for (const b of navButtons) b.onclick = () => { showSection(b.dataset.nav); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+for (const b of document.querySelectorAll('[data-level-btn]')) b.onclick = () => setUiLevel(b.dataset.levelBtn);
+document.body.dataset.level = uiLevel;
+for (const b of document.querySelectorAll('[data-level-btn]')) b.setAttribute('aria-pressed', String(b.dataset.levelBtn === uiLevel));
 document.addEventListener('i18n-ready', () => showSection(document.body.dataset.section || 'live'));
 let startSection = 'live';
 try { startSection = sessionStorage.getItem('ucc_section') || 'live'; } catch { /* Speicher gesperrt */ }

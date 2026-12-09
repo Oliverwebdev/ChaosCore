@@ -11,6 +11,9 @@ import { startMock, VALID_CLIENT_ID } from './mock-twitch.js';
 import { startObsMock } from './mock-obs.js';
 import { startPzMock } from './mock-pz.js';
 import { startUploadMock } from './mock-uploads.js';
+// Die meisten Prüfungen laufen ohne eingebaute Twitch-Client-ID (eigene App, Schritt 2 der Einrichtung).
+// Der Test "Eingebaute Twitch-App" setzt sie gezielt.
+process.env.UCC_TWITCH_CLIENT_ID = '';
 const { renderPage } = await import('../src/web-pages.js');
 // Das Dashboard ist auf mehrere Dateien verteilt; geprüft wird die ausgelieferte Seite.
 const dashboardSource = () => renderPage('dashboard.html');
@@ -2259,6 +2262,18 @@ await t('Chat: ausgelöster Effekt wird angekündigt, eingebauter "!chaosstats"-
   await waitFor(() => (mock.st.chatMessages || []).length > before, 4000, 'Ankündigung im Chat nach ausgelöstem Effekt');
   const lastEffect = mock.st.chatMessages[mock.st.chatMessages.length - 1];
   yes(lastEffect.includes('sven') && lastEffect.includes('Feuerpause'), `Ankündigung sollte Zuschauer und Aktion nennen: ${lastEffect}`);
+  // eigener Ansage-Text mit Platzhaltern; unbekannte Ansage und zu lange Texte werden abgelehnt, leer = eingebaut
+  eq((await api('chat/config', { texts: { quatsch: 'x' } })).status, 400, 'unbekannte Ansage');
+  eq((await api('chat/config', { texts: { effect: 'x'.repeat(301) } })).status, 400, 'zu langer Text');
+  yes((await api('chat/config', { texts: { effect: '>> {user} schickt {effect} <<\n' } })).json.chat.texts.effect === '>> {user} schickt {effect} <<', 'Text gespeichert, Zeilenumbruch entfernt');
+  const beforeOwn = mock.st.chatMessages.length;
+  for (let i = 0; i < 3; i++) {
+    try { await done(redeem('Feuerpause', 'sven')); break; }
+    catch (e) { if (i === 2) throw e; }
+  }
+  await waitFor(() => mock.st.chatMessages.length > beforeOwn, 4000, 'Ankündigung mit eigenem Text');
+  eq(mock.st.chatMessages[mock.st.chatMessages.length - 1], '>> sven schickt Feuerpause <<');
+  await api('chat/config', { texts: { effect: '' } });
 
   const beforeStats = mock.st.chatMessages.length;
   mock.chat({ text: CHAT_STATS_TRIGGER, user: 'sven' });
@@ -2283,8 +2298,12 @@ await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle
     return mock.st.chatMessages.at(-1);
   };
   yes(/Kanalpunkte einlösen/.test(await said('!wie')), 'Erklärung');
+  // mit öffentlicher Zuschauer-Seite hängt die Übersicht den Link an (jeder Befehl hat eine eigene Abklingzeit, darum nur einmal)
+  await api('viewer-page/settings', { url: 'https://example.github.io/effekte.html' });
   const ov = await said('!effekte');
+  await api('viewer-page/settings', { url: '' });
   yes(/Hilfe ab|Chaos ab/.test(ov) && ov.length <= 500, ov);
+  yes(ov.endsWith('Alle: https://example.github.io/effekte.html'), `Link zur Zuschauer-Seite fehlt: ${ov}`);
   const s0 = await st();
   const one = s0.actions.find((a) => a.enabled && a.cost > 0);
   yes((await said(`!effekt ${one.title.slice(0, 6)}`)).includes(one.title), 'Effekt per Teilname gefunden');
@@ -2297,8 +2316,14 @@ await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle
   yes((await st()).state.modLog[0].user === 'modfan', 'im Cockpit-Protokoll');
   yes(/Läuft wieder/.test(await said('!cc weiter', { user: 'modfan', mod: true })) && !(await st()).state.paused, 'Moderator setzt fort');
   yes(/nicht freigeschaltet/.test(await said('!cc erstatten jemand', { user: 'modfan', mod: true })), 'Erstatten nur auf Stufe erweitert');
+  yes(/Läuft: .* · Warteschlange: \d+/.test(await said('!cc status', { user: 'modfan', mod: true })), 'Lagebild für Moderatoren');
   yes(/Befehle:/.test(await said('!cc notaus', { user: 'modfan', mod: true })) && !(await st()).state.paused, 'kein Not-Aus per Chat');
   await api('chat/config', { enabled: false });
+  // Ohne Chat-Ansagen antworten die Befehle trotzdem (das Info-Banner wirbt mit ihnen)
+  await sleep(300);
+  yes(/Kanalpunkte einlösen/.test(await said('!wie')), '!wie antwortet auch ohne Chat-Ansagen');
+  yes(/Pausiert von/.test(await said('!cc pause', { user: 'modfan', mod: true })), 'Moderator bekommt Bestätigung auch ohne Chat-Ansagen');
+  await said('!cc weiter', { user: 'modfan', mod: true });
 });
 await t('Chat: Season-Ankündigungen ("bald zu Ende" / neuer Sieger) laufen automatisch mit', async () => {
   const { DatabaseSync } = await import('node:sqlite');
@@ -2997,12 +3022,12 @@ await t('Overlay-Fenster einzeln ausschalten: gespeichert, im Zustand, im Overla
 await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Banner, Statistik als Spalte, Beispieldaten, kein Überlappen', async () => {
   const d = (await api('overlay/describe')).json;
   eq(JSON.stringify(d.canvas), '{"width":1920,"height":1080}');
-  yes(d.windows.length === 11 && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && !d.windows.find((w) => w.id === 'banner').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
+  yes(d.windows.length === 11 && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && d.windows.find((w) => w.id === 'banner').visible && !d.windows.find((w) => w.id === 'chatbox').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
   yes(d.hudZones.some((z) => z.id === 'radar') && d.presets.some((p) => p.id === 'banner-stats') && /arrange/.test(d.api.arrange), 'HUD-Zonen, Vorlagen, API-Hinweise');
   eq((await api('overlay/arrange', { preset: 'nope' })).status, 400, 'unbekannte Vorlage');
   eq((await api('overlay/arrange', { visible: ['chaos', 'nope'] })).status, 400, 'unbekanntes Fenster');
   eq((await api('overlay/arrange', { options: { statsLayout: 'diagonal' } })).status, 400, 'ungültige Option');
-  eq(JSON.stringify((await st()).state.overlay.optIn), '[]', 'nach abgelehnten Anfragen unverändert');
+  eq(JSON.stringify((await st()).state.overlay.optIn), '["banner","hud"]', 'nach abgelehnten Anfragen unverändert (ab Werk Banner und HUD an)');
   const r = await api('overlay/arrange', { preset: 'banner-stats' });
   yes(r.json.ok && r.json.overlay.windows.find((w) => w.id === 'banner').visible && !r.json.overlay.windows.find((w) => w.id === 'season').visible && r.json.overlay.options.statsLayout === 'column', JSON.stringify(r.json.overlay?.options));
   const s1 = (await st()).state.overlay;
@@ -4492,7 +4517,21 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
     yes(await page.$eval('#evRows', (e) => e.children.length) === 4, 'Ereignis-Zeilen');
     // Unterreiter statt endloser Liste: Einstellungen, OBS und ChaosCore & PC
     const tabsOf = async (nav) => { await page.click(`[data-nav="${nav}"]`); await page.waitForTimeout(250); return page.$$eval('#subtabs .subtab', (bs) => bs.map((b) => b.dataset.tab).join()); };
+    // Ansicht "Einfach" (Standard): nur die Alltags-Reiter, der Rest hinter "+N weitere"
+    eq(await tabsOf('settings'), 'games,safety,look,', 'Einfach: Spiele, Sicherheit, Aussehen und der Knopf für mehr');
+    yes(/\+2/.test(await page.textContent('#moreTabs')), 'Knopf nennt die Zahl der verborgenen Reiter');
+    // Suche (Strg+K) findet auch Verborgenes und springt hin
+    await page.keyboard.press('Control+k'); await page.waitForTimeout(100);
+    yes(await page.isVisible('#searchInput'), 'Suche öffnet mit Strg+K');
+    await page.keyboard.type('Cooldown in Sekunden'); await page.waitForTimeout(100);
+    yes(/Automatik/.test(await page.textContent('#searchList li[aria-selected="true"]')), 'Treffer zeigt Bereich und Reiter');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    yes(!(await page.isVisible('#searchInput')) && await page.isVisible('#eventsCard') && (await page.getAttribute('#subtabs .subtab.on', 'data-tab')) === 'auto', 'Treffer öffnet den verborgenen Reiter');
+    yes((await page.evaluate(() => window.__uccSearch('sicherung'))).some((h) => h.text === 'Sicherungen'), 'Suche findet Kartenüberschriften');
+    await page.click('#moreTabs'); await page.waitForTimeout(150);
+    yes(await page.evaluate(() => localStorage.getItem('ucc_level')) === 'pro' && (await page.getAttribute('[data-level-btn="pro"]', 'aria-pressed')) === 'true', 'Ansicht "Alles" gemerkt');
     eq(await tabsOf('settings'), 'games,auto,safety,areas,look', 'Einstellungen: Spiele, Automatik, Sicherheit, Bereiche, Aussehen');
+    await page.click('#subtabs [data-tab="games"]'); await page.waitForTimeout(150);
     yes(await page.isVisible('#gamesCard') && !(await page.isVisible('#eventsCard')), 'nur der aktive Reiter ist sichtbar');
     await page.click('#subtabs [data-tab="auto"]'); await page.waitForTimeout(150);
     yes(await page.isVisible('#eventsCard') && !(await page.isVisible('#gamesCard')), 'Reiter wechseln');
@@ -4778,11 +4817,17 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     let s1 = await st();
     eq(JSON.stringify([s1.game.profile, s1.game.kind, s1.game.theme]), '["pz","mod","zomboid"]');
     yes(s1.bitsActions.some((a) => a.id === 'pz_bits_behind') && !s1.bitsActions.some((a) => a.id === 'bits_golden_kill'), 'Bits-Leiter des Spiels');
-    // Hilfe und Chaos: Standard "Kanalpunkte helfen, Bits schaden" - Chaos-Effekte sind keine Belohnung
-    eq(s1.game.directionMode, 'points-help', 'Vorgabe');
+    // Hilfe und Chaos: ab Werk "Beides für alle" - Kanalpunkte (Kern-Effekte) und Bits helfen und schaden
+    eq(s1.game.directionMode, 'all', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 95 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
-    yes(!rw('Besuch von hinten'), 'Chaos-Effekt nicht als Belohnung angelegt');
+    yes(dirOnly(s1.actions).length === 95 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
+    yes(rw('Besuch von hinten') && rw('Verband vom Chat'), 'Chaos- und Hilfe-Effekt als Belohnung angelegt');
+    eq(dirOnly(s1.actions).filter((a) => a.enabled).length, 20, '20 Kern-Effekte ab Werk');
+    let dr0 = (await api('pz/direction', { mode: 'points-help' })).json;
+    yes(dr0.ok && !dr0.twitch.errors.length, JSON.stringify(dr0).slice(0, 400));
+    s1 = await st();
+    yes(dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen, Bits schaden, Hardcore aus');
+    yes(!mock.st.rewards.some((x) => x.title === 'Besuch von hinten'), 'Chaos-Effekt nicht mehr als Belohnung');
     eq((await api('pz/direction', { mode: 'quatsch' })).status, 400, 'unbekannte Vorgabe');
     let dr = (await api('pz/direction', { mode: 'points-harm' })).json;
     yes(dr.ok && dr.changed >= 36 && dr.twitch && !dr.twitch.errors.length, JSON.stringify(dr).slice(0, 400));
@@ -4796,6 +4841,10 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // gleiche Bits-Stufe: die Cheer-Nachricht entscheidet, sonst Chaos
     eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer300 hilfe!' })).json.title, 'Taschenlampe vom Chat');
     eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true })).json.title, 'Stolperfalle');
+    // Effektname in der Cheer-Nachricht wählt genau diese Stufe (wenn der Betrag reicht), auch unter dem Höchstbetrag
+    eq((await api('simulate', { kind: 'bits', bits: 2000, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer2000 taschenlampe vom chat bitte' })).json.title, 'Taschenlampe vom Chat');
+    const helpT = (await api('simulate', { kind: 'bits', bits: 2000, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer2000 hilfe' })).json.title;
+    eq((await st()).bitsActions.find((a) => a.title === helpT)?.direction, 'help', `hilfe: höchste Hilfe-Stufe (${helpT})`);
     // einzeln umschalten -> "Eigene Auswahl"
     await api('action', { id: 'pz_axe', enabled: false });
     eq((await st()).game.directionMode, 'custom', 'Einzelschalter');
@@ -5276,6 +5325,88 @@ await t('Overlay-Umbau (Einheiten): Chatbefehle mit Seiten unter 500 Zeichen, Mo
 await t('Overlay-Konzept 2 (Einheiten): Banner-Beschreibung, alte Designs umgestellt, Passt-gerade als Zuschauer-Code', async () => {
   const r = await run('test/unit-overlay.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('OVERLAY-OK'), r.out.slice(-1500));
+});
+
+await t('Eingebaute Twitch-App: voreingestellt, Anmelden ohne eigene App, Wechsel nur mit Zustimmung (alte Belohnungen gelöscht, fremde bleiben)', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'twapp-'));
+  const r = await run('test/unit-twitch-app.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), HOME: dir, NO_COLOR: '1' });
+  yes(r.out.includes('TWITCH-APP-OK'), r.out.slice(-1500));
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'setup.html'), 'utf8');
+  yes(['id="s2builtin"', 'id="useBuiltin"', 'id="s2own"', 'id="cidMove"', "code === 'rewards_owned'"].every((x) => html.includes(x)), 'Einrichtung: Auswahl der Twitch-App fehlt');
+});
+
+await t('Einrichtung im Browser mit eingebauter Twitch-App: Schritt 1 (Spiel, Zustimmung) nie übersprungen, Start klappt', async () => {
+  const r = await run('test/e2e-setup.mjs', [], { ...process.env, NO_COLOR: '1' }, '', 90000);
+  if (r.out.includes('SETUP-E2E-SKIP')) { console.log('    (übersprungen: kein Playwright/Browser)'); return; }
+  yes(r.out.includes('SETUP-E2E-OK'), r.out.slice(-1500));
+});
+
+await t('Moment-Wertung und Rückblick: Chat-Reaktion je Effekt, Rückblick mit Vorschlägen, Dashboard-API', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'rv-'));
+  const r = await run('test/unit-review.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
+  yes(r.out.includes('REVIEW-OK'), r.out.slice(-1500));
+  const rv = (await api('review', {})).json;
+  yes(Array.isArray(rv.sessions) && rv.sessions.length > 0 && rv.review?.totals && Array.isArray(rv.review.suggestions), JSON.stringify(rv).slice(0, 300));
+  eq((await api('review', { session: 999999 })).json.review, null, 'unbekannte Sitzung');
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
+  yes(['id="reviewCard"', 'id="rvBody"', 'id="rvSession"'].every((x) => html.includes(x)), 'Rückblick-Karte fehlt');
+});
+
+await t('Stream-Rezepte: Vorschau, Anwenden über die geprüften Setter, ein Schritt zurück, eigene Rezepte', async () => {
+  const r = await run('test/unit-recipes.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('RECIPES-OK'), r.out.slice(-1500));
+  const st = (await api('recipes')).json;
+  const pick = st.game === 'pz' ? 'cozy' : 'focus', other = st.game === 'pz' ? 'focus' : 'night';
+  const rec = st.recipes.find((x) => x.id === pick);
+  yes(rec && st.recipes.every((x) => x.game === st.game), JSON.stringify(st).slice(0, 300));
+  const before = st.current;
+  const pv = (await api('recipes/preview', { id: pick })).json;
+  yes(Array.isArray(pv.changes), JSON.stringify(pv));
+  const ap = (await api('recipes/apply', { id: pick })).json;
+  yes(ap.ok && ap.current.maxQueue === rec.set.maxQueue && ap.current.goalKind === rec.set.goalKind && ap.current.autoIdle === rec.set.autoIdle && ap.active === pick, JSON.stringify(ap).slice(0, 400));
+  yes(ap.undo?.name, 'Zurück-Schritt fehlt');
+  eq((await api('recipes/save', { name: 'Kopie' })).status, 400, 'genau wie ein vorhandenes Rezept');
+  const un = (await api('recipes/undo', {})).json;
+  yes(un.ok && JSON.stringify(un.current) === JSON.stringify(before) && !un.undo, JSON.stringify(un).slice(0, 400));
+  eq((await api('recipes/undo', {})).status, 409, 'nur ein Schritt zurück');
+  eq((await api('recipes/apply', { id: other })).status, 404, 'Rezept eines anderen Spiels');
+  await api('queuepolicy', { maxQueue: 7 }); // kein mitgeliefertes Rezept hat 7 Plätze
+  const sv = (await api('recipes/save', { name: 'Mein Abend' })).json;
+  yes(sv.ok && sv.recipes.some((x) => x.name === 'Mein Abend' && !x.builtin), JSON.stringify(sv).slice(0, 300));
+  eq((await api('recipes/save', { name: 'mein abend' })).status, 400, 'doppelter Name');
+  yes((await api('recipes/delete', { id: sv.id })).json.ok, 'löschen');
+  await api('queuepolicy', { maxQueue: before.maxQueue });
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
+  yes(['id="recipeCard"', 'id="rcList"', 'id="rcUndo"', 'dashboard/recipes.js'].every((x) => html.includes(x)), 'Rezept-Karte fehlt');
+});
+
+await t('Zuschauer-Seite: Export als eine Datei, Panel-Text, nur https-Link, Link bei !effekte', async () => {
+  const r = await run('test/unit-viewer-page.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('VIEWER-PAGE-OK'), r.out.slice(-1500));
+  const v = (await api('viewer-page')).json;
+  yes(v.html?.startsWith('<!DOCTYPE html>') && typeof v.panel === 'string' && v.counts && v.settings.url === '', JSON.stringify(v).slice(0, 300));
+  eq((await api('viewer-page/settings', { url: 'http://unsicher.de' })).status, 400, 'nur https');
+  const s1 = (await api('viewer-page/settings', { url: 'https://example.github.io/effekte.html', names: true })).json;
+  yes(s1.ok && s1.settings.url === 'https://example.github.io/effekte.html' && s1.panel.includes('https://example.github.io/effekte.html'), JSON.stringify(s1.settings));
+  const s2 = (await api('viewer-page/settings', { url: '', names: false })).json;
+  yes(s2.ok && s2.settings.url === '' && !s2.panel.includes('https://'), 'Link entfernt');
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
+  yes(['id="viewerPageCard"', 'id="vpFrame"', 'sandbox="allow-scripts"', 'dashboard/viewer-page.js'].every((x) => html.includes(x)), 'Karte fehlt');
+});
+
+await t('Leistung: Overlays melden ihre Werte (nur vom eigenen Rechner), Anzeige im Status, Sparmodus-Hinweis', async () => {
+  const r = await run('test/unit-overlay-perf.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('OVERLAY-PERF-OK'), r.out.slice(-1500));
+  const send = (body, origin) => fetch(`${base}/overlay-perf`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) }, body: JSON.stringify(body) });
+  eq((await send({ id: 'e2e', fps: 60, longMs: 0, nodes: 10 }, 'https://boese.example')).status, 403, 'fremde Webseite');
+  eq((await send({ id: 'e2e', fps: 'viel', longMs: 0, nodes: 10 }, base)).status, 400, 'ungültige Werte');
+  eq((await send({ id: 'e2e', fps: 12, longMs: 900, nodes: 10 }, base)).status, 204, 'eigene Seite');
+  const o = (await st()).resources.overlayPerf.find((x) => x.id === 'e2e');
+  yes(o && o.verdict === 'heavy' && o.fps === 12, JSON.stringify(o));
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
+  yes(['id="perfCard"', 'id="perfBody"', 'dashboard/perf.js'].every((x) => html.includes(x)), 'Leistungs-Karte fehlt');
+  const ov = fs.readFileSync(path.join(ROOT, 'web', 'overlay.html'), 'utf8');
+  yes(ov.includes("fetch('/overlay-perf'") && ov.includes('window.self !== window.top'), 'Overlay misst sich nicht oder auch in der Vorschau');
 });
 
 await t('Sicherungen: ohne Zugangsdaten, mit Datenbank, Wiederherstellen beim Start, höchstens 10, Dashboard-API', async () => {

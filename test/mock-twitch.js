@@ -163,6 +163,14 @@ export async function startMock({ broadcasterType = 'affiliate', pendingPolls = 
     const meta = (type, extra = {}) => ({ message_id: crypto.randomUUID(), message_type: type, message_timestamp: new Date().toISOString(), ...extra });
     socket.write(frame(JSON.stringify({ metadata: meta('session_welcome'), payload: { session: { id: `S${Date.now()}`, status: 'connected', keepalive_timeout_seconds: 10 } } })));
     socket._meta = meta;
+    // Wie echtes Twitch: Lebenszeichen, solange sonst nichts kommt. Ohne sie hielte ChaosCore die
+    // Verbindung nach ~18 s Stille für tot und verbände neu - mitten in andere Prüfungen hinein.
+    const ka = setInterval(() => {
+      if (st.noKeepalive || socket.destroyed) return;
+      try { socket.write(frame(JSON.stringify({ metadata: meta('session_keepalive'), payload: {} }))); } catch { /* egal */ }
+    }, 4000);
+    ka.unref?.();
+    socket.on('close', () => clearInterval(ka));
   });
 
   await new Promise((r) => server.listen(0, '127.0.0.1', r));

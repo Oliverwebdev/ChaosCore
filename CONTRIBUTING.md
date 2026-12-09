@@ -14,6 +14,9 @@ Thanks for wanting to help! *Deutsch weiter unten.*
 - Node.js ≥ 22.13, no npm dependencies. `npm start` runs the server, `npm test` runs the full
   self-test against a simulated Twitch, OBS and Zomboid mod (about 5 minutes). It must stay green.
   Install the Python package `lupa` (`pip install lupa`) so the Lua mod test runs too; in CI it is mandatory.
+- `npm run test:unit` runs only the unit tests (`test/unit-*.mjs`) in about a second;
+  `npm run test:unit -- scenes db` runs only files whose name contains one of the words. Put new logic
+  that does not need a running server into a unit test there.
 - `npm run lint` checks for real error sources (undefined names, unused variables, ...), not formatting.
   ESLint is not a dependency; fetch it once with `npm i --no-save eslint@9 @eslint/js@9 globals@17`.
 - Settings files are written with `writeJsonAtomic()` from `src/atomic-file.js`, never with a bare
@@ -39,5 +42,5 @@ By contributing you agree that your work is licensed under the GNU GPL v3.0 or l
 - **Ideen** für Effekte oder Spiele über die Vorlage „Idee".
 - **Pull Requests** gern; bei größeren Änderungen bitte vorher ein Issue öffnen.
 - Einstieg in den Code: [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md).
-- `npm test` muss grün bleiben, Texte immer in `locale/de.json` und `locale/en.json`.
+- `npm test` muss grün bleiben (schnell zwischendurch: `npm run test:unit`), Texte immer in `locale/de.json` und `locale/en.json`.
 - Mit einem Beitrag stimmst du zu, dass er unter der GPL v3.0 oder neuer steht.
