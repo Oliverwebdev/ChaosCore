@@ -23,7 +23,13 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ucc-test-'));
 let passed = 0, failed = 0;
 const failures = [];
 
+// Nur ausgewählte Tests: UCC_TEST_GREP="Bits-Vorrang|Szenen" npm test. Die Tests teilen sich einen laufenden
+// Server und bauen teils aufeinander auf - ein ausgewählter Test kann darum ohne seine Vorgänger scheitern.
+// Gedacht zum Nachstellen einzelner Fehler (z. B. wackelige Zeittests), nicht als Ersatz für den vollen Lauf.
+const GREP = process.env.UCC_TEST_GREP ? new RegExp(process.env.UCC_TEST_GREP) : null;
+let skipped = 0;
 async function t(name, fn) {
+  if (GREP && !GREP.test(name) && !/^(Erstes Setup|Start: Server läuft)/.test(name)) { skipped++; return; } // Einrichtung und Serverstart laufen immer
   try { await fn(); passed++; console.log(`  ✔ ${name}`); }
   catch (e) { failed++; failures.push(name); console.log(`  ✖ ${name}\n      ${e.message}`); }
 }
@@ -5556,6 +5562,6 @@ const mockStopped = await Promise.race([mock.stop().then(() => true), sleep(3000
 if (!mockStopped) console.log('  (Hinweis: der simulierte Twitch-Server hat sich nicht innerhalb von 3 s geschlossen - Aufräumen übersprungen)');
 fs.rmSync(tmp, { recursive: true, force: true });
 globalThis.__runDone = true;
-console.log(`\n${failed ? '✖' : '✔'} ${passed} bestanden, ${failed} fehlgeschlagen${failed ? `: ${failures.join(' | ')}` : ''}\n`);
+console.log(`\n${failed ? '✖' : '✔'} ${passed} bestanden, ${failed} fehlgeschlagen${skipped ? `, ${skipped} übersprungen (UCC_TEST_GREP)` : ''}${failed ? `: ${failures.join(' | ')}` : ''}\n`);
 if (failed) console.log(srvOut.split('\n').slice(-40).join('\n'));
 process.exit(failed ? 1 : 0);

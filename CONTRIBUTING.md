@@ -17,6 +17,9 @@ Thanks for wanting to help! *Deutsch weiter unten.*
 - `npm run test:unit` runs only the unit tests (`test/unit-*.mjs`) in about a second;
   `npm run test:unit -- scenes db` runs only files whose name contains one of the words. Put new logic
   that does not need a running server into a unit test there.
+- `UCC_TEST_GREP="Bits-Vorrang|Szenen" npm test` runs only matching tests of the full self-test (setup and
+  server start always run). Tests share one server and some build on earlier ones, so a selected test may
+  fail alone; use it to reproduce a single failure, then run the full suite.
 - `npm run lint` checks for real error sources (undefined names, unused variables, ...), not formatting.
   ESLint is not a dependency; fetch it once with `npm i --no-save eslint@9 @eslint/js@9 globals@17`.
 - Settings files are written with `writeJsonAtomic()` from `src/atomic-file.js`, never with a bare
