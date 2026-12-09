@@ -202,9 +202,28 @@ const fx = (() => {
     $('fxGWHp').value = w.minHp ?? '';
     gChanged(false);
   }
+  // Risikoklasse wie in src/games/pz-effects.js (effectRisk): das Schlimmste aller Bausteine zählt
+  function paintRisk(m) {
+    const t = S.game.risk, box = $('fxGRisk'), row = $('fxGRiskRow');
+    if (!box) return;
+    if (!t || m.form === 'shield' || !m.steps.length) { row.hidden = true; return; }
+    const order = ['harmless', 'expires', 'lasting', 'critical'];
+    let worst = 0, undo = true;
+    for (const x of m.steps) {
+      const cmd = x.game?.cmd, kind = x.game?.args?.kind, nu = t.noUndo[cmd];
+      worst = Math.max(worst, order.indexOf(t.kind[cmd]?.[kind] || t.block[cmd] || 'expires'));
+      if (nu === true || (nu && nu[kind])) undo = false;
+    }
+    const r = { risk: order[worst], undo };
+    row.hidden = false;
+    box.className = `risk risk-${r.risk}`;
+    box.textContent = riskLabel(r.risk);
+    box.title = riskHint(r);
+  }
   function gChanged(mark = true) {
     if (mark) st.dirty = true;
     const m = st.mod;
+    paintRisk(m);
     if (m.form !== 'single') { $('fxGSentence').textContent = m.form === 'shield' ? tr('dash.fxGsShield', 'Der nächste Chaos-Effekt in {m} Min. prallt ab.').replace('{m}', m.shieldMin || 5) : m.steps.map((x, i) => `${i + 1}. ${x.label || S.game.blocks[x.game.cmd]?.label || x.game.cmd}`).join(m.form === 'combo' ? ' → ' : ' | '); return; }
     // Klartext wie auf der Effekt-Karte (lokal, ohne Balance-Werte)
     const g = m.steps[0].game, a = g.args;

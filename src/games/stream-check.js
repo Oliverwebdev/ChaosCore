@@ -11,6 +11,7 @@
 import { EventEmitter } from 'node:events';
 import { createHash } from 'node:crypto';
 import { modSupports } from './pz-blocks.js';
+import { effectRisk } from './pz-effects.js';
 import { TIME_SCALE } from '../util.js';
 
 const USER = 'Stream-Check';
@@ -49,7 +50,7 @@ export class StreamCheck extends EventEmitter {
     };
     const pick = (list, kind) => (list || []).filter((a) => a.enabled && !a.hardcore && !a.invalid && a.effect && (a.effect.game || a.effect.combo || a.effect.pool || a.effect.shield) && want(a, kind))
       .sort((a, b) => (a.direction === 'help' ? 0 : 1) - (b.direction === 'help' ? 0 : 1) || a.cost - b.cost)
-      .map((a) => ({ id: a.id, kind, title: a.title, direction: a.direction || null, cost: a.cost, status: 'wait', detail: '' }));
+      .map((a) => ({ id: a.id, kind, title: a.title, direction: a.direction || null, cost: a.cost, status: 'wait', detail: '', ...effectRisk(a.effect) }));
     return [...(kinds.includes('points') ? pick(e.actions?.list, 'points') : []), ...(kinds.includes('bits') ? pick(e.bitsActions?.list, 'bits') : [])];
   }
 
@@ -65,7 +66,7 @@ export class StreamCheck extends EventEmitter {
   // Übersicht für das Dashboard: alle Effekte (an und aus) mit Teststand
   overview() {
     const e = this.engine, rows = [];
-    const add = (list, kind) => { for (const a of list || []) if (a.effect && !a.hardcore) rows.push({ key: testKey(kind, a.id), id: a.id, kind, title: a.title, enabled: !!a.enabled, direction: a.direction || null, cost: a.cost, ...this.resultFor(kind, a) }); };
+    const add = (list, kind) => { for (const a of list || []) if (a.effect && !a.hardcore) rows.push({ key: testKey(kind, a.id), id: a.id, kind, title: a.title, enabled: !!a.enabled, direction: a.direction || null, cost: a.cost, ...effectRisk(a.effect), ...this.resultFor(kind, a) }); };
     add(e.actions?.list, 'points'); add(e.bitsActions?.list, 'bits');
     const count = (f) => rows.filter(f).length;
     return { rows, testWorld: this.testWorld, sum: { ok: count((r) => r.status === 'ok' && !r.stale), guard: count((r) => r.status === 'guard' && !r.stale), fail: count((r) => r.status === 'fail'), open: count((r) => r.status === 'untested' || r.stale), held: this.held.size } };
@@ -136,6 +137,10 @@ export class StreamCheck extends EventEmitter {
       throw new Error('Für einen bestehenden Spielstand braucht der Check den Schutz der Mod – Mod im Dashboard neu installieren (Project Zomboid → „Neu installieren“) oder eine Testwelt nehmen.');
     }
     const items = this.plan(kinds, only);
+    // Im echten Spielstand nur, was der Schutz am Ende zurücksetzen kann. Der Rest (Umgebung, Fahrzeug,
+    // Kleidung ablegen, Frisur, Erfahrung …) bleibt in der Liste, läuft aber nur in der Testwelt.
+    if (world !== 'test') for (const it of items) if (!it.undo) { it.status = 'skip'; it.testOnly = true; it.detail = 'nur in der Testwelt prüfbar'; }
+    if (items.length && items.every((i) => i.testOnly)) throw new Error('Alle gewählten Effekte ändern den Spielstand dauerhaft – sie lassen sich nur in einer Testwelt prüfen.');
     if (!items.length) throw new Error(only === 'all' ? 'Kein eingeschalteter Effekt zum Prüfen.' : 'Nichts offen – alle eingeschalteten Effekte sind schon geprüft.');
     this.world = world; this.save = save;
     this.cancelled = false;
@@ -156,12 +161,13 @@ export class StreamCheck extends EventEmitter {
   async run() {
     this.logger.info?.(`Stream-Check: ${this.state.items.length} Effekte werden nacheinander im Spiel ausgelöst.`);
     // Grob geschätzte Dauer als Sicherung für den Schutz (endet in der Mod von selbst, falls ChaosCore abstürzt)
-    const maxSec = Math.min(3600, Math.max(300, this.state.items.length * 30 + 120));
-    const on = await this.protect({ on: true, maxSec });
+    const maxSec = Math.min(3600, Math.max(300, this.state.items.filter((i) => !i.testOnly).length * 30 + 120));
+    const on = await this.protect({ on: true, maxSec, strict: this.world !== 'test' });
     this.state.protect = on ? 'on' : 'unavailable';
     if (!on) this.logger.warn?.('Stream-Check ohne Schutz: Die installierte Mod kennt ihn noch nicht (Dashboard → Project Zomboid → „Neu installieren“).');
     this.emit('change');
     for (const it of this.state.items) {
+      if (it.testOnly) continue;
       if (this.cancelled) { it.status = 'skip'; it.detail = 'abgebrochen'; continue; }
       it.status = 'run'; this.emit('change');
       const res = await this.one(it);
@@ -184,7 +190,7 @@ export class StreamCheck extends EventEmitter {
     this.state.running = false;
     this.state.finishedAt = Date.now();
     const n = (s) => this.state.items.filter((i) => i.status === s).length;
-    this.logger.info?.(`Stream-Check fertig: ${n('ok')} wirken, ${n('guard')} von Schutzregeln verhindert, ${n('fail')} Probleme.`);
+    this.logger.info?.(`Stream-Check fertig: ${n('ok')} wirken, ${n('guard')} von Schutzregeln verhindert, ${n('fail')} Probleme${this.state.items.some((i) => i.testOnly) ? `, ${this.state.items.filter((i) => i.testOnly).length} nur in der Testwelt prüfbar` : ''}.`);
     this.emit('change');
   }
 

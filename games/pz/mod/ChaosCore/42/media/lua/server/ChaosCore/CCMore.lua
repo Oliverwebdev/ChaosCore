@@ -209,6 +209,8 @@ local function dropWorn(p, locations)
             p:getInventory():Remove(item)
             p:getCurrentSquare():AddWorldInventoryItem(item, 0.5, 0.5, 0)
             pcall(function() p:resetModelNextFrame() end)
+            -- im Stream-Check vormerken: am Ende zieht die Figur das Stück wieder an
+            if C.protect then C.protect.worn = C.protect.worn or {}; C.protect.worn[#C.protect.worn + 1] = { item = item, loc = loc } end
             return loc
         end
     end

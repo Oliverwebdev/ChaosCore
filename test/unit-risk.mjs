@@ -1,0 +1,57 @@
+// Risikoklassen je Effekt und Stream-Check im echten Spielstand (lässt Nicht-Rücksetzbares aus).
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+const { effectRisk, blockRisk, RISK_TABLES } = await import('../src/games/pz-effects.js');
+const { PZ_BLOCKS } = await import('../src/games/pz-blocks.js');
+const { StreamCheck } = await import('../src/games/stream-check.js');
+
+const g = (cmd, args = {}) => ({ game: { cmd, args } });
+assert.deepEqual(effectRisk(g('heal')), { risk: 'harmless', undo: true });
+assert.deepEqual(effectRisk(g('weather', { kind: 'fog' })), { risk: 'expires', undo: true });
+assert.deepEqual(effectRisk(g('world_mod', { kind: 'campfire' })), { risk: 'lasting', undo: false });
+assert.deepEqual(effectRisk(g('player_mod', { kind: 'haircut' })), { risk: 'lasting', undo: false });
+assert.deepEqual(effectRisk(g('player_mod', { kind: 'no_sprint' })), { risk: 'expires', undo: true });
+assert.deepEqual(effectRisk(g('xp', { perk: 'Aiming', amount: 10 })), { risk: 'lasting', undo: false });
+assert.deepEqual(effectRisk(g('zombies', { count: 3 })), { risk: 'critical', undo: true });
+assert.deepEqual(effectRisk(g('mishap', { kind: 'blunt' })), { risk: 'lasting', undo: true }); // Waffenzustand setzt der Schutz zurück
+assert.deepEqual(effectRisk({ shield: { minutes: 5 } }), { risk: 'harmless', undo: true });
+// Kombi: das Schlimmste zählt, ein nicht rücksetzbarer Teil macht den ganzen Effekt "nur Testwelt"
+assert.deepEqual(effectRisk({ combo: [g('message', { text: 'x' }), g('vehicle_mod', { kind: 'keys' }), g('zombies')] }), { risk: 'critical', undo: false });
+// Jeder Baustein hat eine bewusste Klasse (kein stiller Rückfall)
+for (const cmd of Object.keys(PZ_BLOCKS)) assert.ok(RISK_TABLES.block[cmd], `Risikoklasse fehlt: ${cmd}`);
+for (const [cmd, kinds] of Object.entries(RISK_TABLES.kind)) for (const k of Object.keys(kinds)) assert.ok(PZ_BLOCKS[cmd].args.kind.includes(k), `${cmd}.${k} gibt es nicht`);
+assert.equal(blockRisk({ cmd: 'hardcore', args: { kind: 'death' } }).risk, 'critical');
+
+// Stream-Check: im bestehenden Spielstand werden nicht rücksetzbare Effekte nicht geschickt
+const calls = [];
+const engine = new EventEmitter();
+const list = [
+  { id: 'a', title: 'Heilung', enabled: true, cost: 10, direction: 'help', effect: g('heal') },
+  { id: 'b', title: 'Lagerfeuer', enabled: true, cost: 20, direction: 'harm', effect: g('world_mod', { kind: 'campfire' }) },
+];
+engine.actions = { list, byId: new Map(list.map((a) => [a.id, a])) };
+engine.bitsActions = { list: [], byId: new Map() };
+engine.gameLink = {
+  status: () => ({ save: 'Echt', mod: '1.5.0', blocks: [...Object.keys(PZ_BLOCKS), 'protect'] }),
+  run: async (cmd, args) => { calls.push({ cmd, args }); return { ok: true, info: {} }; },
+};
+engine.simulate = async ({ actionId }) => {
+  const a = engine.actions.byId.get(actionId);
+  calls.push({ cmd: a.effect.game.cmd, args: a.effect.game.args });
+  setImmediate(() => engine.emit('game_result', { sim: true, user: 'Stream-Check', action: { title: a.title }, ok: true, info: {} }));
+  return { queued: true };
+};
+const sc = new StreamCheck({ engine, logger: { info() {}, warn() {}, error() {} }, stepTimeoutMs: 2000 });
+sc.showMs = 1;
+const st = sc.start({ kinds: ['points'], world: 'existing' });
+const camp = st.items.find((i) => i.id === 'b');
+assert.equal(camp.status, 'skip'); assert.equal(camp.testOnly, true); assert.match(camp.detail, /Testwelt/);
+await new Promise((r) => { const t = setInterval(() => { if (!sc.state.running) { clearInterval(t); r(); } }, 10); });
+assert.equal(calls.find((c) => c.cmd === 'protect' && c.args.on === true).args.strict, true, 'Mod-Rückhalt: strict');
+assert.equal(sc.state.items.find((i) => i.id === 'b').status, 'skip');
+assert.equal(sc.results['points:b'], undefined, 'ausgelassen heißt nicht geprüft');
+assert.equal(sc.results['points:a'].status, 'ok');
+assert.ok(!calls.some((c) => c.cmd === 'world_mod'), 'Lagerfeuer nie geschickt');
+// nur Nicht-Rücksetzbares gewählt -> klare Meldung
+assert.throws(() => sc.start({ kinds: ['points'], only: ['points:b'], world: 'existing' }), /Testwelt/);
+console.log('RISK-OK');

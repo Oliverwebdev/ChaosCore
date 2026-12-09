@@ -667,6 +667,8 @@ body:not([data-game="pz"]) [data-only="pz"] { display: none !important; }
 .chk-ico { font-weight: 700; text-align: center; }
 .chk-ok .chk-ico { color: var(--ok); } .chk-guard .chk-ico { color: var(--warn); } .chk-fail .chk-ico { color: var(--bad); } .chk-run .chk-ico { color: var(--accent); }
 .chk-fail { box-shadow: inset 3px 0 0 var(--bad); }
+.risk { font-size: 11px; padding: 0 6px; margin-left: 6px; border-radius: 8px; border: 1px solid var(--line); white-space: nowrap; }
+.risk-harmless { color: var(--ok); } .risk-expires { color: var(--dim); } .risk-lasting { color: var(--warn); } .risk-critical { color: var(--bad); }
 
 /* Twitch-Plätze: 50 Felder als Balken */
 .slots-bar { display: flex; height: 18px; margin-top: 10px; border-radius: var(--r-s); overflow: hidden; background: var(--line); gap: 1px; }

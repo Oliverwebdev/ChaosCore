@@ -52,7 +52,7 @@ import { OverlayPerf } from './overlay-perf.js';
 import { Resources } from './resources.js';
 import { Chatters } from './chatters.js';
 import { ViewersNow } from './viewers-now.js';
-import { isModEffect } from './games/pz-effects.js';
+import { isModEffect, RISK_TABLES } from './games/pz-effects.js';
 import { itemsOfActions, PZ_BLOCKS, ITEM_NAMES } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
 import { checkForUpdate, listReleases, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
@@ -344,6 +344,7 @@ async function main() {
         link: rt.gameLink ? rt.gameLink.status() : null,
         directionMode: cfg.pz.directionMode, // Zomboid: wer hilft, wer schadet (Vorgabe)
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
+        risk: getProfile(cfg.game.profile).kind === 'mod' ? RISK_TABLES : null, // Risikoklassen der Bausteine (Effekt-Editor)
         itemNames: getProfile(cfg.game.profile).kind === 'mod' ? ITEM_NAMES : null, // lesbare Gegenstandsnamen für den Effekt-Editor
         hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite,
         check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)

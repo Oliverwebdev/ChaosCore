@@ -719,6 +719,14 @@ local WOUND_FLAGS = {
     { get = function(bp) return bp:getBurnTime() > 0 end, clear = function(bp) bp:setBurnTime(0) end },
     { get = function(bp) return bp:bitten() end, clear = function(bp) bp:SetBitten(false) end },
 }
+-- Was protectOff nicht zurücksetzen kann (Spiegel zu NO_UNDO in src/games/pz-effects.js)
+local NO_UNDO = { xp = true, world_mod = true, vehicle_mod = true,
+    player_mod = { haircut = true, drop_shoes = true, drop_pants = true }, zombie_mod = { outfit = true } }
+C.noUndo = function(cmd, args)
+    local n = NO_UNDO[cmd]
+    if n == true then return true end
+    return type(n) == "table" and n[tostring(args and args.kind or "")] == true
+end
 local function setGod(p, on)
     pcall(function() p:setGodMod(on) end)
     pcall(function() p:setInvincible(on) end)
@@ -766,6 +774,21 @@ local function protectOff(p)
                 p:getInventory():AddItem(it)
             end
             if p:getInventory():contains(it) and not p:getPrimaryHandItem() then p:setPrimaryHandItem(it) end
+            info.restored = info.restored + 1
+        end)
+    end
+    for _, w in ipairs(pr.worn or {}) do
+        pcall(function()
+            local it, wi = w.item, w.item:getWorldItem()
+            if wi then
+                local sq = wi:getSquare()
+                if sq then sq:transmitRemoveItemFromSquare(wi) end
+                pcall(function() wi:removeFromWorld() end)
+                it:setWorldItem(nil)
+            end
+            if not p:getInventory():contains(it) then p:getInventory():AddItem(it) end
+            p:setWornItem(w.loc, it)
+            pcall(function() p:resetModelNextFrame() end)
             info.restored = info.restored + 1
         end)
     end
@@ -819,6 +842,7 @@ B.protect = function(a, ctx)
             end)
             C.protect = pr
         end
+        C.protect.strict = a.strict == true
         setGod(p, true)
         local untilAt = C.now() + num(a.maxSec, 900, 60, 3600)
         C.ticks.protect = function(now) if now >= untilAt then local pl = C.player(); if pl then protectOff(pl) end; return true end end

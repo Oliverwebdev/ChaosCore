@@ -15,7 +15,8 @@ function pzToolsPaint(s) {
   const n = (st) => items.filter((i) => i.status === st).length;
   $('chkSum').textContent = !items.length ? ''
     : c.running ? tr('dash.chkRunning', 'Läuft: {d} von {n} geprüft …').replace('{d}', items.length - n('wait') - n('run')).replace('{n}', items.length)
-      : tr('dash.chkDone', '{ok} wirken · {guard} von Schutzregeln verhindert · {fail} Probleme').replace('{ok}', n('ok')).replace('{guard}', n('guard')).replace('{fail}', n('fail'));
+      : tr('dash.chkDone', '{ok} wirken · {guard} von Schutzregeln verhindert · {fail} Probleme').replace('{ok}', n('ok')).replace('{guard}', n('guard')).replace('{fail}', n('fail'))
+        + (items.some((i) => i.testOnly) ? ' · ' + tr('dash.chkTestOnly', '{n} nur in der Testwelt prüfbar').replace('{n}', items.filter((i) => i.testOnly).length) : '');
   $('chkSum').className = 'chk-sum' + (!c.running && items.length ? (n('fail') ? ' bad' : ' good') : '');
   const pr = c.protect, cl = c.cleanup || {};
   $('chkProtect').hidden = !pr;
@@ -94,7 +95,13 @@ function paintWorld() {
   $('chkWorldInfo').textContent = test
     ? (tw ? tr('dash.chkWorldIs', 'Testwelt: „{w}“.').replace('{w}', tw) + (save && save !== tw ? ' ' + tr('dash.chkWorldOther', 'Geladen ist gerade „{s}“ – bitte die Testwelt laden.').replace('{s}', save) : '')
       : tr('dash.chkWorldNone', 'Noch keine Testwelt gemerkt. Neue Welt in Project Zomboid anlegen (z. B. „ChaosCore-Test“), laden und hier merken – oder einfach starten, dann merkt ChaosCore die geladene Welt.'))
-    : tr('dash.chkWorldExplain', 'Dein echter Spielstand: Die Figur ist geschützt, Lärm und Hubschrauber locken keine echten Zombies an, und am Ende wird alles zurückgesetzt (Werte, Wunden, Uhrzeit, Wetter, Waffenzustand, Batterien, Geschenke, Zombies, Fahrzeuge, Feuer).');
+    : tr('dash.chkWorldExplain', 'Dein echter Spielstand: Die Figur ist geschützt, Lärm und Hubschrauber locken keine echten Zombies an, und am Ende wird alles zurückgesetzt (Werte, Wunden, Uhrzeit, Wetter, Waffenzustand, Batterien, Geschenke, Zombies, Fahrzeuge, Feuer). Effekte, die den Spielstand dauerhaft ändern (Umgebung, Fahrzeugschäden, Kleidung ablegen, Frisur, Erfahrung), lässt der Check hier aus – die prüft nur die Testwelt.');
+}
+const RISK_TXT = { harmless: ['dash.riskHarmless', 'harmlos'], expires: ['dash.riskExpires', 'läuft aus'], lasting: ['dash.riskLasting', 'bleibt im Spiel'], critical: ['dash.riskCritical', 'kritisch'] };
+function riskLabel(k) { const t = RISK_TXT[k]; return t ? tr(t[0], t[1]) : ''; }
+function riskHint(r) {
+  return r.undo === false ? tr('dash.riskNoUndo', 'Ändert den Spielstand dauerhaft – der Stream-Check prüft ihn nur in der Testwelt.')
+    : r.risk === 'critical' ? tr('dash.riskCriticalHint', 'Kann die Figur ernsthaft gefährden (Zombies, Schaden, Feuer). Die Gnadenregel bremst ihn.') : '';
 }
 function paintTests() {
   if (!tests) return;
@@ -110,7 +117,7 @@ function paintTests() {
   $('testsList').replaceChildren(...rows.slice(0, 400).map((r) => el('li', { class: `chk-${r.stale ? 'wait' : r.status === 'untested' ? 'wait' : r.status}${r.held ? ' held' : ''}` },
     el('span', { class: 'chk-ico' }, r.stale ? '↻' : TEST_ICON[r.status] || '?'),
     el('div', {},
-      el('b', {}, r.title), el('span', { class: 'muted' }, ` · ${r.kind === 'bits' ? `${r.cost} Bits` : `${r.cost} ${tr('dash.thPoints', 'Punkte')}`}${r.enabled ? '' : ' · ' + tr('dash.off', 'aus')}${r.held ? ' · ⏸ ' + tr('dash.testsHeld', 'pausiert') : ''}`),
+      el('b', {}, r.title), r.risk ? el('span', { class: `risk risk-${r.risk}`, title: riskHint(r) }, riskLabel(r.risk)) : '', el('span', { class: 'muted' }, ` · ${r.kind === 'bits' ? `${r.cost} Bits` : `${r.cost} ${tr('dash.thPoints', 'Punkte')}`}${r.enabled ? '' : ' · ' + tr('dash.off', 'aus')}${r.held ? ' · ⏸ ' + tr('dash.testsHeld', 'pausiert') : ''}`),
       el('small', {}, r.status === 'untested' ? tr('dash.testsUntested', 'noch nicht geprüft') : `${r.stale ? tr('dash.testsStale', 'geändert seit dem Test') + ' · ' : ''}${how[r.how] || ''} ${when(r.at)}${r.detail && r.detail !== '{}' ? ' · ' + r.detail : ''}`),
       el('span', { class: 'tests-acts' },
         btn('✔', tr('dash.testsMarkOk', 'Im Spiel gesehen: wirkt'), () => markTest(r, 'ok')),

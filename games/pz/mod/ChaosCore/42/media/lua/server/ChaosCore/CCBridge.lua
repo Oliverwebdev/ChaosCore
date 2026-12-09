@@ -136,6 +136,11 @@ local function run(cmd)
     if not fn then return { ok = false, err = "unknown_block" } end
     local p = C.player()
     if not p then return { ok = false, err = "no_player" } end
+    -- Stream-Check im echten Spielstand: was der Schutz nicht zurücksetzen kann, läuft nicht (Rückhalt zu ChaosCore)
+    local args = type(cmd.args) == "table" and cmd.args or {}
+    if C.protect and C.protect.strict and C.noUndo and C.noUndo(cmd.cmd, args) then
+        return { ok = false, err = "busy", msg = "busy: nur in der Testwelt prüfbar" }
+    end
     local ok, info = pcall(fn, type(cmd.args) == "table" and cmd.args or {}, { player = p, user = tostring(cmd.user or ""), seq = cmd.seq })
     if ok then return { ok = true, info = info } end
     -- Bausteine melden erwartbare Ablehnungen als "code: Text" (z. B. error("mercy: ...", 0))

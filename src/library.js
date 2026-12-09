@@ -4,7 +4,7 @@
 //                Optional mit Rotation: feste Effekte + aus einem Vorrat je Stream wechselnde (z. B. 40 + 10).
 //   Tauschvorschlag  selten eingelöste eingeschaltete Effekte gegen lange nicht gezeigte aus derselben Zelle.
 // Gewechselt wird nur vor dem Stream: Während des Livestreams lehnt die Route das Anwenden ab.
-import { gameSteps } from './games/pz-effects.js';
+import { gameSteps, effectRisk } from './games/pz-effects.js';
 
 export const TWITCH_LIMIT = 50;
 export const MAX_LINEUPS = 30;
@@ -53,7 +53,7 @@ export function libraryMap(points = [], bits = [], { locale = 'de', usage = {} }
       if (!a.effect || a.hardcore) continue;
       rows.push({
         key: `${kind}:${a.id}`, id: a.id, kind, title: a.title, cost: a.cost, enabled: !!a.enabled, direction: a.direction || null,
-        prompt: a.prompt || '', wk: effectKind(a), tier: priceTier(a.cost, kind), invalid: !!a.invalid, custom: !!a.custom, used: usage[a.id] || 0,
+        prompt: a.prompt || '', wk: effectKind(a), tier: priceTier(a.cost, kind), invalid: !!a.invalid, custom: !!a.custom, used: usage[a.id] || 0, ...effectRisk(a.effect),
       });
     }
   };

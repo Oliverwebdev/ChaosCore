@@ -118,3 +118,47 @@ export function normalizeHardcore(h) {
   const n = (x, d, lo, hi) => { const k = Math.round(Number(x ?? d)); return k >= lo && k <= hi ? k : d; };
   return { enabled: v.enabled === true, minBits: n(v.minBits, 5000, 1000, 1000000), countdownSec: n(v.countdownSec, 15, 5, 120), abortPerStream: n(v.abortPerStream, 1, 0, 5) };
 }
+
+// ---------- Risikoklasse: was ein Effekt im Spielstand anrichten kann ----------
+// risk:   harmless (hilft oder zeigt nur etwas), expires (wirkt eine Weile, dann vorbei),
+//         lasting (ändert den Spielstand dauerhaft), critical (kann die Figur ernsthaft gefährden)
+// undo:   false = der Stream-Check kann es in einem bestehenden Spielstand nicht zurücknehmen
+//         (er lässt den Effekt dort aus: "nur in der Testwelt prüfbar")
+export const RISKS = ['harmless', 'expires', 'lasting', 'critical'];
+export const RISK_LABEL = {
+  de: { harmless: 'harmlos', expires: 'läuft aus', lasting: 'bleibt im Spiel', critical: 'kritisch' },
+  en: { harmless: 'harmless', expires: 'wears off', lasting: 'stays in the game', critical: 'critical' },
+};
+const KIND_RISK = {
+  player_mod: { endurance: 'harmless', repair: 'harmless', bandage_all: 'harmless', tips: 'harmless', haircut: 'lasting', drop_shoes: 'lasting', drop_pants: 'lasting', mirror: 'critical', move_or_bleed: 'critical' },
+  zombie_mod: { freeze: 'harmless', flee: 'harmless', one_hp: 'harmless', drop_food: 'harmless', outfit: 'lasting', hydra: 'critical', rain: 'critical', smell: 'critical', hivemind: 'critical' },
+  mishap: { blunt: 'lasting', battery: 'lasting' },
+  sickness: { cure: 'harmless' },
+};
+const BLOCK_RISK = {
+  give: 'harmless', airdrop: 'harmless', vehicle: 'harmless', heal: 'harmless', surgery: 'harmless', message: 'harmless',
+  stat: 'expires', injury: 'expires', noise: 'expires', weather: 'expires', sickness: 'expires', mishap: 'expires', player_mod: 'expires', zombie_mod: 'expires',
+  time: 'lasting', xp: 'lasting', world_mod: 'lasting', vehicle_mod: 'lasting',
+  zombies: 'critical', last_chance: 'critical', helicopter: 'critical', fire: 'critical', hardcore: 'critical',
+};
+// Was der Schutz des Stream-Checks am Ende nicht zurücksetzt (Mod: protectOff)
+const NO_UNDO = { xp: true, world_mod: true, vehicle_mod: true, player_mod: { haircut: true, drop_shoes: true, drop_pants: true }, zombie_mod: { outfit: true } };
+
+// Für den Effekt-Editor im Dashboard (rechnet dieselbe Klasse im Browser)
+export const RISK_TABLES = { kind: KIND_RISK, block: BLOCK_RISK, noUndo: NO_UNDO };
+
+export function blockRisk(game) {
+  const cmd = game?.cmd, kind = game?.args?.kind;
+  const risk = KIND_RISK[cmd]?.[kind] || BLOCK_RISK[cmd] || 'expires';
+  const nu = NO_UNDO[cmd];
+  return { risk, undo: !(nu === true || (nu && nu[kind])) };
+}
+
+// Für einen ganzen Effekt (Kombi und Zufallstopf: das Schlimmste zählt)
+export function effectRisk(eff) {
+  if (!eff) return { risk: 'harmless', undo: true };
+  if (eff.shield) return { risk: 'harmless', undo: true };
+  const steps = gameSteps(eff).map((s) => blockRisk(s.game));
+  if (!steps.length) return { risk: 'harmless', undo: true };
+  return { risk: RISKS[Math.max(...steps.map((s) => RISKS.indexOf(s.risk)))], undo: steps.every((s) => s.undo) };
+}

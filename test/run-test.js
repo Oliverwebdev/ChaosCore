@@ -5039,7 +5039,8 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq((await api('pz/check', {})).status, 409, 'läuft schon');
     await waitFor(async () => !(await st()).game.check.running, 150000, 'Stream-Check fertig');
     const ckItems = (await st()).game.check.items;
-    yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard'), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status))).slice(0, 500));
+    yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard' || (i.status === 'skip' && i.testOnly)), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status) && !i.testOnly)).slice(0, 500));
+    yes(ckItems.filter((i) => i.testOnly).every((i) => i.undo === false) && !pzm.st.calls.some((c) => c.cmd === 'world_mod' || c.cmd === 'xp' || c.cmd === 'vehicle_mod'), 'echter Spielstand: Nicht-Rücksetzbares nie geschickt');
     yes(pzm.st.calls.slice(-3).some((c) => c.cmd === 'stop'), 'am Ende aufgeräumt (Not-Aus-Baustein)');
     // Schutz: Figur unverwundbar während des Checks, Zombies zwischendurch weg, am Ende alles zurück
     const pc = pzm.st.calls.filter((c) => c.cmd === 'protect');
@@ -5310,6 +5311,11 @@ await t('Datenbank-Migrationen: alte Datenbanken werden genau einmal nachgerüst
 await t('Überlebens-Chronik: Kopf, beide Seiten, höchstens 80 Zeichen, keine Steuerzeichen', async () => {
   const r = await run('test/unit-chronicle.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('CHRONICLE-OK'), r.out.slice(-1500));
+});
+
+await t('Risikoklassen je Effekt; Stream-Check im echten Spielstand lässt Nicht-Rücksetzbares aus', async () => {
+  const r = await run('test/unit-risk.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('RISK-OK'), r.out.slice(-1500));
 });
 
 await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, keine Verschachtelung, keine Sondereffekte', async () => {

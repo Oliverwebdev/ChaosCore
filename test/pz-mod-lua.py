@@ -723,6 +723,25 @@ tick(3.5)
 b = beat()
 check(b.get("hpOk") is True and b.get("nearOk") is True, f"Herzschlag meldet lesbare Werte: {b.get('hpOk')} {b.get('nearOk')}")
 
+# Gutachten 1: Stream-Check im echten Spielstand (strict) lässt Nicht-Rücksetzbares aus; Schuhe kommen zurück
+r = runS("protect", {"on": True, "maxSec": 600, "strict": True})
+check(r and r["ok"], f"Schutz strict an: {r}")
+for cmd, args in [("world_mod", {"kind": "open_doors"}), ("xp", {"perk": "Aiming", "amount": 50}), ("player_mod", {"kind": "haircut"}), ("vehicle_mod", {"kind": "flat_tire"})]:
+    r = runS(cmd, args)
+    check(r and not r["ok"] and r["err"] == "busy" and "Testwelt" in (r.get("msg") or ""), f"strict blockiert {cmd}: {r}")
+r = runS("heal", {"health": 5})
+check(r and r["ok"], f"strict lässt Rücksetzbares laufen: {r}")
+runS("protect", {"on": False})
+L.execute("""worn.Shoes = { name = 'Schuh', getWorldItem = function() return nil end, setWorldItem = function() end }
+function player:setWornItem(loc, it) worn[loc] = it end
+inv.contains = function(self, it) for _, x in ipairs(self.items) do if x == it then return true end end return false end
+inv.AddItem = function(self, it) if type(it) == 'table' then self.items[#self.items + 1] = it; return it end end""")
+runS("protect", {"on": True, "maxSec": 600})
+r = runS("player_mod", {"kind": "drop_shoes"})
+check(r and r["ok"] and L.eval("worn.Shoes") is None, f"Testwelt: Schuhe ausgezogen: {r}")
+r = runS("protect", {"on": False})
+check(r and r["ok"] and L.eval("worn.Shoes and worn.Shoes.name") == "Schuh", f"Schuhe am Ende wieder an: {r}")
+
 if fails:
     print("PZ-LUA-FAIL")
     for f in fails: print("  -", f)
