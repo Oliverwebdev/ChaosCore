@@ -402,6 +402,10 @@ B.weather = function(a, ctx)
         elseif kind == "heat" then val = num(a.temp, 38, 25, 45)
         else val = num(a.temp, -15, -30, 5) end
         local f = cm:getClimateFloat(id)
+        -- Hitze und Kälte stellen denselben Temperaturwert, darum ein gemeinsamer Timer. Ein laufender Effekt
+        -- wird VOR dem Setzen beendet; sonst schaltet sein Aufräumen den neuen Wert gleich wieder ab.
+        local tname = kind == "fog" and "weather_fog" or "weather_temp"
+        if C.cleanup[tname] then pcall(C.cleanup[tname]); C.cleanup[tname] = nil end
         -- Ein "modded" Wert wirkt erst mit Mischanteil 1 (ab Werk 0 = keine Wirkung). Fehlt das in einer
         -- Spielversion, nehmen wir den Admin-Wert (wie das Klima-Menü im Debug-Modus).
         local how = "modded"
@@ -411,7 +415,7 @@ B.weather = function(a, ctx)
             how = "admin"
             pcall(function() f:setEnableModded(false); f:setEnableAdmin(true); f:setAdminValue(val) end)
         end
-        timed("weather_" .. kind, num(a.seconds, 300, 30, 1800), function()
+        timed(tname, num(a.seconds, 300, 30, 1800), function()
             pcall(function() f:setModdedInterpolate(0) end)
             pcall(function() f:setEnableModded(false) end)
             pcall(function() f:setEnableAdmin(false) end)

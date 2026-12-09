@@ -742,6 +742,21 @@ check(r and r["ok"] and L.eval("worn.Shoes") is None, f"Testwelt: Schuhe ausgezo
 r = runS("protect", {"on": False})
 check(r and r["ok"] and L.eval("worn.Shoes and worn.Shoes.name") == "Schuh", f"Schuhe am Ende wieder an: {r}")
 
+# Gutachten 4: Hitze, dann Kälte: der ablaufende alte Timer schaltet die Kälte nicht ab; zweiter Nebel bleibt an
+runS("stop", {})
+r = runS("weather", {"kind": "heat", "temp": 40, "seconds": 60})
+tick(30, 1)
+r = runS("weather", {"kind": "cold", "temp": -20, "seconds": 120})
+check(r and r["ok"] and L.eval("climate[4].modded") is True and L.eval("climate[4].value") == -20, f"Kälte ersetzt Hitze: {r}")
+tick(45, 1)
+check(L.eval("climate[4].modded") is True and L.eval("climate[4].interp") == 1, "Kälte bleibt an, als die Hitze abgelaufen wäre")
+tick(80, 1)
+check(L.eval("climate[4].modded") is False, "Kälte endet nach ihrer eigenen Laufzeit")
+runS("weather", {"kind": "fog", "strength": 0.5, "seconds": 60})
+r = runS("weather", {"kind": "fog", "strength": 0.7, "seconds": 60})
+check(r and r["ok"] and L.eval("climate[5].modded") is True and L.eval("climate[5].interp") == 1, f"zweiter Nebel bleibt an: {r}")
+runS("stop", {})
+
 if fails:
     print("PZ-LUA-FAIL")
     for f in fails: print("  -", f)
