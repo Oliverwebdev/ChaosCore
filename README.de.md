@@ -60,7 +60,7 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 
 Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 
-> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.4 Beta**). CS2 ist live in CS2 und OBS
+> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.5 Beta**). CS2 ist live in CS2 und OBS
 > unter Windows getestet, Project Zomboid im echten Spiel. Die neuesten Funktionen (Overlay-Studio, Spieler-HUD,
 > Effekt-Tests, Rückblick, Stream-Rezepte, Zuschauer-Seite) sind bisher nur gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet. Rechne mit Ecken und Kanten —
 > [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
@@ -243,7 +243,7 @@ Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funk
 - [x] 2.2: mehrere Spiele, **Project Zomboid** (Mod, 95 Effekte, Hilfe & Chaos, Baukasten, geschützter Stream-Check, Hardcore, Statistik), Preisstufen für kleine Kanäle, sauberer Twitch-Abgleich, Effekt-Banner und OBS-Layout-Schnittstelle, Effekt-Clips, Sicherungen, Diagnose, Dashboard mit Unterreitern sowie den Bereichen OBS und *ChaosCore & PC*
 - [x] 2.3 (Beta, erstes Release seit 2.0, enthält 2.1 und 2.2): Zuverlässigkeit (Erstattungen, Twitch-Ausfälle, Mod-Neustarts), Verlauf jeder Einlösung, Zomboid-Szenen, Helfer gegen Chaos, Überlebens-Chronik, Spenderspuren
 - [x] 2.4 (Beta, Test-Release, Mod 1.5.0): Spieler-HUD und Simulator, Effekt-Tests je Effekt, Bibliothek mit Aufstellungen und Rotation, Regeln mit Rückgängig, Live-Cockpit, Info-Banner und Chat im Overlay, Chat- und Moderatoren-Befehle, Auto-Pause, neue Community-Ziel-Arten — gegen ein simuliertes Spiel getestet, der Ingame-Test steht noch aus
-- [x] Nächste Version (noch nicht veröffentlicht): Overlay-Studio, Effekt-Banner mit Beschreibung, eingebaute Twitch-App, Ansicht Einfach und Suche, Rückblick nach dem Stream, Stream-Rezepte, Zuschauer-Seite, Leistungsanzeige, Sprachwahl, Bits-Effekte per Name, bessere Werte für neue Installationen — gegen nachgebautes Twitch und Spiel getestet, der Ingame-Test steht noch aus
+- [x] 2.5 (Beta, Test-Release, Mod 1.5.0): Overlay-Studio, Effekt-Banner mit Beschreibung, eingebaute Twitch-App, Ansicht Einfach und Suche, Rückblick nach dem Stream, Stream-Rezepte, Zuschauer-Seite, Leistungsanzeige, Sprachwahl, Bits-Effekte per Name, bessere Werte für neue Installationen — gegen nachgebautes Twitch und Spiel getestet, der Ingame-Test steht noch aus
 - [ ] Weitere Spiele
 - [ ] Signierter Installer
 

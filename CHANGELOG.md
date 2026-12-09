@@ -3,7 +3,10 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
-## Unreleased
+## 2.5.0 (beta)
+
+Published as a test release: everything below is tested against a simulated game and mocked Twitch, not yet in
+the real game. The Zomboid mod stays at 1.5.0; existing installs keep their settings.
 
 Overlay rework, part 2 (after feedback on 2.4.0). Tested against the simulator and mocked Twitch only.
 
