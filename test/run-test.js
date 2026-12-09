@@ -2262,6 +2262,18 @@ await t('Chat: ausgelöster Effekt wird angekündigt, eingebauter "!chaosstats"-
   await waitFor(() => (mock.st.chatMessages || []).length > before, 4000, 'Ankündigung im Chat nach ausgelöstem Effekt');
   const lastEffect = mock.st.chatMessages[mock.st.chatMessages.length - 1];
   yes(lastEffect.includes('sven') && lastEffect.includes('Feuerpause'), `Ankündigung sollte Zuschauer und Aktion nennen: ${lastEffect}`);
+  // eigener Ansage-Text mit Platzhaltern; unbekannte Ansage und zu lange Texte werden abgelehnt, leer = eingebaut
+  eq((await api('chat/config', { texts: { quatsch: 'x' } })).status, 400, 'unbekannte Ansage');
+  eq((await api('chat/config', { texts: { effect: 'x'.repeat(301) } })).status, 400, 'zu langer Text');
+  yes((await api('chat/config', { texts: { effect: '>> {user} schickt {effect} <<\n' } })).json.chat.texts.effect === '>> {user} schickt {effect} <<', 'Text gespeichert, Zeilenumbruch entfernt');
+  const beforeOwn = mock.st.chatMessages.length;
+  for (let i = 0; i < 3; i++) {
+    try { await done(redeem('Feuerpause', 'sven')); break; }
+    catch (e) { if (i === 2) throw e; }
+  }
+  await waitFor(() => mock.st.chatMessages.length > beforeOwn, 4000, 'Ankündigung mit eigenem Text');
+  eq(mock.st.chatMessages[mock.st.chatMessages.length - 1], '>> sven schickt Feuerpause <<');
+  await api('chat/config', { texts: { effect: '' } });
 
   const beforeStats = mock.st.chatMessages.length;
   mock.chat({ text: CHAT_STATS_TRIGGER, user: 'sven' });
@@ -2304,8 +2316,14 @@ await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle
   yes((await st()).state.modLog[0].user === 'modfan', 'im Cockpit-Protokoll');
   yes(/Läuft wieder/.test(await said('!cc weiter', { user: 'modfan', mod: true })) && !(await st()).state.paused, 'Moderator setzt fort');
   yes(/nicht freigeschaltet/.test(await said('!cc erstatten jemand', { user: 'modfan', mod: true })), 'Erstatten nur auf Stufe erweitert');
+  yes(/Läuft: .* · Warteschlange: \d+/.test(await said('!cc status', { user: 'modfan', mod: true })), 'Lagebild für Moderatoren');
   yes(/Befehle:/.test(await said('!cc notaus', { user: 'modfan', mod: true })) && !(await st()).state.paused, 'kein Not-Aus per Chat');
   await api('chat/config', { enabled: false });
+  // Ohne Chat-Ansagen antworten die Befehle trotzdem (das Info-Banner wirbt mit ihnen)
+  await sleep(300);
+  yes(/Kanalpunkte einlösen/.test(await said('!wie')), '!wie antwortet auch ohne Chat-Ansagen');
+  yes(/Pausiert von/.test(await said('!cc pause', { user: 'modfan', mod: true })), 'Moderator bekommt Bestätigung auch ohne Chat-Ansagen');
+  await said('!cc weiter', { user: 'modfan', mod: true });
 });
 await t('Chat: Season-Ankündigungen ("bald zu Ende" / neuer Sieger) laufen automatisch mit', async () => {
   const { DatabaseSync } = await import('node:sqlite');
@@ -3004,12 +3022,12 @@ await t('Overlay-Fenster einzeln ausschalten: gespeichert, im Zustand, im Overla
 await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Banner, Statistik als Spalte, Beispieldaten, kein Überlappen', async () => {
   const d = (await api('overlay/describe')).json;
   eq(JSON.stringify(d.canvas), '{"width":1920,"height":1080}');
-  yes(d.windows.length === 11 && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && !d.windows.find((w) => w.id === 'banner').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
+  yes(d.windows.length === 11 && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && d.windows.find((w) => w.id === 'banner').visible && !d.windows.find((w) => w.id === 'chatbox').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
   yes(d.hudZones.some((z) => z.id === 'radar') && d.presets.some((p) => p.id === 'banner-stats') && /arrange/.test(d.api.arrange), 'HUD-Zonen, Vorlagen, API-Hinweise');
   eq((await api('overlay/arrange', { preset: 'nope' })).status, 400, 'unbekannte Vorlage');
   eq((await api('overlay/arrange', { visible: ['chaos', 'nope'] })).status, 400, 'unbekanntes Fenster');
   eq((await api('overlay/arrange', { options: { statsLayout: 'diagonal' } })).status, 400, 'ungültige Option');
-  eq(JSON.stringify((await st()).state.overlay.optIn), '[]', 'nach abgelehnten Anfragen unverändert');
+  eq(JSON.stringify((await st()).state.overlay.optIn), '["banner","hud"]', 'nach abgelehnten Anfragen unverändert (ab Werk Banner und HUD an)');
   const r = await api('overlay/arrange', { preset: 'banner-stats' });
   yes(r.json.ok && r.json.overlay.windows.find((w) => w.id === 'banner').visible && !r.json.overlay.windows.find((w) => w.id === 'season').visible && r.json.overlay.options.statsLayout === 'column', JSON.stringify(r.json.overlay?.options));
   const s1 = (await st()).state.overlay;
@@ -4799,11 +4817,17 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     let s1 = await st();
     eq(JSON.stringify([s1.game.profile, s1.game.kind, s1.game.theme]), '["pz","mod","zomboid"]');
     yes(s1.bitsActions.some((a) => a.id === 'pz_bits_behind') && !s1.bitsActions.some((a) => a.id === 'bits_golden_kill'), 'Bits-Leiter des Spiels');
-    // Hilfe und Chaos: Standard "Kanalpunkte helfen, Bits schaden" - Chaos-Effekte sind keine Belohnung
-    eq(s1.game.directionMode, 'points-help', 'Vorgabe');
+    // Hilfe und Chaos: ab Werk "Beides für alle" - Kanalpunkte (Kern-Effekte) und Bits helfen und schaden
+    eq(s1.game.directionMode, 'all', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 95 && dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen (nur Kern-Effekte wegen Twitch-Grenze), Bits schaden, Hardcore aus');
-    yes(!rw('Besuch von hinten'), 'Chaos-Effekt nicht als Belohnung angelegt');
+    yes(dirOnly(s1.actions).length === 95 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
+    yes(rw('Besuch von hinten') && rw('Verband vom Chat'), 'Chaos- und Hilfe-Effekt als Belohnung angelegt');
+    eq(dirOnly(s1.actions).filter((a) => a.enabled).length, 20, '20 Kern-Effekte ab Werk');
+    let dr0 = (await api('pz/direction', { mode: 'points-help' })).json;
+    yes(dr0.ok && !dr0.twitch.errors.length, JSON.stringify(dr0).slice(0, 400));
+    s1 = await st();
+    yes(dirOnly(s1.actions).every((a) => a.enabled === (a.direction === 'help' && a.core)) && dirOnly(s1.bitsActions).every((a) => a.enabled === (a.direction === 'harm' && !a.hardcore)), 'Punkte helfen, Bits schaden, Hardcore aus');
+    yes(!mock.st.rewards.some((x) => x.title === 'Besuch von hinten'), 'Chaos-Effekt nicht mehr als Belohnung');
     eq((await api('pz/direction', { mode: 'quatsch' })).status, 400, 'unbekannte Vorgabe');
     let dr = (await api('pz/direction', { mode: 'points-harm' })).json;
     yes(dr.ok && dr.changed >= 36 && dr.twitch && !dr.twitch.errors.length, JSON.stringify(dr).slice(0, 400));
@@ -4817,6 +4841,10 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // gleiche Bits-Stufe: die Cheer-Nachricht entscheidet, sonst Chaos
     eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer300 hilfe!' })).json.title, 'Taschenlampe vom Chat');
     eq((await api('simulate', { kind: 'bits', bits: 300, user: 'BitsSim', dry: true, ignoreCooldown: true })).json.title, 'Stolperfalle');
+    // Effektname in der Cheer-Nachricht wählt genau diese Stufe (wenn der Betrag reicht), auch unter dem Höchstbetrag
+    eq((await api('simulate', { kind: 'bits', bits: 2000, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer2000 taschenlampe vom chat bitte' })).json.title, 'Taschenlampe vom Chat');
+    const helpT = (await api('simulate', { kind: 'bits', bits: 2000, user: 'BitsSim', dry: true, ignoreCooldown: true, message: 'Cheer2000 hilfe' })).json.title;
+    eq((await st()).bitsActions.find((a) => a.title === helpT)?.direction, 'help', `hilfe: höchste Hilfe-Stufe (${helpT})`);
     // einzeln umschalten -> "Eigene Auswahl"
     await api('action', { id: 'pz_axe', enabled: false });
     eq((await st()).game.directionMode, 'custom', 'Einzelschalter');
@@ -5305,6 +5333,12 @@ await t('Eingebaute Twitch-App: voreingestellt, Anmelden ohne eigene App, Wechse
   yes(r.out.includes('TWITCH-APP-OK'), r.out.slice(-1500));
   const html = fs.readFileSync(path.join(ROOT, 'web', 'setup.html'), 'utf8');
   yes(['id="s2builtin"', 'id="useBuiltin"', 'id="s2own"', 'id="cidMove"', "code === 'rewards_owned'"].every((x) => html.includes(x)), 'Einrichtung: Auswahl der Twitch-App fehlt');
+});
+
+await t('Einrichtung im Browser mit eingebauter Twitch-App: Schritt 1 (Spiel, Zustimmung) nie übersprungen, Start klappt', async () => {
+  const r = await run('test/e2e-setup.mjs', [], { ...process.env, NO_COLOR: '1' }, '', 90000);
+  if (r.out.includes('SETUP-E2E-SKIP')) { console.log('    (übersprungen: kein Playwright/Browser)'); return; }
+  yes(r.out.includes('SETUP-E2E-OK'), r.out.slice(-1500));
 });
 
 await t('Moment-Wertung und Rückblick: Chat-Reaktion je Effekt, Rückblick mit Vorschlägen, Dashboard-API', async () => {

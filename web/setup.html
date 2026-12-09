@@ -136,7 +136,11 @@
   <section class="card" id="s3" hidden aria-labelledby="h3t">
     <h2 id="h3t" data-i18n="setup.s3.title">Bei Twitch anmelden</h2>
     <div id="l-idle" hidden>
-      <p class="lead" data-i18n-html="setup.s3.idleLead">Melde dich mit dem <b>Twitch-Konto deines Kanals</b> an (nicht mit einem Zweitkonto). Du erlaubst damit nur: Kanalpunkte-Einlösungen lesen und bearbeiten.</p>
+      <p class="lead" data-i18n-html="setup.s3.idleLead">Melde dich mit dem <b>Twitch-Konto deines Kanals</b> an (nicht mit einem Zweitkonto). Wähle, wie viel ChaosCore auf Twitch darf. Ändern geht jederzeit, indem du dich hier neu anmeldest.</p>
+      <div class="stack" role="radiogroup" aria-labelledby="h3t">
+        <label class="opt"><input type="radio" name="scopeLevel" value="standard" id="lvlStandard"><span><b data-i18n="setup.s3.lvlStdT">Standard</b><small data-i18n="setup.s3.lvlStdD">Kanalpunkte-Belohnungen anlegen und einlösen, Bits-Cheers lesen, im Chat lesen und antworten (für !wie, !effekte und Moderatorbefehle). Reicht für alle Effekte.</small></span></label>
+        <label class="opt"><input type="radio" name="scopeLevel" value="extended" id="lvlExtended"><span><b data-i18n="setup.s3.lvlExtT">Erweitert</b><small data-i18n="setup.s3.lvlExtD">Zusätzlich: Clips und Stream-Marker erstellen, Titel und Kategorie ändern, Abonnenten, VIPs und Moderatoren erkennen (für Zugriffsregeln), Follows und Hype Train lesen, sehen, wer im Chat ist.</small></span></label>
+      </div>
       <div class="actions"><button id="back3a" data-i18n="setup.back">Zurück</button><span class="spacer"></span><button class="primary big" id="startLogin" data-i18n="setup.s3.startLogin">Anmeldung starten</button></div>
     </div>
     <div id="l-wait" hidden>
@@ -150,9 +154,9 @@
       <div class="hint" style="text-align:center" data-i18n-html="setup.s3.waitHint">Auf der Twitch-Seite: Code eingeben (falls gefragt) und <b>„Autorisieren“</b> klicken.</div>
     </div>
     <div id="l-ok" hidden>
-      <div class="check ok"><span class="dot"></span><div><b id="okWho">Eingeloggt</b><span id="okType"></span></div></div>
+      <div class="check ok"><span class="dot"></span><div><b id="okWho">Eingeloggt</b><span id="okType"></span> <span id="okLevel"></span></div></div>
       <div class="check warn" id="okConfidential" hidden><span class="dot"></span><div><b data-i18n="setup.s3.confT">Login hält nur rund 4 Stunden</b><span data-i18n="setup.s3.confD">Deine Twitch-App ist als „Vertraulich“ angelegt. Dann verlängert Twitch den Login nicht, und du musst dich etwa alle 4 Stunden neu anmelden. Am einfachsten: in der Einrichtung (Schritt 2) auf „ChaosCore-App verwenden“ wechseln und einmal anmelden. ChaosCore zieht deine Belohnungen dabei mit um.</span></div></div>
-      <div class="actions"><button id="reLogin" data-i18n="setup.s3.reLogin">Anderes Konto verwenden</button><span class="spacer"></span><button class="primary big" id="next3" data-i18n="setup.next">Weiter</button></div>
+      <div class="actions"><button id="reLogin" data-i18n="setup.s3.reLogin">Anderes Konto oder andere Rechte</button><span class="spacer"></span><button class="primary big" id="next3" data-i18n="setup.next">Weiter</button></div>
     </div>
     <div id="l-err" hidden>
       <div class="check bad"><span class="dot"></span><div><b data-i18n="setup.s3.failed">Das hat nicht geklappt</b><span id="errTxt"></span></div></div>
@@ -191,7 +195,7 @@
   <!-- 5 -->
   <section class="card" id="s5" hidden aria-labelledby="h5t">
     <h2 id="h5t" data-i18n="setup.s5.title">Belohnungen auf Twitch</h2>
-    <p class="lead" data-i18n-html="setup.s5.lead">Diese Belohnungen legt das Programm auf deinem Kanal an. Preise und Cooldowns kannst du später im Dashboard und in <code>data/actions.json</code> anpassen.</p>
+    <p class="lead" data-i18n-html="setup.s5.lead">Diese Belohnungen legt das Programm auf deinem Kanal an. Preise, Cooldowns und welche Effekte an sind, änderst du später im Dashboard unter Effekte.</p>
     <table><thead><tr><th scope="col" data-i18n="setup.s5.thEnabled">An</th><th scope="col" data-i18n="setup.s5.thReward">Belohnung</th><th scope="col" class="num" data-i18n="setup.s5.thCost">Punkte</th><th scope="col" data-i18n="setup.s5.thTier">Stufe</th><th scope="col" data-i18n="setup.s5.thTwitch">Twitch</th></tr></thead><tbody id="rwBody"></tbody></table>
     <details id="legacyBox" hidden><summary data-i18n="setup.s5.legacySummary">Ältere Belohnungen anzeigen</summary><table><tbody id="rwLegacy"></tbody></table>
       <div class="hint" data-i18n="setup.s5.legacyHint">Hast du solche Belohnungen früher von Hand auf Twitch angelegt? Kein Problem - beim Anlegen werden gleichnamige vorhandene Belohnungen automatisch übernommen statt doppelt angelegt.</div></details>
@@ -258,7 +262,11 @@
 
   function allowed(n) {
     if (!sum) return n === 1;
-    if (n <= 2) return true;
+    if (n === 1) return true;
+    // Ohne Zustimmung (Schritt 1) geht es nicht weiter - auch nicht mit der eingebauten Twitch-App,
+    // die Schritt 2 sonst überflüssig macht. Sonst sähe ein neuer Nutzer Spielauswahl und Zustimmung nie.
+    if (!consented()) return false;
+    if (n === 2) return true;
     if (n === 3) return sum.twitch.hasClientId;
     return sum.twitch.loggedIn; // 4, 5, 6
   }
@@ -266,8 +274,9 @@
     if (!sum) return false;
     const cs2 = streams('cs2'), pz = streams('pz');
     const g4 = (!cs2 || !!(sum.game.files && sum.game.files.current)) && (!pz || !!sum.pz?.installed);
-    return { 1: true, 2: sum.twitch.hasClientId, 3: sum.twitch.loggedIn, 4: g4, 5: sum.rewards.linked > 0, 6: sum.ready }[n];
+    return { 1: consented(), 2: sum.twitch.hasClientId, 3: sum.twitch.loggedIn, 4: g4, 5: sum.rewards.linked > 0, 6: sum.ready }[n];
   }
+  const consented = () => !!sum?.consent?.riskAcknowledgedAt;
   const streams = (id) => (sum?.games?.list || ['cs2']).includes(id);
   function drawSteps() {
     const ol = $('steps'); ol.textContent = '';
@@ -362,8 +371,7 @@
     try {
       const r = await api('client-id', body);
       $('cidMove').hidden = true; pendingCid = null;
-      await refresh(); go(3);
-      if (r.changed || !sum.twitch.loggedIn) await startLogin();
+      await refresh(); go(3); // Anmelden erst nach der Wahl der Rechte (Standard/Erweitert)
     } catch (e) {
       if (e.code === 'rewards_owned') {
         pendingCid = { body, msgId, btn };
@@ -374,7 +382,7 @@
   }
   $('next2').addEventListener('click', () => chooseApp({ value: $('cid').value.trim() }, 'cidMsg', $('next2')));
   $('useBuiltin').addEventListener('click', () => {
-    if (sum.twitch.builtin?.active) { go(3); if (!sum.twitch.loggedIn) startLogin(); return; }
+    if (sum.twitch.builtin?.active) { go(3); return; }
     chooseApp({ builtin: true }, 'builtinState', $('useBuiltin'));
   });
   $('cidMoveNo').addEventListener('click', () => { $('cidMove').hidden = true; pendingCid = null; });
@@ -390,14 +398,16 @@
       $('waitTxt').textContent = tr('setup.s3.waiting', 'Warte auf deine Bestätigung … (Code gültig noch') + ' ' + m + ':' + s + ')';
     } else if (v.state === 'ok') {
       $('l-ok').hidden = false; $('okWho').textContent = tr('setup.s3.loggedInAs', 'Eingeloggt als') + ' ' + v.login;
+      $('okLevel').textContent = (v.scopeLevel || sum?.twitch?.scopeLevel) === 'extended' ? tr('setup.s3.lvlIsExt', 'Rechte: Erweitert.') : tr('setup.s3.lvlIsStd', 'Rechte: Standard. Für Clips, Stream-Titel, Zugriffsregeln und die Chatliste später „Andere Rechte“ wählen.');
       $('okConfidential').hidden = (v.clientType || sum?.twitch?.clientType) !== 'confidential';
       $('okType').textContent = v.broadcasterType ? tr('setup.s3.channelStatus', 'Kanalstatus:') + ' ' + ({ affiliate: tr('setup.s3.affiliate', 'Affiliate'), partner: tr('setup.s3.partner', 'Partner') }[v.broadcasterType] || v.broadcasterType) + '. ' + tr('setup.s3.readyForPoints', 'Alles bereit für Kanalpunkte.') : tr('setup.s3.readyForPointsNoAffiliate', 'Kanalpunkte und Bits sind sofort einsatzbereit - Twitch braucht dafür kein Affiliate oder Partner.');
     } else if (v.state === 'error' || v.state === 'expired') {
       $('l-err').hidden = false; $('errTxt').textContent = v.state === 'expired' ? tr('setup.s3.codeExpired', 'Der Code ist abgelaufen. Starte die Anmeldung einfach nochmal.') : (v.error || tr('setup.s3.unknownError', 'Unbekannter Fehler.'));
     } else $('l-idle').hidden = false;
   }
+  const chosenLevel = () => document.querySelector('input[name=scopeLevel]:checked')?.value || sum?.twitch?.scopeLevel || 'standard';
   async function startLogin() {
-    try { loginView(await api('login/start', {})); beginPoll(); }
+    try { loginView(await api('login/start', { level: chosenLevel() })); beginPoll(); }
     catch (e) { loginView({ state: 'error', error: e.message }); }
   }
   function beginPoll() {
@@ -410,13 +420,15 @@
     }, 1500);
   }
   async function show3() {
+    const lvl = sum.twitch.scopeLevel === 'extended' ? 'lvlExtended' : 'lvlStandard';
+    $(lvl).checked = true;
     if (sum.twitch.loggedIn && loginState !== 'waiting') { loginView({ state: 'ok', login: sum.twitch.login, broadcasterType: await api('login/status').then((v) => v.broadcasterType).catch(() => '') }); return; }
     const v = await api('login/status').catch(() => ({ state: 'idle' }));
     loginView(v); if (v.state === 'waiting') beginPoll();
   }
   $('startLogin').addEventListener('click', startLogin);
   $('retryLogin').addEventListener('click', startLogin);
-  $('reLogin').addEventListener('click', startLogin);
+  $('reLogin').addEventListener('click', () => loginView({ state: 'idle' })); // erst Konto/Rechte wählen, dann anmelden
   $('openAct').addEventListener('click', async () => { const v = await api('login/status'); open(v.uri); });
   $('copyCode').addEventListener('click', async () => { try { const orig = $('copyCode').textContent; await navigator.clipboard.writeText($('userCode').textContent); $('copyCode').textContent = tr('setup.copied', 'Kopiert ✓'); setTimeout(() => { $('copyCode').textContent = orig; }, 1800); } catch { /* ohne Zwischenablage */ } });
   $('back3a').addEventListener('click', () => go(2)); $('back3b').addEventListener('click', () => go(2));
@@ -541,6 +553,7 @@
   $('back6').addEventListener('click', () => go(5));
   $('restart').addEventListener('click', async () => { try { await fetch('/api/restart', { method: 'POST', headers: { 'x-admin-token': token, 'Content-Type': 'application/json' }, body: '{}' }); msg('finMsg', tr('setup.s6.restarting', 'Starte neu … dieses Fenster schließt sich, ein neues öffnet sich gleich.'), 'good'); } catch (e) { msg('finMsg', e.message, 'bad'); } });
   $('finish').addEventListener('click', async () => {
+    if (!consented()) { go(1); banner(tr('setup.s6.needConsent', 'Bitte setze hier zuerst den Haken zur Eigenverantwortung.'), true); return; }
     $('finish').disabled = true; msg('finMsg', tr('setup.starting', 'Starte …'));
     try {
       if (sum.platform === 'win32' && !sum.ready) {
@@ -574,7 +587,7 @@
     // Aus dem Dashboard heraus direkt zu einem Schritt springen (z. B. #token=…&step=2 für eine neue Client-ID).
     const want = Number(startStep);
     if (want >= 1 && want <= 6 && allowed(want)) { go(want); return; }
-    go(sum.ready ? 1 : (sum.twitch.hasClientId ? (sum.twitch.loggedIn ? 4 : 3) : 1));
+    go(sum.ready || !consented() ? 1 : (sum.twitch.hasClientId ? (sum.twitch.loggedIn ? 4 : 3) : 1));
   })();
 })();
 </script>

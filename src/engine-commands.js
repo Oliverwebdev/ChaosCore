@@ -1,7 +1,7 @@
 // Teil der Engine (src/engine.js): automatische Chatbefehle und Moderatorbefehle.
-//   !wie, !effekte [gruppe] [seite], !effekt <Name>  - Antworten im Chat (nur mit eingeschalteten Chat-Antworten)
+//   !wie, !effekte [gruppe] [seite], !effekt <Name>  - Antworten im Chat (immer, solange der Bereich an ist)
 //   !figur, !akte                                     - Karte im Overlay (geht auch ohne Chat-Antworten)
-//   !cc pause|weiter|banner|reset|moment              - Moderatoren (Stufe "standard")
+//   !cc pause|weiter|banner|reset|moment|status       - Moderatoren (Stufe "standard")
 //   !cc erstatten <name>|sperren <name>|entsperren <name> - Moderatoren (Stufe "erweitert")
 // Den Not-Aus gibt es nie per Chat: der bleibt beim Streamer. Jede Mod-Aktion landet im Protokoll und im Cockpit.
 // Die Methoden werden in Engine.prototype eingemischt und laufen mit derselben Instanz (this).
@@ -44,13 +44,15 @@ export class EngineCommands {
       if (cdOk()) this.fx('hud_card', { kind: kind === 'figure' ? 'figure' : 'file', user });
       return true;
     }
-    if (!this.cfg.chat?.enabled || !cdOk()) return true;
+    // Antworten hängen nur am Bereich „Automatische Chatbefehle“, nicht an den Chat-Ansagen (cfg.chat.enabled):
+    // Das Info-Banner wirbt mit diesen Befehlen, also müssen sie ab Werk antworten.
+    if (!cdOk()) return true;
     const names = this.commandNames();
-    if (kind === 'how') this.sendChat(howText(loc, { game: getProfile(this.cfg.game.profile).name, names }));
+    if (kind === 'how') this.replyChat(howText(loc, { game: getProfile(this.cfg.game.profile).name, names }));
     else if (kind === 'effects') {
       const text = effectsText(effectGroups(this.actions?.list, this.bitsActions?.list), parts.slice(1), loc, names);
       const url = parts.length < 2 ? this.cfg.viewerPage?.url : ''; // Übersicht: Link zur Zuschauer-Seite anhängen
-      this.sendChat(url ? `${text} · ${loc === 'en' ? 'All' : 'Alle'}: ${url}`.slice(0, MAX) : text);
+      this.replyChat(url ? `${text} · ${loc === 'en' ? 'All' : 'Alle'}: ${url}`.slice(0, MAX) : text);
     }
     else if (kind === 'effect') {
       const g = effectGroups(this.actions?.list, this.bitsActions?.list);
@@ -58,9 +60,9 @@ export class EngineCommands {
       const pts = findEffect([...g.help, ...g.harm], q);
       const bits = pts ? null : findEffect(g.bits, q);
       const a = pts || bits;
-      if (!q) this.sendChat(loc === 'en' ? `Which one? Example: ${names.effect} ${g.help[0]?.title || 'name'}` : `Welcher? Beispiel: ${names.effect} ${g.help[0]?.title || 'Name'}`);
-      else if (!a) this.sendChat(loc === 'en' ? `No effect called "${q.slice(0, 40)}". List: ${names.effects}` : `Keinen Effekt „${q.slice(0, 40)}“ gefunden. Liste: ${names.effects}`);
-      else this.sendChat(effectText(a, { loc, bits: !!bits, coolLeftMs: Math.max(0, (this.cool.get(coolKey(a)) || 0) - Date.now()) }));
+      if (!q) this.replyChat(loc === 'en' ? `Which one? Example: ${names.effect} ${g.help[0]?.title || 'name'}` : `Welcher? Beispiel: ${names.effect} ${g.help[0]?.title || 'Name'}`);
+      else if (!a) this.replyChat(loc === 'en' ? `No effect called "${q.slice(0, 40)}". List: ${names.effects}` : `Keinen Effekt „${q.slice(0, 40)}“ gefunden. Liste: ${names.effects}`);
+      else this.replyChat(effectText(a, { loc, bits: !!bits, coolLeftMs: Math.max(0, (this.cool.get(coolKey(a)) || 0) - Date.now()) }));
     }
     return true;
   }
@@ -96,7 +98,7 @@ export class EngineCommands {
       if (i >= 1 && i <= VIEWER_STYLE_OPTIONS.accent.length) patch = { accent: VIEWER_STYLE_OPTIONS.accent[i - 1] };
     }
     if (!patch) {
-      if (this.cfg.chat?.enabled && this.autoCooldownOk('vstyle-help')) this.sendChat(loc === 'en' ? '🎨 Choose: !look calm or !look zomboid · !color 1-5' : '🎨 Zur Wahl: !look ruhig oder !look zomboid · !farbe 1-5');
+      if (this.autoCooldownOk('vstyle-help')) this.replyChat(loc === 'en' ? '🎨 Choose: !look calm or !look zomboid · !color 1-5' : '🎨 Zur Wahl: !look ruhig oder !look zomboid · !farbe 1-5');
       return true;
     }
     const now = Date.now();
@@ -116,8 +118,8 @@ export class EngineCommands {
     const level = this.cfg.commands?.mods?.level || 'standard';
     const cmd = parseModCommand(text);
     const loc = chatLocale(this.cfg);
-    const say = (de, en) => this.sendChat(`🛠️ ${loc === 'en' ? en : de}`);
-    if (!cmd?.action) { say('Befehle: !cc pause, weiter, banner, reset, moment' + (level === 'extended' ? ', erstatten Name, sperren Name, entsperren Name' : ''), 'Commands: !cc pause, resume, banner, reset, moment' + (level === 'extended' ? ', refund name, block name, unblock name' : '')); return true; }
+    const say = (de, en) => this.replyChat(`🛠️ ${loc === 'en' ? en : de}`);
+    if (!cmd?.action) { say('Befehle: !cc status, pause, weiter, banner, reset, moment' + (level === 'extended' ? ', erstatten Name, sperren Name, entsperren Name' : ''), 'Commands: !cc status, pause, resume, banner, reset, moment' + (level === 'extended' ? ', refund name, block name, unblock name' : '')); return true; }
     if (!modAllowed(level, cmd.action)) { say('Das ist für Moderatoren nicht freigeschaltet.', 'That is not enabled for moderators.'); return true; }
     const note = (what) => { logger.info(`Moderator ${user}: ${what}`); this.modLog = [{ at: Date.now(), user, what }, ...(this.modLog || [])].slice(0, 30); this.emitState(); };
     const target = String(cmd.args[0] || '').replace(/^@/, '').toLowerCase();
@@ -127,6 +129,15 @@ export class EngineCommands {
       case 'banner': this.fx('info_banner', { by: user }); note('Info-Banner eingeblendet'); break;
       case 'reset': this.vstyle = null; this.fx('overlay_reset', { by: user }); note('Overlay zurückgesetzt'); say('Overlay zurückgesetzt.', 'Overlay reset.'); break;
       case 'moment': this.viewerClip?.(user); note('Moment markiert'); break;
+      case 'status': {
+        // Lagebild für Moderatoren, die das Dashboard nicht sehen: was läuft, was wartet, pausiert?
+        const c = this.current;
+        const left = c?.endsAt ? Math.max(0, Math.round((c.endsAt - Date.now()) / 1000)) : null;
+        const run = c ? `${c.title} (${c.user || '?'}${left != null ? `, ${left} s` : ''})` : null;
+        const waiting = this.queue.filter((it) => !it.system && it !== c?.item).length;
+        say(`${this.paused ? 'PAUSIERT · ' : ''}Läuft: ${run || 'nichts'} · Warteschlange: ${waiting}`, `${this.paused ? 'PAUSED · ' : ''}Running: ${run || 'nothing'} · Queue: ${waiting}`);
+        break;
+      }
       case 'refund': {
         if (!target) { say('Wen? Beispiel: !cc erstatten Name', 'Who? Example: !cc refund name'); break; }
         const from = this.current ? 0 : 1;

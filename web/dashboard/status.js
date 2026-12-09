@@ -102,6 +102,7 @@ function paint(s) {
     $('chatAnnounceEffect').checked = !!s.chat.announceEffect;
     $('chatAnnounceSeasonEndingSoon').checked = !!s.chat.announceSeasonEndingSoon;
     $('chatAnnounceSeasonWinner').checked = !!s.chat.announceSeasonWinner;
+    window.__uccChatTexts?.(s.chat.texts || {});
   }
   // Die Befehlsliste selbst wird (anders als die Schalter oben) bei JEDER Statusaktualisierung
   // neu gemalt, nicht nur einmal - sie wird ja außerhalb dieser Karte sofort bei jeder

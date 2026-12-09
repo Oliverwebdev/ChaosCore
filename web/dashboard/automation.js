@@ -49,6 +49,19 @@ async function saveModeLock() {
 }
 $('mlEnabled').onchange = saveModeLock;
 // ---- Raid/Follow/Abo/Hype Train ----
+// Effekt-Auswahl gruppiert: Kanalpunkte/Bits und (Zomboid) Hilfe/Chaos, eingeschaltete zuerst. Bei 190 Zomboid-Effekten
+// wäre eine flache Liste nicht zu überblicken.
+function choiceOptions(list) {
+  const groups = [
+    ['points', 'help', tr('dash.chHelpPts', '♥ Hilfe · Kanalpunkte')], ['points', 'harm', tr('dash.chHarmPts', '☠ Chaos · Kanalpunkte')], ['points', null, tr('dash.chPts', 'Kanalpunkte')],
+    ['bits', 'help', tr('dash.chHelpBits', '♥ Hilfe · Bits')], ['bits', 'harm', tr('dash.chHarmBits', '☠ Chaos · Bits')], ['bits', null, tr('dash.chBits', 'Bits')],
+  ];
+  const byTitle = (a, b) => (b.on - a.on) || a.title.localeCompare(b.title);
+  return groups.map(([kind, dir, label]) => {
+    const items = list.filter((a) => (a.kind || 'points') === kind && (dir ? a.dir === dir : !a.dir || !['help', 'harm'].includes(a.dir))).sort(byTitle);
+    return items.length ? el('optgroup', { label }, ...items.map((a) => el('option', { value: a.id }, a.on === false ? `${a.title} (${tr('dash.chOff', 'aus')})` : a.title))) : null;
+  }).filter(Boolean);
+}
 const EV_NAMES = { raid: ['dash.evRaid', 'Raid'], follow: ['dash.evFollow', 'Follow'], sub: ['dash.evSub', 'Abo (auch verschenkt)'], hype: ['dash.evHype', 'Hype Train'] };
 const EV_MIN = { raid: ['dash.evMinRaid', 'ab Zuschauern im Raid'], follow: null, sub: ['dash.evMinSub', 'ab Anzahl Abos (bei Geschenken)'], hype: ['dash.evMinHype', 'ab Level'] };
 let evData = null;
@@ -62,7 +75,7 @@ function paintEvents() {
   $('evRows').replaceChildren(...Object.entries(EV_NAMES).map(([k, [key, fb]]) => {
     const c = d.settings[k];
     const on = el('input', { type: 'checkbox' }); on.checked = c.enabled;
-    const sel = el('select', { class: 'ss-input' }, el('option', { value: '' }, tr('dash.evRandom', 'Zufälliger Effekt')), ...d.actionChoices.map((a) => el('option', { value: a.id }, a.title)));
+    const sel = el('select', { class: 'ss-input' }, el('option', { value: '' }, tr('dash.evRandom', 'Zufälliger Effekt')), ...choiceOptions(d.actionChoices));
     sel.value = c.actionId || '';
     const test = el('button', { type: 'button' }, tr('dash.evTest', 'Testen'));
     test.onclick = () => api('events/test', { kind: k }).then(() => { $('evMsg').textContent = tr('dash.evTested', 'Test im Overlay gezeigt.'); }).catch((e) => { $('evMsg').textContent = e.message; });
@@ -230,7 +243,7 @@ async function loadSystem() {
     return el('div', {}, el('span', {}, el('b', {}, title(id))), el('span', {}, '→ ', what, ` · ${d.settings.links[id].cooldownSec}s`), del);
   }));
   if (!Object.keys(d.linked).length) $('sysLinks').replaceChildren(el('div', { class: 'muted' }, tr('dash.sysNoLinks', 'Noch keine Verknüpfung.')));
-  $('sysAction').replaceChildren(...d.actionChoices.map((a) => el('option', { value: a.id }, a.title)));
+  $('sysAction').replaceChildren(...choiceOptions(d.actionChoices));
   const scenes = sysObs?.scenes || [];
   $('sysScene').replaceChildren(...(scenes.length ? scenes.map((x) => el('option', { value: x.name }, x.name)) : [el('option', { value: '' }, tr('dash.sysNoObs', 'OBS nicht verbunden'))]));
   paintSysSources();
@@ -314,7 +327,7 @@ const VT_STEPS = {
   offline_block: { t: ['dash.vtBlockT', 'Offline: Tasten-Sperre'], d: ['dash.vtBlockD', 'Für 5 Sekunden kannst du nicht laufen. Kannst du danach wieder ganz normal laufen?'], fx: 'movement_lock' },
   panic: { t: ['dash.vtPanicT', 'Not-Aus mitten im Effekt'], d: ['dash.vtPanicD', 'Starte „WASD invertiert“ und drücke während des Effekts den Not-Aus (Knopf oder Tastenkürzel). Ist sofort alles wieder normal?'], fx: 'wasd_invert' },
   community: { t: ['dash.vtCommunityT', 'Community-Server'], d: ['dash.vtCommunityD', 'Auf einem Community-Server (z. B. Deathmatch) zwei, drei Effekte laufen lassen. Kein Kick, keine Warnung?'] },
-  casual: { t: ['dash.vtCasualT', 'Offizielles Casual'], d: ['dash.vtCasualD', 'Erst wenn alles davor klappt: eine Runde Casual mit einem harmlosen Effekt. Kein Kick, keine Meldung? Dann bist du bereit.'] },
+  casual: { t: ['dash.vtCasualT', 'Ein echter Stream-Abend auf deinem Server'], d: ['dash.vtCasualD', 'Erst wenn alles davor klappt: eine halbe Stunde auf deinem Community- oder eigenen Server mit Zuschauern und harmlosen Effekten. Kein Kick, keine Meldung? Dann bist du bereit.'] },
 };
 let vtData = null;
 async function loadValveTest() {

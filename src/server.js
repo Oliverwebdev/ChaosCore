@@ -53,7 +53,7 @@ import { Resources } from './resources.js';
 import { Chatters } from './chatters.js';
 import { ViewersNow } from './viewers-now.js';
 import { isModEffect } from './games/pz-effects.js';
-import { itemsOfActions, PZ_BLOCKS } from './games/pz-blocks.js';
+import { itemsOfActions, PZ_BLOCKS, ITEM_NAMES } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
 import { checkForUpdate, listReleases, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
 import { product } from './product.js';
@@ -64,9 +64,12 @@ import { getLicenseState } from './license.js';
 // Absender einer OBS-Browserquelle mit "Lokale Datei" (siehe /events)
 const OBS_LOCAL_ORIGIN = 'http://absolute';
 
-// Erst-Test in echtem CS2 (Valve): Reihenfolge vom sicheren Offline-Spiel bis zum offiziellen Casual-Server.
+// Erst-Test in echtem CS2 (Valve): Reihenfolge vom sicheren Offline-Spiel bis zum Stream-Abend auf dem eigenen Server (Schritt-ID 'casual' bleibt für gespeicherte Häkchen).
 const VALVE_STEPS = ['gsi', 'offline_basic', 'offline_restore', 'offline_block', 'panic', 'community', 'casual'];
 
+// Effekt-Auswahl in Listen (Raid/Follow, Automatik): mit Art und Richtung, damit das Dashboard gruppieren kann
+const choiceList = (rt) => [...rt.actions.list.map((a) => [a, 'points']), ...rt.bitsActions.list.map((a) => [a, 'bits'])];
+const choiceOf = ([a, kind]) => ({ id: a.id, title: a.title, kind, dir: a.direction || null, on: !!a.enabled });
 const pkgVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 // Build-Kennung (build/build-win.mjs --build=...): nur in einem gebauten Paket vorhanden. Zeigt im
 // Dashboard und im Fehlerbericht, aus welchem Quellcode-Stand genau diese Installation stammt.
@@ -328,7 +331,7 @@ async function main() {
       bitsActions: rt.bitsActions.list.map((a) => editInfo(a)),
       accessLevels: ACCESS_LEVELS,
       bitsMenu: { ...cfg.bitsMenu, templates: Object.fromEntries(Object.entries(BITS_MENU_TEMPLATES).map(([id, t]) => [id, { title: t.title, title_en: t.title_en, units: t.units, challenge: !!t.challenge }])),
-        actionChoices: [...rt.actions.list, ...rt.bitsActions.list].filter((a) => hasGameEffect(a) && !a.effect?.variants).map((a) => ({ id: a.id, title: a.title })) },
+        actionChoices: choiceList(rt).filter(([a]) => hasGameEffect(a) && !a.effect?.variants).map(choiceOf) },
       bitsCredit: cfg.bitsCredit,
       modeLock: { ...cfg.modeLock, modes: CS2_MODES },
       bitsTemplates: rt.bitsActions.list.filter(hasGameEffect).map((a) => ({ id: a.id, title: a.title })),
@@ -341,6 +344,7 @@ async function main() {
         link: rt.gameLink ? rt.gameLink.status() : null,
         directionMode: cfg.pz.directionMode, // Zomboid: wer hilft, wer schadet (Vorgabe)
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
+        itemNames: getProfile(cfg.game.profile).kind === 'mod' ? ITEM_NAMES : null, // lesbare Gegenstandsnamen für den Effekt-Editor
         hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite,
         check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)
         prices: priceLevels(cfg), // Preisstufen der mitgelieferten Effekte (Kanalpunkte / Bits)
@@ -663,7 +667,7 @@ async function main() {
               try { return json(res, 200, await setup.setClientId({ value: body.value, builtin: body.builtin === true, removeOld: body.removeOld === true })); }
               catch (e) { if (e.code === 'rewards_owned') return json(res, 409, { error: e.message, code: e.code, count: e.count }); throw e; }
             }
-            case 'POST login/start': return json(res, 200, await setup.startLogin());
+            case 'POST login/start': return json(res, 200, await setup.startLogin(body.level));
             case 'GET login/status': {
               // Läuft ChaosCore schon (z. B. erneute Anmeldung über die Einrichtung), den neuen Login sofort übernehmen.
               if (rt.ready && setup.login?.state === 'ok' && rt.reloadedLogin !== setup.login) { rt.reloadedLogin = setup.login; reloadTwitchLogin(); }
@@ -799,7 +803,7 @@ async function main() {
           return json(res, 200, {
             settings: cfg.system,
             linked: Object.fromEntries(Object.entries(cfg.system.links).map(([id, l]) => [id, describeSystem(l, cfg, en)])),
-            actionChoices: [...rt.actions.list, ...rt.bitsActions.list].map((a) => ({ id: a.id, title: a.title })),
+            actionChoices: choiceList(rt).map(choiceOf),
             profiles: profileIds(),
             ...rt.system.publicState(),
           });
@@ -829,7 +833,7 @@ async function main() {
             settings: cfg.events,
             subs: tw.eventSubs || {},
             scopes: Object.fromEntries(STREAM_EVENTS.map((k) => [k, !EVENT_SCOPE_FOR[k] || tw.hasScope(EVENT_SCOPE_FOR[k])])),
-            actionChoices: [...rt.actions.list, ...rt.bitsActions.list].filter(hasGameEffect).map((a) => ({ id: a.id, title: a.title })),
+            actionChoices: choiceList(rt).filter(([a]) => hasGameEffect(a)).map(choiceOf),
           });
         }
         if (req.method === 'GET' && p === '/api/highlights/export') {

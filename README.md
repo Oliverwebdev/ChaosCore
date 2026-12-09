@@ -35,8 +35,8 @@ They spend Twitch **Channel Points** or **Bits**, and something happens in your 
 Runs entirely on your PC. No cloud, no account with us, no stream key, no memory hacking.
 
 <p align="center">
-  <img src="docs/images/overlay.png" alt="ChaosCore OBS overlay: alert, queue, history, chaos meter and session stats" width="100%">
-  <br><sub>The OBS overlay mid-stream in CS2: alert, queue, recent effects, chaos meter, top redeemers and live session stats (example data).</sub>
+  <img src="docs/images/overlay.png" alt="ChaosCore OBS overlay in CS2: effect banner, queue, recent effects, chaos meter, season ranking, Bits moment and session stats" width="100%">
+  <br><sub>The OBS overlay in CS2: effect banner with what viewers can redeem right now, queue, recent effects, chaos meter, season ranking, Bits moment and live session stats (example data).</sub>
 </p>
 
 ## Why I built this
@@ -54,15 +54,15 @@ No Git, no commands — just click the big download button at the top.
 
 1. Download the `Setup.exe` and double-click it. No admin rights, nothing else to install —
    Node.js and AutoHotkey are bundled.
-2. The setup window guides you through everything in about five minutes: Twitch login (no Twitch app of your own needed), which
-   games you stream, game files or the Zomboid mod, rewards. Every step is checked and explained.
+2. The setup window guides you through everything in about five minutes: which games you stream, Twitch login (no Twitch app of your own
+   needed; standard or extended permissions), game files or the Zomboid mod, rewards. Every step is checked and explained.
 3. In OBS add a **Browser Source**: `http://127.0.0.1:7788/overlay`, 1920 × 1080. Done.
 
 Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 
 > **Early access:** ChaosCore is in active development (current: **2.4 beta**). CS2 has been tested live in
 > CS2 and OBS on Windows; Project Zomboid has been tested in the real game. The newest features
-> (player HUD, effect tests, library, live cockpit, scenes, helpers vs. chaos) are tested against a simulated game so far.
+> (overlay studio, player HUD, effect tests, post-stream review, stream recipes, viewer page) are tested against a simulated game and a simulated Twitch so far.
 > Expect rough edges — [bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) are very
 > welcome. Windows SmartScreen may warn because the installer isn't code-signed yet (see below).
 
@@ -100,7 +100,8 @@ ChaosCore removes the old game's rewards on Twitch and creates the new game's.
 - **Help or chaos.** Gifts with the viewer's name (*"Lena's Axe"*), water, coffee, first aid, a field surgeon,
   a supply drop or an escape car — or hunger, sneezing fits, noise, zombies from behind, fog, a thunderstorm,
   a helicopter, fire, a fake bite and the **Last Chance** waves. One choice decides the default:
-  *channel points help, Bits hurt* (or the other way round, or both everywhere).
+  *both for everyone* (or channel points help and Bits hurt, or the other way round). Cheerers pick an
+  exact effect by naming it in their message (*Cheer500 Helicopter*).
 - **Built for Twitch's limits.** Twitch allows 50 rewards per channel, so presets switch on 20 **core**
   effects for channel points; the **Twitch slots** card shows what's used and what's free.
 - **Over 90 effects** (mod 1.5.0), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
@@ -149,8 +150,8 @@ Full guide (German): [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 | **Try before you stream** | "Simulate a viewer" triggers rewards and Bits like the real thing without touching Twitch or your stats; CS2 has a first-test checklist, Zomboid a one-click stream check. |
 | **Highlights & clips** | Strong moments become stream markers, Twitch clips and local OBS clips — including a vertical version with your logo (ffmpeg installs with one click). Optional uploads to YouTube Shorts and TikTok, optional AI for titles and hashtags. |
 | **Raid, follow, sub, Hype Train** | Can trigger an effect on their own — as a welcome or a thank-you. |
-| **OBS** | Its own area: connection, overlay source, clips and recording, and system actions (switch scenes, toggle sources, end the stream after a countdown, launch a game) — only once unlocked, optionally with your OK. |
-| **OBS overlay** | Alerts, queue, history (up to 30), chaos meter or *help vs. chaos*, community goal, stats of your choice, Bits moments, Hardcore countdown, and an **effect banner** with six designs, six transitions and a slide-in schedule. Arrange it on a stage that marks the game's HUD, with templates and sample data; windows never overlap; create the OBS sources with one click. A local API lets a helper (e.g. an AI assistant on your PC) build the layout — see [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md). |
+| **OBS** | Its own area: connection, overlay source, clips and recording, and system actions (switch scenes, toggle sources, end the stream after a countdown, launch a game) — only once unlocked, optionally with your OK. The dashboard also runs as an OBS dock; the address and the key for Stream Deck plugins and scripts are under *ChaosCore & PC*. |
+| **OBS overlay** | Alerts, queue, history (up to 30), chaos meter or *help vs. chaos*, community goal, stats of your choice, Bits moments, Hardcore countdown, and an **effect banner** (card or strip) that shows what each effect does, using the same text viewers see on Twitch. Arrange everything in the **overlay studio** on a stage that marks the game's HUD, with templates and sample data; windows never overlap; create the OBS sources with one click. A local API lets a helper (e.g. an AI assistant on your PC) build the layout — see [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md). |
 | **A dashboard that fits any screen** | Ten areas with tabs, a *Simple* view with only the everyday tabs, search across all settings (Ctrl+K) and a live panel with the emergency stop — from a narrow OBS dock to an ultrawide monitor. Four designs: Dark, Unknown, Light and Zomboid. |
 | **Updates, backups, diagnostics** | Signed one-click updates (switch to any version), automatic backups, a system check with one status light per service and a "fix" button that jumps to the right place. |
 | **Library, line-ups and rules** | All effects on one map (kind × price), saved line-ups with rotation (e.g. 40 fixed + 10 rotating) and swap suggestions; cooldowns and limits per group, bulk changes with preview and undo — no setting 50 effects one by one. Rewards made by hand can be adopted. |
@@ -159,13 +160,13 @@ Full guide (German): [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 | **Post-stream review** | Which effects really moved the chat (messages in the minute after, compared with the usual chat), what was wanted and refunded, what never ran — with reasoned suggestions for prices and selection that only a click applies. |
 | **Stream recipes** | How should tonight feel? One click sets balance, helpers, goal kind, queue and auto-lively mode, with a preview, your own recipes and one step back. |
 | **Viewer page** | All active effects with price and description as one file to upload, plus a ready Twitch panel text; `!effekte` mentions the link. |
-| **Chat commands** | `!wie`, `!effekte`, `!effekt <name>` built in; moderators get `!cc` commands in two levels — the emergency stop never works from chat. Auto-pause pauses your rewards on Twitch while the game isn't ready. |
+| **Chat commands** | `!wie`, `!effekte`, `!effekt <name>` built in; moderators get `!cc` commands in two levels (pause, resume, status …) — the emergency stop never works from chat. Chat announcements can use your own texts. Auto-pause pauses your rewards on Twitch while the game isn't ready. |
 | **Community features** | Community goal (chaos, together, sprint or tug of war, with salvo or shout-out rewards), seasons, daily contract, auto-lively mode, chat commands, shareable presets with a preview before import. |
-| **German & English** | Setup, dashboard, overlay and chat messages. |
+| **German & English** | Setup, dashboard, overlay and chat messages, switchable in the dashboard. |
 
 <p align="center">
-  <img src="docs/images/dashboard.png" alt="The ChaosCore dashboard: live area with the running effect, session numbers and latest highlights" width="100%">
-  <br><sub>The dashboard in CS2: running effect with time left, session numbers, latest highlights and the live panel with the emergency stop (example data).</sub>
+  <img src="docs/images/dashboard.png" alt="The ChaosCore dashboard: live area with the running effect, queue, session numbers and the emergency stop" width="100%">
+  <br><sub>The dashboard while Project Zomboid runs in the simulator: running effect with time left, queue, session numbers and the live panel with the emergency stop.</sub>
 </p>
 
 ## Built to be safe on stream
@@ -236,6 +237,7 @@ Guides (German): quick start in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), every 
 - [x] 2.2: several games, **Project Zomboid** (mod, 95 effects, help & chaos, effect builder, protected stream check, Hardcore, statistics), price levels for small channels, clean Twitch sync, effect banner and OBS layout API, effect clips, backups, diagnostics, dashboard tabs with OBS and *ChaosCore & PC* areas
 - [x] 2.3 (beta, first release since 2.0, includes 2.1 and 2.2): reliability work (refunds, Twitch outages, mod restarts), redemption history, Zomboid scenes, helpers vs. chaos, survival chronicle, donor traces
 - [x] 2.4 (beta, test release, mod 1.5.0): player HUD and simulator, effect tests per effect, library with line-ups and rotation, rules with undo, live cockpit, info banner and chat in the overlay, chat and moderator commands, auto-pause, new community goal kinds — tested against a simulated game, the in-game test is still open
+- [x] Next version (not released yet): overlay studio, effect banner with descriptions, built-in Twitch app, simple view and search, post-stream review, stream recipes, viewer page, performance view, language switch, Bits effects picked by name, better defaults for new installs — tested against simulated Twitch and game, the in-game test is still open
 - [ ] More games
 - [ ] Code-signed installer
 
