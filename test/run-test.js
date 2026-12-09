@@ -5307,6 +5307,12 @@ await t('Eingebaute Twitch-App: voreingestellt, Anmelden ohne eigene App, Wechse
   yes(['id="s2builtin"', 'id="useBuiltin"', 'id="s2own"', 'id="cidMove"', "code === 'rewards_owned'"].every((x) => html.includes(x)), 'Einrichtung: Auswahl der Twitch-App fehlt');
 });
 
+await t('Einrichtung im Browser mit eingebauter Twitch-App: Schritt 1 (Spiel, Zustimmung) nie übersprungen, Start klappt', async () => {
+  const r = await run('test/e2e-setup.mjs', [], { ...process.env, NO_COLOR: '1' }, '', 90000);
+  if (r.out.includes('SETUP-E2E-SKIP')) { console.log('    (übersprungen: kein Playwright/Browser)'); return; }
+  yes(r.out.includes('SETUP-E2E-OK'), r.out.slice(-1500));
+});
+
 await t('Moment-Wertung und Rückblick: Chat-Reaktion je Effekt, Rückblick mit Vorschlägen, Dashboard-API', async () => {
   const dir = fs.mkdtempSync(path.join(tmp, 'rv-'));
   const r = await run('test/unit-review.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });

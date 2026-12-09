@@ -354,7 +354,8 @@
       "lastCheckLead": "Letzter Check, dann geht es los.",
       "checkFailed": "Check nicht möglich",
       "restarting": "Starte neu … dieses Fenster schließt sich, ein neues öffnet sich gleich.",
-      "shortcutsFailed": "Verknüpfungen konnten nicht angelegt werden:"
+      "shortcutsFailed": "Verknüpfungen konnten nicht angelegt werden:",
+      "needConsent": "Bitte setze hier zuerst den Haken zur Eigenverantwortung."
     }
   },
   "dash": {

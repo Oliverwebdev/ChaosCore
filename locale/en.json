@@ -354,7 +354,8 @@
       "lastCheckLead": "One last check, then you're good to go.",
       "checkFailed": "Check not possible",
       "restarting": "Restarting … this window will close, a new one will open shortly.",
-      "shortcutsFailed": "Couldn't create shortcuts:"
+      "shortcutsFailed": "Couldn't create shortcuts:",
+      "needConsent": "Please tick the responsibility box here first."
     }
   },
   "dash": {

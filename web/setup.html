@@ -258,7 +258,11 @@
 
   function allowed(n) {
     if (!sum) return n === 1;
-    if (n <= 2) return true;
+    if (n === 1) return true;
+    // Ohne Zustimmung (Schritt 1) geht es nicht weiter - auch nicht mit der eingebauten Twitch-App,
+    // die Schritt 2 sonst überflüssig macht. Sonst sähe ein neuer Nutzer Spielauswahl und Zustimmung nie.
+    if (!consented()) return false;
+    if (n === 2) return true;
     if (n === 3) return sum.twitch.hasClientId;
     return sum.twitch.loggedIn; // 4, 5, 6
   }
@@ -266,8 +270,9 @@
     if (!sum) return false;
     const cs2 = streams('cs2'), pz = streams('pz');
     const g4 = (!cs2 || !!(sum.game.files && sum.game.files.current)) && (!pz || !!sum.pz?.installed);
-    return { 1: true, 2: sum.twitch.hasClientId, 3: sum.twitch.loggedIn, 4: g4, 5: sum.rewards.linked > 0, 6: sum.ready }[n];
+    return { 1: consented(), 2: sum.twitch.hasClientId, 3: sum.twitch.loggedIn, 4: g4, 5: sum.rewards.linked > 0, 6: sum.ready }[n];
   }
+  const consented = () => !!sum?.consent?.riskAcknowledgedAt;
   const streams = (id) => (sum?.games?.list || ['cs2']).includes(id);
   function drawSteps() {
     const ol = $('steps'); ol.textContent = '';
@@ -541,6 +546,7 @@
   $('back6').addEventListener('click', () => go(5));
   $('restart').addEventListener('click', async () => { try { await fetch('/api/restart', { method: 'POST', headers: { 'x-admin-token': token, 'Content-Type': 'application/json' }, body: '{}' }); msg('finMsg', tr('setup.s6.restarting', 'Starte neu … dieses Fenster schließt sich, ein neues öffnet sich gleich.'), 'good'); } catch (e) { msg('finMsg', e.message, 'bad'); } });
   $('finish').addEventListener('click', async () => {
+    if (!consented()) { go(1); banner(tr('setup.s6.needConsent', 'Bitte setze hier zuerst den Haken zur Eigenverantwortung.'), true); return; }
     $('finish').disabled = true; msg('finMsg', tr('setup.starting', 'Starte …'));
     try {
       if (sum.platform === 'win32' && !sum.ready) {
@@ -574,7 +580,7 @@
     // Aus dem Dashboard heraus direkt zu einem Schritt springen (z. B. #token=…&step=2 für eine neue Client-ID).
     const want = Number(startStep);
     if (want >= 1 && want <= 6 && allowed(want)) { go(want); return; }
-    go(sum.ready ? 1 : (sum.twitch.hasClientId ? (sum.twitch.loggedIn ? 4 : 3) : 1));
+    go(sum.ready || !consented() ? 1 : (sum.twitch.hasClientId ? (sum.twitch.loggedIn ? 4 : 3) : 1));
   })();
 })();
 </script>

@@ -60,7 +60,7 @@ export async function runChecks(mode = 'cli') {
   // Programm gar nicht erst (siehe readiness() in server.js) - wenn dieser Check überhaupt läuft,
   // ist sie also eigentlich immer vorhanden; trotzdem hier sichtbar, nicht nur stillschweigend.
   if (cfg.consent.riskAcknowledgedAt) add('ok', `Zustimmung zur Eigenverantwortung gegeben (${cfg.consent.riskAcknowledgedAt})`);
-  else add('fail', 'Zustimmung zur Eigenverantwortung fehlt', hint('Führe "npm run setup" aus.', 'Öffne das Einrichtungsfenster und setze den Haken.'));
+  else add('fail', 'Zustimmung zur Eigenverantwortung fehlt', hint('Führe "npm run setup" aus.', 'Einrichtung, Schritt 1 „Willkommen“: den Haken zur Eigenverantwortung setzen.'));
 
   if (looksLikeClientId(cfg.twitch.clientId)) add('ok', 'Twitch-Client-ID eingetragen');
   else { add('fail', 'Twitch-Client-ID fehlt oder ist ungültig', hint('Führe "npm run setup" aus.', 'Öffne das Einrichtungsfenster und trage deine Client-ID ein.')); return out; }
@@ -136,7 +136,8 @@ export async function runChecks(mode = 'cli') {
     else add('warn', 'AutoHotkey v2 fehlt (Effekte laufen nur als Simulation)', hint('Führe "npm run setup" aus oder installiere es: winget install AutoHotkey.AutoHotkey', 'Öffne das Einrichtungsfenster und klicke auf „AutoHotkey jetzt installieren".'));
   } else add('warn', 'Kein Windows: Effekte laufen nur als Simulation');
 
-  if (await portBusy(cfg.server.port, cfg.server.host)) add('ok', `Port ${cfg.server.port} ist belegt (läuft ChaosCore schon?)`);
+  // Im Fenster (gui) fragt der laufende Server selbst: dann ist der Port natürlich belegt - das wäre nur verwirrend.
+  if (!gui && await portBusy(cfg.server.port, cfg.server.host)) add('ok', `Port ${cfg.server.port} ist belegt (läuft ChaosCore schon?)`);
   else add('ok', `Port ${cfg.server.port} ist frei`);
   return out;
 }
