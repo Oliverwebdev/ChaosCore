@@ -672,6 +672,12 @@ process.on('exit', (code) => { if (code && !globalThis.__runDone) console.log(`\
 srv.stdout.on('data', (d) => { srvOut += d; });
 srv.stderr.on('data', (d) => { srvOut += d; });
 const base = `http://127.0.0.1:${cfg.server.port}`;
+// Seite samt ihrer Skriptdateien (/page-js/...), so wie der Browser sie zusammen ausführt
+const fullPage = async (f) => {
+  const html = await (await fetch(`${base}/${f}`)).text();
+  const js = await Promise.all([...html.matchAll(/<script src="(\/page-js\/[\w/.-]+)"><\/script>/g)].map(async (m) => (await fetch(`${base}${m[1]}`)).text()));
+  return `${html}\n${js.join('\n')}`;
+};
 const H = { 'x-admin-token': cfg.server.adminToken, 'Content-Type': 'application/json' };
 const api = async (p, body) => {
   const r = await fetch(`${base}/api/${p}`, { method: body === undefined ? 'GET' : 'POST', headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -4672,11 +4678,11 @@ await t('Abgelaufener Login (App "Vertraulich"): Start ins Dashboard, Hinweis au
 });
 await t('Nur ein Fenster: Dashboard und Einrichtung schließen ältere Fenster, Einrichtung springt per #step', async () => {
   for (const f of ['dashboard', 'setup']) {
-    const page = await (await fetch(`${base}/${f}`)).text();
+    const page = await fullPage(f);
     yes(/new BroadcastChannel\('chaoscore-window'\)/.test(page) && /window\.close\(\)/.test(page), `${f}: Einzelfenster-Logik fehlt`);
     yes(!/location\.href\s*=/.test(page), `${f}: Seitenwechsel sollen location.replace nutzen (sonst lässt sich das alte Fenster nicht schließen)`);
   }
-  const setupPage = await (await fetch(`${base}/setup`)).text();
+  const setupPage = await fullPage('setup');
   yes(/get\('step'\)/.test(setupPage) && /id="okConfidential"/.test(setupPage), 'Einrichtung: #step oder App-Typ-Warnung fehlt');
   const { needsSecret } = await import('../src/twitch.js');
   yes(needsSecret({ status: 400, message: 'missing client secret' }) && !needsSecret({ status: 400, message: 'Invalid refresh token' }), 'Erkennung "Vertraulich"');
@@ -5073,13 +5079,14 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const sl = (await api('twitch/slots')).json;
     yes(sl.connected && sl.limit === 50 && sl.used === mock.st.rewards.length && sl.free === 50 - sl.used && sl.thisGame >= 1 && sl.otherGames === 0 && sl.effects.points >= 60 && sl.used <= 50, JSON.stringify(sl).slice(0, 400));
     // Stream-Check: alle eingeschalteten Kanalpunkte-Effekte nacheinander im Spiel, mit Ergebnis je Effekt
+    const nCalls0 = pzm.st.calls.length;
     const ck = (await api('pz/check', { kinds: ['points'] })).json;
     yes(ck.ok && ck.items.length >= 15 && ck.items[0].direction === 'help', JSON.stringify(ck).slice(0, 300));
     eq((await api('pz/check', {})).status, 409, 'läuft schon');
     await waitFor(async () => !(await st()).game.check.running, 150000, 'Stream-Check fertig');
     const ckItems = (await st()).game.check.items;
     yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard' || (i.status === 'skip' && i.testOnly)), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status) && !i.testOnly)).slice(0, 500));
-    yes(ckItems.filter((i) => i.testOnly).every((i) => i.undo === false) && !pzm.st.calls.some((c) => c.cmd === 'world_mod' || c.cmd === 'xp' || c.cmd === 'vehicle_mod'), 'echter Spielstand: Nicht-Rücksetzbares nie geschickt');
+    yes(ckItems.filter((i) => i.testOnly).every((i) => i.undo === false) && !pzm.st.calls.slice(nCalls0).some((c) => c.cmd === 'world_mod' || c.cmd === 'xp' || c.cmd === 'vehicle_mod'), 'echter Spielstand: Nicht-Rücksetzbares nie geschickt');
     yes(pzm.st.calls.slice(-3).some((c) => c.cmd === 'stop'), 'am Ende aufgeräumt (Not-Aus-Baustein)');
     // Schutz: Figur unverwundbar während des Checks, Zombies zwischendurch weg, am Ende alles zurück
     const pc = pzm.st.calls.filter((c) => c.cmd === 'protect');
@@ -5517,7 +5524,7 @@ await t('Diagnosezentrum: Ampel pro Dienst, schlimmster Zustand oben, Texte de/e
   yes(keys.length >= 28, `zu wenige Schlüssel gefunden: ${keys.length}`);
   for (const f of ['de.json', 'en.json']) { const hz = JSON.parse(fs.readFileSync(path.join(ROOT, 'locale', f), 'utf8')).dash.hz; for (const k of keys) yes(hz[k], `${f}: dash.hz.${k} fehlt`); }
   const r = (await api('health')).json;
-  yes(['ok', 'warn', 'fail'].includes(r.overall) && r.items.length === 10 && r.items.every((x) => x.id && x.level && x.text), JSON.stringify(r).slice(0, 400));
+  yes(['ok', 'warn', 'fail'].includes(r.overall) && r.items.length === 11 && r.items.every((x) => x.id && x.level && x.text), JSON.stringify(r).slice(0, 400));
   eq(r.items.find((x) => x.id === 'bridge').level, 'warn', 'Testlauf: Tasten-Effekte simuliert');
 });
 
