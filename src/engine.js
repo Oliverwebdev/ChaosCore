@@ -290,10 +290,13 @@ export class Engine extends EventEmitter {
   // Ein Fehlschlag beim Senden (z. B. Scope fehlt, Twitch kurz nicht erreichbar) darf nie den
   // laufenden Betrieb stören - deshalb hier bewusst gefangen statt durchgereicht, wie schon beim
   // Status-Update einer Einlösung an Twitch.
-  sendChat(text) {
-    if (!this.cfg.chat?.enabled) return;
+  // always: Antwort auf einen Befehl (!wie, !cc …) - kommt auch ohne eingeschaltete Chat-Ansagen.
+  sendChat(text, always = false) {
+    if (!always && !this.cfg.chat?.enabled) return;
     this.twitch.sendChatMessage(text).catch((e) => logger.warn(`Chat-Nachricht konnte nicht gesendet werden: ${e.message}`));
   }
+
+  replyChat(text) { this.sendChat(text, true); }
 
   // Eingebaute Bremse: Mindest-Abklingzeit zwischen zwei Antworten auf
   // DENSELBEN Befehl (statisch oder der eingebaute Statistik-Befehl), damit viele gleichzeitige

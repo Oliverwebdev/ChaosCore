@@ -2352,7 +2352,7 @@
     "featHeading": "Bereiche an und aus",
     "featIntro": "Jeder neue Bereich lässt sich einzeln abschalten. Macht einer Ärger, schaltest du nur ihn aus und der Rest läuft weiter.",
     "acHeading": "Befehle, die ChaosCore mitbringt",
-    "acIntro": "Diese Befehle kommen automatisch mit. Jeden kannst du umbenennen oder abschalten. Antworten im Chat brauchen eingeschaltete Chat-Antworten; !figur und !akte zeigen ihre Karte im Overlay auch ohne.",
+    "acIntro": "Diese Befehle kommen automatisch mit und antworten im Chat, solange der Bereich „Automatische Chatbefehle“ an ist. Jeden kannst du umbenennen oder abschalten. Die Chat-Ansagen unten (Effekt angekündigt, Season) sind davon getrennt.",
     "acCool": "Abklingzeit je Befehl (Sek.)",
     "acMods": "Moderatoren dürfen (!cc)",
     "acModsOff": "Nichts",

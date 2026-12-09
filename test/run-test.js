@@ -2304,8 +2304,14 @@ await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle
   yes((await st()).state.modLog[0].user === 'modfan', 'im Cockpit-Protokoll');
   yes(/Läuft wieder/.test(await said('!cc weiter', { user: 'modfan', mod: true })) && !(await st()).state.paused, 'Moderator setzt fort');
   yes(/nicht freigeschaltet/.test(await said('!cc erstatten jemand', { user: 'modfan', mod: true })), 'Erstatten nur auf Stufe erweitert');
+  yes(/Läuft: .* · Warteschlange: \d+/.test(await said('!cc status', { user: 'modfan', mod: true })), 'Lagebild für Moderatoren');
   yes(/Befehle:/.test(await said('!cc notaus', { user: 'modfan', mod: true })) && !(await st()).state.paused, 'kein Not-Aus per Chat');
   await api('chat/config', { enabled: false });
+  // Ohne Chat-Ansagen antworten die Befehle trotzdem (das Info-Banner wirbt mit ihnen)
+  await sleep(300);
+  yes(/Kanalpunkte einlösen/.test(await said('!wie')), '!wie antwortet auch ohne Chat-Ansagen');
+  yes(/Pausiert von/.test(await said('!cc pause', { user: 'modfan', mod: true })), 'Moderator bekommt Bestätigung auch ohne Chat-Ansagen');
+  await said('!cc weiter', { user: 'modfan', mod: true });
 });
 await t('Chat: Season-Ankündigungen ("bald zu Ende" / neuer Sieger) laufen automatisch mit', async () => {
   const { DatabaseSync } = await import('node:sqlite');

@@ -2203,7 +2203,7 @@
     "pzlChronShown": "Shown in game: {text}",
     "acCool": "Cooldown per command (sec.)",
     "acHeading": "Commands that come with ChaosCore",
-    "acIntro": "These commands come built in. You can rename or turn off each one. Chat replies need chat replies turned on; !figure and !file show their card in the overlay even without.",
+    "acIntro": "These commands come built in and reply in chat as long as the area “Automatic chat commands” is on. You can rename or turn off each one. The chat announcements below (effect announced, season) are separate.",
     "acModLog": "Recently by moderators: {list}",
     "acMods": "Moderators may (!cc)",
     "acModsExt": "Also refund, block, unblock",

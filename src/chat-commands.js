@@ -124,6 +124,7 @@ export const MOD_ACTIONS = {
   banner: { level: 'standard', words: ['banner'] },
   reset: { level: 'standard', words: ['reset', 'zurück', 'zurueck'] },
   moment: { level: 'standard', words: ['moment', 'clip', 'mark'] },
+  status: { level: 'standard', words: ['status', 'info', 'lage'] },
   refund: { level: 'extended', words: ['erstatten', 'refund'] },
   block: { level: 'extended', words: ['sperren', 'block'] },
   unblock: { level: 'extended', words: ['entsperren', 'unblock'] },
