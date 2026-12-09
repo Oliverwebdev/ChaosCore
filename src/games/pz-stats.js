@@ -144,6 +144,7 @@ export class PzStats extends EventEmitter {
       if (chaos) this.emit('moment', { type: 'pz_chaos_death', user: chaos.user, effect: chaos.title, afterSec, hours: Number(p.hours) || this.hours });
       // Nachruf der Figur, dann beginnt die nächste bei null
       this.lastFigure = { ...this.figure, hours: Number(p.hours) || this.figure.hours, diedAt: Date.now(), by: chaos ? chaos.user : '', afterSec };
+      this.emit('figure_end', { hours: this.lastFigure.hours, kills: this.lastFigure.kills, by: this.lastFigure.by, byTitle: chaos ? chaos.title : '', afterSec, since: this.figure.since });
       this.figure = blankFigure();
       dirty = true;
     }

@@ -65,6 +65,8 @@ export const get = {
   '/api/pz/check': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.status(), plan: rt.streamCheck.state.running ? null : rt.streamCheck.plan().length } : { running: false, items: [] }),
   // Effekt-Tests: Teststand aller Effekte (an und aus), Testwelt, pausierte
   '/api/pz/tests': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.overview(), save: rt.gameLink?.status?.().save || null } : { rows: [], sum: {} }),
+  // Ereignis-Schicht: letzte Ereignisse und Zuschauer mit ihrer Geschichte
+  '/api/world': async ({ res, json, rt }) => json(res, 200, rt.world ? { recent: rt.world.recent(50), people: rt.world.people(20) } : { recent: [], people: [] }),
 };
 
 export const post = {

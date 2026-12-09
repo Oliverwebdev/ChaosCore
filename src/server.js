@@ -37,6 +37,7 @@ import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from './cs2.js';
 import { runChecks } from './checks.js';
 import { stringsFor, normalizeLocale, translateError } from './i18n.js';
 import { splitPage } from './web-pages.js';
+import { WorldEvents, wireWorldEvents } from './world-events.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
 import { PzLink } from './games/adapters/pz.js';
@@ -456,6 +457,11 @@ async function main() {
     rt.overlayPerf ??= new OverlayPerf();
     rt.streamCheck.on('change', () => engine.emitState());
     engine.on('game_result', (r) => rt.pzStats.onEffect(r));
+    // Ereignis-Schicht: was mit wem passiert ist, dauerhaft (Grundlage für Legenden, Chronik, Gegenstände mit Geschichte)
+    if (!rt.world) {
+      rt.world = new WorldEvents(db.raw, { game: () => cfg.game.profile, figure: () => (rt.pzStats?.figure?.since ? String(rt.pzStats.figure.since) : null), logger });
+      wireWorldEvents(rt.world, { engine, pzStats: rt.pzStats });
+    }
     rt.pzStats.on('change', () => engine.emitState());
     // Überlebens-Chronik: Text kommt aus der Statistik der aktuellen Figur, gezeigt wird er im Spiel
     engine.chronicleText = (opts = {}) => chronicleText(rt.pzStats.figure, { locale: cfg.server.locale, ...opts });

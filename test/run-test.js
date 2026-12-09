@@ -4924,6 +4924,8 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const pzAll = (await st()).game.pzStats;
     yes(pzAll.lastFigure?.track.walked === 1250 && pzAll.lastFigure.by === 'bitsfan' && pzAll.lastFigure.kills >= 3 && pzAll.figure.track.walked === 0, 'Nachruf der Figur, neue Figur beginnt bei null');
     yes(events.slice(ne).some((e) => e.type === 'fx' && e.fx.type === 'pz_moment' && e.fx.user === 'bitsfan' && Number.isInteger(e.fx.afterSec) && e.fx.afterSec >= 0), 'Overlay-Meldung mit Abstand in Sekunden');
+    const wd = (await api('world')).json;
+    yes(wd.recent.some((e) => e.type === 'death' && e.user === 'bitsfan') && wd.recent.some((e) => e.type === 'effect' && e.user === 'Zuschauer123' && e.data.direction === 'help') && wd.people.length >= 2, JSON.stringify(wd).slice(0, 400));
     pzm.st.alive = true;
     await waitFor(async () => (await st()).game.link?.alive, 4000, 'Figur lebt wieder');
     yes((await st()).game.pzStats.season.chaosDeaths >= 1, 'Season zählt mit');
@@ -5373,6 +5375,11 @@ await t('Risikoklassen je Effekt; Stream-Check im echten Spielstand lässt Nicht
 await t('Mod-Installation mit Rückweg: gesperrte Dateien lassen die alte Mod unverändert', async () => {
   const r = await run('test/unit-mod-install.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('MODINSTALL-OK'), r.out.slice(-1500));
+});
+
+await t('Ereignis-Schicht: feste Arten, bereinigte Felder, Zuschauer-Geschichte, keine Simulationen', async () => {
+  const r = await run('test/unit-world.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('WORLD-OK'), r.out.slice(-1500));
 });
 
 await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, keine Verschachtelung, keine Sondereffekte', async () => {
