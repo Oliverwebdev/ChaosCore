@@ -36,7 +36,7 @@ import { Setup, openExternal } from './setup-core.js';
 import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from './cs2.js';
 import { runChecks } from './checks.js';
 import { stringsFor, normalizeLocale, translateError } from './i18n.js';
-import { renderPage } from './web-pages.js';
+import { splitPage } from './web-pages.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
 import { PzLink } from './games/adapters/pz.js';
@@ -106,7 +106,7 @@ async function releasesList(force = false) {
 }
 const PAGES = { '/overlay': 'overlay.html', '/dashboard': 'dashboard.html', '/setup': 'setup.html' };
 const ASSETS = { '/favicon.svg': ['web/favicon.svg', 'image/svg+xml'], '/icon.png': ['assets/icon.png', 'image/png'], '/i18n.js': ['web/i18n.js', 'text/javascript; charset=utf-8'] };
-const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'self'";
+const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'self'";
 const PRESETS_DIR = path.join(ROOT, 'config', 'presets');
 
 // One-Click-Setups: eine kleine, mitgelieferte Auswahl fertiger
@@ -594,9 +594,17 @@ async function main() {
 
       if (req.method === 'GET' && (p === '/' || PAGES[p])) {
         if (p === '/') { res.writeHead(302, { Location: rt.ready ? '/dashboard' : '/setup' }); return res.end(); }
-        const html = renderPage(PAGES[p]);
+        const { html } = splitPage(PAGES[p]);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
         return res.end(html);
+      }
+      // Skripte der Seiten (siehe web-pages.js: splitPage), damit die CSP kein 'unsafe-inline' für Skripte braucht
+      const pj = req.method === 'GET' && /^\/page-js\/(overlay|dashboard|setup)\/(\d{1,2})\.js$/.exec(p);
+      if (pj) {
+        const body = splitPage(`${pj[1]}.html`).scripts[Number(pj[2])];
+        if (body === undefined) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        return res.end(body);
       }
       if (req.method === 'GET' && ASSETS[p]) {
         res.writeHead(200, { 'Content-Type': ASSETS[p][1], 'Cache-Control': 'max-age=3600' });

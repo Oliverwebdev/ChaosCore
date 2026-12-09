@@ -728,6 +728,17 @@ await t('Start: Server läuft, Token wurde erneuert, EventSub abonniert', async 
     }
   })().catch(() => {});
   await waitFor(() => events.length >= 1, 3000, 'erster SSE-Zustand');
+  // CSP ohne 'unsafe-inline' für Skripte: Seiten laden ihre Skripte als Dateien
+  for (const pg of ['dashboard', 'overlay', 'setup']) {
+    const r = await fetch(`${base}/${pg}`);
+    const csp = r.headers.get('content-security-policy') || '';
+    const html = await r.text();
+    yes(/script-src 'self';/.test(csp) && !/<script>/.test(html) && html.includes(`/page-js/${pg}/0.js`), `${pg}: CSP ${csp}`);
+    const js = await fetch(`${base}/page-js/${pg}/0.js`);
+    yes(js.ok && /javascript/.test(js.headers.get('content-type')) && (await js.text()).length > 50, `${pg}: Skript ausgeliefert`);
+  }
+  eq((await fetch(`${base}/page-js/dashboard/9.js`)).status, 404, 'unbekanntes Seitenskript');
+
   eq(events[0].type, 'state');
 });
 // Die älteren Tests unten prüfen die klassischen Bits-Stufen - dafür das (standardmäßig aktive)
@@ -5030,6 +5041,34 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq((await api('pz/hardcore/abort', {})).status, 409, 'nur einmal pro Stream abbrechen');
     await waitFor(() => pzm.st.calls.some((c) => c.cmd === 'hardcore' && c.args.allow === true && c.args.kind === 'death'), 15000, 'Hardcore mit Freigabe an die Mod');
     await api('pz', { hardcore: { enabled: false } });
+    // Lasttest: 5, 20 und 50 gleichzeitige Einlösungen, gemischt mit Bits, beim größten Schwung startet die Mod neu.
+    // Prüft: jede Einlösung endet genau einmal (erledigt oder erstattet), erledigt heißt genau einmal im Spiel,
+    // erstattet heißt nie im Spiel - nichts verloren, nichts doppelt.
+    {
+      const qp = (await st()).info.queueMax;
+      await api('queuepolicy', { maxQueue: 50, queueWaitSec: 0 });
+      const la = (await api('action/add', { title: 'Lastprobe', cost: 11, category: 'help', game: { cmd: 'message', args: { text: 'Last' } }, durationMs: 0, direction: 'help' })).json;
+      yes(la.ok, JSON.stringify(la));
+      await api('action/update', { id: la.id, cooldownSec: 0 });
+      const lt = rw('Lastprobe');
+      yes(lt, 'Belohnung für den Lasttest');
+      for (const [round, n] of [[1, 5], [2, 20], [3, 50]]) {
+        const ids = [];
+        for (let i = 0; i < n; i++) { const id = `load${round}_${i}`; mock.redeem({ id, rewardId: lt, user: `Last${round}x${i}` }); ids.push(id); }
+        for (let i = 0; i < Math.ceil(n / 10); i++) mock.cheer({ bits: 100, user: `Cheer${round}x${i}`, message: 'Cheer100' });
+        if (round === 3) { await sleep(300); pzm.restart(11000); }
+        await waitFor(() => ids.every((id) => ['FULFILLED', 'CANCELED'].includes(status(id))), 90000, `Runde ${round}: alle ${n} Einlösungen abgeschlossen`);
+        const ran = (u) => pzm.st.calls.filter((c) => c.user === u).length;
+        const bad = ids.map((id, i) => ({ id, s: status(id), n: ran(`Last${round}x${i}`) })).filter((x) => (x.s === 'FULFILLED' ? x.n !== 1 : x.n !== 0));
+        yes(!bad.length, `Runde ${round}: ${JSON.stringify(bad).slice(0, 400)}`);
+        const fulfilled = ids.filter((id) => status(id) === 'FULFILLED').length;
+        yes(round !== 1 || fulfilled === n, `Runde 1 ohne Störung: alle erledigt (${fulfilled}/${n})`);
+        for (let i = 0; i < Math.ceil(n / 10); i++) yes(ran(`Cheer${round}x${i}`) <= 1, `Bits von Cheer${round}x${i} höchstens einmal im Spiel`);
+      }
+      await waitFor(async () => (await st()).game.link?.alive, 15000, 'Mod nach dem Neustart wieder da');
+      await api('action/delete', { id: la.id });
+      await api('queuepolicy', { maxQueue: qp, queueWaitSec: 0 });
+    }
     // Twitch-Plätze: belegt / frei / dieses Spiel / andere Spiele
     const sl = (await api('twitch/slots')).json;
     yes(sl.connected && sl.limit === 50 && sl.used === mock.st.rewards.length && sl.free === 50 - sl.used && sl.thisGame >= 1 && sl.otherGames === 0 && sl.effects.points >= 60 && sl.used <= 50, JSON.stringify(sl).slice(0, 400));
@@ -5470,6 +5509,9 @@ await t('Diagnosezentrum: Ampel pro Dienst, schlimmster Zustand oben, Texte de/e
   const lv = Object.fromEntries(h.items.map((x) => [x.id, x.level]));
   eq(JSON.stringify([lv.twitch, lv.disk, lv.backups, lv.overlay, lv.log]), '["fail","warn","warn","warn","warn"]');
   yes(h.items.find((x) => x.id === 'twitch').fix === 'settings' && /Twitch/.test(h.items.find((x) => x.id === 'twitch').text), 'Beheben-Ziel und Klartext');
+  h = healthReport({ ...base, secrets: { available: true, plain: ['KI-Schlüssel'] } }, now);
+  yes(h.items.find((x) => x.id === 'secrets')?.level === 'warn' && /KI-Schlüssel/.test(h.items.find((x) => x.id === 'secrets').text), 'Klartext-Rückfall sichtbar');
+  eq(healthReport({ ...base, secrets: { available: false, plain: [] } }, now).items.find((x) => x.id === 'secrets').level, 'off', 'ohne Windows kein Problem');
   const src = fs.readFileSync(path.join(ROOT, 'src', 'health.js'), 'utf8');
   const keys = [...src.matchAll(/add\('\w+', [^,]+, (?:[^,]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
   yes(keys.length >= 28, `zu wenige Schlüssel gefunden: ${keys.length}`);

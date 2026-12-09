@@ -1626,7 +1626,10 @@
       "modPaused": "{game}: verbunden, Spiel pausiert – Effekte warten",
       "modDead": "{game}: verbunden, aber keine lebende Spielfigur",
       "modMissing": "{game}: verbunden, {n} Gegenstand/Gegenstände fehlen in dieser Spielversion",
-      "modOk": "{game}: Mod verbunden, Figur lebt"
+      "modOk": "{game}: Mod verbunden, Figur lebt",
+      "secOff": "Zugangsdaten: Verschlüsselung gibt es nur unter Windows",
+      "secPlain": "Unverschlüsselt gespeichert: {list} – einmal neu eintragen, dann wird verschlüsselt",
+      "secOk": "Zugangsdaten verschlüsselt gespeichert"
     },
     "gmHeading": "Deine Spiele",
     "gmExplain": "Jedes Spiel hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Beim Wechsel löscht ChaosCore die Belohnungen des alten Spiels auf Twitch (Twitch erlaubt nur 50 pro Kanal) und legt die des neuen an. Preise und Schalter jedes Spiels bleiben in ChaosCore gespeichert und kommen beim Zurückwechseln wieder – mit einem Klick, oben neben „Einrichtung“.",
@@ -2706,6 +2709,7 @@
     "riskCriticalHint": "Kann die Figur ernsthaft gefährden (Zombies, Schaden, Feuer). Die Gnadenregel bremst ihn.",
     "fxGRisk": "Risiko:",
     "pzInstallClose": "Project Zomboid dafür vorher schließen.",
-    "pzlMissing": "„–“ = nicht verfügbar: Diese Spielversion kennt die Ereignisse {ev} nicht."
+    "pzlMissing": "„–“ = nicht verfügbar: Diese Spielversion kennt die Ereignisse {ev} nicht.",
+    "hzSecrets": "Zugangsdaten"
   }
 }

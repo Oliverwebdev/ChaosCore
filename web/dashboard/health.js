@@ -1,6 +1,6 @@
 // Dashboard - Diagnosezentrum: Ampel pro Dienst (Server: src/health.js), mit Sprung zum passenden Bereich.
 const HZ_ICON = { ok: '●', warn: '▲', fail: '✖', off: '○' };
-const HZ_NAMES = { twitch: 'Twitch', game: ['dash.hzGame', 'Spiel'], bridge: 'AutoHotkey', overlay: 'Overlay', obs: 'OBS', ai: ['dash.hzAi', 'KI'], uploads: 'Uploads', backups: ['dash.bkHeading', 'Sicherungen'], disk: ['dash.hzDisk', 'Speicher'], log: ['dash.hzLog', 'Protokoll'] };
+const HZ_NAMES = { twitch: 'Twitch', game: ['dash.hzGame', 'Spiel'], bridge: 'AutoHotkey', overlay: 'Overlay', obs: 'OBS', ai: ['dash.hzAi', 'KI'], uploads: 'Uploads', backups: ['dash.bkHeading', 'Sicherungen'], disk: ['dash.hzDisk', 'Speicher'], log: ['dash.hzLog', 'Protokoll'], secrets: ['dash.hzSecrets', 'Zugangsdaten'] };
 const hzName = (id) => (Array.isArray(HZ_NAMES[id]) ? tr(...HZ_NAMES[id]) : HZ_NAMES[id] || id);
 let hzTimer = null;
 async function loadHealth() {

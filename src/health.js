@@ -80,6 +80,12 @@ export function healthReport(s, now = Date.now()) {
     add('disk', gb < 1 ? 'fail' : gb < 5 ? 'warn' : 'ok', gb < 5 ? 'diskLow' : 'diskOk', gb < 5 ? '{gb} GB frei – Clips brauchen Platz' : '{gb} GB frei', gb < 5 ? 'obs' : null, { gb: gb.toFixed(gb < 10 ? 1 : 0) });
   }
 
+  // Zugangsdaten: unter Windows verschlüsselt (DPAPI); klappt das nicht, speichert ChaosCore sie als Notweg im
+  // Klartext. Das soll man sehen, nicht nur im Protokoll lesen.
+  if (s.secrets?.available === false) add('secrets', 'off', 'secOff', 'Zugangsdaten: Verschlüsselung gibt es nur unter Windows');
+  else if (s.secrets?.plain?.length) add('secrets', 'warn', 'secPlain', 'Unverschlüsselt gespeichert: {list} – einmal neu eintragen, dann wird verschlüsselt', 'system', { list: s.secrets.plain.join(', ') });
+  else if (s.secrets) add('secrets', 'ok', 'secOk', 'Zugangsdaten verschlüsselt gespeichert');
+
   // Fehler im Protokoll (letzte 15 Minuten)
   const errs = (s.log || []).filter((l) => / ERROR /.test(l) && now - Date.parse(l.slice(0, 24)) < 15 * 60 * 1000).length;
   if (errs) add('log', 'warn', 'logErr', '{n} Fehler im Protokoll in den letzten 15 Minuten – Details im Fehlerbericht', null, { n: errs });

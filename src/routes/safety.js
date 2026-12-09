@@ -1,9 +1,20 @@
 // Routen: Sicherungen, Hotkeys, Diagnosezentrum. GET /api/backups, /api/health; POST /api/backups/*, /api/hotkeys.
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
-import { DATA, applyHotkeys } from '../config.js';
+import fs from 'node:fs';
+import { DATA, applyHotkeys, tokensProtected, loadTokens } from '../config.js';
+import { cryptoAvailable, plaintextSecrets, sealError } from '../secret-store.js';
 import { createBackup, listBackups, scheduleRestore, pendingRestore, cancelRestore, KEEP as BACKUP_KEEP } from '../backups.js';
 import { healthReport, freeBytes } from '../health.js';
 import { getProfile } from '../games/index.js';
+
+// Zugangsdaten unverschlüsselt? (nur Windows; DPAPI-Rückfall auf Klartext soll sichtbar sein, nicht nur im Protokoll)
+function secretsState() {
+  if (!cryptoAvailable()) return { available: false, plain: [] };
+  const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  const plain = plaintextSecrets(DATA, read);
+  if (loadTokens() && !tokensProtected()) plain.unshift('Twitch-Login');
+  return { available: true, plain, error: sealError() };
+}
 
 export const get = {
   '/api/backups': async ({ res, json }) => json(res, 200, { list: listBackups(), keep: BACKUP_KEEP, pending: pendingRestore() }),
@@ -17,6 +28,7 @@ export const get = {
       obs: { enabled: !!cfg.obs.enabled, status: rt.obs.status }, ai: { provider: cfg.ai.provider || '', connected: !!rt.ai.connected },
       uploads: { enabled: !!cfg.uploads.enabled, accounts: { youtube: rt.uploads.account('youtube'), tiktok: rt.uploads.account('tiktok') }, queue: rt.uploads.queue },
       backups: listBackups(), freeBytes: freeBytes(DATA), log: logger.recent.slice(-200),
+      secrets: secretsState(),
     }));
   },
 };

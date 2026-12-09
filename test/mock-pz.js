@@ -5,7 +5,7 @@ import path from 'node:path';
 
 export function startPzMock(luaDir, { pollMs = 30 } = {}) {
   fs.mkdirSync(luaDir, { recursive: true });
-  const st = { running: true, paused: false, alive: true, hp: 90, hours: 5, kills: 10, ccDown: 0, lcSurvived: 0, lcFailed: 0, boot: 'mock', calls: [], answer: {}, lastSeq: {}, results: [], missing: [] };
+  const st = { running: true, paused: false, alive: true, hp: 90, hours: 5, kills: 10, ccDown: 0, lcSurvived: 0, lcFailed: 0, boot: 'mock', primed: true, calls: [], answer: {}, lastSeq: {}, results: [], missing: [] };
   const f = (n) => path.join(luaDir, n);
   const read = (n) => { try { return JSON.parse(fs.readFileSync(f(n), 'utf8')); } catch { return null; } };
   const write = (n, v) => { fs.writeFileSync(`${f(n)}.m`, JSON.stringify(v)); fs.renameSync(`${f(n)}.m`, f(n)); };
@@ -17,6 +17,8 @@ export function startPzMock(luaDir, { pollMs = 30 } = {}) {
     if (st.paused) return;
     const doc = cmdDoc;
     if (!doc?.list) return;
+    // wie CCBridge.lua nach dem Laden: was schon in der Datei steht, wird nicht nachgeholt
+    if (!st.primed) { st.primed = true; st.lastSeq[doc.session] = Math.max(st.lastSeq[doc.session] || 0, ...doc.list.map((c) => c.seq)); return; }
     let changed = false;
     for (const c of doc.list) {
       if (c.seq <= (st.lastSeq[doc.session] || 0)) continue;
@@ -28,5 +30,7 @@ export function startPzMock(luaDir, { pollMs = 30 } = {}) {
     }
     if (changed) write('chaoscore_res.json', { v: 1, boot: 'mock', results: st.results.slice(-30) });
   }, pollMs);
-  return { st, stop() { clearInterval(timer); st.running = false; } };
+  // Spiel/Mod startet neu: kein Herzschlag für ms, danach neue Boot-Kennung, Zähler im Speicher leer
+  const restart = (ms) => { st.running = false; setTimeout(() => { st.boot = `mock-${Date.now()}`; st.lastSeq = {}; st.results = []; st.primed = false; st.running = true; }, ms); };
+  return { st, restart, stop() { clearInterval(timer); st.running = false; } };
 }

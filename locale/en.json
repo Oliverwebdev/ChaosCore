@@ -1626,7 +1626,10 @@
       "modPaused": "{game}: connected, game paused – effects wait",
       "modDead": "{game}: connected, but no living character",
       "modMissing": "{game}: connected, {n} item(s) missing in this game version",
-      "modOk": "{game}: mod connected, character alive"
+      "modOk": "{game}: mod connected, character alive",
+      "secOff": "Credentials: encryption is only available on Windows",
+      "secPlain": "Stored without encryption: {list} – enter them again once to encrypt them",
+      "secOk": "Credentials stored encrypted"
     },
     "gmHeading": "Your games",
     "gmExplain": "Every game has its own channel point rewards and Bits tiers. When you switch, ChaosCore deletes the old game's rewards on Twitch (Twitch allows only 50 per channel) and creates the new game's. Prices and switches of every game stay saved in ChaosCore and come back when you switch back – one click, at the top next to “Setup”.",
@@ -2706,6 +2709,7 @@
     "riskCriticalHint": "Can seriously endanger the character (zombies, damage, fire). The mercy rule slows it down.",
     "fxGRisk": "Risk:",
     "pzInstallClose": "Close Project Zomboid first.",
-    "pzlMissing": "\"–\" = not available: this game version does not know the events {ev}."
+    "pzlMissing": "\"–\" = not available: this game version does not know the events {ev}.",
+    "hzSecrets": "Credentials"
   }
 }
