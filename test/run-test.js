@@ -5315,6 +5315,19 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
           await ov.goto(`${base}/overlay`); await ov.waitForTimeout(1500);
           await ov.screenshot({ path: path.join(process.env.UCC_SHOTS, 'pz-overlay.png') });
         }
+        // Lagebild-Fenster im Overlay (eingeschaltet): Stufe und Gründe aus dem Herzschlag
+        {
+          const vis = (await api('overlay/describe')).json.windows.filter((w) => w.visible).map((w) => w.id);
+          await api('overlay/arrange', { visible: [...new Set([...vis, 'situation'])] });
+          const ov2 = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+          ov2.on('pageerror', (e) => errs.push('overlay: ' + e.message));
+          await ov2.goto(`${base}/overlay`);
+          await ov2.waitForFunction(() => document.getElementById('situation')?.classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
+          yes(await ov2.isVisible('#situation') && /Lage|Situation/.test(await ov2.textContent('#sitLvl')), `Lagebild im Overlay: ${await ov2.textContent('#situation')}`);
+          if (process.env.UCC_SHOTS) await ov2.screenshot({ path: path.join(process.env.UCC_SHOTS, 'pz-overlay-situation.png') });
+          await ov2.close();
+          await api('overlay/arrange', { visible: vis });
+        }
         // Bild für die README: Zomboid-Design, Effekte (Testreste ausgeblendet)
         if (process.env.UCC_README_SHOTS) {
           const demo = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
