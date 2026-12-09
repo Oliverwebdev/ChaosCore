@@ -112,7 +112,7 @@ $('luSave').onclick = async () => {
   if (!name) { $('luName').focus(); return; }
   const same = (libData?.lineups || []).find((l) => l.name.toLowerCase() === name.toLowerCase());
   try {
-    await api('lineup/save', { from: 'current', name, id: same?.id, pool: [...libPool], rotate: Number($('luRotate').value) || 0 });
+    await api('lineup/save', { from: 'current', name, id: same?.id, pool: [...libPool], rotate: Number($('luRotate').value) || 0, mix: $('luMix').checked });
     showToast(tr('dash.luSaved', 'Aufstellung gespeichert.'));
     $('luName').value = '';
     await loadLibrary();

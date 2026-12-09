@@ -18,6 +18,7 @@ export const KINDS = [
   ['world', 'Welt', 'World', ['weather', 'time', 'fire', 'world_mod']],
   ['show', 'Show', 'Show', ['message', 'xp']],
 ];
+const BLOCK_KIND_IDS = new Set(KINDS.map((k) => k[0]));
 const BLOCK_KIND = Object.fromEntries(KINDS.flatMap(([id, , , blocks]) => blocks.map((b) => [b, id])));
 
 export const TIERS = [
@@ -30,6 +31,11 @@ export const TIERS = [
 const BITS_TIERS = [100, 500, 2000, Infinity];
 
 export function effectKind(action) {
+  if (action?.group && BLOCK_KIND_IDS.has(action.group)) return action.group; // von Hand eingeordnet
+  return autoKind(action);
+}
+// Automatische Einordnung aus den Bausteinen (ohne Handeinordnung)
+export function autoKind(action) {
   const eff = action?.effect || {};
   if (eff.shield) return 'heal';
   const steps = gameSteps(eff);
@@ -85,17 +91,63 @@ export function normalizeLineup(raw = {}) {
   if (points.length + rotate > TWITCH_LIMIT) throw new Error(`Zu viele Kanalpunkte-Effekte: ${points.length} fest + ${rotate} wechselnd, Twitch erlaubt ${TWITCH_LIMIT}.`);
   return {
     id: cleanId(raw.id) || `lu_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-    name, points, bits, pool, rotate, lastPicked: idList(raw.lastPicked, TWITCH_LIMIT), at: Number(raw.at) || Date.now(),
+    name, points, bits, pool, rotate, mix: raw.mix !== false, lastPicked: idList(raw.lastPicked, TWITCH_LIMIT), at: Number(raw.at) || Date.now(),
   };
 }
 
 // Rotation: aus dem Vorrat "rotate" Effekte ziehen; die vom letzten Mal kommen zuletzt dran (wechselt wirklich)
-export function pickRotation(lu, rnd = Math.random) {
+// Mischung halten (lu.mix, ab Werk an): reihum je Wirkungsart ziehen, damit nicht zufällig nur Zombies wechseln.
+// kindOf(id) liefert die Wirkungsart; ohne kindOf wird nicht gemischt.
+export function pickRotation(lu, rnd = Math.random, kindOf = null) {
   if (!lu.rotate || !lu.pool.length) return [];
   const last = new Set(lu.lastPicked || []);
   const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const fresh = shuffle(lu.pool.filter((id) => !last.has(id))), old = shuffle(lu.pool.filter((id) => last.has(id)));
-  return [...fresh, ...old].slice(0, lu.rotate);
+  const order = [...fresh, ...old];
+  if (lu.mix === false || !kindOf) return order.slice(0, lu.rotate);
+  const buckets = new Map();
+  for (const id of order) { const k = kindOf(id) || 'other'; if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(id); }
+  const out = [];
+  while (out.length < lu.rotate) {
+    let took = false;
+    for (const b of buckets.values()) { if (b.length && out.length < lu.rotate) { out.push(b.shift()); took = true; } }
+    if (!took) break;
+  }
+  return out;
+}
+
+// ---------- Platzplan: die 50 Twitch-Plätze als Kacheln ----------
+// rewards: Liste von Twitch (oder null, wenn nicht verbunden) mit { id, title, cost, on, owner }; rewardMap: rewardId -> actionId.
+// Kachel-Zustände: on (dieses Spiel, an), wait (eingeschaltet, noch nicht auf Twitch), other/foreign/outside (belegt, nicht dieses Spiel),
+// free (frei), over (eingeschaltet, passt aber nicht mehr hinein). Ohne Twitch-Verbindung: nur Effekte + frei/over.
+export function slotPlan({ actions = [], rewards = null, rewardMap = {}, limit = TWITCH_LIMIT } = {}) {
+  const byId = new Map(actions.map((a) => [a.id, a]));
+  const info = (a) => (a ? { id: a.id, title: a.title, cost: a.cost, wk: a.effect ? effectKind(a) : null, dir: a.direction || null } : {});
+  const tiles = [];
+  const onTwitch = new Set();
+  if (rewards) {
+    for (const r of rewards) {
+      const a = r.owner === 'game' ? byId.get(rewardMap[r.id]) : null;
+      if (a) onTwitch.add(a.id);
+      tiles.push({ state: r.owner === 'game' ? (r.on ? 'on' : 'off') : r.owner, title: r.title, cost: r.cost, ...info(a), ...(a ? {} : { title: r.title, cost: r.cost }) });
+    }
+  }
+  for (const a of actions) if (a.enabled && !onTwitch.has(a.id)) tiles.push({ state: rewards ? 'wait' : 'on', ...info(a) });
+  // Belegte zuerst (dieses Spiel nach Wirkungsart), dann der Rest; ab Platz 51 passt nichts mehr
+  const rank = { on: 0, off: 1, wait: 2, other: 3, foreign: 4, outside: 5 };
+  const wkRank = (t) => (t.wk ? KINDS.findIndex((k) => k[0] === t.wk) : 9);
+  tiles.sort((x, y) => (rank[x.state] - rank[y.state]) || (wkRank(x) - wkRank(y)) || ((x.cost || 0) - (y.cost || 0)));
+  const used = tiles.length;
+  for (let i = limit; i < tiles.length; i++) tiles[i] = { ...tiles[i], over: true };
+  while (tiles.length < limit) tiles.push({ state: 'free' });
+  // Katalog: Kanalpunkte-Effekte, die gerade keinen Platz belegen, je Wirkungsart
+  const catalog = Object.fromEntries(KINDS.map((k) => [k[0], { off: 0, all: 0 }]));
+  for (const a of actions) {
+    if (!a.effect) continue;
+    const c = catalog[effectKind(a)]; if (!c) continue;
+    c.all++; if (!a.enabled) c.off++;
+  }
+  return { limit, used, over: Math.max(0, used - limit), free: Math.max(0, limit - used), known: !!rewards, tiles, catalog };
 }
 
 // Was sich beim Anwenden ändert (Vorschau): je Art die einzuschaltenden und auszuschaltenden Effekte

@@ -54,7 +54,8 @@ async function loadSlots() {
   $('slotsMsg').textContent = tr('dash.checking', 'Prüfe …');
   try {
     const r = await api('twitch/slots');
-    if (!r.connected) { $('slotsMsg').textContent = r.error || tr('dash.slotsOffline', 'Twitch nicht verbunden – Plätze unbekannt.'); return; }
+    paintPlan(r.plan);
+    if (!r.connected) { $('slotsMsg').textContent = (r.error || tr('dash.slotsOffline', 'Twitch nicht verbunden – Plätze unbekannt.')) + ' ' + tr('dash.planOffline', 'Der Platzplan zeigt deshalb nur deine eingeschalteten Effekte.'); return; }
     const seg = (cls, n, label) => (n > 0 ? el('i', { class: cls, style: `flex:${n}`, title: `${label}: ${n}` }) : '');
     const thisOff = r.thisGame - r.thisGameOn;
     $('slotsBar').replaceChildren(seg('on', r.thisGameOn, 'an'), seg('off', thisOff, 'aus'), seg('other', r.otherGames, 'andere Spiele'), seg('foreign', r.foreign, 'ohne Zuordnung'), seg('outside', r.outside || 0, 'nicht von ChaosCore'), seg('free', r.free, 'frei'));
@@ -74,6 +75,27 @@ async function loadSlots() {
     $('slotsMsg').textContent = r.free <= 5 ? tr('dash.slotsTight2', 'Fast voll: „Belohnungen mit Twitch abgleichen“ räumt alles von ChaosCore auf; von Hand angelegte Belohnungen im Twitch-Dashboard löschen oder weniger Effekte einschalten.')
       : tr('dash.slotsInfo', 'Eingeschaltet: {p} von {pt} Kanalpunkte-Effekten, {b} von {bt} Bits-Stufen.').replace('{p}', r.effects.pointsOn).replace('{pt}', r.effects.points).replace('{b}', r.effects.bitsOn).replace('{bt}', r.effects.bits);
   } catch (e) { $('slotsMsg').textContent = e.message; }
+}
+
+// ---- Platzplan: 50 Felder, je Feld ein Twitch-Platz; darunter der Katalog (was gerade keinen Platz belegt) ----
+const PLAN_STATE = { on: ['dash.planOn', 'an'], off: ['dash.planOff', 'auf Twitch, aus'], wait: ['dash.planWait', 'eingeschaltet, noch nicht auf Twitch'], other: ['dash.slotsOwnOther', 'anderes Spiel'], foreign: ['dash.slotsOwnForeign', 'ohne Zuordnung'], outside: ['dash.slotsOwnOutside', 'nicht von ChaosCore'], free: ['dash.planFree', 'frei'] };
+function paintPlan(p) {
+  if (!p) return;
+  const open = (t) => { const a = (lastStatus?.actions || []).find((x) => x.id === t.id); if (a) fx.open('points', a); };
+  $('slotGrid').replaceChildren(...p.tiles.map((t, i) => {
+    const st = tr(...PLAN_STATE[t.state] || ['', t.state]);
+    const label = t.state === 'free' ? `${i + 1}: ${st}` : `${i + 1}: ${t.title || ''}${t.cost ? ` (${t.cost})` : ''} · ${t.wk ? tr('dash.wk_' + t.wk, t.wk) + ' · ' : ''}${st}${t.over ? ' · ' + tr('dash.planOver', 'passt nicht mehr') : ''}`;
+    const cls = `slot s-${t.state}${t.wk ? ` wk-${t.wk}` : ''}${t.over ? ' over' : ''}${t.dir ? ` dir-${t.dir}` : ''}`;
+    return t.id ? el('button', { type: 'button', class: cls, role: 'listitem', title: label, 'aria-label': label, onclick: () => open(t) }, t.over ? '!' : '')
+      : el('span', { class: cls, role: 'listitem', title: label, 'aria-label': label });
+  }));
+  const kinds = Object.entries(p.catalog).filter(([, c]) => c.all);
+  $('slotCatalog').replaceChildren(
+    el('div', { class: p.over ? 'warn' : 'muted' }, p.over
+      ? tr('dash.planOverMsg', '{n} eingeschaltete Effekte passen nicht mehr auf Twitch. Schalte so viele aus oder lösche fremde Belohnungen.').replace('{n}', p.over)
+      : tr('dash.planSum', '{used} von {limit} Plätzen belegt, {free} frei.').replace('{used}', p.used).replace('{limit}', p.limit).replace('{free}', p.free)),
+    kinds.length ? el('div', { class: 'chips' }, el('span', { class: 'muted' }, tr('dash.planCatalog', 'Nicht auf Twitch (aus):')),
+      ...kinds.map(([k, c]) => el('button', { type: 'button', class: `opt wk-${k}`, title: tr('dash.planCatalogHint', 'In der Effektliste zeigen'), onclick: () => showKindInList(k) }, `${tr('dash.wk_' + k, k)} ${c.off}`))) : '');
 }
 
 // ---- Effekt-Tests: Teststand je Effekt, von Hand markieren, Fehlerhafte pausieren, Testwelt ----

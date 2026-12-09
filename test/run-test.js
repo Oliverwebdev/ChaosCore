@@ -5086,6 +5086,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Twitch-Plätze: belegt / frei / dieses Spiel / andere Spiele
     const sl = (await api('twitch/slots')).json;
     yes(sl.connected && sl.limit === 50 && sl.used === mock.st.rewards.length && sl.free === 50 - sl.used && sl.thisGame >= 1 && sl.otherGames === 0 && sl.effects.points >= 60 && sl.used <= 50, JSON.stringify(sl).slice(0, 400));
+    yes(sl.plan?.known && sl.plan.tiles.length >= 50 && sl.plan.used === sl.used && sl.plan.tiles.filter((t) => t.state === 'on').every((t) => t.wk && t.id) && !sl.rewards.some((r) => 'id' in r), `Platzplan: ${JSON.stringify(sl.plan).slice(0, 300)}`);
     // Stream-Check: alle eingeschalteten Kanalpunkte-Effekte nacheinander im Spiel, mit Ergebnis je Effekt
     const nCalls0 = pzm.st.calls.length;
     const ck = (await api('pz/check', { kinds: ['points'] })).json;
@@ -5236,6 +5237,18 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         yes(!(await page.$$eval('#actions .fx-drawer', (ds) => ds.some((d) => d.open))), 'ohne Suche wieder zu');
         await page.click('#actions .fx-drawer.harm > summary'); await page.waitForTimeout(150);
         yes(await page.isVisible('#actions .fx-drawer.harm .fx-mini'), 'Schublade per Klick auf');
+        // Wirkungsarten: Leiste mit "an/gesamt", Filter wirkt zusätzlich und klappt die Schubladen auf
+        yes(await page.isVisible('#fxKinds') && (await page.$$('#fxKinds [data-k]')).length >= 4 && /\d+\/\d+/.test(await page.textContent('#fxKinds')), 'Leiste der Wirkungsarten');
+        await page.click('#fxKinds [data-k="heal"]'); await page.waitForTimeout(150);
+        const wkShown = await page.$$eval('#actions .fx-card, #actions .fx-mini', (cs) => cs.filter((c) => !c.hidden && c.offsetParent).map((c) => c.dataset.wk));
+        yes(wkShown.length >= 1 && wkShown.every((k) => k === 'heal'), `nur Heilung: ${wkShown.join(',')}`);
+        await page.click('#fxKinds [data-k="all"]'); await page.waitForTimeout(150);
+        await page.click('#subtabs [data-tab="prep"]'); await page.waitForTimeout(150);
+        await page.waitForFunction(() => document.querySelectorAll('#slotGrid .slot').length >= 50, null, { timeout: 5000 });
+        yes((await page.$$('#slotGrid button.slot[class*="wk-"]')).length >= 1 && /\d+/.test(await page.textContent('#slotCatalog')), 'Platzplan mit 50 Feldern und Katalog');
+        await page.click('#slotCatalog [class*="wk-zombies"]'); await page.waitForTimeout(400);
+        yes(await page.isVisible('#fxKinds [data-k="zombies"].on') && await page.isVisible('#fxFilter [data-f="off"].on'), 'Katalog springt in die Effektliste');
+        await page.click('#fxKinds [data-k="all"]'); await page.click('#fxFilter [data-f="all"]'); await page.waitForTimeout(150);
         await page.click('[data-nav="stats"]'); await page.waitForTimeout(300);
         yes(!(await page.isVisible('#pzlCard')) && await page.isVisible('#subtabs [data-tab="figure"]'), 'Unterreiter: Figur liegt in eigenem Reiter');
         await page.click('#subtabs [data-tab="figure"]'); await page.waitForTimeout(150);

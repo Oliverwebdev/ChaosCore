@@ -512,6 +512,7 @@ export function updateAction(kind, id, patch, profileId = 'cs2') {
   if (p.access !== undefined) a.access = normalizeAccess(p.access);
   if (p.onDeath !== undefined) { if (p.onDeath === 'continue') a.onDeath = 'continue'; else delete a.onDeath; }
   if (p.direction !== undefined) { if (['help', 'harm'].includes(p.direction)) a.direction = p.direction; else delete a.direction; }
+  if (p.group !== undefined) { if (['heal', 'gifts', 'zombies', 'body', 'world', 'show'].includes(p.group)) a.group = p.group; else delete a.group; } // '' = automatisch
   if (p.game) {
     // Mod-Spiele: Baustein mit Werten (geprüft), ersetzt den Ablauf
     const g = gameBuilt(p.game, p.durationMs ?? a.effect?.durationMs ?? 3000);

@@ -2,6 +2,7 @@
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
 import { ROOT, applyPz, addAction, gameBuilt, setActionsEnabled, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds } from '../config.js';
 import { syncOne, explain } from '../rewards.js';
+import { slotPlan } from '../library.js';
 import { modState, installMod, pzDirs } from '../games/adapters/pz.js';
 import { PZ_BALANCE, PZ_BLOCKS, gameEffectProblem } from '../games/pz-blocks.js';
 
@@ -52,10 +53,13 @@ async function rewardSlots(cfg, rt) {
     out.otherGames = list.filter((r) => !ours.has(r.id) && linked.has(r.id)).length;
     out.foreign = list.filter((r) => !linked.has(r.id) && !ours.has(r.id)).length; // von ChaosCore verwaltbar, aber keinem Effekt zugeordnet
     out.wouldNeed = acts.filter((a) => a.enabled && !Object.values(loadRewardMap()).includes(a.id)).length; // eingeschaltet, aber noch keine Belohnung
-    out.rewards = [...list.map((r) => ({ title: r.title, cost: r.cost, on: !!r.is_enabled, owner: ours.has(r.id) ? 'game' : linked.has(r.id) ? 'other' : 'foreign' })),
+    out.rewards = [...list.map((r) => ({ id: r.id, title: r.title, cost: r.cost, on: !!r.is_enabled, owner: ours.has(r.id) ? 'game' : linked.has(r.id) ? 'other' : 'foreign' })),
       ...outside.map((r) => ({ title: r.title, cost: r.cost, on: r.is_enabled !== false, owner: 'outside', prompt: String(r.prompt || '').slice(0, 200), adopted: (rt.actions?.list || []).some((a) => a.title.toLowerCase() === String(r.title).toLowerCase()) }))]
       .sort((a, b) => ({ game: 0, other: 1, foreign: 2, outside: 3 }[a.owner] - { game: 0, other: 1, foreign: 2, outside: 3 }[b.owner]) || a.cost - b.cost);
   }
+  // Platzplan: auch ohne Twitch-Verbindung (dann nur aus den eingeschalteten Effekten)
+  out.plan = slotPlan({ actions: acts, rewards: out.rewards || null, rewardMap: loadRewardMap(), limit: TWITCH_REWARD_LIMIT });
+  for (const r of out.rewards || []) delete r.id; // Twitch-Ids bleiben im Server
   return out;
 }
 

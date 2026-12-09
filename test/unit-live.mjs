@@ -91,5 +91,28 @@ const ld = L.lineupDiff(lu1, lib, [{ id: 'b', enabled: false, effect: fx('zombie
 assert.equal(ld.points.on.length, 10 + rp1.length); assert.equal(ld.points.off.length, 0); assert.deepEqual(ld.bits.on, ['b']); assert.deepEqual(ld.bits.missing, ['nope']);
 const sw = L.swapSuggestions(lib, { e0: 9, e1: 0 });
 assert.ok(sw.length >= 1 && sw.length <= 5 && sw[0].out.id !== 'e0' && sw.every((x) => !lib.find((a) => a.id === x.in.id).enabled));
+// Wirkungsart von Hand und automatisch
+assert.equal(L.effectKind({ group: 'show', effect: fx('zombies') }), 'show', 'Handeinordnung gewinnt');
+assert.equal(L.effectKind({ group: 'quatsch', effect: fx('zombies') }), 'zombies', 'unbekannte Handeinordnung wird ignoriert');
+assert.equal(L.autoKind({ group: 'show', effect: fx('zombies') }), 'zombies');
+// Mischung halten: reihum je Wirkungsart, ohne kindOf wie bisher
+const kindOf = (id) => L.effectKind(lib.find((a) => a.id === id));
+const mixLu = L.normalizeLineup({ name: 'Mix', points: [], pool: lib.slice(0, 20).map((a) => a.id), rotate: 4 });
+assert.equal(mixLu.mix, true, 'ab Werk an');
+const mixed = L.pickRotation(mixLu, () => 0.3, kindOf);
+assert.equal(new Set(mixed.map(kindOf)).size, 4, 'vier Wechselplätze = vier Wirkungsarten');
+assert.equal(L.normalizeLineup({ name: 'x', mix: false }).mix, false);
+assert.equal(L.pickRotation({ ...mixLu, mix: false }, () => 0.3, kindOf).length, 4);
+// Platzplan: 50 Felder, belegt/frei/zu viel, Katalog je Wirkungsart
+const pl0 = L.slotPlan({ actions: lib });
+assert.equal(pl0.tiles.length, 50); assert.equal(pl0.used, 30); assert.equal(pl0.free, 20); assert.equal(pl0.known, false);
+assert.ok(pl0.tiles.slice(0, 30).every((t) => t.state === 'on' && t.wk), 'eingeschaltete zuerst, mit Wirkungsart');
+assert.equal(pl0.catalog.zombies.all, 15); assert.equal(pl0.catalog.zombies.off, 7);
+const many = lib.map((a, i) => ({ ...a, enabled: i < 48 }));
+const pl1 = L.slotPlan({ actions: many, rewards: [{ id: 'r1', title: 'E0', cost: 1, on: true, owner: 'game' }, { id: 'x1', title: 'Fremd', cost: 5, on: true, owner: 'outside' }, { id: 'x2', title: 'Alt', cost: 5, on: false, owner: 'other' }, { id: 'x3', title: 'Rest', cost: 5, on: false, owner: 'foreign' }], rewardMap: { r1: 'e0' } });
+assert.equal(pl1.known, true); assert.equal(pl1.used, 51); assert.equal(pl1.over, 1);
+assert.equal(pl1.tiles.length, 51, 'zu viele bleiben sichtbar'); assert.equal(pl1.tiles.filter((t) => t.over).length, 1);
+assert.equal(pl1.tiles[0].id, 'e0'); assert.equal(pl1.tiles[0].state, 'on');
+assert.equal(pl1.tiles.filter((t) => t.state === 'wait').length, 47, 'eingeschaltet, aber noch nicht auf Twitch');
 console.log('LIBRARY-OK');
 console.log('LIVE-OK');

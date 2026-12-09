@@ -252,6 +252,10 @@ const fx = (() => {
     $('fxGDur').value = String(Math.round(m.durationMs / 1000));
     const first = m.steps[0]?.game?.cmd;
     $('fxGDir').value = a?.direction || (first && blocks[first]?.pressure ? 'harm' : 'help');
+    $('fxGGroup').value = a?.groupSet || '';
+    // "automatisch" zeigt, wohin der Effekt ohne Handeinordnung fällt (nur bei gespeicherten Effekten bekannt)
+    const autoWk = a && !a.groupSet ? a.wk : null;
+    $('fxGGroupAuto').textContent = tr('dash.wkAutoOpt', 'automatisch') + (autoWk ? ` (${tr('dash.wk_' + autoWk, autoWk)})` : '');
     paintGame();
   }
   $('fxGCmd').onchange = () => {
@@ -369,7 +373,7 @@ const fx = (() => {
     if (!st.special) extra.scene = sceneValue();
     const builder = !st.special && !st.mod && st.dirty && st.blocks.length ? specOf() : undefined;
     const game = st.mod ? gamePayload() : null;
-    if (game) { delete extra.phase; delete extra.onDeath; } // CS2-Regeln, bei Mod-Spielen ohne Bedeutung
+    if (game) { delete extra.phase; delete extra.onDeath; extra.group = $('fxGGroup').value; } // group '' = automatisch // CS2-Regeln, bei Mod-Spielen ohne Bedeutung
     $('fxSave').disabled = true; msg(tr('dash.fxSaving', 'Speichere …'));
     try {
       let id = st.a?.id, warning = null;

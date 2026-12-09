@@ -945,3 +945,21 @@ body.cockpit .lv-title { font-size: 2.2em; }
 .perf-tab th, .perf-tab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .perf-tab th { color: var(--muted); font-weight: 600; }
 .perf-tab tr.perf-heavy td:last-child, .perf-tab tr.perf-slow td:last-child { color: var(--warn); font-weight: 600; }
+/* Wirkungsarten: Leiste unter der Suche, Marke auf der Karte */
+.fx-kinds { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: -6px 0 14px; font-size: 13px; }
+.tag.wk { opacity: .85; }
+/* Platzplan: 50 Felder (10 × 5), Farbe = Wirkungsart */
+.slot-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin: 8px 0; max-width: 520px; }
+.slot-grid .slot { aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2, #222); padding: 0; min-width: 0; font: 700 12px/1 system-ui; color: #fff; cursor: default; }
+.slot-grid button.slot { cursor: pointer; }
+.slot-grid .slot.s-free { background: transparent; border-style: dashed; }
+.slot-grid .slot.s-other, .slot-grid .slot.s-foreign, .slot-grid .slot.s-outside { background: #555; }
+.slot-grid .slot.s-off, .slot-grid .slot.s-wait { opacity: .55; }
+.slot-grid .slot.over { outline: 2px solid #B3261E; outline-offset: -2px; }
+.wk-heal { --wk: #3BA55D; } .wk-gifts { --wk: #D4A72C; } .wk-zombies { --wk: #B3261E; }
+.wk-body { --wk: #8E5BD6; } .wk-world { --wk: #2F80C8; } .wk-show { --wk: #C8508F; }
+.slot-grid .slot[class*="wk-"] { background: var(--wk); border-color: var(--wk); }
+.slot-catalog { display: grid; gap: 6px; font-size: 13px; }
+.slot-catalog .warn { color: #ff8a80; }
+.slot-catalog .opt[class*="wk-"], .fx-kinds .opt[data-k] { border-left: 4px solid var(--wk, var(--line)); }
+.tag.wk[class*="wk-"] { border-color: var(--wk); }
