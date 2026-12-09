@@ -126,6 +126,7 @@ local function writeStatus()
         for _, fn in pairs(C.statusExtras) do pcall(fn, doc, p) end
     end
     if C.trackDoc then local ok, t = pcall(C.trackDoc); if ok then doc.track = t end end -- mehr Statistik (CCTrack)
+    if C.storyDoc then local ok, t = pcall(C.storyDoc); if ok then doc.stories = t end end -- Gegenstände mit Geschichte (CCTrack)
     if C.trackMissing then doc.trackMissing = C.trackMissing end -- Ereignisse, die diese Spielversion nicht kennt
     if C.sneezeGuard and alive then pcall(C.sneezeGuard, p) end -- hängengebliebenes Niesen beenden (CCEffects)
     for name, _ in pairs(C.ticks) do doc.active[#doc.active + 1] = name end

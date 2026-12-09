@@ -5130,6 +5130,16 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const wl = (await api('world')).json;
     yes(wl.recent.some((e) => e.type === 'save' && e.user === 'Retterin'), 'Rettung in der Ereignis-Schicht');
     await api('pz', { rescue: { enabled: false } });
+    // Gegenstände mit Geschichte: Meldung der Mod -> Ereignis-Schicht, Overlay, Chat (nur einmal)
+    pzm.st.stories = { n: 0, list: [] };
+    await sleep(400);
+    const chatI = mock.st.chatMessages?.length || 0;
+    pzm.st.stories = { n: 1, list: [{ id: 1, k: 'fall', giver: 'Retterin', name: 'Retterins Axt', kills: 41 }] };
+    await waitFor(() => events.some((e) => e.type === 'fx' && e.fx.type === 'item_story' && /fiel nach 41/.test(e.fx.text)), 6000, 'Gegenstand mit Geschichte im Overlay');
+    await sleep(400);
+    yes((mock.st.chatMessages || []).slice(chatI).filter((m) => /Retterins Axt fiel nach 41 Zombies/.test(m)).length === 1, 'genau eine Chatzeile');
+    yes((await api('world')).json.items?.some((i) => i.giver === 'Retterin' && i.fallen && i.kills === 41), 'in der Ereignis-Schicht');
+    delete pzm.st.stories;
     const sit = (await st()).state;
     yes(sit.situation.reasons[0]?.k === 'hp' && /Wenig Leben|Low health/.test(sit.situation.reasons[0].w), `kritisch: ${JSON.stringify(sit.situation).slice(0, 200)}`);
     yes((sit.overlay.menu || []).length > 0 && !(sit.overlay.menu || []).some((m) => m.dir === 'harm'), `Banner nur Hilfe: ${JSON.stringify(sit.overlay.optIn)} ${JSON.stringify((sit.overlay.menu || []).slice(0, 4))}`);
@@ -5466,6 +5476,11 @@ await t('Lagebild: Stufen, Gründe, fail-closed bei fehlenden Werten, Hysterese,
 await t('Rettungsaufruf: ab Werk aus, Abklingzeit, Zählen, Erfolg und Ablauf', async () => {
   const r = await run('test/unit-rescue.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('RESCUE-OK'), r.out.slice(-1500));
+});
+
+await t('Gegenstände mit Geschichte: Meldungen, Texte, Ereignis-Schicht, keine doppelten Meldungen', async () => {
+  const r = await run('test/unit-item-stories.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('ITEMSTORIES-OK'), r.out.slice(-1500));
 });
 
 await t('KI-Texte (experimentell): ab Werk aus, Prüfung jeder Zeile, 3 s Zeitlimit mit Vorlage', async () => {

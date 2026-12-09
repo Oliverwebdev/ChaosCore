@@ -192,7 +192,9 @@
     "rescueCallSub": "Redeem {n}× help and the rescue arrives.",
     "rescueDone": "RESCUE IS COMING",
     "rescueThanks": "Thanks {names}!",
-    "rescueFailed": "Rescue call over – no rescue this time."
+    "rescueFailed": "Rescue call over – no rescue this time.",
+    "itemHead": "Item with a story",
+    "itemFell": "FELL WITH HONOUR"
   },
   "setup": {
     "pageTitle": "ChaosCore · Setup",
@@ -2812,6 +2814,13 @@
     "aiTexts": "Experimental: AI phrases the situation line in the overlay",
     "aiTextsHint": "Only phrasing from fixed facts, never choosing or triggering. At most once a minute; after 3 seconds without an answer the template is used. Costs a few requests at the provider.",
     "sitLineAi": "AI, experimental",
-    "sitLineTpl": "template"
+    "sitLineTpl": "template",
+    "itemsHeading": "Items with a story",
+    "itemsExplain": "Dedicated items (“{user}'s axe”) count in the game how many zombies fall to them. At 10, 25, 50, 100 … and when the item breaks, a short line appears in the overlay and in chat.",
+    "itemsOn": "Items with a story on",
+    "itemsChat": "Also announce in chat",
+    "itemsFallen": "fell after {n} zombies · from {user}",
+    "itemsKills": "{n} zombies · from {user}",
+    "itemsNone": "None yet – the first story starts at the 10th zombie with a dedicated item."
   }
 }

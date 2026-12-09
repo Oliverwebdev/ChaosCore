@@ -75,12 +75,82 @@ local function sample(now)
     end)
 end
 
+-- ---------- Gegenstände mit Geschichte ----------
+-- Gegenstände mit Widmung ("{user}s Axt") tragen den Spender in ModData (C.tagGift, aus give/airdrop).
+-- Die Mod zählt die Zombies, die damit fallen, und meldet Meilensteine und das Zerbrechen einmalig
+-- im Herzschlag (stories). ChaosCore macht daraus Chronik-Zeilen ("Lenas Axt fiel nach 41 Zombies").
+C.stories = C.stories or { n = 0, list = {} }
+local STORY_KEEP = 10
+local MILESTONES = { [10] = true, [25] = true, [50] = true, [100] = true, [250] = true, [500] = true, [1000] = true }
+local function story(k, md)
+    local S = C.stories
+    S.n = S.n + 1
+    S.list[#S.list + 1] = { id = S.n, k = k, name = tostring(md.ccName or ""), giver = tostring(md.ccGiver or ""), kills = tonumber(md.ccKills) or 0 }
+    while #S.list > STORY_KEEP do table.remove(S.list, 1) end
+end
+function C.storyDoc() return { n = C.stories.n, list = C.stories.list } end
+
+function C.tagGift(item, user, label)
+    if not item or not user or user == "" then return false end
+    return pcall(function()
+        local md = item:getModData()
+        md.ccGiver = string.sub(tostring(user), 1, 25)
+        md.ccName = string.sub(tostring(label or ""), 1, 60)
+        md.ccKills = md.ccKills or 0
+    end)
+end
+
+local function giftOf(item)
+    if not item then return nil end
+    local ok, md = pcall(function() return item:getModData() end)
+    if ok and type(md) == "table" and md.ccGiver then return md end
+    return nil
+end
+
+local function isBroken(item)
+    local ok, v = pcall(function() return item:isBroken() == true or item:getCondition() <= 0 end)
+    return ok and v
+end
+
+-- Zerbrochen? Nur den Gegenstand in der Hand und den zuletzt benutzten prüfen (billig, alle 3 s)
+local function checkFall(p)
+    local cur = nil
+    pcall(function() cur = p:getPrimaryHandItem() end)
+    if giftOf(cur) then last.gift = cur end
+    local it = last.gift
+    local md = giftOf(it)
+    if md and not md.ccFallen and isBroken(it) then
+        md.ccFallen = true
+        story("fall", md)
+        last.gift = nil
+    end
+end
+
+local function onZombieDead(zombie)
+    local p = C.player()
+    if not p or not zombie then return end
+    local ok, by = pcall(function() return zombie:getAttackedBy() end)
+    if not ok or not is(by, p) then return end -- nicht lesbar = nicht zählen
+    local w = nil
+    pcall(function() w = p:getPrimaryHandItem() end)
+    local md = giftOf(w)
+    if not md or md.ccFallen then return end
+    md.ccKills = (tonumber(md.ccKills) or 0) + 1
+    last.gift = w
+    if MILESTONES[md.ccKills] then story("kills", md) end
+end
+
 local function onTick()
     local now = C.now()
     if now < last.at then return end
     last.at = now + 1
     if isGamePaused() == true then return end
     pcall(sample, now)
+    if now >= (last.fallAt or 0) then
+        last.fallAt = now + 3
+        local p = C.player()
+        if p then pcall(checkFall, p) end
+    end
 end
 
 local function onSwing(who, weapon)
@@ -114,7 +184,7 @@ end
 
 C.trackHandlers = C.trackHandlers or {}
 for ev, fn in pairs(C.trackHandlers) do if Events[ev] then Events[ev].Remove(fn) end end
-C.trackHandlers = { OnTick = onTick, OnWeaponSwing = onSwing, OnWeaponHitCharacter = onHit, AddXP = onXp, LevelPerk = onLevel }
+C.trackHandlers = { OnTick = onTick, OnWeaponSwing = onSwing, OnWeaponHitCharacter = onHit, AddXP = onXp, LevelPerk = onLevel, OnZombieDead = onZombieDead }
 -- Welche Spielereignisse sich anmelden ließen: fehlt eins in einer Spielversion, meldet der Herzschlag es
 -- (trackMissing), und das Dashboard zeigt "nicht verfügbar" statt stiller Nullen.
 C.trackMissing = {}

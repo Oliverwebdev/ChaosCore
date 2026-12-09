@@ -13,7 +13,7 @@ export function startPzMock(luaDir, { pollMs = 30 } = {}) {
     if (!st.running) return;
     const cmdDoc = read('chaoscore_cmd.json');
     const hud = cmdDoc?.opts?.hud && st.alive ? { v: 1, boot: st.boot, ev: st.hudEv || [], evN: (st.hudEv || []).length, stats: { hunger: 30, panic: 0 }, moodles: { hungry: 1 }, body: st.body || [], infected: !!st.infected, hands: { r: { name: 'Axt', cond: 80 } }, load: { w: 10, max: 15 }, char: { name: 'Mock Mann' } } : null;
-    write('chaoscore_status.json', { v: 1, mod: '1.5.0', ...(hud ? { hud } : {}), boot: st.boot, t: Date.now() / 1000, inGame: true, alive: st.alive, paused: st.paused, hp: st.hp, zombiesNear: 0, lastSeq: st.lastSeq, missing: st.missing, active: [], hours: st.alive ? st.hours : 0, hour: st.hour ?? 12, outside: true, save: st.save || 'Mein Spielstand', protect: false, kills: st.alive ? st.kills : 0, ccDown: st.ccDown, lcSurvived: st.lcSurvived, lcFailed: st.lcFailed, ...(st.track ? { track: st.track } : {}) });
+    write('chaoscore_status.json', { v: 1, mod: '1.5.0', ...(hud ? { hud } : {}), boot: st.boot, t: Date.now() / 1000, inGame: true, alive: st.alive, paused: st.paused, hp: st.hp, zombiesNear: 0, lastSeq: st.lastSeq, missing: st.missing, active: [], hours: st.alive ? st.hours : 0, hour: st.hour ?? 12, outside: true, save: st.save || 'Mein Spielstand', protect: false, kills: st.alive ? st.kills : 0, ...(st.stories ? { stories: st.stories } : {}), ccDown: st.ccDown, lcSurvived: st.lcSurvived, lcFailed: st.lcFailed, ...(st.track ? { track: st.track } : {}) });
     if (st.paused) return;
     const doc = cmdDoc;
     if (!doc?.list) return;

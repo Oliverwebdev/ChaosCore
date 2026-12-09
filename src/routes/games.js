@@ -70,7 +70,7 @@ export const get = {
   // Effekt-Tests: Teststand aller Effekte (an und aus), Testwelt, pausierte
   '/api/pz/tests': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.overview(), save: rt.gameLink?.status?.().save || null } : { rows: [], sum: {} }),
   // Ereignis-Schicht: letzte Ereignisse und Zuschauer mit ihrer Geschichte
-  '/api/world': async ({ res, json, rt }) => json(res, 200, rt.world ? { recent: rt.world.recent(50), people: rt.world.people(20), legends: rt.world.legends(20) } : { recent: [], people: [], legends: [] }),
+  '/api/world': async ({ res, json, rt }) => json(res, 200, rt.world ? { recent: rt.world.recent(50), people: rt.world.people(20), legends: rt.world.legends(20), items: rt.world.items(20) } : { recent: [], people: [], legends: [], items: [] }),
 };
 
 export const post = {

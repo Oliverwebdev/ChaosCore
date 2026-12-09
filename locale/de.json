@@ -192,7 +192,9 @@
     "rescueCallSub": "{n}× Hilfe einlösen, dann kommt die Rettung.",
     "rescueDone": "RETTUNG KOMMT",
     "rescueThanks": "Danke {names}!",
-    "rescueFailed": "Rettungsaufruf vorbei – diesmal ohne Rettung."
+    "rescueFailed": "Rettungsaufruf vorbei – diesmal ohne Rettung.",
+    "itemHead": "Gegenstand mit Geschichte",
+    "itemFell": "IN EHREN GEFALLEN"
   },
   "setup": {
     "pageTitle": "ChaosCore · Einrichtung",
@@ -2812,6 +2814,13 @@
     "aiTexts": "Experimentell: KI formuliert den Lage-Satz im Overlay",
     "aiTextsHint": "Nur Formulierung aus festen Fakten, nie Auswahl oder Auslösen. Höchstens einmal pro Minute, nach 3 Sekunden ohne Antwort gilt die Vorlage. Kostet ein paar Anfragen beim Anbieter.",
     "sitLineAi": "KI, experimentell",
-    "sitLineTpl": "Vorlage"
+    "sitLineTpl": "Vorlage",
+    "itemsHeading": "Gegenstände mit Geschichte",
+    "itemsExplain": "Gegenstände mit Widmung („{user}s Axt“) zählen im Spiel, wie viele Zombies mit ihnen fallen. Bei 10, 25, 50, 100 … und wenn der Gegenstand zerbricht, gibt es eine kurze Zeile im Overlay und im Chat.",
+    "itemsOn": "Gegenstände mit Geschichte an",
+    "itemsChat": "Auch im Chat melden",
+    "itemsFallen": "fiel nach {n} Zombies · von {user}",
+    "itemsKills": "{n} Zombies · von {user}",
+    "itemsNone": "Noch keine – die erste Geschichte beginnt beim 10. Zombie mit einem gewidmeten Gegenstand."
   }
 }

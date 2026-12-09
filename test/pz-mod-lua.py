@@ -768,6 +768,43 @@ tm = b.get("trackMissing")
 check(isinstance(tm, list) and tm == ["LevelPerk"], f"fehlendes Ereignis gemeldet: {tm}")
 L.execute("Events.LevelPerk = _lp; package.loaded['ChaosCore/CCTrack'] = nil; require 'ChaosCore/CCTrack'")
 
+# Gegenstände mit Geschichte: Widmung in ModData, Kills mit Meilensteinen, Zerbrechen einmal gemeldet
+L.execute("""inv.AddItem = function(self, full)
+  local it = { full = full, md = {}, cond = 10 }
+  function it:setName(n) self.name = n end
+  function it:setCustomName(b) self.custom = b end
+  function it:getModData() return self.md end
+  function it:getCondition() return self.cond end
+  function it:isBroken() return self.cond <= 0 end
+  self.items[#self.items + 1] = it
+  return it
+end
+inv.items = {}""")
+r = runS("give", {"items": [["Base.Axe"]], "name": "{user}s Axt"})
+check(r and r["ok"] and L.eval("inv.items[#inv.items].md.ccGiver") == "Fan" and L.eval("inv.items[#inv.items].md.ccName") == "Fans Axt", f"Widmung im Gegenstand: {r}")
+L.execute("""hand = inv.items[#inv.items]
+zMine = { getAttackedBy = function() return player end }
+zOther = { getAttackedBy = function() return {} end }
+zBad = { getAttackedBy = function() error('nope') end }""")
+L.execute("for i = 1, 9 do Events.OnZombieDead.fire(zMine) end; Events.OnZombieDead.fire(zOther); Events.OnZombieDead.fire(zBad)")
+tick(1.1)
+st = beat().get("stories") or {}
+check(L.eval("hand.md.ccKills") == 9 and not st.get("list"), f"9 Kills, fremde/unlesbare zählen nicht, noch kein Meilenstein: {st}")
+L.execute("Events.OnZombieDead.fire(zMine)")
+tick(1.1)
+st = beat().get("stories") or {}
+lst = st.get("list") or []
+check(len(lst) == 1 and lst[0]["k"] == "kills" and lst[0]["kills"] == 10 and lst[0]["giver"] == "Fan" and lst[0]["name"] == "Fans Axt", f"Meilenstein 10: {st}")
+L.execute("hand.cond = 0; hand = nil")
+tick(3.5); tick(1.1)  # Bridge schreibt vor CCTrack: Meldung kommt mit dem nächsten Herzschlag
+lst = (beat().get("stories") or {}).get("list") or []
+check(len(lst) == 2 and lst[1]["k"] == "fall" and lst[1]["kills"] == 10, f"zerbrochen gemeldet (auch aus der Hand gelegt): {lst}")
+tick(3.5)
+check(len((beat().get("stories") or {}).get("list") or []) == 2, "Zerbrechen nur einmal")
+L.execute("hand = { getModData = function() return {} end }")
+L.execute("Events.OnZombieDead.fire(zMine); hand = nil")
+check(len((beat().get("stories") or {}).get("list") or []) == 2, "Gegenstand ohne Widmung zählt nicht")
+
 # Versionswächter: Herzschlag meldet die Spielversion
 L.execute("function getCore() return { getGameVersion = function() return setmetatable({}, { __tostring = function() return '42.21.0' end }) end } end; ChaosCore.gameVersion = nil")
 tick(3.5)

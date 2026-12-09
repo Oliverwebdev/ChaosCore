@@ -1237,6 +1237,10 @@
       case 'shield_block': center(tr('overlay.shieldHead', 'Schutzengel'), tr('overlay.shieldBlock', 'ABGEWEHRT'), tr('overlay.shieldBy', '„{title}“ von {user} prallt am Schutzengel von {by} ab.').replace('{title}', f.title || '').replace('{user}', f.user || '?').replace('{by}', f.by || '?'), { ms: 4500, land: true }); beep([[659, .1], [880, .2]]); break;
       case 'rescue_call': center(tr('overlay.rescueHead', 'Rettungsaufruf'), tr('overlay.rescueCall', 'HILFE!'), tr('overlay.rescueCallSub', '{n}× Hilfe einlösen, dann kommt die Rettung.').replace('{n}', f.need), { ms: 4500, land: true }); beep([[523, .12], [523, .12], [784, .3]]); break;
       case 'rescue_done': center(tr('overlay.rescueHead', 'Rettungsaufruf'), tr('overlay.rescueDone', 'RETTUNG KOMMT'), tr('overlay.rescueThanks', 'Danke {names}!').replace('{names}', (f.helpers || []).join(', ')), { ms: 5000, land: true }); beep([[523, .1], [659, .1], [784, .25]]); break;
+      case 'item_story':
+        if (f.k === 'fall') center(tr('overlay.itemHead', 'Gegenstand mit Geschichte'), tr('overlay.itemFell', 'IN EHREN GEFALLEN'), f.text || '', { ms: 5000, gold: true });
+        else toast([f.text || '']);
+        break;
       case 'rescue_failed': toast([tr('overlay.rescueFailed', 'Rettungsaufruf vorbei – diesmal ohne Rettung.')]); break;
       case 'pool_pick': toast([{ b: f.user }, ' · ' + f.title + ' → ' + f.pick]); break;
       case 'pz_moment':

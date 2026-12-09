@@ -68,6 +68,7 @@ export class PzLink extends EventEmitter {
     this.opts = { hud: false }; // Wünsche an die Mod: hud = Spielwerte (CCHud) im Herzschlag mitschicken
     this.hud = null;       // letzter Spielwerte-Block (nur bei opts.hud und lebender Figur)
     this.hudEvN = null;    // letzte gesehene Ereignis-Nummer der Mod (je Mod-Start "boot")
+    this.storyN = null;    // dasselbe für "Gegenstände mit Geschichte" (unabhängig vom hud-Wunsch)
     this.recovered = {}; // redemptionId -> true (lief im Spiel) | false (abgelehnt) aus der letzten Sitzung
     this.loadPrevious();
   }
@@ -128,7 +129,7 @@ export class PzLink extends EventEmitter {
     if (st) {
       const fresh = !this.last || st.t !== this.last.t;
       this.last = st;
-      if (fresh) { this.lastBeatAt = now; this.emit('beat', st); this.takeHud(st); } // Statistik (Zähler der Mod)
+      if (fresh) { this.lastBeatAt = now; this.emit('beat', st); this.takeHud(st); this.takeStories(st); } // Statistik (Zähler der Mod)
     }
     if (!this.pending.size && !this.late.size) return;
     const res = readJson(this.file('chaoscore_res.json'));
@@ -178,6 +179,16 @@ export class PzLink extends EventEmitter {
     const { ev, evN, boot, ...rest } = h;
     this.hud = { ...rest, hp: st.hp, zombiesNear: st.zombiesNear, hours: st.hours, kills: st.kills, track: st.track, at: Date.now() }; // Leben und Zombies im selben Takt wie der Rest
     this.emit('hud', this.hud);
+  }
+
+  // Gegenstände mit Geschichte: neue Meldungen der Mod einzeln weitergeben (nach Mod-Neustart nichts nachholen)
+  takeStories(st) {
+    const s = st && st.stories && typeof st.stories === 'object' ? st.stories : null;
+    if (!s) return;
+    const key = `${st.boot}`, n = Number(s.n) || 0;
+    if (!this.storyN || this.storyN.boot !== key) { this.storyN = { boot: key, n }; return; }
+    for (const e of Array.isArray(s.list) ? s.list : []) if (Number(e?.id) > this.storyN.n) this.emit('story', e);
+    this.storyN.n = Math.max(this.storyN.n, n);
   }
 
   // Zustand für Engine, Dashboard und Diagnose

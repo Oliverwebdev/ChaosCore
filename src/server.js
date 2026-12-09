@@ -52,6 +52,7 @@ import { AutoPause } from './auto-pause.js';
 import { chatForOverlay } from './overlay-extras.js';
 import { PzStats } from './games/pz-stats.js';
 import { chronicleText } from './games/pz-chronicle.js';
+import { normalizeStory, itemStoryText } from './item-stories.js';
 import { StreamCheck } from './games/stream-check.js';
 import { OverlayPerf } from './overlay-perf.js';
 import { Resources } from './resources.js';
@@ -352,7 +353,7 @@ async function main() {
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
         risk: getProfile(cfg.game.profile).kind === 'mod' ? RISK_TABLES : null, // Risikoklassen der Bausteine (Effekt-Editor)
         itemNames: getProfile(cfg.game.profile).kind === 'mod' ? ITEM_NAMES : null, // lesbare Gegenstandsnamen für den Effekt-Editor
-        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite, situationCfg: cfg.pz.situation, rescueCfg: cfg.pz.rescue,
+        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite, situationCfg: cfg.pz.situation, rescueCfg: cfg.pz.rescue, itemStoriesCfg: cfg.pz.itemStories,
         check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)
         prices: priceLevels(cfg), // Preisstufen der mitgelieferten Effekte (Kanalpunkte / Bits)
         twitchSync: rt.rewardSync ? rt.rewardSync.state() : null, // großer Twitch-Abgleich (Fortschritt, Bericht)
@@ -494,6 +495,16 @@ async function main() {
       const now = Date.now();
       if (sig !== sitSig && now - sitPushAt >= 1000) { sitSig = sig; sitPushAt = now; engine.emitState(); }
     };
+    // Gegenstände mit Geschichte: Meilenstein oder Zerbrechen eines gewidmeten Gegenstands (nie aus dem Simulator)
+    const onItemStory = (raw) => {
+      const st = normalizeStory(raw);
+      if (!st || rt.gameLink?.sim || cfg.pz?.itemStories?.enabled === false) return;
+      const text = itemStoryText(st, cfg.server.locale);
+      rt.world?.record('item', { user: st.giver, k: st.k, name: st.name, kills: st.kills });
+      engine.fx('item_story', { k: st.k, text, giver: st.giver, kills: st.kills });
+      if (cfg.pz?.itemStories?.chat !== false) engine.replyChat(text);
+      logger.info(`Gegenstand mit Geschichte: ${text}`);
+    };
     // Rettungsaufruf: startet, wenn das Lagebild kritisch wird (nie aus dem Simulator)
     rt.rescue = new RescueCall();
     engine.rescue = rt.rescue;
@@ -544,6 +555,7 @@ async function main() {
         rt.gameLink.on('beat', (b) => { if (!b.sim) rt.pzStats.onBeat(b); onSituationBeat(); }); // erfundene Werte nie in die Season
         rt.gameLink.on('hud', onHud);
         rt.gameLink.on('hudEvent', (e) => engine.fx('pz_event', { ev: e, sim: !!rt.gameLink?.sim }));
+        rt.gameLink.on('story', onItemStory);
         rt.gameLink.on('late', (l) => logger.warn(`Project Zomboid: verspätete Quittung für "${l.meta?.title || l.cmd}" (${l.meta?.user || '?'}) - ${l.ok ? 'der Effekt lief doch noch im Spiel, wurde aber schon erstattet' : `abgelehnt (${l.err})`}.`));
         rt.gameLink.start(); }
       if (!want && rt.gameLink) { rt.gameLink.close(); rt.gameLink = null; }

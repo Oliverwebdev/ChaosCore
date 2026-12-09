@@ -7,9 +7,11 @@
 //   rescue          Letzte Chance überlebt (user = wer die Horde schickte)
 //   death           Figur gestorben (hours, by = letzter Druck-Effekt, afterSec)
 //   day             ein weiterer Spieltag überlebt (days)
+//   item            Gegenstand mit Geschichte: Meilenstein (k=kills) oder zerbrochen (k=fall), user = Spender
 //   save            Hilfe in kritischer Lage (Lagebild "kritisch") oder Beitrag zu einem gelungenen Rettungsaufruf
 const TYPES = {
   save: ['title', 'call'],
+  item: ['k', 'name', 'kills'],
   effect: ['direction', 'title', 'cmd'],
   gift: ['item', 'name', 'title'],
   rescue: ['title'],
@@ -99,6 +101,16 @@ export class WorldEvents {
     return this.q.legendUsers.all(since, Math.max(1, Math.min(100, Number(n) || 20))).map((r) => this.legend(r.user)).filter((l) => l?.titles.length);
   }
   // Zuschauer mit ihrer Geschichte: wie oft geholfen, wie oft geschadet, seit wann dabei
+  // Gegenstände mit Geschichte: je Gegenstand (Spender + Name) der neueste Stand, gefallene zuletzt erwähnt
+  items(n = 20) {
+    const seen = new Map();
+    for (const e of this.recent(300, { type: 'item' })) {
+      const key = `${e.user.toLowerCase()}|${e.data.name || ''}`;
+      if (!seen.has(key)) seen.set(key, { giver: e.user, name: e.data.name || '', kills: e.data.kills || 0, fallen: e.data.k === 'fall', ts: e.ts });
+      if (seen.size >= n) break;
+    }
+    return [...seen.values()];
+  }
   people(n = 20) { return this.q.tally.all(Math.max(1, Math.min(200, Number(n) || 20))).map((r) => ({ user: r.user, help: Number(r.help), harm: Number(r.harm), total: Number(r.total), first: Number(r.first), last: Number(r.last) })); }
 }
 

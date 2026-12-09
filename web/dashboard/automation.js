@@ -29,7 +29,18 @@ async function loadLegends() {
   $('legendsList').replaceChildren(...(r.legends?.length ? r.legends.map((l) => el('li', {}, el('b', {}, l.user), ' ',
     ...l.titles.map((t) => el('span', { class: 'tag legend', title: t.why[en ? 1 : 0].replace('{n}', t.n) }, `🏅 ${en ? t.en : t.de}`))))
     : [el('li', { class: 'muted' }, tr('dash.legendsNone', 'Noch keine – Titel entstehen aus dem, was im Spiel passiert.'))]));
+  $('itemsList').replaceChildren(...(r.items?.length ? r.items.map((it) => el('li', {}, it.fallen ? '🪦 ' : '⚔ ', el('b', {}, it.name || it.giver), ' ',
+    el('span', { class: 'muted' }, tr(it.fallen ? 'dash.itemsFallen' : 'dash.itemsKills', it.fallen ? 'fiel nach {n} Zombies · von {user}' : '{n} Zombies · von {user}').replace('{n}', it.kills).replace('{user}', it.giver))))
+    : [el('li', { class: 'muted' }, tr('dash.itemsNone', 'Noch keine – die erste Geschichte beginnt beim 10. Zombie mit einem gewidmeten Gegenstand.'))]));
 }
+function paintItemStories(s) {
+  const c = s.game?.itemStoriesCfg;
+  if (!$('itemsOn') || !c || document.activeElement?.closest?.('#legendsCard .sit-opts')) return;
+  $('itemsOn').checked = c.enabled !== false; $('itemsChat').checked = c.chat !== false;
+}
+const itemsSave = async (patch) => { try { await api('pz', { itemStories: patch }); refresh(); } catch (e) { $('legendsList').before(el('div', { class: 'muted' }, e.message)); } };
+$('itemsOn').onchange = () => itemsSave({ enabled: $('itemsOn').checked });
+$('itemsChat').onchange = () => itemsSave({ chat: $('itemsChat').checked });
 setTimeout(loadLegends, 1800);
 $('subtabs')?.addEventListener('click', (e) => { if (e.target.closest('[data-tab="people"]')) setTimeout(loadLegends, 30); });
 let viewerTimer = null;

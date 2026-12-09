@@ -157,6 +157,7 @@ function paint(s) {
     if (typeof pzsPaint === 'function') pzsPaint(s);
     if (typeof pzToolsPaint === 'function') pzToolsPaint(s);
     if (typeof situationPaint === 'function') situationPaint(s);
+    if (typeof paintItemStories === 'function') paintItemStories(s);
   }
   if (typeof twitchSyncPaint === 'function') twitchSyncPaint(s);
   if (typeof paintObsWhy === 'function') paintObsWhy(s);

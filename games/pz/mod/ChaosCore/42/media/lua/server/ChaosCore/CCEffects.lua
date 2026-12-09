@@ -79,6 +79,7 @@ B.give = function(a, ctx)
                 if label ~= "" then
                     label = string.gsub(label, "{user}", function() return str(ctx.user, 25) end)
                     pcall(function() item:setName(label); item:setCustomName(true) end)
+                    if C.tagGift then C.tagGift(item, str(ctx.user, 25), label) end
                 end
                 pcall(function() sendAddItemToContainer(inv, item) end)
                 if C.protect then C.protect.items[#C.protect.items + 1] = item end
@@ -669,7 +670,10 @@ B.airdrop = function(a, ctx)
                 local full = C.findItem(alts)
                 if full then
                     local it = sq:AddWorldInventoryItem(full, 0.5, 0.5, 0)
-                    if it and label ~= "" and pcall(function() it:setName(label); it:setCustomName(true) end) then named = named + 1 end
+                    if it and label ~= "" and pcall(function() it:setName(label); it:setCustomName(true) end) then
+                        named = named + 1
+                        if C.tagGift then C.tagGift(it, str(ctx.user, 25), label) end
+                    end
                     if C.protect and it then C.protect.world[#C.protect.world + 1] = { sq = sq, item = it } end
                     placed[#placed + 1] = full
                 end
