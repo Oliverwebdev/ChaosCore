@@ -537,7 +537,9 @@
     document.body.classList.toggle('no-history', ov.history === false);
     document.body.classList.toggle('no-top', ov.top === false);
     applyLayout(ov.layout);
-    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
+    // Das Spieler-HUD lebt von den Spielwerten der Zomboid-Mod; in CS2 gibt es dafür keine Daten
+    const noHud = s.gameTheme !== 'zomboid';
+    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || (id === 'hud' && noHud) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
     applyStyles(ov.styles || {});
     if ($('customCss').textContent !== (ov.customCss || '')) $('customCss').textContent = ov.customCss || '';
     renderHall(s);
@@ -586,6 +588,7 @@
         helpers: rank([['Lena', 5], ['Mia', 4], ['Noah', 3]]), harmers: rank([['Tom', 4], ['Kai', 3], ['Ben', 2]]), gifters: rank([['Lena', 3]]), zombieSenders: rank([['Tom', 12]]), fatal: rank([['Kai', 1]]), track: {} };
       d.pz = { ...(d.pz || {}), hours: d.pz?.hours || 31, session: demoSes, season: d.pz?.season?.help ? d.pz.season : demoSes };
     }
+    if (!pz && !d.chaos) d.chaos = 68;
     if (!pz && !((d.factions?.help || 0) + (d.factions?.chaos || 0))) d.factions = { ...(d.factions || {}), help: 12, chaos: 17 };
     if (!d.stats?.active && !d.pz) d.stats = { enabled: true, active: true, show: ['kills', 'deaths', 'kd', 'deathsChaos'], totals: { kills: 18, deaths: 11, kd: 1.64, deathsChaos: 3, deathsNatural: 8 }, torture: [{ name: 'Lena', n: 2 }], overlay: {} };
     const more = pz ? ['Schwarmgeist', 'Proviant-Zombies', 'Hose runter', 'Erstarrt!', 'Alarmanlage', 'Schlüsselbund', 'Zombie-Regen'] : ['Shift-Polizei', 'Nur Pistole', 'Kein Zoom', 'Bunny Hop', 'Drehwurm', 'Taschenlampe', 'Stumm'];

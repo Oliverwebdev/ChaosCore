@@ -68,6 +68,7 @@ only; the acceptance checklist is section 9 of `docs/dev/INGAME-TESTPLAN.md`.
   announcements were off. They now always answer; the switch only controls announcements.
 - The permission text in setup listed the wrong permissions. Setup now offers **standard** (rewards, Bits, chat)
   or **extended** permissions (also clips, follows, moderation) and says which one is active.
+- The player HUD no longer appears in the CS2 overlay (it only has data in Project Zomboid).
 - The CPU warning fired on every start: the first minute no longer counts, and the status dot needs 30 seconds of
   load in a row.
 
