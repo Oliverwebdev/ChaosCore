@@ -380,7 +380,7 @@
   <div id="hud" class="panel"></div>
   <div id="info" class="panel" aria-live="polite"></div>
   <div id="chatbox" class="panel"></div>
-  <div id="situation" class="panel" aria-live="polite"><div class="s-lvl" id="sitLvl"></div><div class="s-why" id="sitWhy"></div><div class="s-help" id="sitHelp"></div></div>
+  <div id="situation" class="panel" aria-live="polite"><div class="s-lvl" id="sitLvl"></div><div class="s-why" id="sitWhy"></div><div class="s-help" id="sitHelp"></div><div class="s-rescue" id="sitRescue"></div></div>
   <div id="hudMoment" class="panel"></div>
   <div id="hudCard" class="panel"></div>
   <div id="conn" class="mono" data-i18n="overlay.disconnected">Verbindung zu ChaosCore getrennt</div>
@@ -554,7 +554,7 @@
       : (zb ? tr('overlay.dayGoalProgress', 'Tagesziel:') : tr('overlay.contractProgress', 'Daily Contract:')) + ` ${Math.min(c.have, c.target)}/${c.target} ` + tr('overlay.viewers', 'Zuschauer');
     $('contractBar').style.width = Math.min(100, (c.have / Math.max(1, c.target)) * 100) + '%';
 
-    renderSituation(s.situation);
+    renderSituation(s.situation, s.rescue);
     renderEffect(s.current);
     renderBits(s);
     renderGolden(s.golden);
@@ -570,11 +570,19 @@
 
   // ---------- Lagebild (Zomboid): nur Anzeige; ohne frische Spieldaten verschwindet das Fenster ----------
   const SIT = { calm: ['overlay.sitCalm', 'Lage: ruhig'], tense: ['overlay.sitTense', 'Lage: angespannt'], critical: ['overlay.sitCritical', 'Lage: kritisch'] };
-  function renderSituation(v) {
+  let rescueTimer = null;
+  function paintRescue(r) {
+    const left = r ? Math.max(0, Math.ceil((r.until - Date.now()) / 1000)) : 0;
+    $('sitRescue').textContent = r ? tr('overlay.rescueLine', 'Rettungsaufruf: {got}/{need} Hilfe · noch {s} s').replace('{got}', r.got).replace('{need}', r.need).replace('{s}', left) : '';
+  }
+  function renderSituation(v, rescue) {
     const box = $('situation');
-    const on = !!(v && v.level);
+    const on = !!(v && v.level) || !!rescue;
     box.classList.toggle('on', on);
-    if (!on) return;
+    clearInterval(rescueTimer); rescueTimer = null;
+    paintRescue(rescue);
+    if (rescue) rescueTimer = setInterval(() => paintRescue(rescue), 1000);
+    if (!v || !v.level) return;
     box.dataset.level = v.level;
     $('sitLvl').textContent = tr(...SIT[v.level]);
     $('sitWhy').textContent = (v.reasons || []).map((r) => r.w).join(' · ');
@@ -1213,6 +1221,9 @@
       case 'hardcore_aborted': clearInterval(hcTimer); center(tr('overlay.hcAbortHead', 'Hardcore'), tr('overlay.hcAborted', 'ABGEBROCHEN'), tr('overlay.hcAbortedBy', 'Der Streamer hat „{title}“ gestoppt. Die Bits bleiben gutgeschrieben.').replace('{title}', f.title || ''), { ms: 4500 }); break;
       case 'shield': toast([{ b: f.user }, ' ' + tr('overlay.shieldOn', 'schickt einen Schutzengel – der nächste Chaos-Effekt in {m} Min. prallt ab.').replace('{m}', f.minutes)]); break;
       case 'shield_block': center(tr('overlay.shieldHead', 'Schutzengel'), tr('overlay.shieldBlock', 'ABGEWEHRT'), tr('overlay.shieldBy', '„{title}“ von {user} prallt am Schutzengel von {by} ab.').replace('{title}', f.title || '').replace('{user}', f.user || '?').replace('{by}', f.by || '?'), { ms: 4500, land: true }); beep([[659, .1], [880, .2]]); break;
+      case 'rescue_call': center(tr('overlay.rescueHead', 'Rettungsaufruf'), tr('overlay.rescueCall', 'HILFE!'), tr('overlay.rescueCallSub', '{n}× Hilfe einlösen, dann kommt die Rettung.').replace('{n}', f.need), { ms: 4500, land: true }); beep([[523, .12], [523, .12], [784, .3]]); break;
+      case 'rescue_done': center(tr('overlay.rescueHead', 'Rettungsaufruf'), tr('overlay.rescueDone', 'RETTUNG KOMMT'), tr('overlay.rescueThanks', 'Danke {names}!').replace('{names}', (f.helpers || []).join(', ')), { ms: 5000, land: true }); beep([[523, .1], [659, .1], [784, .25]]); break;
+      case 'rescue_failed': toast([tr('overlay.rescueFailed', 'Rettungsaufruf vorbei – diesmal ohne Rettung.')]); break;
       case 'pool_pick': toast([{ b: f.user }, ' · ' + f.title + ' → ' + f.pick]); break;
       case 'pz_moment':
         if (f.kind === 'pz_last_chance') { center(tr('overlay.pzLcHead', 'Letzte Chance'), tr('overlay.pzLcWin', 'ÜBERLEBT'), f.user ? tr('overlay.pzLcBy', 'Die Horde von {user} ist erledigt.').replace('{user}', f.user) : '', { ms: 5000, land: true }); beep([[392, .1], [523, .1], [659, .25]]); }

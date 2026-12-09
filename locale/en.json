@@ -185,7 +185,14 @@
     "sitCritical": "Situation: critical",
     "sitHelp": "Help counts now.",
     "sitDemo": "7 zombies nearby",
-    "sitDemo2": "Bleeding"
+    "sitDemo2": "Bleeding",
+    "rescueLine": "Rescue call: {got}/{need} help · {s} s left",
+    "rescueHead": "Rescue call",
+    "rescueCall": "HELP!",
+    "rescueCallSub": "Redeem {n}× help and the rescue arrives.",
+    "rescueDone": "RESCUE IS COMING",
+    "rescueThanks": "Thanks {names}!",
+    "rescueFailed": "Rescue call over – no rescue this time."
   },
   "setup": {
     "pageTitle": "ChaosCore · Setup",
@@ -2782,6 +2789,14 @@
     "descSituation": "How dangerous it is for the character right now, with up to three reasons. Project Zomboid only. The rules are under Live → Situation.",
     "legendsHeading": "Legends",
     "legendsExplain": "Titles viewers earn: Lifesaver (3 saves in a critical situation), Nemesis (2 characters on their conscience), Regular (here on 5 days), Guardian (25× help), Troublemaker (25× chaos), Patron (5 gifts). In chat with !legend.",
-    "legendsNone": "None yet – titles grow out of what happens in the game."
+    "legendsNone": "None yet – titles grow out of what happens in the game.",
+    "rescueHeading": "Rescue call",
+    "rescueExplain": "When it gets critical, a countdown starts. If viewers redeem enough help effects in time, the rescue arrives on top. No randomness, with a gap between two calls. Off by default.",
+    "rescueOn": "Rescue call on",
+    "rescueNeed": "Help effects needed",
+    "rescueSec": "Time (seconds)",
+    "rescueCool": "Gap (minutes)",
+    "rescueAction": "Rescue",
+    "rescueRunning": "Rescue call running: {got}/{need} help · {s} s left"
   }
 }

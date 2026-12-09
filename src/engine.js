@@ -162,6 +162,7 @@ export class Engine extends EventEmitter {
       hallToday: this.hallToday,
       history: this.history,
       situation: this.situationState(),
+      rescue: this.rescue?.view() || null,
       overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', hud: this.cfg.overlay.hud || null, info: this.cfg.overlay.info || null, chatBox: this.cfg.overlay.chatBox || null, vstyle: this.viewerStyleState?.() || null, customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
       game: { connected: g.connected, live: g.live, mode: g.mode, map: g.map, blockedMode: this.blockedMode() },
       modLog: (this.modLog || []).slice(0, 10),
@@ -262,6 +263,22 @@ export class Engine extends EventEmitter {
     logger.info(`ChaosCore löst wegen Inaktivität selbst "${action.title}" aus (Queue: ${this.queue.length}).`);
     this.emitState();
     this.kick();
+  }
+
+  // Rettungsaufruf gelungen (rescue.js): der gewählte Hilfe-Effekt läuft als Gemeinschaftsaktion.
+  // Fehlt er (gelöscht, kein Spiel-Effekt, kein Hilfe-Effekt), hilft ein einfacher Erste-Hilfe-Baustein.
+  queueRescue(actionId, helpers = []) {
+    const all = [...(this.actions?.list || []), ...(this.bitsActions?.list || [])];
+    let action = all.find((a) => a.id === actionId && hasGameEffect(a) && a.direction === 'help' && !a.hardcore && !a.invalid);
+    if (!action) action = { id: '__rescue', title: this.cfg.server.locale === 'en' ? 'Rescue' : 'Rettung', direction: 'help', category: 'help', effect: { game: { cmd: 'heal', args: {} }, durationMs: 3000 } };
+    const cat = withOverrides(action, this.actions?.categories?.[action.category] || this.bitsActions?.categories?.[action.category] || Object.values(this.actions?.categories || {})[0]);
+    if (!cat) return false;
+    const user = helpers.slice(0, 3).join(', ') || 'Community';
+    this.queue.unshift({ user, action, cat, queuedAt: Date.now(), test: null, system: true, rescue: true }); // Rettung zuerst
+    logger.info(`Rettungsaufruf gelungen: "${action.title}" für ${user}.`);
+    this.emitState();
+    this.kick();
+    return true;
   }
 
   // Zugriffsregel pro Aktion prüfen (getrennt von "requires", das den
@@ -978,7 +995,7 @@ export class Engine extends EventEmitter {
       const r = await this.gameLink.run(g.cmd, args, item.user, { meta: { redemptionId: item.redemptionId, user: item.user, title: item.action.title } });
       this.db.event(item.dbId, r.ok ? 'game_ok' : 'game_failed', `${g.cmd}${steps.length > 1 ? ` (${i + 1}/${steps.length})` : ''}${r.ok ? (r.info && Object.keys(r.info).length ? ` ${JSON.stringify(r.info)}` : '') : `: ${r.err || r.msg || '?'}`}`);
       // für die Statistik (Simulationen zählen dort nicht)
-      this.emit('game_result', { user: item.user, action: item.action, step: g, stepIndex: i, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, test: !!item.test, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
+      this.emit('game_result', { user: item.user, action: item.action, step: g, stepIndex: i, system: !!item.system, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, test: !!item.test, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
       if (!r.ok) {
         const reason = PZ_REASONS[r.err] || r.msg || 'Effekt fehlgeschlagen';
         if (i === 0) return { ok: false, reason };

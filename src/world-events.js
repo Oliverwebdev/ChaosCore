@@ -130,7 +130,7 @@ export function legendText(l, loc = 'de') {
 // Quellen anschließen: Engine-Quittungen (echte Einlösungen) und Zomboid-Statistik (Tod, Rettung, Spieltage)
 export function wireWorldEvents(world, { engine, pzStats }) {
   engine.on('game_result', (r) => {
-    if (!r || !r.ok || r.sim || r.test || r.dry || !r.user || r.user === 'Stream-Check') return;
+    if (!r || !r.ok || r.sim || r.test || r.dry || r.system || !r.user || r.user === 'Stream-Check') return;
     const a = r.action || {}, cmd = r.step?.cmd || a.effect?.game?.cmd || '';
     const first = !r.stepIndex; // Kombi: ein Effekt, nicht je Schritt
     if (first) world.record('effect', { user: r.user, direction: a.direction || '', title: a.title, cmd });

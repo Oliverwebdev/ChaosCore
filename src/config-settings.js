@@ -3,6 +3,7 @@
 
 import { normalizeAi } from './ai-settings.js';
 import { normalizeSituation } from './situation.js';
+import { normalizeRescue } from './rescue.js';
 import { CUSTOM_TEXTS, CUSTOM_TEXT_MAX } from './engine-shared.js';
 import { normalizeBitsMenu } from './bits-menu.js';
 import { getProfile, isKnownProfile, profileIds } from './games/index.js';
@@ -314,6 +315,7 @@ export function applyPz(cfg, patch) {
   if (p.mercy !== undefined) cfg.pz.mercy = p.mercy !== false; // Gnadenregel aus = schwerer
   if (p.hardcore !== undefined) cfg.pz.hardcore = normalizeHardcore({ ...cfg.pz.hardcore, ...p.hardcore });
   if (p.overlayLite !== undefined) cfg.pz.overlayLite = p.overlayLite === true;
+  if (p.rescue !== undefined) cfg.pz.rescue = normalizeRescue(p.rescue, cfg.pz.rescue); // Rettungsaufruf
   if (p.situation !== undefined) cfg.pz.situation = normalizeSituation(p.situation, cfg.pz.situation); // Lagebild
   if (p.pzDir !== undefined) {
     const d = String(p.pzDir || '').trim();

@@ -39,6 +39,7 @@ import { stringsFor, normalizeLocale, translateError } from './i18n.js';
 import { splitPage } from './web-pages.js';
 import { WorldEvents, wireWorldEvents } from './world-events.js';
 import { Situation, situationChatLine } from './situation.js';
+import { RescueCall, rescueChatLine } from './rescue.js';
 import { effectKind } from './library.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
@@ -350,7 +351,7 @@ async function main() {
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
         risk: getProfile(cfg.game.profile).kind === 'mod' ? RISK_TABLES : null, // Risikoklassen der Bausteine (Effekt-Editor)
         itemNames: getProfile(cfg.game.profile).kind === 'mod' ? ITEM_NAMES : null, // lesbare Gegenstandsnamen für den Effekt-Editor
-        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite, situationCfg: cfg.pz.situation,
+        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite, situationCfg: cfg.pz.situation, rescueCfg: cfg.pz.rescue,
         check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)
         prices: priceLevels(cfg), // Preisstufen der mitgelieferten Effekte (Kanalpunkte / Bits)
         twitchSync: rt.rewardSync ? rt.rewardSync.state() : null, // großer Twitch-Abgleich (Fortschritt, Bericht)
@@ -492,7 +493,24 @@ async function main() {
       const now = Date.now();
       if (sig !== sitSig && now - sitPushAt >= 1000) { sitSig = sig; sitPushAt = now; engine.emitState(); }
     };
+    // Rettungsaufruf: startet, wenn das Lagebild kritisch wird (nie aus dem Simulator)
+    rt.rescue = new RescueCall();
+    engine.rescue = rt.rescue;
+    const rescueTick = setInterval(() => rt.rescue.tick(), 1000); rescueTick.unref();
+    rt.rescue.on('start', (v) => { engine.fx('rescue_call', v); engine.replyChat(rescueChatLine('start', v, cfg.server.locale)); engine.emitState(); });
+    rt.rescue.on('progress', () => engine.emitState());
+    rt.rescue.on('expired', (a) => { engine.fx('rescue_failed', { got: a.got, need: a.need }); engine.emitState(); });
+    rt.rescue.on('success', (a) => {
+      engine.fx('rescue_done', { helpers: a.helpers });
+      for (const h of a.helpers) rt.world?.record('save', { user: h, title: 'Rettungsaufruf', call: 1 });
+      engine.queueRescue(cfg.pz?.rescue?.actionId, a.helpers);
+      engine.replyChat(rescueChatLine('success', a, cfg.server.locale));
+    });
+    engine.on('game_result', (r) => {
+      if (r?.ok && !r.sim && !r.test && !r.system && !r.stepIndex && r.action?.direction === 'help' && r.user && r.user !== 'Stream-Check') rt.rescue.contribute(r.user);
+    });
     rt.situation.on('change', (ch) => {
+      if (ch.level === 'critical' && rt.gameLink && !rt.gameLink.sim && !rt.streamCheck?.state?.running) rt.rescue.maybeStart(cfg.pz?.rescue);
       engine.emitState();
       const sc = cfg.pz?.situation || {};
       if (!sc.chat || rt.gameLink?.sim) return; // Chatzeile nur auf Wunsch und nie aus dem Simulator

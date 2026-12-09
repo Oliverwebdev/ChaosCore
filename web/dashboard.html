@@ -148,8 +148,20 @@
             <label class="chk"><input type="checkbox" id="sitHelpOnly"> <span data-i18n="dash.sitHelpOnly">In kritischer Lage zeigt das Effekt-Banner nur Hilfe</span></label>
             <label class="chk"><input type="checkbox" id="sitChat"> <span data-i18n="dash.sitChat">Chatzeile, wenn es kritisch wird (höchstens alle 2 Minuten)</span></label>
           </div>
+          <h3 style="margin:12px 0 4px" data-i18n="dash.rescueHeading">Rettungsaufruf</h3>
+          <div class="muted" style="font-size:12px" data-i18n="dash.rescueExplain">Wird es kritisch, startet ein Countdown. Lösen Zuschauer in der Zeit genug Hilfe-Effekte ein, kommt zusätzlich die Rettung. Ohne Zufall, mit Abstand zwischen zwei Aufrufen. Ab Werk aus.</div>
+          <div class="sit-opts">
+            <label class="chk"><input type="checkbox" id="rcOn"> <span data-i18n="dash.rescueOn">Rettungsaufruf an</span></label>
+            <div class="row2">
+              <div><label class="muted" for="rcNeed" data-i18n="dash.rescueNeed">Nötige Hilfe-Effekte</label><input id="rcNeed" class="ss-input" type="number" min="1" max="10"></div>
+              <div><label class="muted" for="rcSec" data-i18n="dash.rescueSec">Zeit (Sekunden)</label><input id="rcSec" class="ss-input" type="number" min="20" max="180"></div>
+              <div><label class="muted" for="rcCool" data-i18n="dash.rescueCool">Abstand (Minuten)</label><input id="rcCool" class="ss-input" type="number" min="5" max="120"></div>
+              <div><label class="muted" for="rcAction" data-i18n="dash.rescueAction">Rettung</label><select id="rcAction" class="ss-input"></select></div>
+            </div>
+          </div>
           <span class="muted" id="sitMsg" role="status"></span>
         </details>
+        <div class="sit-rescue" id="sitRescue" hidden></div>
       </div>
       <div class="card">
         <h2 style="display:flex;align-items:center;gap:8px"><span data-i18n="dash.lvInbox">Braucht dich</span> <span class="cnt zero" id="lvInboxCount">0</span></h2>

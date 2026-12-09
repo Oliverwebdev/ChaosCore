@@ -981,3 +981,4 @@ body.cockpit .lv-title { font-size: 2.2em; }
 .sit-opts { display: grid; gap: 4px; margin-top: 8px; }
 .legend-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .tag.legend { margin-left: 4px; }
+.sit-rescue { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, #D4A72C 20%, transparent); font-weight: 700; }

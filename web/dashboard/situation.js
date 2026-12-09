@@ -9,6 +9,17 @@ function situationPaint(s) {
   if (!document.activeElement?.closest?.('.sit-opts')) {
     $('sitOn').checked = c.enabled !== false; $('sitHelpOnly').checked = c.helpOnlyCritical !== false; $('sitChat').checked = !!c.chat;
   }
+  const rc = s.game?.rescueCfg || {};
+  if (!document.activeElement?.closest?.('.sit-opts')) {
+    $('rcOn').checked = !!rc.enabled; $('rcNeed').value = rc.need ?? 3; $('rcSec').value = rc.seconds ?? 60; $('rcCool').value = rc.cooldownMin ?? 20;
+    const helps = (s.actions || []).filter((a) => a.direction === 'help' && a.mod);
+    const want = JSON.stringify(helps.map((a) => [a.id, a.title]));
+    if ($('rcAction').dataset.sig !== want) { $('rcAction').dataset.sig = want; $('rcAction').replaceChildren(...helps.map((a) => el('option', { value: a.id }, a.title))); }
+    $('rcAction').value = rc.actionId || '';
+  }
+  const r = s.state?.rescue;
+  $('sitRescue').hidden = !r;
+  if (r) $('sitRescue').textContent = tr('dash.rescueRunning', 'Rettungsaufruf läuft: {got}/{need} Hilfe · noch {s} s').replace('{got}', r.got).replace('{need}', r.need).replace('{s}', Math.max(0, Math.ceil((r.until - Date.now()) / 1000)));
   const sig = JSON.stringify([v, c.enabled]);
   if (sig === sitSig) return;
   sitSig = sig;
@@ -27,6 +38,15 @@ const sitSave = async (patch) => {
   try { await api('pz', { situation: patch }); $('sitMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); sitSig = ''; refresh(); }
   catch (e) { $('sitMsg').textContent = e.message; }
 };
+const rcSave = async (patch) => {
+  try { await api('pz', { rescue: patch }); $('sitMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); refresh(); }
+  catch (e) { $('sitMsg').textContent = e.message; }
+};
+$('rcOn').onchange = () => rcSave({ enabled: $('rcOn').checked });
+$('rcNeed').onchange = () => rcSave({ need: Number($('rcNeed').value) });
+$('rcSec').onchange = () => rcSave({ seconds: Number($('rcSec').value) });
+$('rcCool').onchange = () => rcSave({ cooldownMin: Number($('rcCool').value) });
+$('rcAction').onchange = () => rcSave({ actionId: $('rcAction').value });
 $('sitOn').onchange = () => sitSave({ enabled: $('sitOn').checked });
 $('sitHelpOnly').onchange = () => sitSave({ helpOnlyCritical: $('sitHelpOnly').checked });
 $('sitChat').onchange = () => sitSave({ chat: $('sitChat').checked });

@@ -5104,9 +5104,22 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await waitFor(async () => (await st()).state.situation?.level === 'calm', 8000, 'Lagebild ruhig');
     const vis0 = (await api('overlay/describe')).json.windows.filter((w) => w.visible).map((w) => w.id);
     if (!vis0.includes('banner')) await api('overlay/arrange', { visible: [...vis0, 'banner'] }); // frühere Tests können das Banner ausgeschaltet haben
+    yes((await api('pz', { rescue: { enabled: true, need: 1, seconds: 60, cooldownMin: 5, actionId: 'pz_firstaid' } })).json.ok, 'Rettungsaufruf eingeschaltet');
     const hp0 = pzm.st.hp;
+    const chat0 = mock.st.chatMessages?.length || 0;
     pzm.st.hp = 15;
     await waitFor(async () => (await st()).state.situation?.level === 'critical', 8000, 'Lagebild kritisch bei wenig Leben');
+    await waitFor(async () => (await st()).state.rescue?.need === 1, 4000, 'Rettungsaufruf offen');
+    yes((mock.st.chatMessages || []).slice(chat0).some((m) => /Rettungsaufruf/.test(m)), 'Chatzeile zum Rettungsaufruf');
+    const helpA = (await st()).actions.find((a) => a.enabled && a.linked && a.direction === 'help' && a.game?.cmd === 'stat');
+    const nHeal0 = pzm.st.calls.filter((c) => c.cmd === 'heal').length;
+    await done(await redeemFree(helpA.title, 'Retterin'));
+    await waitFor(() => events.some((e) => e.type === 'fx' && e.fx.type === 'rescue_done' && e.fx.helpers?.includes('Retterin')), 15000, 'Rettung gelungen');
+    await waitFor(() => pzm.st.calls.filter((c) => c.cmd === 'heal').length > nHeal0, 15000, 'Rettungs-Effekt lief im Spiel');
+    yes(!(await st()).state.rescue, 'Aufruf beendet');
+    const wl = (await api('world')).json;
+    yes(wl.recent.some((e) => e.type === 'save' && e.user === 'Retterin'), 'Rettung in der Ereignis-Schicht');
+    await api('pz', { rescue: { enabled: false } });
     const sit = (await st()).state;
     yes(sit.situation.reasons[0]?.k === 'hp' && /Wenig Leben|Low health/.test(sit.situation.reasons[0].w), `kritisch: ${JSON.stringify(sit.situation).slice(0, 200)}`);
     yes((sit.overlay.menu || []).length > 0 && !(sit.overlay.menu || []).some((m) => m.dir === 'harm'), `Banner nur Hilfe: ${JSON.stringify(sit.overlay.optIn)} ${JSON.stringify((sit.overlay.menu || []).slice(0, 4))}`);
@@ -5438,6 +5451,11 @@ await t('Risikoklassen je Effekt; Stream-Check im echten Spielstand lässt Nicht
 await t('Lagebild: Stufen, Gründe, fail-closed bei fehlenden Werten, Hysterese, Verlauf, Chatzeile ab Werk aus', async () => {
   const r = await run('test/unit-situation.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('SITUATION-OK'), r.out.slice(-1500));
+});
+
+await t('Rettungsaufruf: ab Werk aus, Abklingzeit, Zählen, Erfolg und Ablauf', async () => {
+  const r = await run('test/unit-rescue.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('RESCUE-OK'), r.out.slice(-1500));
 });
 
 await t('Baukasten 2.0: Wenn-dann je Schritt (Prüfung, fail-closed, Klartext, Risiko des sonst-Zweigs)', async () => {
