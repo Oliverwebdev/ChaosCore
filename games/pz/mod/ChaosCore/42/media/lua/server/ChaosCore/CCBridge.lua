@@ -57,7 +57,8 @@ function C.player()
     return nil
 end
 
--- Zombies im Umkreis (für Gnadenregel und Herzschlag)
+-- Zombies im Umkreis (für Gnadenregel und Herzschlag). Zweiter Rückgabewert: false = nicht lesbar
+-- (die Gnadenregel schließt dann, statt mit 0 Zombies durchzulassen).
 function C.zombiesNear(p, radius)
     local n = 0
     local ok = pcall(function()
@@ -71,20 +72,23 @@ function C.zombiesNear(p, radius)
             end
         end
     end)
-    return ok and n or 0
+    if ok then return n, true end
+    return 0, false
 end
 
+-- Leben 0-100. Zweiter Rückgabewert: false = nicht lesbar (dann 100 nur als Anzeige-Wert, nie für Sicherheit).
 function C.health(p)
     local ok, v = pcall(function() return p:getBodyDamage():getOverallBodyHealth() end)
-    return ok and v or 100
+    if ok and type(v) == "number" and v == v then return v, true end
+    return 100, false
 end
 
 -- Zombies in der Nähe für den Herzschlag: nur alle 3 s neu zählen (große Horden kosten sonst Leistung)
-local nearAt, nearVal = 0, 0
+local nearAt, nearVal, nearOk = 0, 0, true
 function C.nearCached(p)
     local now = C.now()
-    if now >= nearAt then nearAt = now + 3; nearVal = C.zombiesNear(p, 20) end
-    return nearVal
+    if now >= nearAt then nearAt = now + 3; nearVal, nearOk = C.zombiesNear(p, 20) end
+    return nearVal, nearOk
 end
 
 local function writeStatus()
@@ -95,6 +99,9 @@ local function writeStatus()
         inGame = p ~= nil, alive = alive, paused = isGamePaused() == true,
         hp = alive and math.floor(C.health(p)) or 0,
         zombiesNear = alive and C.nearCached(p) or 0,
+        -- false = Wert war nicht lesbar (Anzeige-Ersatz); ChaosCore zeigt dann keine Lage und keine Empfehlung
+        hpOk = (function() if not alive then return nil end; local _, ok = C.health(p); return ok == true end)(),
+        nearOk = (function() if not alive then return nil end; local _, ok = C.nearCached(p); return ok == true end)(),
         lastSeq = C.lastSeq, missing = C.missing, active = {},
         -- Statistik: Zähler seit Spielstart der Mod (ChaosCore rechnet die Unterschiede)
         hours = alive and math.floor(p:getHoursSurvived() * 10) / 10 or 0,

@@ -276,7 +276,7 @@ B.player_mod = function(a, ctx)
     C.mercy(p, a)
     if kind == "mirror" then -- jeder Treffer trifft auch dich
         hook("pm_mirror", sec, "OnWeaponHitCharacter", function(att, target, weapon, damage)
-            if isPlayer(att) and isZombie(target) and C.health(att) > 25 then
+            if isPlayer(att) and isZombie(target) and (function() local h, ok = C.health(att); return ok and h > 25 end)() then
                 att:getBodyDamage():ReduceGeneralHealth(math.max(1, math.min(6, (tonumber(damage) or 1) * 5)))
             end
         end)
@@ -288,7 +288,7 @@ B.player_mod = function(a, ctx)
         every("pm_move", sec, 1, function(pl)
             local dx, dy = pl:getX() - lx, pl:getY() - ly
             lx, ly = pl:getX(), pl:getY()
-            if dx * dx + dy * dy < 0.09 and C.health(pl) > 20 then pl:getBodyDamage():ReduceGeneralHealth(dmg) end
+            if dx * dx + dy * dy < 0.09 and (function() local h, ok = C.health(pl); return ok and h > 20 end)() then pl:getBodyDamage():ReduceGeneralHealth(dmg) end
         end)
         say(p, a, false)
         return { kind = kind, seconds = sec, damage = dmg }

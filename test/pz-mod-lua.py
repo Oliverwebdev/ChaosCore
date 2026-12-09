@@ -691,6 +691,38 @@ py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S9", "opts": {}, 
 tick(1.1)
 check("hud" not in beat(), "hud abgeschaltet")
 
+# Gutachten 2: Scheinbiss heilt nie eine echte Infektion
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S10", "opts": {}, "list": []})); tick(1.1)
+L.execute("health = 80; for _, z in ipairs(zombies) do z.dead = true end; bdState.infected = true; bdState.fake = nil; ChaosCore.timers = ChaosCore.timers or {}")
+seqA = [0]
+def runS(cmd, args, session="S10"):
+    seqA[0] += 1
+    write_cmds(session, [{"seq": seqA[0], "cmd": cmd, "args": args, "user": "Fan"}])
+    tick()
+    return results().get(seqA[0])
+r = runS("sickness", {"kind": "fake_bite", "seconds": 60})
+check(r and r["ok"] and L.eval("bdState.infected") is True and L.eval("bdState.fake") is None and r["info"].get("alreadyInfected") is True,
+      f"Scheinbiss an infizierter Figur: Infektion bleibt, kein Schein-Zustand: {r} infected={L.eval('bdState.infected')}")
+L.execute("bdState.infected = false; for _, b in ipairs(bdParts) do b.bit = false end")
+r = runS("sickness", {"kind": "fake_bite", "seconds": 60})
+check(r and r["ok"] and L.eval("bdState.infected") is False and L.eval("bdState.fake") is True, f"Scheinbiss gesund: nur Schein-Infektion: {r}")
+L.execute("for _, b in ipairs(bdParts) do b.bit = true end; bdState.fake = nil")
+r = runS("sickness", {"kind": "fake_bite", "seconds": 60})
+check(r and not r["ok"] and r["err"] == "busy", f"Scheinbiss ohne freien Körperteil: {r}")
+L.execute("for _, b in ipairs(bdParts) do b.bit = false end; bdState.fake = nil; bdState.infected = false")
+
+# Gutachten 3: Gnadenregel schließt, wenn Leben oder Zombies nicht lesbar sind
+L.execute("_bdSave = player.getBodyDamage; player.getBodyDamage = function() error('kaputt') end")
+r = runS("zombies", {"count": 1, "maxActive": 6})
+check(r and not r["ok"] and r["err"] == "mercy" and "nicht lesbar" in (r.get("msg") or ""), f"Leben nicht lesbar -> kein Druck: {r}")
+L.execute("player.getBodyDamage = _bdSave; _cellSave = getCell; getCell = function() return { getZombieList = function() error('kaputt') end, getGridSquare = _cellSave().getGridSquare, getVehicles = _cellSave().getVehicles } end")
+r = runS("zombies", {"count": 1, "maxActive": 6})
+check(r and not r["ok"] and r["err"] == "mercy" and "nicht zählbar" in (r.get("msg") or ""), f"Zombies nicht zählbar -> kein Druck: {r}")
+L.execute("getCell = _cellSave")
+tick(3.5)
+b = beat()
+check(b.get("hpOk") is True and b.get("nearOk") is True, f"Herzschlag meldet lesbare Werte: {b.get('hpOk')} {b.get('nearOk')}")
+
 if fails:
     print("PZ-LUA-FAIL")
     for f in fails: print("  -", f)

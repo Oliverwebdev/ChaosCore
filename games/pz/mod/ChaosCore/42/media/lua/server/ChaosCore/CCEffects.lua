@@ -47,9 +47,18 @@ local function noMercy(a) return (a and a.noMercy == true) or C.protect ~= nil e
 C.noMercy = noMercy
 local function mercy(p, a)
     if noMercy(a) then return end
-    local hp = C.health(p)
+    -- Sicher schließen: Was nicht lesbar ist, gilt als eng (kein neuer Druck), mit eigenem Grund.
+    local hp, okHp = C.health(p)
+    if not okHp then error("mercy: Leben nicht lesbar", 0) end
     if hp < num(a.mercyHp, 35, 5, 95) then error("mercy: Leben zu niedrig", 0) end
-    if C.zombiesNear(p, 15) >= num(a.mercyNear, 12, 1, 200) then error("mercy: schon genug Zombies in der Nähe", 0) end
+    local near, okNear = C.zombiesNear(p, 15)
+    if not okNear then error("mercy: Zombies nicht zählbar", 0) end
+    if near >= num(a.mercyNear, 12, 1, 200) then error("mercy: schon genug Zombies in der Nähe", 0) end
+end
+-- Zombies direkt daneben (für Stolpern, Einschlafen): nicht zählbar gilt als "ja"
+local function zombiesClose(p, radius)
+    local n, ok = C.zombiesNear(p, radius)
+    return (not ok) or n > 0
 end
 
 ---------------------------------------------------------------- give: Gegenstände (mit Spendernamen)
@@ -460,18 +469,33 @@ B.sickness = function(a, ctx)
         timed("sneeze", 4, function() C.stopSneeze() end)
     elseif kind == "fake_bite" then
         -- Bisswunde OHNE Infektion + Infektions-Angst (Moodle). Nach Ablauf: Entwarnung.
-        local part = LIMBS[C.rnd(#LIMBS) + 1]
-        local bp = bd:getBodyPart(BodyPartType[part])
+        -- Ist die Figur schon echt infiziert, bleibt die Infektion genau so: kein Zurücksetzen (das wäre
+        -- eine Heilung), kein Schein-Zustand und keine falsche Entwarnung. Nur ein noch heiler Körperteil wird gewählt,
+        -- damit die Wunde nie eine echte Bisswunde überschreibt.
+        local wasInfected = bd:IsInfected() == true
+        local start, part, bp = C.rnd(#LIMBS), nil, nil
+        for i = 0, #LIMBS - 1 do
+            local name = LIMBS[(start + i) % #LIMBS + 1]
+            local cand = bd:getBodyPart(BodyPartType[name])
+            local ok, bitten = pcall(function() return cand:bitten() end)
+            if cand and not (ok and bitten) then part, bp = name, cand; break end
+        end
+        if not bp then error("busy: kein freier Körperteil", 0) end
         if C.ownWound then C.ownWound() end -- eigene Wunde: zählt nicht in der Statistik
-        bp:SetBitten(true, false)
-        pcall(function() bp:SetInfected(false) end)
-        if bd:IsInfected() then bd:setInfected(false) end -- Sicherung: nie echt infiziert
-        bd:setIsFakeInfected(true)
-        timed("fake_bite", num(a.seconds, 240, 30, 900), function()
-            pcall(function() bd:setIsFakeInfected(false) end)
-            local pl = C.player()
-            if pl then say(pl, "Nur ein Kratzer - Glück gehabt!", true) end
-        end)
+        if wasInfected then
+            bp:SetBitten(true, true) -- an einer schon infizierten Figur ändert das nichts an der Infektion
+            info.alreadyInfected = true
+        else
+            bp:SetBitten(true, false)
+            pcall(function() bp:SetInfected(false) end)
+            if bd:IsInfected() then bd:setInfected(false) end -- Sicherung: der Schein-Biss selbst infiziert nie
+            bd:setIsFakeInfected(true)
+            timed("fake_bite", num(a.seconds, 240, 30, 900), function()
+                pcall(function() bd:setIsFakeInfected(false) end)
+                local pl = C.player()
+                if pl then say(pl, "Nur ein Kratzer - Glück gehabt!", true) end
+            end)
+        end
         info.part = part
         info.infected = bd:IsInfected() == true
     else
@@ -507,7 +531,7 @@ B.mishap = function(a, ctx)
         p:dropHandItems()
     elseif kind == "trip" then
         mercy(p, a)
-        if not noMercy(a) and C.zombiesNear(p, 4) > 0 then error("mercy: Zombies direkt daneben", 0) end
+        if not noMercy(a) and zombiesClose(p, 4) then error("mercy: Zombies direkt daneben", 0) end
         p:setBumpType("stagger")
         p:setBumpFall(true)
     elseif kind == "battery" then
@@ -531,7 +555,7 @@ B.mishap = function(a, ctx)
         info.condition = w:getCondition()
     elseif kind == "sleep" then
         mercy(p, a)
-        if not noMercy(a) and C.zombiesNear(p, 20) > 0 then error("mercy: Zombies in der Nähe", 0) end
+        if not noMercy(a) and zombiesClose(p, 20) then error("mercy: Zombies in der Nähe", 0) end
         p:setAsleep(true)
         if C.protect then C.protect.slept = true end
     elseif kind == "shout" then
@@ -767,7 +791,7 @@ local function protectOff(p)
     local stats = p:getStats()
     for name, v in pairs(pr.stats) do pcall(function() stats:set(CharacterStat[name], v) end) end
     if pr.hour then pcall(function() getGameTime():setTimeOfDay(pr.hour) end) end
-    pcall(function() p:getBodyDamage():setOverallBodyHealth(pr.health) end)
+    if pr.healthOk ~= false then pcall(function() p:getBodyDamage():setOverallBodyHealth(pr.health) end) end
     setGod(p, false)
     say(p, "Stream-Check fertig", true)
     return info
@@ -782,7 +806,7 @@ B.protect = function(a, ctx)
             for _, name in ipairs(PROTECT_STATS) do
                 pcall(function() if CharacterStat[name] then pr.stats[name] = stats:get(CharacterStat[name]) end end)
             end
-            pr.health = C.health(p)
+            pr.health, pr.healthOk = C.health(p)
             pcall(function() pr.hour = getGameTime():getTimeOfDay() end)
             pcall(function() pr.infected = p:getBodyDamage():IsInfected() == true end)
             pcall(function()
