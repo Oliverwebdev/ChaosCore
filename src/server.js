@@ -463,6 +463,7 @@ async function main() {
     // Ereignis-Schicht: was mit wem passiert ist, dauerhaft (Grundlage für Legenden, Chronik, Gegenstände mit Geschichte)
     if (!rt.world) {
       rt.world = new WorldEvents(db.raw, { game: () => cfg.game.profile, figure: () => (rt.pzStats?.figure?.since ? String(rt.pzStats.figure.since) : null), logger });
+      engine.world = rt.world; // !legende
       wireWorldEvents(rt.world, { engine, pzStats: rt.pzStats });
     }
     rt.pzStats.on('change', () => engine.emitState());

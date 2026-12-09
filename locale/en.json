@@ -2779,6 +2779,9 @@
     "sitPartial": "Some values from the game are missing right now.",
     "sitScore": "Total {n} · tense from 2, critical from 5",
     "layoutSituation": "Situation",
-    "descSituation": "How dangerous it is for the character right now, with up to three reasons. Project Zomboid only. The rules are under Live → Situation."
+    "descSituation": "How dangerous it is for the character right now, with up to three reasons. Project Zomboid only. The rules are under Live → Situation.",
+    "legendsHeading": "Legends",
+    "legendsExplain": "Titles viewers earn: Lifesaver (3 saves in a critical situation), Nemesis (2 characters on their conscience), Regular (here on 5 days), Guardian (25× help), Troublemaker (25× chaos), Patron (5 gifts). In chat with !legend.",
+    "legendsNone": "None yet – titles grow out of what happens in the game."
   }
 }

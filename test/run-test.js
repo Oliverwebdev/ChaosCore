@@ -2330,6 +2330,9 @@ await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle
   const s0 = await st();
   const one = s0.actions.find((a) => a.enabled && a.cost > 0);
   yes((await said(`!effekt ${one.title.slice(0, 6)}`)).includes(one.title), 'Effekt per Teilname gefunden');
+  // Legenden: ohne Spielrunde (CS2) freundlicher Hinweis oder die eigene Geschichte, nie über 500 Zeichen
+  const lg = await said('!legende @fragefan');
+  yes(/Legenden beginnen|fragefan: (noch keine Geschichte|.*Hilfe)/i.test(lg) && lg.length <= 500, `!legende: ${lg}`);
   // Moderator pausiert, Zuschauer darf nicht
   const n0 = mock.st.chatMessages.length;
   mock.chat({ text: '!cc pause', user: 'zuschauer' });

@@ -978,7 +978,7 @@ export class Engine extends EventEmitter {
       const r = await this.gameLink.run(g.cmd, args, item.user, { meta: { redemptionId: item.redemptionId, user: item.user, title: item.action.title } });
       this.db.event(item.dbId, r.ok ? 'game_ok' : 'game_failed', `${g.cmd}${steps.length > 1 ? ` (${i + 1}/${steps.length})` : ''}${r.ok ? (r.info && Object.keys(r.info).length ? ` ${JSON.stringify(r.info)}` : '') : `: ${r.err || r.msg || '?'}`}`);
       // für die Statistik (Simulationen zählen dort nicht)
-      this.emit('game_result', { user: item.user, action: item.action, step: g, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, test: !!item.test, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
+      this.emit('game_result', { user: item.user, action: item.action, step: g, stepIndex: i, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, test: !!item.test, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
       if (!r.ok) {
         const reason = PZ_REASONS[r.err] || r.msg || 'Effekt fehlgeschlagen';
         if (i === 0) return { ok: false, reason };

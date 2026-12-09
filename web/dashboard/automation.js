@@ -21,6 +21,17 @@ async function loadViewers() {
     return un;
   }) : [tr('dash.viewersNoneBlocked', 'niemand')]));
 }
+// ---- Legenden (Ereignis-Schicht, src/world-events.js) ----
+async function loadLegends() {
+  let r;
+  try { r = await api('world'); } catch { return; }
+  const en = document.documentElement.lang === 'en';
+  $('legendsList').replaceChildren(...(r.legends?.length ? r.legends.map((l) => el('li', {}, el('b', {}, l.user), ' ',
+    ...l.titles.map((t) => el('span', { class: 'tag legend', title: t.why[en ? 1 : 0].replace('{n}', t.n) }, `🏅 ${en ? t.en : t.de}`))))
+    : [el('li', { class: 'muted' }, tr('dash.legendsNone', 'Noch keine – Titel entstehen aus dem, was im Spiel passiert.'))]));
+}
+setTimeout(loadLegends, 1800);
+$('subtabs')?.addEventListener('click', (e) => { if (e.target.closest('[data-tab="people"]')) setTimeout(loadLegends, 30); });
 let viewerTimer = null;
 $('viewerSearch').oninput = () => { clearTimeout(viewerTimer); viewerTimer = setTimeout(loadViewers, 300); };
 setTimeout(loadViewers, 1500);

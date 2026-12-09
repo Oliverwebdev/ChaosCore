@@ -7,7 +7,9 @@
 //   rescue          Letzte Chance überlebt (user = wer die Horde schickte)
 //   death           Figur gestorben (hours, by = letzter Druck-Effekt, afterSec)
 //   day             ein weiterer Spieltag überlebt (days)
+//   save            Hilfe in kritischer Lage (Lagebild "kritisch") oder Beitrag zu einem gelungenen Rettungsaufruf
 const TYPES = {
+  save: ['title', 'call'],
   effect: ['direction', 'title', 'cmd'],
   gift: ['item', 'name', 'title'],
   rescue: ['title'],
@@ -44,6 +46,16 @@ export class WorldEvents {
       count: db.prepare('SELECT COUNT(*) AS n FROM world_events'),
       prune: db.prepare('DELETE FROM world_events WHERE ts < ?'),
       trim: db.prepare('DELETE FROM world_events WHERE id <= (SELECT id FROM world_events ORDER BY id DESC LIMIT 1 OFFSET ?)'),
+      legend: db.prepare(`SELECT
+        SUM(CASE WHEN type = 'effect' AND json_extract(data, '$.direction') = 'help' THEN 1 ELSE 0 END) AS help,
+        SUM(CASE WHEN type = 'effect' AND json_extract(data, '$.direction') = 'harm' THEN 1 ELSE 0 END) AS harm,
+        SUM(CASE WHEN type = 'save' THEN 1 ELSE 0 END) AS saves, SUM(CASE WHEN type = 'gift' THEN 1 ELSE 0 END) AS gifts,
+        SUM(CASE WHEN type = 'death' THEN 1 ELSE 0 END) AS deaths,
+        COUNT(DISTINCT CASE WHEN type = 'effect' THEN date(ts / 1000, 'unixepoch', 'localtime') END) AS days,
+        MIN(ts) AS first, MAX(user_name) AS name
+        FROM world_events WHERE user_name = ? COLLATE NOCASE`),
+      legendUsers: db.prepare(`SELECT user_name AS user FROM world_events WHERE user_name IS NOT NULL AND user_name != '' AND ts > ?
+        GROUP BY user_name COLLATE NOCASE ORDER BY COUNT(*) DESC LIMIT ?`),
       tally: db.prepare(`SELECT user_name AS user, SUM(CASE WHEN json_extract(data, '$.direction') = 'help' THEN 1 ELSE 0 END) AS help,
         SUM(CASE WHEN json_extract(data, '$.direction') = 'harm' THEN 1 ELSE 0 END) AS harm, COUNT(*) AS total, MIN(ts) AS first, MAX(ts) AS last
         FROM world_events WHERE type = 'effect' AND user_name IS NOT NULL AND user_name != '' GROUP BY user_name COLLATE NOCASE ORDER BY total DESC LIMIT ?`),
@@ -72,8 +84,47 @@ export class WorldEvents {
     const rows = user ? this.q.byUser.all(clean(user, 40), lim) : type ? this.q.byType.all(type, lim) : this.q.recent.all(lim);
     return rows.map(WorldEvents.row);
   }
+  // Zuschauer-Legende: Zähler aus allen Ereignissen dieses Namens und die daraus verdienten Titel
+  legend(user) {
+    const name = clean(user, 40);
+    if (!name) return null;
+    const r = this.q.legend.get(name);
+    if (!r || !r.name) return { user: name, known: false, help: 0, harm: 0, saves: 0, gifts: 0, deaths: 0, days: 0, titles: [] };
+    const s = { help: Number(r.help) || 0, harm: Number(r.harm) || 0, saves: Number(r.saves) || 0, gifts: Number(r.gifts) || 0, deaths: Number(r.deaths) || 0, days: Number(r.days) || 0 };
+    return { user: r.name, known: true, ...s, first: Number(r.first), titles: legendTitles(s) };
+  }
+  // Legenden der aktivsten Zuschauer der letzten 90 Tage (Dashboard)
+  legends(n = 20) {
+    const since = Date.now() - 90 * 24 * 3600 * 1000;
+    return this.q.legendUsers.all(since, Math.max(1, Math.min(100, Number(n) || 20))).map((r) => this.legend(r.user)).filter((l) => l?.titles.length);
+  }
   // Zuschauer mit ihrer Geschichte: wie oft geholfen, wie oft geschadet, seit wann dabei
   people(n = 20) { return this.q.tally.all(Math.max(1, Math.min(200, Number(n) || 20))).map((r) => ({ user: r.user, help: Number(r.help), harm: Number(r.harm), total: Number(r.total), first: Number(r.first), last: Number(r.last) })); }
+}
+
+// Titel aus dem Verhalten (feste Schwellen). Reihenfolge = Wichtigkeit.
+export const LEGENDS = [
+  ['lifesaver', 'Lebensretter', 'Lifesaver', 'saves', 3, ['{n} Rettungen', '{n} saves']],
+  ['nemesis', 'Nemesis', 'Nemesis', 'deaths', 2, ['{n} Figuren auf dem Gewissen', '{n} characters on their conscience']],
+  ['regular', 'Stammgast', 'Regular', 'days', 5, ['an {n} Tagen dabei', 'here on {n} days']],
+  ['angel', 'Schutzengel', 'Guardian', 'help', 25, ['{n}× Hilfe', '{n}× help']],
+  ['chaos', 'Chaosstifter', 'Troublemaker', 'harm', 25, ['{n}× Chaos', '{n}× chaos']],
+  ['patron', 'Gönner', 'Patron', 'gifts', 5, ['{n} Geschenke', '{n} gifts']],
+];
+export function legendTitles(s) {
+  return LEGENDS.filter(([, , , k, min]) => (s[k] || 0) >= min).map(([id, de, en, k, , why]) => ({ id, de, en, n: s[k], why }));
+}
+export function legendText(l, loc = 'de') {
+  const en = loc === 'en';
+  if (!l) return '';
+  const base = en ? `${l.help}× help, ${l.harm}× chaos` : `${l.help}× Hilfe, ${l.harm}× Chaos`;
+  if (!l.known) return en ? `${l.user}: no story yet. Redeem an effect to start one.` : `${l.user}: noch keine Geschichte. Ein Effekt, und sie beginnt.`;
+  if (!l.titles.length) {
+    const next = LEGENDS.map(([, de, enN, k, min]) => ({ t: en ? enN : de, left: min - (l[k] || 0) })).filter((x) => x.left > 0).sort((a, b) => a.left - b.left)[0];
+    return (en ? `${l.user}: ${base}. No title yet` : `${l.user}: ${base}. Noch kein Titel`) + (next ? (en ? ` – ${next.t} is ${next.left} away.` : ` – bis ${next.t} fehlen ${next.left}.`) : '.');
+  }
+  const t = l.titles.map((x) => `${en ? x.en : x.de} (${x.why[en ? 1 : 0].replace('{n}', x.n)})`).join(' · ');
+  return `🏅 ${l.user}: ${t}`;
 }
 
 // Quellen anschließen: Engine-Quittungen (echte Einlösungen) und Zomboid-Statistik (Tod, Rettung, Spieltage)
@@ -81,7 +132,10 @@ export function wireWorldEvents(world, { engine, pzStats }) {
   engine.on('game_result', (r) => {
     if (!r || !r.ok || r.sim || r.test || r.dry || !r.user || r.user === 'Stream-Check') return;
     const a = r.action || {}, cmd = r.step?.cmd || a.effect?.game?.cmd || '';
-    world.record('effect', { user: r.user, direction: a.direction || '', title: a.title, cmd });
+    const first = !r.stepIndex; // Kombi: ein Effekt, nicht je Schritt
+    if (first) world.record('effect', { user: r.user, direction: a.direction || '', title: a.title, cmd });
+    // Hilfe, während das Lagebild "kritisch" zeigt, zählt als Rettung (einmal je Einlösung, nicht je Kombi-Schritt)
+    if (a.direction === 'help' && engine.situationState?.()?.level === 'critical' && first) world.record('save', { user: r.user, title: a.title });
     const name = r.step?.args?.name;
     if ((cmd === 'give' || cmd === 'airdrop') && name) {
       const given = Array.isArray(r.info?.given) ? r.info.given[0] : r.step?.args?.items?.[0];

@@ -10,6 +10,7 @@ export const AUTO_COMMANDS = {
   effect: { de: '!effekt', en: '!effect', label: 'Ein Effekt im Detail, mit Abklingzeit', labelEn: 'One effect in detail, with cooldown' },
   figure: { de: '!figur', en: '!figure', label: 'Charakterkarte im Overlay', labelEn: 'Character card in the overlay' },
   file: { de: '!akte', en: '!file', label: 'Überlebensakte im Overlay', labelEn: 'Survival file in the overlay' },
+  legend: { de: '!legende', en: '!legend', label: 'Titel und Geschichte eines Zuschauers (Lebensretter, Nemesis, …)', labelEn: 'A viewer\'s titles and story (lifesaver, nemesis, …)' },
 };
 export const MOD_TRIGGER = '!cc';
 
