@@ -57,6 +57,7 @@ function paintAi() {
   $('aiMax').value = s.maxPerStream;
   $('aiApply').value = s.apply;
   $('aiUploads').checked = s.uploads;
+  $('aiTexts').checked = !!s.texts?.enabled;
   $('aiTone').value = s.tone;
   $('aiLang').value = s.lang;
   const work = d.running !== null ? tr('dash.aiWorkingN', 'KI analysiert gerade … ({n} warten)').replace('{n}', d.queue.length) : '';
@@ -99,11 +100,11 @@ $('aiRemove').onclick = async () => {
 };
 async function saveAi() {
   try {
-    aiData = await api('ai', { model: $('aiModel').value, analyze: $('aiAnalyze').checked ? 'auto' : 'manual', maxPerStream: Number($('aiMax').value), apply: $('aiApply').value, uploads: $('aiUploads').checked, tone: $('aiTone').value, lang: $('aiLang').value });
+    aiData = await api('ai', { model: $('aiModel').value, analyze: $('aiAnalyze').checked ? 'auto' : 'manual', maxPerStream: Number($('aiMax').value), apply: $('aiApply').value, uploads: $('aiUploads').checked, texts: { enabled: $('aiTexts').checked }, tone: $('aiTone').value, lang: $('aiLang').value });
     $('aiMsg').textContent = tr('dash.queueSaved', 'Gespeichert.'); paintAi();
   } catch (e) { $('aiMsg').textContent = e.message; }
 }
-for (const id of ['aiModel', 'aiAnalyze', 'aiMax', 'aiApply', 'aiUploads', 'aiTone', 'aiLang']) $(id).onchange = saveAi;
+for (const id of ['aiModel', 'aiAnalyze', 'aiMax', 'aiApply', 'aiUploads', 'aiTexts', 'aiTone', 'aiLang']) $(id).onchange = saveAi;
 $('aiTry').onclick = () => aiBusy($('aiTry'), async () => { $('aiMsg').textContent = ''; aiShowSample(await api('ai/sample', {})); });
 
 // ---- Highlight-Liste: KI-Knopf und Vorschlag ----

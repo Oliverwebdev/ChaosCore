@@ -2808,6 +2808,10 @@
     "sndChime": "Glocke",
     "sndThunder": "Donner",
     "sndGift": "Geschenk",
-    "sndDrum": "Trommel"
+    "sndDrum": "Trommel",
+    "aiTexts": "Experimentell: KI formuliert den Lage-Satz im Overlay",
+    "aiTextsHint": "Nur Formulierung aus festen Fakten, nie Auswahl oder Auslösen. Höchstens einmal pro Minute, nach 3 Sekunden ohne Antwort gilt die Vorlage. Kostet ein paar Anfragen beim Anbieter.",
+    "sitLineAi": "KI, experimentell",
+    "sitLineTpl": "Vorlage"
   }
 }

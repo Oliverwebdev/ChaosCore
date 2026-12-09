@@ -5110,12 +5110,16 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await waitFor(async () => (await st()).state.situation?.level === 'calm', 8000, 'Lagebild ruhig');
     const vis0 = (await api('overlay/describe')).json.windows.filter((w) => w.visible).map((w) => w.id);
     if (!vis0.includes('banner')) await api('overlay/arrange', { visible: [...vis0, 'banner'] }); // frühere Tests können das Banner ausgeschaltet haben
+    yes((await api('ai', { texts: { enabled: true } })).json.settings?.texts?.enabled === true, 'KI-Texte eingeschaltet (ohne verbundene KI: Vorlage)');
     yes((await api('pz', { rescue: { enabled: true, need: 1, seconds: 60, cooldownMin: 5, actionId: 'pz_firstaid' } })).json.ok, 'Rettungsaufruf eingeschaltet');
     const hp0 = pzm.st.hp;
     const chat0 = mock.st.chatMessages?.length || 0;
     pzm.st.hp = 15;
     await waitFor(async () => (await st()).state.situation?.level === 'critical', 8000, 'Lagebild kritisch bei wenig Leben');
     await waitFor(async () => (await st()).state.rescue?.need === 1, 4000, 'Rettungsaufruf offen');
+    await waitFor(async () => (await st()).state.situation?.line?.src === 'tpl', 4000, 'Lage-Satz aus der Vorlage');
+    yes(/gefährlich/.test((await st()).state.situation.line.text), 'Vorlage passt zur Stufe');
+    await api('ai', { texts: { enabled: false } });
     yes((mock.st.chatMessages || []).slice(chat0).some((m) => /Rettungsaufruf/.test(m)), 'Chatzeile zum Rettungsaufruf');
     const helpA = (await st()).actions.find((a) => a.enabled && a.linked && a.direction === 'help' && a.game?.cmd === 'stat');
     const nHeal0 = pzm.st.calls.filter((c) => c.cmd === 'heal').length;
@@ -5462,6 +5466,11 @@ await t('Lagebild: Stufen, Gründe, fail-closed bei fehlenden Werten, Hysterese,
 await t('Rettungsaufruf: ab Werk aus, Abklingzeit, Zählen, Erfolg und Ablauf', async () => {
   const r = await run('test/unit-rescue.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('RESCUE-OK'), r.out.slice(-1500));
+});
+
+await t('KI-Texte (experimentell): ab Werk aus, Prüfung jeder Zeile, 3 s Zeitlimit mit Vorlage', async () => {
+  const r = await run('test/unit-ai-texts.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('AITEXTS-OK'), r.out.slice(-1500));
 });
 
 await t('Baukasten 2.0: Wenn-dann je Schritt (Prüfung, fail-closed, Klartext, Risiko des sonst-Zweigs)', async () => {

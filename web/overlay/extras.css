@@ -35,3 +35,5 @@
   #situation .s-help { font-size: 13px; color: #6fe39a; }
   #situation .s-rescue { font-weight: 800; color: #ffd166; font-size: 15px; }
   #situation .s-rescue:empty, #situation .s-help:empty, #situation .s-why:empty { display: none; }
+  #situation .s-line { font-size: 15px; font-style: italic; }
+  #situation .s-line:empty, #situation .s-lvl:empty { display: none; }

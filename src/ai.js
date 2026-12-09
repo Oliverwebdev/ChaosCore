@@ -265,6 +265,12 @@ export class Ai extends EventEmitter {
   }
 
   // ---------- Stream-Titel ----------
+  // Experimentell (ai-texts.js): eine kurze Zeile als JSON {text}; Zeitlimit kommt vom Aufrufer
+  async askLine(prompt) {
+    if (!this.connected) throw new Error('Kein KI-Assistent verbunden');
+    return this.provider().ask({ prompt, timeoutMs: 3000 });
+  }
+
   async streamText({ title = '', category = '', tags = [] } = {}) {
     if (!this.connected) throw new Error('Kein KI-Assistent verbunden');
     const channel = dataText(this.channel(), 40);

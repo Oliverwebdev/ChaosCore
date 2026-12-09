@@ -2808,6 +2808,10 @@
     "sndChime": "Chime",
     "sndThunder": "Thunder",
     "sndGift": "Gift",
-    "sndDrum": "Drum"
+    "sndDrum": "Drum",
+    "aiTexts": "Experimental: AI phrases the situation line in the overlay",
+    "aiTextsHint": "Only phrasing from fixed facts, never choosing or triggering. At most once a minute; after 3 seconds without an answer the template is used. Costs a few requests at the provider.",
+    "sitLineAi": "AI, experimental",
+    "sitLineTpl": "template"
   }
 }

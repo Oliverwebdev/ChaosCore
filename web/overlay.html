@@ -380,7 +380,7 @@
   <div id="hud" class="panel"></div>
   <div id="info" class="panel" aria-live="polite"></div>
   <div id="chatbox" class="panel"></div>
-  <div id="situation" class="panel" aria-live="polite"><div class="s-lvl" id="sitLvl"></div><div class="s-why" id="sitWhy"></div><div class="s-help" id="sitHelp"></div><div class="s-rescue" id="sitRescue"></div></div>
+  <div id="situation" class="panel" aria-live="polite"><div class="s-lvl" id="sitLvl"></div><div class="s-line" id="sitLine"></div><div class="s-why" id="sitWhy"></div><div class="s-help" id="sitHelp"></div><div class="s-rescue" id="sitRescue"></div></div>
   <div id="hudMoment" class="panel"></div>
   <div id="hudCard" class="panel"></div>
   <div id="conn" class="mono" data-i18n="overlay.disconnected">Verbindung zu ChaosCore getrennt</div>
@@ -594,10 +594,11 @@
     clearInterval(rescueTimer); rescueTimer = null;
     paintRescue(rescue);
     if (rescue) rescueTimer = setInterval(() => paintRescue(rescue), 1000);
-    if (!v || !v.level) return;
+    if (!v || !v.level) { $('sitLvl').textContent = ''; $('sitWhy').textContent = ''; $('sitLine').textContent = ''; $('sitHelp').textContent = ''; return; }
     box.dataset.level = v.level;
     $('sitLvl').textContent = tr(...SIT[v.level]);
     $('sitWhy').textContent = (v.reasons || []).map((r) => r.w).join(' · ');
+    $('sitLine').textContent = v.line?.text || '';
     $('sitHelp').textContent = v.level === 'critical' && v.helpOnly ? tr('overlay.sitHelp', 'Jetzt zählt Hilfe.') : '';
   }
 

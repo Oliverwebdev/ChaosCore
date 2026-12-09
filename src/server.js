@@ -40,6 +40,7 @@ import { splitPage } from './web-pages.js';
 import { WorldEvents, wireWorldEvents } from './world-events.js';
 import { Situation, situationChatLine } from './situation.js';
 import { RescueCall, rescueChatLine } from './rescue.js';
+import { phrase, situationPrompt, situationTemplate } from './ai-texts.js';
 import { effectKind } from './library.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
@@ -508,6 +509,23 @@ async function main() {
     });
     engine.on('game_result', (r) => {
       if (r?.ok && !r.sim && !r.test && !r.system && !r.stepIndex && r.action?.direction === 'help' && r.user && r.user !== 'Stream-Check') rt.rescue.contribute(r.user);
+    });
+    // Experimentell: KI formuliert den Lage-Satz (ab Werk aus). Fakten rein, Prüfung, 3 s, sonst Vorlage.
+    let aiLineAt = 0, aiLines = 0;
+    rt.situation.on('change', async (ch) => {
+      const tx = cfg.ai?.texts;
+      if (!tx?.enabled || !['tense', 'critical'].includes(ch.level)) return;
+      const loc = cfg.server.locale;
+      const v = rt.situation.view(loc);
+      const fallback = situationTemplate(ch.level, v.reasons, loc);
+      const now = Date.now();
+      let out = { text: fallback, src: 'tpl' };
+      if (rt.ai?.connected && aiLines < tx.perStream && now - aiLineAt >= tx.minGapSec * 1000 && !rt.gameLink?.sim) {
+        aiLineAt = now; aiLines++;
+        out = await phrase({ ask: (p) => rt.ai.askLine(p), prompt: situationPrompt({ game: cfg.game.profile, level: ch.level, reasons: v.reasons, loc, style: rt.ai.styleLine() }), facts: v.reasons.map((r) => r.w), fallback });
+        if (out.src === 'tpl' && out.why) logger.info(`KI-Lage-Satz verworfen (${out.why}) – Vorlage genutzt.`);
+      }
+      if (rt.situation.level === ch.level) { rt.situation.line = { ...out, level: ch.level }; engine.emitState(); }
     });
     rt.situation.on('change', (ch) => {
       if (ch.level === 'critical' && rt.gameLink && !rt.gameLink.sim && !rt.streamCheck?.state?.running) rt.rescue.maybeStart(cfg.pz?.rescue);

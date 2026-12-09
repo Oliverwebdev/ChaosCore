@@ -1,5 +1,7 @@
 // Einstellungen des KI-Assistenten (ohne Abhängigkeit zu config.js, damit config.js sie einbinden kann).
 // Der Schlüssel steht NICHT hier, sondern verschlüsselt in data/ai-key.json (siehe ai.js).
+import { AI_TEXTS_DEFAULT, normalizeAiTexts } from './ai-texts.js';
+
 export const AI_TONES = ['frech', 'episch', 'trocken', 'witzig'];
 export const AI_PROVIDER_IDS = ['gemini', 'openai', 'anthropic', 'compatible'];
 export const AI_SEES = ['video', 'images', 'text'];
@@ -15,6 +17,7 @@ export const AI_DEFAULT = {
   maxPerStream: 10,      // automatische Analysen pro Stream (Kosten im Griff)
   tone: 'frech',
   lang: 'de',
+  texts: { ...AI_TEXTS_DEFAULT }, // experimentell: KI formuliert kurze Sätze (ab Werk aus), siehe ai-texts.js
 };
 
 export function normalizeAi(v) {
@@ -34,5 +37,6 @@ export function normalizeAi(v) {
     maxPerStream: n(o.maxPerStream, AI_DEFAULT.maxPerStream, 0, 50),
     tone: AI_TONES.includes(o.tone) ? o.tone : AI_DEFAULT.tone,
     lang: o.lang === 'en' ? 'en' : 'de',
+    texts: normalizeAiTexts(o.texts),
   };
 }

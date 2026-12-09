@@ -28,7 +28,7 @@ function situationPaint(s) {
   $('sitLevel').textContent = c.enabled === false ? tr('dash.sitOff', 'aus')
     : !v ? tr('dash.sitNoGame', 'kein Spiel') : lvl ? tr(...SIT_TXT[lvl]) : tr('dash.sitUnknown', 'unklar');
   $('sitLevel').className = `sit-pill ${lvl || 'unknown'}`;
-  $('sitReasons').textContent = !v ? '' : v.reasons.length ? v.reasons.map((r) => r.w).join(' · ')
+  $('sitReasons').textContent = !v ? '' : v.line ? `${v.line.text} (${v.line.src === 'ai' ? tr('dash.sitLineAi', 'KI, experimentell') : tr('dash.sitLineTpl', 'Vorlage')}) · ${v.reasons.map((r) => r.w).join(' · ')}` : v.reasons.length ? v.reasons.map((r) => r.w).join(' · ')
     : lvl === 'calm' ? tr('dash.sitNothing', 'Nichts Auffälliges.') : v.partial ? tr('dash.sitPartial', 'Einige Werte aus dem Spiel fehlen gerade.') : '';
   $('sitHist').replaceChildren(...(v?.history || []).map((h) => el('i', { class: h || 'none', title: h ? tr(...(SIT_TXT[h] || ['', h])) : '' })));
   $('sitWhyList').replaceChildren(...(v?.all || []).map((r) => el('li', {}, `${r.w} `, el('span', { class: 'muted' }, `+${r.p}`))),

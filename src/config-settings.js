@@ -169,7 +169,8 @@ export function applyLocalClips(cfg, patch) {
 export function applyAi(cfg, patch) {
   // Anbieter, Adresse und Fähigkeiten ändern sich nur über "Verbinden" (ai.js), nicht hier.
   const p = patch && typeof patch === 'object' ? patch : {};
-  const allowed = Object.fromEntries(['analyze', 'apply', 'uploads', 'maxPerStream', 'tone', 'lang', 'model'].filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
+  const allowed = Object.fromEntries(['analyze', 'apply', 'uploads', 'maxPerStream', 'tone', 'lang', 'model', 'texts'].filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
+  if (allowed.texts !== undefined) allowed.texts = { ...(cfg.ai.texts || {}), ...(allowed.texts && typeof allowed.texts === 'object' ? allowed.texts : {}) };
   cfg.ai = normalizeAi({ ...cfg.ai, ...allowed });
   saveConfig(cfg);
   return cfg.ai;

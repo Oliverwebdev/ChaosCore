@@ -81,7 +81,7 @@ export class Situation extends EventEmitter {
   }
 
   // Neu anfangen (Einstellung geändert, Spiel gewechselt): kein alter Verlauf, keine alte Stufe
-  reset() { this.samples = []; this.level = null; this.since = 0; this.downSince = 0; this.last = { known: false, partial: false, score: 0, reasons: [] }; }
+  reset() { this.line = null; this.samples = []; this.level = null; this.since = 0; this.downSince = 0; this.last = { known: false, partial: false, score: 0, reasons: [] }; }
 
   update(st, hud) {
     const t = this.now();
@@ -115,6 +115,7 @@ export class Situation extends EventEmitter {
     }
     return {
       level: this.level, since: this.since || null, partial: this.last.partial, score: this.last.score,
+      line: this.line && this.line.level === this.level ? { text: this.line.text, src: this.line.src } : null,
       reasons: this.last.reasons.slice(0, 3).map((r) => ({ k: r.k, v: r.v ?? null, w: reasonText(r, loc) })),
       all: this.last.reasons.map((r) => ({ k: r.k, v: r.v ?? null, p: r.p, w: reasonText(r, loc) })),
       history: hist.map((l) => (l === undefined ? '' : l || '?')),
