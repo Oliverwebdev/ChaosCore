@@ -689,6 +689,10 @@
             <label class="muted" for="ovSound" data-i18n="dash.sound">Sound</label>
             <label class="switch"><input id="ovSound" type="checkbox"><span></span></label>
           </div>
+          <div class="row2" style="align-items:center">
+            <label class="muted" for="ovVolume" data-i18n="dash.volume">Lautstärke</label>
+            <input id="ovVolume" type="range" min="0" max="100" step="5">
+          </div>
           <span class="muted" id="ovMsg"></span>
         </div>
       </div>
@@ -1717,6 +1721,8 @@
           <select id="fxDeath" class="ss-input"><option value="stop" data-i18n="dash.fxDeathStop">Effekt endet</option><option value="continue" data-i18n="dash.fxDeathGo">Effekt läuft weiter</option></select></div>
       </div>
       <div class="fx-row" style="margin-top:8px">
+        <div><label class="muted" for="fxSound" data-i18n="dash.fxSound">Klang im Overlay</label>
+          <select id="fxSound" class="ss-input"><option value="" data-i18n="dash.sndDefault">Standard</option><option value="none" data-i18n="dash.sndNone">still</option><option value="alarm" data-i18n="dash.sndAlarm">Alarm</option><option value="heal" data-i18n="dash.sndHeal">Heilung</option><option value="horde" data-i18n="dash.sndHorde">Horde</option><option value="chime" data-i18n="dash.sndChime">Glocke</option><option value="thunder" data-i18n="dash.sndThunder">Donner</option><option value="gift" data-i18n="dash.sndGift">Geschenk</option><option value="drum" data-i18n="dash.sndDrum">Trommel</option></select></div>
         <div><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="fxColorOn"> <span data-i18n="dash.fxOwnColor">Eigene Farbe</span></label><input id="fxColor" type="color" value="#B026FF" style="margin-top:6px"></div>
       </div>
     </details>

@@ -48,7 +48,7 @@ export class EngineBits {
       logger.info(`${item.user} cheert ${bits} Bits -> "${action.title}" (goldener Moment).`);
       this.db.set(dbId, 'running', { started: Date.now() });
       this.goldenEffect(item);
-      this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, bits, fast: true });
+      this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, bits, fast: true });
       await this.finish(item);
       this.emitState();
       return;

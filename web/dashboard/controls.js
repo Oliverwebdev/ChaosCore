@@ -77,13 +77,13 @@ let ovSaveTimer = null;
 async function ovSaveNow(msgId) {
   try {
     await api('overlay', {
-      accent: $('ovAccent').value, sound: $('ovSound').checked, top: $('ovTop').checked, reduceFlash: $('ovReduceFlash').checked,
+      accent: $('ovAccent').value, sound: $('ovSound').checked, volume: Number($('ovVolume').value), top: $('ovTop').checked, reduceFlash: $('ovReduceFlash').checked,
       topCount: Number($('ovTopCount').value), topMode: $('ovTopMode').value, topRotateSec: Number($('ovTopRotateSec').value),
     });
     if ($(msgId)) $(msgId).textContent = tr('dash.ovSaved', 'Gespeichert. Das Overlay in OBS übernimmt es sofort.');
   } catch (e) { if ($(msgId)) $(msgId).textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); else banner(e.message, true); }
 }
-for (const [id, msg] of [['ovAccent', 'ovMsg'], ['ovSound', 'ovMsg'], ['ovTop', 'ovHallMsg'], ['ovTopCount', 'ovHallMsg'], ['ovTopMode', 'ovHallMsg'], ['ovTopRotateSec', 'ovHallMsg'], ['ovReduceFlash', null]]) {
+for (const [id, msg] of [['ovAccent', 'ovMsg'], ['ovSound', 'ovMsg'], ['ovVolume', 'ovMsg'], ['ovTop', 'ovHallMsg'], ['ovTopCount', 'ovHallMsg'], ['ovTopMode', 'ovHallMsg'], ['ovTopRotateSec', 'ovHallMsg'], ['ovReduceFlash', null]]) {
   $(id).addEventListener('change', () => { clearTimeout(ovSaveTimer); ovSaveTimer = setTimeout(() => { ovSaveNow(msg); if (!msg) showToast(tr('dash.layoutSaved', 'Gespeichert.')); }, 250); });
 }
 $('skip').onclick = () => api('skip', {});

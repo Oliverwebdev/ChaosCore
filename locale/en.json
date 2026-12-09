@@ -2797,6 +2797,17 @@
     "rescueSec": "Time (seconds)",
     "rescueCool": "Gap (minutes)",
     "rescueAction": "Rescue",
-    "rescueRunning": "Rescue call running: {got}/{need} help · {s} s left"
+    "rescueRunning": "Rescue call running: {got}/{need} help · {s} s left",
+    "volume": "Volume",
+    "fxSound": "Sound in the overlay",
+    "sndDefault": "Default",
+    "sndNone": "silent",
+    "sndAlarm": "Alarm",
+    "sndHeal": "Healing",
+    "sndHorde": "Horde",
+    "sndChime": "Chime",
+    "sndThunder": "Thunder",
+    "sndGift": "Gift",
+    "sndDrum": "Drum"
   }
 }

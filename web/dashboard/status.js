@@ -14,6 +14,7 @@ function paint(s) {
     const ov = s.state.overlay;
     $('ovAccent').value = s.state.accent || '#B026FF';
     $('ovSound').checked = !!s.state.sound;
+    if (document.activeElement !== $('ovVolume')) $('ovVolume').value = String(s.state.volume ?? 100);
     $('ovTop').checked = !!ov.top;
     $('ovReduceFlash').checked = !!ov.reduceFlash;
     $('ovTopCount').value = ov.topCount;

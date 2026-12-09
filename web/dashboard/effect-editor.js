@@ -346,6 +346,7 @@ const fx = (() => {
     $('fxCat').value = a?.category || ((S.categories || []).includes('medium') ? 'medium' : (S.categories || [])[0]);
     $('fxPrompt').value = a?.prompt || ''; $('fxFlavor').value = a?.flavor || '';
     $('fxPhase').value = a?.phase || 'live'; $('fxDeath').value = a?.onDeath || 'stop';
+    $('fxSound').value = a?.sound || '';
     $('fxColorOn').checked = !!a?.color; $('fxColor').value = a?.color || '#B026FF';
     $('fxCooldown').value = a?.cooldownSec ?? ''; $('fxAccess').value = a?.access || 'everyone';
     const modGame = !!S.game?.blocks && !st.special && (!a || a.game || a.mod);
@@ -410,7 +411,7 @@ const fx = (() => {
     const title = $('fxName').value.trim(), cost = Number($('fxCost').value);
     if (!title || !cost) { msg(tr('dash.fillTitleCost', 'Name und Preis ausfüllen.'), true); return; }
     const extra = { prompt: $('fxPrompt').value.trim(), flavor: $('fxFlavor').value.trim(), phase: $('fxPhase').value, onDeath: $('fxDeath').value,
-      color: $('fxColorOn').checked ? $('fxColor').value : '', cooldownSec: $('fxCooldown').value === '' ? null : Number($('fxCooldown').value), access: $('fxAccess').value };
+      color: $('fxColorOn').checked ? $('fxColor').value : '', sound: $('fxSound').value, cooldownSec: $('fxCooldown').value === '' ? null : Number($('fxCooldown').value), access: $('fxAccess').value };
     if (!st.special) extra.scene = sceneValue();
     const builder = !st.special && !st.mod && st.dirty && st.blocks.length ? specOf() : undefined;
     const game = st.mod ? gamePayload() : null;

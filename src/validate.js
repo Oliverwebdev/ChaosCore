@@ -28,9 +28,11 @@ const ACTION_FIELDS = new Set([
   'direction', // Spiel-Pakete: 'help' (hilft dem Streamer) oder 'harm' (Chaos)
   'core', 'hardcore', // Zomboid: Kern-Effekt (Vorgaben schalten ihn ein), Hardcore-Stufe
   'scene', // Szene: Warnung, Hauptteil, Nachwirkung, Aufräumen (siehe sceneProblem)
+  'sound', // Klang im Overlay (EFFECT_SOUNDS), leer = Standard
   'group', // Wirkungsart von Hand (überschreibt die automatische Einordnung, siehe library.js: KINDS)
 ]);
 export const EFFECT_GROUPS = ['heal', 'gifts', 'zombies', 'body', 'world', 'show'];
+export const EFFECT_SOUNDS = ['none', 'alarm', 'heal', 'horde', 'chime', 'thunder', 'gift', 'drum'];
 const EFFECT_FIELDS = new Set(['steps', 'variants', 'dynamic', 'overlay', 'displayMs', 'options', 'game', 'durationMs', 'combo', 'pool', 'shield', 'strength', 'when']); // game/durationMs: Spiele mit Mod (Project Zomboid)
 export const MAX_VARIANTS = 8;
 export const ON_DEATH = ['stop', 'continue'];
@@ -107,6 +109,7 @@ export function actionProblem(a, ctx) {
   if (a.cooldownSec !== undefined && a.cooldownSec !== null && !intIn(a.cooldownSec, 0, 3600)) return 'braucht einen Cooldown von 0 bis 3600 Sekunden';
   if (a.onDeath !== undefined && !ON_DEATH.includes(a.onDeath)) return `hat eine unbekannte Regel bei Tod "${a.onDeath}"`;
   if (a.direction !== undefined && !['help', 'harm'].includes(a.direction)) return 'hat eine unbekannte Richtung (erlaubt: help, harm)';
+  if (a.sound !== undefined && !EFFECT_SOUNDS.includes(a.sound)) return `hat einen unbekannten Klang (erlaubt: ${EFFECT_SOUNDS.join(', ')})`;
   if (a.group !== undefined && !EFFECT_GROUPS.includes(a.group)) return `hat eine unbekannte Wirkungsart (erlaubt: ${EFFECT_GROUPS.join(', ')})`;
   if (a.builder !== undefined && (!isObj(a.builder) || JSON.stringify(a.builder).length > 4000)) return 'hat einen ungültigen Bauplan';
   if (ctx.strict) {

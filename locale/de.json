@@ -2797,6 +2797,17 @@
     "rescueSec": "Zeit (Sekunden)",
     "rescueCool": "Abstand (Minuten)",
     "rescueAction": "Rettung",
-    "rescueRunning": "Rettungsaufruf läuft: {got}/{need} Hilfe · noch {s} s"
+    "rescueRunning": "Rettungsaufruf läuft: {got}/{need} Hilfe · noch {s} s",
+    "volume": "Lautstärke",
+    "fxSound": "Klang im Overlay",
+    "sndDefault": "Standard",
+    "sndNone": "still",
+    "sndAlarm": "Alarm",
+    "sndHeal": "Heilung",
+    "sndHorde": "Horde",
+    "sndChime": "Glocke",
+    "sndThunder": "Donner",
+    "sndGift": "Geschenk",
+    "sndDrum": "Trommel"
   }
 }

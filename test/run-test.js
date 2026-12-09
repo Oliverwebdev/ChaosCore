@@ -5028,6 +5028,12 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
     await waitFor(() => pzm.st.calls.length >= n0c + 3, 8000, 'Kombi: drei Bausteine nacheinander');
     eq(JSON.stringify(pzm.st.calls.slice(n0c, n0c + 3).map((c) => c.cmd)), '["time","weather","zombies"]');
+    // Klang je Effekt (Overlay) und Lautstärke
+    yes((await api('action/update', { id: cb.id, sound: 'horde' })).json.ok && (await st()).actions.find((a) => a.id === cb.id).sound === 'horde', 'Klang gespeichert');
+    yes((await api('action/update', { id: cb.id, sound: 'quatsch' })).json.ok && (await st()).actions.find((a) => a.id === cb.id).sound === null, 'unbekannter Klang = Standard');
+    const ov0 = (await st()).state;
+    yes((await api('overlay', { accent: ov0.accent, volume: 40 })).json && (await st()).state.volume === 40, 'Lautstärke gespeichert');
+    await api('overlay', { accent: ov0.accent, volume: 100 });
     // Wenn-dann je Schritt: Spiel meldet 12 Uhr, draußen, 0 Zombies -> sonst-Zweig, Dann-Zweig, Schritt entfällt
     eq((await api('action/update', { id: cb.id, modEffect: { combo: [{ game: { cmd: 'message', args: { text: 'a' } }, if: { night: true } }, { game: { cmd: 'message', args: { text: 'b' } } }] } })).status, 400, 'erster Schritt ohne Wenn-dann');
     yes((await api('action/update', { id: cb.id, modEffect: { combo: [{ game: { cmd: 'message', args: { text: 'w1' } } }, { game: { cmd: 'message', args: { text: 'w2' } }, waitMs: 100, if: { night: true }, else: { game: { cmd: 'message', args: { text: 'w2else' } } } }, { game: { cmd: 'message', args: { text: 'w3' } }, if: { outside: true } }, { game: { cmd: 'zombies', args: { count: 2 } }, if: { minZombies: 5 } }] } })).json.ok, 'Wenn-dann gespeichert');

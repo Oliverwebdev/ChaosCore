@@ -286,7 +286,7 @@ async function main() {
     describe: describeAction(a, cfg.server.locale), special: !!(a.effect?.dynamic || a.effect?.overlay),
     plan: isModEffect(a.effect) && rt.engine ? rt.engine.planFor(a) : null, // Mod-Spiele: was im Spiel passiert (mit Balance)
     direction: a.direction || null, // Spiel-Pakete: 'help' | 'harm'
-    wk: isModEffect(a.effect) ? effectKind(a) : null, groupSet: a.group || null, // Wirkungsart (automatisch oder von Hand)
+    sound: a.sound || null, wk: isModEffect(a.effect) ? effectKind(a) : null, groupSet: a.group || null, // Wirkungsart (automatisch oder von Hand)
     game: a.effect?.game ? { cmd: a.effect.game.cmd, args: a.effect.game.args || {}, durationMs: a.effect.durationMs ?? 3000 } : null, // Baustein-Editor
     mod: isModEffect(a.effect) ? { combo: a.effect.combo || null, pool: a.effect.pool || null, shield: a.effect.shield || null, strength: a.effect.strength || 'normal', when: a.effect.when || null, durationMs: a.effect.durationMs ?? 3000 } : null,
     core: !!a.core, hardcore: !!a.hardcore,

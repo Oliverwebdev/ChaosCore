@@ -144,7 +144,7 @@ export class Engine extends EventEmitter {
       brand: this.cfg.overlay.brand, accent: this.cfg.overlay.accent, sound: this.cfg.overlay.sound, gameTheme: getProfile(this.cfg.game.profile).theme || 'default',
       // das Overlay lädt /overlay-asset/sound bzw. /overlay-asset/image nur, wenn
       // hier true steht - sonst bliebe bei jedem Statuswechsel ein unnötiger 404-Request übrig.
-      hasCustomSound: !!this.cfg.overlay.customSound, hasCustomImage: !!this.cfg.overlay.customImage,
+      hasCustomSound: !!this.cfg.overlay.customSound, volume: this.cfg.overlay.volume ?? 100, hasCustomImage: !!this.cfg.overlay.customImage,
       paused: this.paused, chaos: this.goalPercent(),
       // Name/Grundlage des Community-Ziels fürs Overlay/Dashboard -
       // ohne eigenen Namen zeigt das Overlay weiter seinen bisherigen Standardtext.
@@ -518,7 +518,7 @@ export class Engine extends EventEmitter {
     this.lastActivityAt = Date.now();
     if (isGolden(action)) {
       this.goldenEffect(item);
-      this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, bits, fast: true });
+      this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, bits, fast: true });
       await this.finish(item);
       this.emitState();
       return { ...out, queued: true, position: 0 };
@@ -719,7 +719,7 @@ export class Engine extends EventEmitter {
         this.emitState();
         await sleep(eff.displayMs);
       } else {
-        this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, test: !!item.test, fast: true });
+        this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, test: !!item.test, fast: true });
         this.emitState();
       }
     } catch (e) {
@@ -763,7 +763,7 @@ export class Engine extends EventEmitter {
     item.startedAt ??= now;
     if (item.dbId) this.db.set(item.dbId, 'running', { started: now });
     // Bits bekommen einen größeren Auftritt - der Betrag nur beim ersten Abschnitt eines Kaufs.
-    this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, color: cat.color, test: !!item.test,
+    this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, test: !!item.test,
       bits: isBitsItem(item) ? (bm?.part > 0 ? -1 : (item.bits || 0)) : 0, community: item.user === 'Community' && !item.userId });
     // System-Aktionen (Experte) hängen an echten Auslösungen durch Zuschauer - nicht an Tests oder
     // ChaosCore-eigenen Effekten, und bei mehrteiligen Bits-Käufen nur am ersten Abschnitt.

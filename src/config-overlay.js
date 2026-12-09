@@ -16,6 +16,8 @@ export function applyOverlayConfig(cfg, patch) {
   if (!['both', 'today', 'all'].includes(topMode)) throw new Error('Top-Modus muss "both", "today" oder "all" sein.');
   const topRotateSec = Math.min(120, Math.max(4, Number(patch.topRotateSec ?? cfg.overlay.topRotateSec) || 12));
   const historyCount = Math.min(HISTORY_MAX, Math.max(1, Math.round(Number(patch.historyCount ?? cfg.overlay.historyCount) || 5)));
+  const volume = Math.min(100, Math.max(0, Math.round(Number(patch.volume ?? cfg.overlay.volume ?? 100))));
+  if (!Number.isFinite(volume)) throw new Error('Lautstärke muss zwischen 0 und 100 liegen.');
   const topCount = Math.min(15, Math.max(1, Math.round(Number(patch.topCount ?? cfg.overlay.topCount) || 5)));
   Object.assign(cfg.overlay, {
     accent,
@@ -23,7 +25,7 @@ export function applyOverlayConfig(cfg, patch) {
     history: true, // Sichtbarkeit des Verlaufs steuert jetzt overlay.hidden
     top: patch.top !== undefined ? !!patch.top : cfg.overlay.top,
     reduceFlash: patch.reduceFlash !== undefined ? !!patch.reduceFlash : cfg.overlay.reduceFlash,
-    historyCount, topCount, topMode, topRotateSec,
+    historyCount, topCount, topMode, topRotateSec, volume,
   });
   if (patch.history !== undefined) {
     const h = new Set(cfg.overlay.hidden || []);
