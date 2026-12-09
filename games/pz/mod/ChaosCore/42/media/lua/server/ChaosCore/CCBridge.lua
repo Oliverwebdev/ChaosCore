@@ -103,6 +103,13 @@ local function writeStatus()
         hpOk = (function() if not alive then return nil end; local _, ok = C.health(p); return ok == true end)(),
         nearOk = (function() if not alive then return nil end; local _, ok = C.nearCached(p); return ok == true end)(),
         lastSeq = C.lastSeq, missing = C.missing, active = {},
+        -- Spielversion für den Versionswächter in ChaosCore (z. B. "42.21.0"); nil, wenn nicht lesbar
+        gameVersion = C.gameVersion or (function()
+            local ok, v = pcall(function() return tostring(getCore():getGameVersion()) end)
+            if not ok or not v then ok, v = pcall(function() return tostring(getCore():getVersion()) end) end
+            if ok and v and v ~= "nil" then C.gameVersion = string.sub(v, 1, 20) end
+            return C.gameVersion
+        end)(),
         -- Statistik: Zähler seit Spielstart der Mod (ChaosCore rechnet die Unterschiede)
         hours = alive and math.floor(p:getHoursSurvived() * 10) / 10 or 0,
         hour = (function() local ok, v = pcall(function() return math.floor(getGameTime():getTimeOfDay() * 10) / 10 end); return ok and v or -1 end)(),

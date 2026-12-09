@@ -70,6 +70,10 @@ async function loadPz() {
       : !l?.connected ? tr('dash.pzWaiting', 'Warte auf die Mod … (Spielstand mit aktivierter Mod laden)')
         : l.paused ? tr('dash.pzPaused', 'Verbunden – Spiel pausiert')
           : tr('dash.pzConnected', 'Verbunden ✔ · Leben {hp} %').replace('{hp}', l.hp ?? '?');
+    if (l?.connected && l.gameVersion) {
+      const c = l.compat?.level;
+      $('pzLink').textContent += ' · ' + (c === 'untested' ? tr('dash.pzVerNew', 'Spiel {v} (noch nicht geprüft)') : c === 'unsupported' ? tr('dash.pzVerBad', 'Spiel {v} (nicht unterstützt)') : tr('dash.pzVer', 'Spiel {v}')).replace('{v}', l.gameVersion);
+    }
     $('pzTest').disabled = !d.active;
   } catch { /* nächster Versuch */ }
   pzBusy = false;

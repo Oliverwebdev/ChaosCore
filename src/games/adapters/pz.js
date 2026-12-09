@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { compatState } from '../pz-compat.js';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
@@ -188,6 +189,7 @@ export class PzLink extends EventEmitter {
       hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, hour: connected ? s.hour ?? null : null, outside: connected ? s.outside ?? null : null,
       blocks: Array.isArray(s?.blocks) ? s.blocks : null, hours: connected && s.alive ? s.hours ?? null : null, kills: connected && s.alive ? s.kills ?? null : null, missing: s?.missing || [], active: connected ? s.active || [] : [],
       save: connected && typeof s.save === 'string' ? s.save.slice(0, 120) : null, protect: connected && s.protect === true,
+      gameVersion: typeof s?.gameVersion === 'string' ? s.gameVersion.slice(0, 20) : null, compat: compatState(s?.gameVersion),
     };
   }
 

@@ -65,4 +65,18 @@ assert.throws(() => sc.start({ kinds: ['points'], only: ['points:b'], world: 'ex
 const { trackUnavailable } = await import('../src/games/pz-stats.js');
 assert.deepEqual(trackUnavailable(['LevelPerk', 'OnWeaponSwing']).sort(), ['levels', 'shots', 'swings']);
 assert.deepEqual(trackUnavailable({}), []);
+// Versionswächter
+const { compatState, versionBlocks, cmpVersion, PZ_COMPAT } = await import('../src/games/pz-compat.js');
+assert.equal(cmpVersion('42.21.0', '42.3.9'), 1);
+assert.equal(compatState('42.21.0').level, 'ok');
+assert.equal(compatState('42.99.1').level, 'untested');
+assert.equal(compatState('41.78.16').level, 'unsupported');
+assert.equal(compatState(null).level, 'unknown');
+assert.match(versionBlocks('zombies', '41.78.16'), /Build 42/);
+assert.equal(versionBlocks('zombies', '42.21.0'), null);
+assert.equal(versionBlocks('zombies', undefined), null, 'ältere Mod ohne Meldung: nichts sperren');
+PZ_COMPAT.disable.push({ from: '42.30.0', blocks: ['weather'] });
+assert.match(versionBlocks('weather', '42.31.0'), /abgeschaltet/);
+assert.equal(versionBlocks('weather', '42.21.0'), null);
+PZ_COMPAT.disable.pop();
 console.log('RISK-OK');

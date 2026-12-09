@@ -30,6 +30,8 @@ export function healthReport(s, now = Date.now()) {
     if (!l?.connected) add('game', 'warn', 'modOff', '{game}: Die ChaosCore-Mod meldet sich nicht – Spiel starten und die Mod im Spielstand aktivieren (nur Einzelspieler, nicht auf Mehrspieler-Servern)', 'effects', { game: gname });
     else if (l.paused) add('game', 'ok', 'modPaused', '{game}: verbunden, Spiel pausiert – Effekte warten', null, { game: gname });
     else if (!l.alive) add('game', 'warn', 'modDead', '{game}: verbunden, aber keine lebende Spielfigur', 'effects', { game: gname });
+    else if (l.compat?.level === 'unsupported') add('game', 'fail', 'modVersionBad', '{game} {v}: Die ChaosCore-Mod ist für Build 42 gebaut – Effekte werden abgelehnt', 'effects', { game: gname, v: l.compat.version })
+    else if (l.compat?.level === 'untested') add('game', 'warn', 'modVersionNew', '{game} {v}: Diese Spielversion ist noch nicht mit ChaosCore geprüft – Stream-Check in der Testwelt empfohlen', 'effects', { game: gname, v: l.compat.version })
     else if (l.missing?.length) add('game', 'warn', 'modMissing', '{game}: verbunden, {n} Gegenstand/Gegenstände fehlen in dieser Spielversion', 'effects', { game: gname, n: l.missing.length });
     else add('game', 'ok', 'modOk', '{game}: Mod verbunden, Figur lebt', null, { game: gname });
   } else if (s.game?.supportsGsi === false) add('game', 'off', 'gameNoGsi', '{game}: ohne Spielzustand', null, { game: gname });

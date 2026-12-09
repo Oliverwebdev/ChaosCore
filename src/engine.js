@@ -7,6 +7,7 @@ import { getLicenseState } from './license.js';
 import { CHAT_STATS_TRIGGER } from './config.js';
 import { hasGameEffect } from './validate.js';
 import { PZ_BLOCKS, PZ_REASONS, modSupports, withBalance } from './games/pz-blocks.js';
+import { versionBlocks } from './games/pz-compat.js';
 import { applyStrength, isModEffect, pickPool, whenProblem } from './games/pz-effects.js';
 import { getProfile } from './games/index.js';
 import { CHUNK_MS, menuAction, menuChatText, templateTitle } from './bits-menu.js';
@@ -942,6 +943,11 @@ export class Engine extends EventEmitter {
         args = { ...args, allow: true };
       }
       if (isDry(item)) { logger.info(`Trocken - an ${gameName} ginge: ${PZ_BLOCKS[g.cmd]?.label || g.cmd} ${JSON.stringify(args)}`); continue; }
+      const vBlock = versionBlocks(g.cmd, st.gameVersion);
+      if (vBlock) {
+        if (i === 0) return { ok: false, reason: vBlock };
+        logger.warn(`${item.action.title}, Schritt ${i + 1}: ${vBlock}`); continue;
+      }
       if (!modSupports(g.cmd, { blocks: st.blocks, version: st.mod })) {
         const why = 'Die installierte Mod kann diesen Baustein noch nicht – im Dashboard „Neu installieren“';
         if (i === 0) return { ok: false, reason: why };

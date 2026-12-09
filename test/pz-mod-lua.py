@@ -768,6 +768,12 @@ tm = b.get("trackMissing")
 check(isinstance(tm, list) and tm == ["LevelPerk"], f"fehlendes Ereignis gemeldet: {tm}")
 L.execute("Events.LevelPerk = _lp; package.loaded['ChaosCore/CCTrack'] = nil; require 'ChaosCore/CCTrack'")
 
+# Versionswächter: Herzschlag meldet die Spielversion
+L.execute("function getCore() return { getGameVersion = function() return setmetatable({}, { __tostring = function() return '42.21.0' end }) end } end; ChaosCore.gameVersion = nil")
+tick(3.5)
+b = beat()
+check(b.get("gameVersion") == "42.21.0", f"Spielversion im Herzschlag: {b.get('gameVersion')}")
+
 if fails:
     print("PZ-LUA-FAIL")
     for f in fails: print("  -", f)
