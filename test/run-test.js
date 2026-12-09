@@ -3045,7 +3045,7 @@ await t('Overlay-Fenster einzeln ausschalten: gespeichert, im Zustand, im Overla
 await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Banner, Statistik als Spalte, Beispieldaten, kein Überlappen', async () => {
   const d = (await api('overlay/describe')).json;
   eq(JSON.stringify(d.canvas), '{"width":1920,"height":1080}');
-  yes(d.windows.length === 11 && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && d.windows.find((w) => w.id === 'banner').visible && !d.windows.find((w) => w.id === 'chatbox').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
+  yes(d.windows.length === 12 && d.windows.find((w) => w.id === 'situation')?.optIn && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && d.windows.find((w) => w.id === 'banner').visible && !d.windows.find((w) => w.id === 'chatbox').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
   yes(d.hudZones.some((z) => z.id === 'radar') && d.presets.some((p) => p.id === 'banner-stats') && /arrange/.test(d.api.arrange), 'HUD-Zonen, Vorlagen, API-Hinweise');
   eq((await api('overlay/arrange', { preset: 'nope' })).status, 400, 'unbekannte Vorlage');
   eq((await api('overlay/arrange', { visible: ['chaos', 'nope'] })).status, 400, 'unbekanntes Fenster');
@@ -5097,6 +5097,22 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const sl = (await api('twitch/slots')).json;
     yes(sl.connected && sl.limit === 50 && sl.used === mock.st.rewards.length && sl.free === 50 - sl.used && sl.thisGame >= 1 && sl.otherGames === 0 && sl.effects.points >= 60 && sl.used <= 50, JSON.stringify(sl).slice(0, 400));
     yes(sl.plan?.known && sl.plan.tiles.length >= 50 && sl.plan.used === sl.used && sl.plan.tiles.filter((t) => t.state === 'on').every((t) => t.wk && t.id) && !sl.rewards.some((r) => 'id' in r), `Platzplan: ${JSON.stringify(sl.plan).slice(0, 300)}`);
+    // Lagebild: aus dem Herzschlag; kritisch -> Banner zeigt nur Hilfe; Einstellung ändern setzt zurück
+    await waitFor(async () => (await st()).state.situation?.level === 'calm', 8000, 'Lagebild ruhig');
+    const vis0 = (await api('overlay/describe')).json.windows.filter((w) => w.visible).map((w) => w.id);
+    if (!vis0.includes('banner')) await api('overlay/arrange', { visible: [...vis0, 'banner'] }); // frühere Tests können das Banner ausgeschaltet haben
+    const hp0 = pzm.st.hp;
+    pzm.st.hp = 15;
+    await waitFor(async () => (await st()).state.situation?.level === 'critical', 8000, 'Lagebild kritisch bei wenig Leben');
+    const sit = (await st()).state;
+    yes(sit.situation.reasons[0]?.k === 'hp' && /Wenig Leben|Low health/.test(sit.situation.reasons[0].w), `kritisch: ${JSON.stringify(sit.situation).slice(0, 200)}`);
+    yes((sit.overlay.menu || []).length > 0 && !(sit.overlay.menu || []).some((m) => m.dir === 'harm'), `Banner nur Hilfe: ${JSON.stringify(sit.overlay.optIn)} ${JSON.stringify((sit.overlay.menu || []).slice(0, 4))}`);
+    eq((await api('pz', { situation: { chatCooldownSec: 5 } })).status, 400, 'Abstand der Chatzeile geprüft');
+    pzm.st.hp = hp0;
+    yes((await api('pz', { situation: { helpOnlyCritical: true } })).json.ok, 'Einstellung gespeichert');
+    await waitFor(async () => (await st()).state.situation?.level === 'calm', 8000, 'nach Zurücksetzen wieder ruhig');
+    yes((await st()).state.overlay.menu.some((m) => m.dir === 'harm'), 'Banner zeigt wieder Chaos');
+    if (!vis0.includes('banner')) await api('overlay/arrange', { visible: vis0 });
     // Stream-Check: alle eingeschalteten Kanalpunkte-Effekte nacheinander im Spiel, mit Ergebnis je Effekt
     const nCalls0 = pzm.st.calls.length;
     const ck = (await api('pz/check', { kinds: ['points'] })).json;
@@ -5401,6 +5417,11 @@ await t('Überlebens-Chronik: Kopf, beide Seiten, höchstens 80 Zeichen, keine S
 await t('Risikoklassen je Effekt; Stream-Check im echten Spielstand lässt Nicht-Rücksetzbares aus', async () => {
   const r = await run('test/unit-risk.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('RISK-OK'), r.out.slice(-1500));
+});
+
+await t('Lagebild: Stufen, Gründe, fail-closed bei fehlenden Werten, Hysterese, Verlauf, Chatzeile ab Werk aus', async () => {
+  const r = await run('test/unit-situation.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('SITUATION-OK'), r.out.slice(-1500));
 });
 
 await t('Baukasten 2.0: Wenn-dann je Schritt (Prüfung, fail-closed, Klartext, Risiko des sonst-Zweigs)', async () => {

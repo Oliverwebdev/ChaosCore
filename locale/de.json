@@ -179,7 +179,13 @@
     "bnMomentHelp": "{t} würde jetzt helfen",
     "bnMomentHarm": "Zeit für {t}?",
     "pzDeathAfter": "{s} s nach „{effect}“ von {user}.",
-    "pzDeathBy2": "Kurz nach „{effect}“ von {user}."
+    "pzDeathBy2": "Kurz nach „{effect}“ von {user}.",
+    "sitCalm": "Lage: ruhig",
+    "sitTense": "Lage: angespannt",
+    "sitCritical": "Lage: kritisch",
+    "sitHelp": "Jetzt zählt Hilfe.",
+    "sitDemo": "7 Zombies in der Nähe",
+    "sitDemo2": "Blutet"
   },
   "setup": {
     "pageTitle": "ChaosCore · Einrichtung",
@@ -2756,6 +2762,23 @@
     "ifLabel": "Wenn-dann",
     "ifElseNone": "sonst: Schritt fällt aus",
     "ifElsePrefix": "sonst:",
-    "ifHint": "Geprüft, wenn der Schritt dran ist. Fehlt ein Wert (Mod getrennt, Wert nicht lesbar), gilt „nicht erfüllt“."
+    "ifHint": "Geprüft, wenn der Schritt dran ist. Fehlt ein Wert (Mod getrennt, Wert nicht lesbar), gilt „nicht erfüllt“.",
+    "sitHeading": "Lagebild",
+    "sitWhy": "Warum?",
+    "sitRules": "Feste Regeln, keine KI: Leben, Zombies in der Nähe, Blutung, Infektion, Panik, Schmerz und wie schnell das Leben fällt. Hoch geht es sofort, herunter erst nach 15 Sekunden. Fehlen Werte aus dem Spiel, sagt das Lagebild nie „ruhig“.",
+    "sitOn": "Lagebild an",
+    "sitHelpOnly": "In kritischer Lage zeigt das Effekt-Banner nur Hilfe",
+    "sitChat": "Chatzeile, wenn es kritisch wird (höchstens alle 2 Minuten)",
+    "sitCalm": "ruhig",
+    "sitTense": "angespannt",
+    "sitCritical": "kritisch",
+    "sitOff": "aus",
+    "sitNoGame": "kein Spiel",
+    "sitUnknown": "unklar",
+    "sitNothing": "Nichts Auffälliges.",
+    "sitPartial": "Einige Werte aus dem Spiel fehlen gerade.",
+    "sitScore": "Summe {n} · ab 2 angespannt, ab 5 kritisch",
+    "layoutSituation": "Lagebild",
+    "descSituation": "Wie brenzlig es für die Figur gerade ist, mit bis zu drei Gründen. Nur Project Zomboid. Die Regeln stehen unter Live → Lagebild."
   }
 }

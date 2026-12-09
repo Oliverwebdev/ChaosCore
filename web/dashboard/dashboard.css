@@ -966,3 +966,16 @@ body.cockpit .lv-title { font-size: 2.2em; }
 /* Baukasten: Wenn-dann je Schritt */
 .fx-if { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 8px; display: grid; gap: 6px; }
 .fx-if-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* Lagebild */
+.sit-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sit-head h2 { margin: 0; }
+.sit-pill { padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; border: 1px solid var(--line); }
+.sit-pill.calm { background: color-mix(in srgb, #3BA55D 22%, transparent); border-color: #3BA55D; }
+.sit-pill.tense { background: color-mix(in srgb, #D4A72C 25%, transparent); border-color: #D4A72C; }
+.sit-pill.critical { background: color-mix(in srgb, #B3261E 30%, transparent); border-color: #B3261E; }
+.sit-hist { display: inline-flex; gap: 2px; margin-left: auto; }
+.sit-hist i { width: 8px; height: 14px; border-radius: 2px; background: var(--line); }
+.sit-hist i.calm { background: #3BA55D; } .sit-hist i.tense { background: #D4A72C; } .sit-hist i.critical { background: #B3261E; }
+.sit-reasons { margin-top: 6px; min-height: 1.2em; }
+.sit-why ul { margin: 6px 0; padding-left: 18px; }
+.sit-opts { display: grid; gap: 4px; margin-top: 8px; }

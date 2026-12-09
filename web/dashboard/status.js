@@ -20,7 +20,7 @@ function paint(s) {
     $('ovTopMode').value = ov.topMode;
     $('ovTopRotateSec').value = ov.topRotateSec;
     layoutData = { ...(ov.layout || {}) };
-    hiddenPanels = [...(ov.hidden || []), ...(['banner', 'hud', 'chatbox'].filter((id) => !(ov.optIn || []).includes(id)))];
+    hiddenPanels = [...(ov.hidden || []), ...(['banner', 'hud', 'chatbox', 'situation'].filter((id) => !(ov.optIn || []).includes(id)))];
     paintArrange(ov);
     paintStyles(ov);
     paintLayoutEditor();
@@ -155,6 +155,7 @@ function paint(s) {
     if (typeof simLoad === 'function') simLoad(s);
     if (typeof pzsPaint === 'function') pzsPaint(s);
     if (typeof pzToolsPaint === 'function') pzToolsPaint(s);
+    if (typeof situationPaint === 'function') situationPaint(s);
   }
   if (typeof twitchSyncPaint === 'function') twitchSyncPaint(s);
   if (typeof paintObsWhy === 'function') paintObsWhy(s);

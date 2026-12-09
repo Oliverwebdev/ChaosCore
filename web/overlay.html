@@ -380,6 +380,7 @@
   <div id="hud" class="panel"></div>
   <div id="info" class="panel" aria-live="polite"></div>
   <div id="chatbox" class="panel"></div>
+  <div id="situation" class="panel" aria-live="polite"><div class="s-lvl" id="sitLvl"></div><div class="s-why" id="sitWhy"></div><div class="s-help" id="sitHelp"></div></div>
   <div id="hudMoment" class="panel"></div>
   <div id="hudCard" class="panel"></div>
   <div id="conn" class="mono" data-i18n="overlay.disconnected">Verbindung zu ChaosCore getrennt</div>
@@ -408,12 +409,12 @@
 
   // ---------- Panel-Layout (per Drag & Drop im Dashboard verschoben) ----------
   // Fehlt ein Panel in layout, bleibt es bei seiner festen CSS-Position (left/top/right/bottom).
-  const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits', 'banner', 'hud', 'chatbox'];
-  const OPT_IN = ['banner', 'hud', 'chatbox'];
+  const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits', 'banner', 'hud', 'chatbox', 'situation'];
+  const OPT_IN = ['banner', 'hud', 'chatbox', 'situation'];
   // gleiche Werte wie LAYOUT_EDITOR_DEFAULTS im Dashboard (web/dashboard/overlay-layout.js)
-  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
+  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 }, situation: { x: 40, y: 2 } };
   // Project Zomboid: Effekt und Bits höher, die Schnellleiste unten bleibt frei (wie PZ_LAYOUT_DEFAULTS im Dashboard)
-  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 } };
+  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 }, situation: { x: 81.5, y: 2 } };
   let styleSig = '';
   function applyStyles(styles) {
     const sig = JSON.stringify(styles);
@@ -539,7 +540,7 @@
     applyLayout(ov.layout);
     // Das Spieler-HUD lebt von den Spielwerten der Zomboid-Mod; in CS2 gibt es dafür keine Daten
     const noHud = s.gameTheme !== 'zomboid';
-    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || (id === 'hud' && noHud) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
+    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || ((id === 'hud' || id === 'situation') && noHud) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
     applyStyles(ov.styles || {});
     if ($('customCss').textContent !== (ov.customCss || '')) $('customCss').textContent = ov.customCss || '';
     renderHall(s);
@@ -553,6 +554,7 @@
       : (zb ? tr('overlay.dayGoalProgress', 'Tagesziel:') : tr('overlay.contractProgress', 'Daily Contract:')) + ` ${Math.min(c.have, c.target)}/${c.target} ` + tr('overlay.viewers', 'Zuschauer');
     $('contractBar').style.width = Math.min(100, (c.have / Math.max(1, c.target)) * 100) + '%';
 
+    renderSituation(s.situation);
     renderEffect(s.current);
     renderBits(s);
     renderGolden(s.golden);
@@ -564,6 +566,19 @@
     renderBanner(ov.menu, ov.banner);
     HUD.setState(s); HUD.demo(demo); EXTRAS.setState(s);
     scheduleStack(ov.autoStack !== false);
+  }
+
+  // ---------- Lagebild (Zomboid): nur Anzeige; ohne frische Spieldaten verschwindet das Fenster ----------
+  const SIT = { calm: ['overlay.sitCalm', 'Lage: ruhig'], tense: ['overlay.sitTense', 'Lage: angespannt'], critical: ['overlay.sitCritical', 'Lage: kritisch'] };
+  function renderSituation(v) {
+    const box = $('situation');
+    const on = !!(v && v.level);
+    box.classList.toggle('on', on);
+    if (!on) return;
+    box.dataset.level = v.level;
+    $('sitLvl').textContent = tr(...SIT[v.level]);
+    $('sitWhy').textContent = (v.reasons || []).map((r) => r.w).join(' · ');
+    $('sitHelp').textContent = v.level === 'critical' && v.helpOnly ? tr('overlay.sitHelp', 'Jetzt zählt Hilfe.') : '';
   }
 
   // ---------- Beispieldaten: jedes Fenster zeigt etwas, damit man es in OBS anordnen kann ----------
@@ -588,6 +603,7 @@
         helpers: rank([['Lena', 5], ['Mia', 4], ['Noah', 3]]), harmers: rank([['Tom', 4], ['Kai', 3], ['Ben', 2]]), gifters: rank([['Lena', 3]]), zombieSenders: rank([['Tom', 12]]), fatal: rank([['Kai', 1]]), track: {} };
       d.pz = { ...(d.pz || {}), hours: d.pz?.hours || 31, session: demoSes, season: d.pz?.season?.help ? d.pz.season : demoSes };
     }
+    if (pz && !d.situation?.level) d.situation = { level: 'tense', helpOnly: true, reasons: [{ k: 'horde', w: tr('overlay.sitDemo', '7 Zombies in der Nähe') }, { k: 'bleeding', w: tr('overlay.sitDemo2', 'Blutet') }] };
     if (!pz && !d.chaos) d.chaos = 68;
     if (!pz && !((d.factions?.help || 0) + (d.factions?.chaos || 0))) d.factions = { ...(d.factions || {}), help: 12, chaos: 17 };
     if (!d.stats?.active && !d.pz) d.stats = { enabled: true, active: true, show: ['kills', 'deaths', 'kd', 'deathsChaos'], totals: { kills: 18, deaths: 11, kd: 1.64, deathsChaos: 3, deathsNatural: 8 }, torture: [{ name: 'Lena', n: 2 }], overlay: {} };

@@ -38,6 +38,7 @@ import { runChecks } from './checks.js';
 import { stringsFor, normalizeLocale, translateError } from './i18n.js';
 import { splitPage } from './web-pages.js';
 import { WorldEvents, wireWorldEvents } from './world-events.js';
+import { Situation, situationChatLine } from './situation.js';
 import { effectKind } from './library.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
@@ -349,7 +350,7 @@ async function main() {
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
         risk: getProfile(cfg.game.profile).kind === 'mod' ? RISK_TABLES : null, // Risikoklassen der Bausteine (Effekt-Editor)
         itemNames: getProfile(cfg.game.profile).kind === 'mod' ? ITEM_NAMES : null, // lesbare Gegenstandsnamen für den Effekt-Editor
-        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite,
+        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite, situationCfg: cfg.pz.situation,
         check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)
         prices: priceLevels(cfg), // Preisstufen der mitgelieferten Effekte (Kanalpunkte / Bits)
         twitchSync: rt.rewardSync ? rt.rewardSync.state() : null, // großer Twitch-Abgleich (Fortschritt, Bericht)
@@ -479,12 +480,31 @@ async function main() {
       const now = Date.now(); if (h && now - hudPushAt < 900) return; hudPushAt = now; push({ type: 'hud', hud: h });
       const sig = engine.fitSignature(); if (sig !== fitSig) { fitSig = sig; engine.emitState(); } // "Passt gerade" im Schaufenster
     };
+    // Lagebild (situation.js): aus jedem Herzschlag; das Overlay bekommt nur Änderungen (Stufe oder Gründe, höchstens 1×/s)
+    rt.situation = new Situation();
+    engine.situation = rt.situation;
+    let sitSig = '', sitPushAt = 0, sitChatAt = 0;
+    const onSituationBeat = () => {
+      if (!rt.gameLink || cfg.pz?.situation?.enabled === false) return;
+      const v = rt.situation.update(rt.gameLink.status(), rt.gameLink.hud);
+      const sig = `${v.level}|${v.reasons.map((r) => `${r.k}:${r.v ?? ''}`).join(',')}`;
+      const now = Date.now();
+      if (sig !== sitSig && now - sitPushAt >= 1000) { sitSig = sig; sitPushAt = now; engine.emitState(); }
+    };
+    rt.situation.on('change', (ch) => {
+      engine.emitState();
+      const sc = cfg.pz?.situation || {};
+      if (!sc.chat || rt.gameLink?.sim) return; // Chatzeile nur auf Wunsch und nie aus dem Simulator
+      const now = Date.now();
+      const line = situationChatLine(ch, cfg.server.locale);
+      if (line && now - sitChatAt >= (sc.chatCooldownSec || 120) * 1000) { sitChatAt = now; engine.replyChat(line); }
+    });
     rt.applyGameLink = () => {
       const want = getProfile(cfg.game.profile).kind === 'mod';
       const sim = want && rt.sim;
       if (rt.gameLink && !!rt.gameLink.sim !== sim) { rt.gameLink.close(); rt.gameLink = null; push({ type: 'hud', hud: null }); }
       if (want && !rt.gameLink) { rt.gameLink = sim ? new PzSim({ logger }) : new PzLink({ cfg, logger, pendingFile: path.join(DATA, 'pz-pending.json') });
-        rt.gameLink.on('beat', (b) => { if (!b.sim) rt.pzStats.onBeat(b); }); // erfundene Werte nie in die Season
+        rt.gameLink.on('beat', (b) => { if (!b.sim) rt.pzStats.onBeat(b); onSituationBeat(); }); // erfundene Werte nie in die Season
         rt.gameLink.on('hud', onHud);
         rt.gameLink.on('hudEvent', (e) => engine.fx('pz_event', { ev: e, sim: !!rt.gameLink?.sim }));
         rt.gameLink.on('late', (l) => logger.warn(`Project Zomboid: verspätete Quittung für "${l.meta?.title || l.cmd}" (${l.meta?.user || '?'}) - ${l.ok ? 'der Effekt lief doch noch im Spiel, wurde aber schon erstattet' : `abgelehnt (${l.err})`}.`));

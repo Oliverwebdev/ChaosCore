@@ -137,6 +137,20 @@
           </div>
         </div>
       </div>
+      <div class="card full sit-card" id="sitCard" data-only="pz">
+        <div class="sit-head"><h2 data-i18n="dash.sitHeading">Lagebild</h2><span class="sit-pill" id="sitLevel">–</span><span class="sit-hist" id="sitHist" aria-hidden="true"></span></div>
+        <div class="sit-reasons" id="sitReasons" aria-live="polite"></div>
+        <details class="sit-why"><summary data-i18n="dash.sitWhy">Warum?</summary>
+          <ul id="sitWhyList"></ul>
+          <div class="muted" style="font-size:12px" data-i18n="dash.sitRules">Feste Regeln, keine KI: Leben, Zombies in der Nähe, Blutung, Infektion, Panik, Schmerz und wie schnell das Leben fällt. Hoch geht es sofort, herunter erst nach 15 Sekunden. Fehlen Werte aus dem Spiel, sagt das Lagebild nie „ruhig“.</div>
+          <div class="sit-opts">
+            <label class="chk"><input type="checkbox" id="sitOn"> <span data-i18n="dash.sitOn">Lagebild an</span></label>
+            <label class="chk"><input type="checkbox" id="sitHelpOnly"> <span data-i18n="dash.sitHelpOnly">In kritischer Lage zeigt das Effekt-Banner nur Hilfe</span></label>
+            <label class="chk"><input type="checkbox" id="sitChat"> <span data-i18n="dash.sitChat">Chatzeile, wenn es kritisch wird (höchstens alle 2 Minuten)</span></label>
+          </div>
+          <span class="muted" id="sitMsg" role="status"></span>
+        </details>
+      </div>
       <div class="card">
         <h2 style="display:flex;align-items:center;gap:8px"><span data-i18n="dash.lvInbox">Braucht dich</span> <span class="cnt zero" id="lvInboxCount">0</span></h2>
         <div class="inbox" id="lvInbox" data-empty="Alles erledigt - gerade wartet nichts auf dich."></div>
@@ -1749,6 +1763,7 @@
   //@include dashboard/simulate.js
   //@include dashboard/pz-stats.js
   //@include dashboard/pz-tools.js
+  //@include dashboard/situation.js
   //@include dashboard/hud.js
   //@include dashboard/extras.js
   //@include dashboard/library.js

@@ -39,7 +39,7 @@ export function applyOverlayConfig(cfg, patch) {
 // kein feststehendes Panel.
 export const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits'];
 // Fenster, die erst eingeschaltet werden müssen (bestehende Overlays ändern sich nicht von selbst)
-export const OPT_IN_PANELS = ['banner', 'hud', 'chatbox'];
+export const OPT_IN_PANELS = ['banner', 'hud', 'chatbox', 'situation'];
 export const ALL_PANELS = [...LAYOUT_PANELS, ...OPT_IN_PANELS];
 
 // Layout-Positionen (Drag & Drop im Dashboard) übernehmen. layout: { panelId: { x, y, scale } },

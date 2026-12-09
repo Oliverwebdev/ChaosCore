@@ -81,6 +81,7 @@ export const post = {
   },
   '/api/pz': async ({ body, res, json, cfg, rt }) => {
     try { applyPz(cfg, body); } catch (e) { return json(res, 400, { error: e.message }); }
+    if (body.situation !== undefined) rt.situation?.reset();
     rt.applyGameLink?.();
     return json(res, 200, { ok: true, ...pzState(cfg, rt) });
   },

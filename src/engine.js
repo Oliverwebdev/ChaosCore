@@ -112,7 +112,18 @@ export class Engine extends EventEmitter {
     const points = mode === 'bits' ? [] : (this.actions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.system).map((a) => row(a, 'points'));
     const bits = mode === 'points' ? [] : (this.bitsActions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.hardcore).map((a) => row(a, 'bits'));
     const byFit = (x, y) => (!!y.fit - !!x.fit) || x.cost - y.cost;
-    return [...points.sort(byFit), ...bits.sort(byFit)].slice(0, 120);
+    // Lagebild kritisch: nur Hilfe zeigen (lädt nicht zum Draufhauen ein). Einlösen bleibt möglich, die Gnadenregel greift weiter.
+    const helpOnly = this.situationState()?.level === 'critical' && this.cfg.pz?.situation?.helpOnlyCritical !== false;
+    const keep = (x) => !helpOnly || x.dir !== 'harm';
+    return [...points.filter(keep).sort(byFit), ...bits.filter(keep).sort(byFit)].slice(0, 120);
+  }
+
+  // Lagebild für Dashboard und Overlay: nur mit frischem Herzschlag und lebender Figur (sonst nichts statt alter Werte)
+  situationState() {
+    if (!this.situation || this.cfg.pz?.situation?.enabled === false || !this.gameLink) return null;
+    const ls = this.gameLink.status?.() || {};
+    if (!ls.connected || !ls.alive) return null;
+    return { ...this.situation.view(this.cfg.server.locale), helpOnly: this.cfg.pz?.situation?.helpOnlyCritical !== false };
   }
 
   // Signatur der "Passt gerade"-Markierungen: ändert sie sich, bekommt das Overlay den neuen Zustand
@@ -150,6 +161,7 @@ export class Engine extends EventEmitter {
       hall: this.hall,
       hallToday: this.hallToday,
       history: this.history,
+      situation: this.situationState(),
       overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', hud: this.cfg.overlay.hud || null, info: this.cfg.overlay.info || null, chatBox: this.cfg.overlay.chatBox || null, vstyle: this.viewerStyleState?.() || null, customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
       game: { connected: g.connected, live: g.live, mode: g.mode, map: g.map, blockedMode: this.blockedMode() },
       modLog: (this.modLog || []).slice(0, 10),

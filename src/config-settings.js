@@ -2,6 +2,7 @@
 // Aus config.js ausgelagert; config.js reicht alles weiter, Aufrufer importieren wie bisher aus config.js.
 
 import { normalizeAi } from './ai-settings.js';
+import { normalizeSituation } from './situation.js';
 import { CUSTOM_TEXTS, CUSTOM_TEXT_MAX } from './engine-shared.js';
 import { normalizeBitsMenu } from './bits-menu.js';
 import { getProfile, isKnownProfile, profileIds } from './games/index.js';
@@ -313,6 +314,7 @@ export function applyPz(cfg, patch) {
   if (p.mercy !== undefined) cfg.pz.mercy = p.mercy !== false; // Gnadenregel aus = schwerer
   if (p.hardcore !== undefined) cfg.pz.hardcore = normalizeHardcore({ ...cfg.pz.hardcore, ...p.hardcore });
   if (p.overlayLite !== undefined) cfg.pz.overlayLite = p.overlayLite === true;
+  if (p.situation !== undefined) cfg.pz.situation = normalizeSituation(p.situation, cfg.pz.situation); // Lagebild
   if (p.pzDir !== undefined) {
     const d = String(p.pzDir || '').trim();
     if (d && (!path.isAbsolute(d) || d.length > 260)) throw new Error('Bitte den vollständigen Pfad zum Zomboid-Ordner angeben (z. B. C:\\Users\\Name\\Zomboid).');

@@ -179,7 +179,13 @@
     "bnMomentHelp": "{t} would help right now",
     "bnMomentHarm": "Time for {t}?",
     "pzDeathAfter": "{s} s after \"{effect}\" from {user}.",
-    "pzDeathBy2": "Shortly after \"{effect}\" from {user}."
+    "pzDeathBy2": "Shortly after \"{effect}\" from {user}.",
+    "sitCalm": "Situation: calm",
+    "sitTense": "Situation: tense",
+    "sitCritical": "Situation: critical",
+    "sitHelp": "Help counts now.",
+    "sitDemo": "7 zombies nearby",
+    "sitDemo2": "Bleeding"
   },
   "setup": {
     "pageTitle": "ChaosCore · Setup",
@@ -2756,6 +2762,23 @@
     "ifLabel": "If-then",
     "ifElseNone": "otherwise: skip this step",
     "ifElsePrefix": "otherwise:",
-    "ifHint": "Checked when the step's turn comes. If a value is missing (mod disconnected, value unreadable), it counts as \"not met\"."
+    "ifHint": "Checked when the step's turn comes. If a value is missing (mod disconnected, value unreadable), it counts as \"not met\".",
+    "sitHeading": "Situation",
+    "sitWhy": "Why?",
+    "sitRules": "Fixed rules, no AI: health, zombies nearby, bleeding, infection, panic, pain and how fast health drops. It goes up at once and down only after 15 seconds. If values from the game are missing, it never says \"calm\".",
+    "sitOn": "Situation on",
+    "sitHelpOnly": "When critical, the effect banner shows help only",
+    "sitChat": "Chat line when it gets critical (at most every 2 minutes)",
+    "sitCalm": "calm",
+    "sitTense": "tense",
+    "sitCritical": "critical",
+    "sitOff": "off",
+    "sitNoGame": "no game",
+    "sitUnknown": "unclear",
+    "sitNothing": "Nothing unusual.",
+    "sitPartial": "Some values from the game are missing right now.",
+    "sitScore": "Total {n} · tense from 2, critical from 5",
+    "layoutSituation": "Situation",
+    "descSituation": "How dangerous it is for the character right now, with up to three reasons. Project Zomboid only. The rules are under Live → Situation."
   }
 }

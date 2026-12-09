@@ -3,7 +3,7 @@
 // zusammen in EINEM Skript, in dieser Reihenfolge.
 // ---------- Overlay-Layout (Drag & Drop) ----------
 // Standard-Anordnung (2.0): lässt die CS2-Anzeigen frei. Gleiche Werte wie DEFAULT_LAYOUT in web/overlay.html.
-const LAYOUT_EDITOR_DEFAULTS = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
+const LAYOUT_EDITOR_DEFAULTS = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 }, situation: { x: 40, y: 2 } };
 const layoutLabels = () => ({
   chaos: tr('dash.layoutChaos', 'Chaos-Meter'),
   queue: tr('dash.layoutQueue', 'Warteschlange'),
@@ -16,6 +16,7 @@ const layoutLabels = () => ({
   banner: tr('dash.layoutBanner', 'Effekt-Banner'),
   hud: tr('dash.layoutHud', 'Spieler-HUD'),
   chatbox: tr('dash.layoutChat', 'Chat'),
+  situation: tr('dash.layoutSituation', 'Lagebild'),
 });
 // Fenster mit eigenem Aussehen (Session Stats wird unter Statistik gestaltet)
 const STYLE_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'bits'];
@@ -41,7 +42,7 @@ function paintVisibility() {
   const labels = layoutLabels();
   const warnIds = new Set(layoutWarnings().map((w) => w[0]));
   const g = document.documentElement.dataset.game || 'cs2';
-  const ids = Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => id !== 'hud' || g === 'pz');
+  const ids = Object.keys(LAYOUT_EDITOR_DEFAULTS).filter((id) => (id !== 'hud' && id !== 'situation') || g === 'pz');
   $('layoutVisible').replaceChildren(...ids.map((id) => {
     const on = !hiddenPanels.includes(id);
     const cb = el('input', { type: 'checkbox', 'aria-label': tr('dash.selVisible', 'Im Stream sichtbar') + ': ' + labels[id] }); cb.checked = on;
@@ -65,7 +66,7 @@ function paintVisibility() {
 }
 // Ungefähre Größe jedes Fensters im echten Overlay (Pixel bei 1920 x 1080) - damit die Bühne zeigt, wie viel
 // Platz ein Fenster einnimmt, und ob es eine CS2-Anzeige verdeckt.
-const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 80], hud: [300, 230], chatbox: [360, 200] };
+const PANEL_SIZE = { chaos: [300, 72], queue: [300, 220], history: [300, 190], hall: [300, 170], effect: [420, 110], season: [300, 200], stats: [380, 150], bits: [420, 120], banner: [1080, 80], hud: [300, 230], chatbox: [360, 200], situation: [300, 90] };
 const PANEL_DESC = {
   chaos: ['dash.descChaos', 'Füllt sich mit jedem Effekt. Bei 100 % gibt es den Chaos-Overload für alle.'],
   queue: ['dash.descQueue', 'Die nächsten Effekte in der Reihenfolge, in der sie laufen. Bits sind golden markiert.'],
@@ -77,6 +78,7 @@ const PANEL_DESC = {
   bits: ['dash.descBits', 'Erscheint nur, wenn jemand Bits gibt: Premium-Moment, Topf, Mutprobe - in Gold.'],
   banner: ['dash.descBanner', 'Zeigt, was Zuschauer gerade einlösen können: Name, Preis und was der Effekt tut. Als Karte oder als Leiste.'],
   hud: ['dash.descHud', 'Live-Werte der Figur aus Project Zomboid: Leben, Waffe, Zustände, Wunden, Infektion. Was wann erscheint, stellst du unter „Spieler-HUD“ ein.'],
+  situation: ['dash.descSituation', 'Wie brenzlig es für die Figur gerade ist, mit bis zu drei Gründen. Nur Project Zomboid. Die Regeln stehen unter Live → Lagebild.'],
   chatbox: ['dash.descChat', 'Die letzten Chatnachrichten im Bild. Befehle und Bots ausgeblendet, gelöschte Nachrichten verschwinden auch hier. Einschalten unter Einstellungen → Bereiche.'],
 };
 // CS2-Anzeigen (Prozent der Bildfläche) bei Standard-HUD in 16:9
@@ -92,7 +94,7 @@ const PZ_ZONES = [
   ['center', 'dash.zPzCenter', 'Bildmitte (Viewpoint)', 40, 36, 20, 28],
 ];
 // Zomboid: linke Spalte neben der Seitenleiste, rechte vor den Stimmungs-Symbolen, Effekt, Bits und Banner über der Schnellleiste (gleich wie im Overlay)
-const PZ_LAYOUT_DEFAULTS = { ...LAYOUT_EDITOR_DEFAULTS, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 } };
+const PZ_LAYOUT_DEFAULTS = { ...LAYOUT_EDITOR_DEFAULTS, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 }, situation: { x: 81.5, y: 2 } };
 const layoutDefault = (id) => (document.documentElement.dataset.game === 'pz' ? PZ_LAYOUT_DEFAULTS : LAYOUT_EDITOR_DEFAULTS)[id];
 const hudZones = () => (document.documentElement.dataset.game === 'pz' ? PZ_ZONES : CS2_ZONES);
 let layoutSel = 'effect';
@@ -253,7 +255,7 @@ function paintLayoutEditor() {
   const nodes = hudZones().map(([, key, fb, x, y, w, h]) => el('div', { class: 'zone', style: `left:${x}%;top:${y}%;width:${w}%;height:${h}%` }, tr(key, fb)));
   const g = document.documentElement.dataset.game || 'cs2';
   for (const id of Object.keys(LAYOUT_EDITOR_DEFAULTS)) {
-    if (id === 'hud' && g !== 'pz') continue;
+    if ((id === 'hud' || id === 'situation') && g !== 'pz') continue;
     const r = panelRect(id);
     const off = hiddenPanels.includes(id);
     const box = el('div', { class: 'win' + (id === layoutSel ? ' sel' : '') + (off ? ' off' : '') + (warnIds.has(id) ? ' warn' : '') + (id === 'bits' ? ' gold' : ''),
