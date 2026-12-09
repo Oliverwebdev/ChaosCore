@@ -278,7 +278,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.5.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.6.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -410,7 +410,7 @@ def run(cmd, args):
     return results().get(seq[0])
 write_cmds("S3", []); tick()
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.5.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+check(st["mod"] == "1.6.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
 r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
 check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
 r = run("noise", {"radius": 30, "sound": ["Nope"]})

@@ -208,3 +208,26 @@ nachgebaute Twitch getestet.
 | 10.9 | Effekte → Bibliothek und Effekt-Editor | Jeder Effekt zeigt eine Risikoklasse (harmlos, läuft aus, bleibt im Spiel, kritisch); die Klasse passt zum Gefühl | |
 | 10.10 | ChaosCore während eines laufenden Effekts hart beenden (Task-Manager), neu starten | Effekte, die im Spiel schon gewirkt haben, werden nicht erstattet; nur die nicht gelaufenen | |
 | 10.11 | Zombie-Effekte „Einfrieren“ und „Schwarmwissen“ in voller Stadt (z. B. Louisville-Rand), FPS beobachten | Kein spürbares Ruckeln; sonst FPS-Wert notieren | |
+
+## 11. Vision: Übersicht, Baukasten 2.0, Lagebild, Die Welt erinnert sich, Meine Layouts (Mod 1.6.0)
+
+Mod vorher neu installieren (Einstellungen → Project Zomboid → „Neu installieren“, Zomboid geschlossen). Alles hier
+ist bisher nur gegen die Lua-Attrappe, den Simulator und das nachgebaute Twitch getestet.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 11.1 | Effekte → Liste: Chips der Wirkungsarten anklicken | Nur Effekte dieser Art; „an/gesamt“ stimmt; ein im Editor gesetzter Typ (Feld „Wirkungsart“) gewinnt | |
+| 11.2 | Effekte → Vorbereitung → Twitch-Plätze | 50 Felder, belegt/frei/anderes Spiel passend zu Twitch (Creator-Dashboard vergleichen); Klick springt zum Effekt | |
+| 11.3 | Bibliothek → Rotation mit „gemischt“ | Die gewählten Effekte verteilen sich über die Wirkungsarten, nicht 5× Zombies | |
+| 11.4 | Effekt-Editor → Kombi, Schritt 2 „wenn mind. 5 Zombies, sonst Heilung“; einmal mit Horde, einmal ohne auslösen | Mit Horde läuft Schritt 2, ohne Horde der Sonst-Schritt; Zeitleiste im Editor passt zum Ablauf | |
+| 11.5 | Live: Lagebild beim Kämpfen, Bluten, wenig Leben | ruhig → angespannt → kritisch passend; fällt erst nach etwa 15 s zurück; Spiel pausiert/Hauptmenü: „kein Spiel“, nie „ruhig“ | |
+| 11.6 | Lagebild kritisch, Effekt-Banner an | Banner zeigt nur Hilfe-Effekte; Overlay-Fenster „Lagebild“ (Studio einschalten) zeigt Stufe und Gründe | |
+| 11.7 | Rettungsaufruf einschalten (3 Hilfe, 60 s), Lage kritisch werden lassen | Overlay „HILFE!“ mit Countdown, Chatzeile; nach 3 Hilfe-Einlösungen „RETTUNG KOMMT“ und Erste Hilfe läuft; ohne Hilfe nach 60 s Abbruchzeile; 20 Min. kein neuer Aufruf | |
+| 11.8 | Effekt mit Sound „Alarm“ (Editor → Sound), Lautstärke im Overlay auf 30 % | Ton in OBS hörbar, leiser als vorher; ohne eigenen Sound bleibt der bisherige Ton | |
+| 11.9 | Community → Legenden; im Chat `!legende <name>` | Titel stimmen mit dem Verlauf (z. B. 25× Hilfe = Schutzengel); Text unter 500 Zeichen | |
+| 11.10 | Geschenk-Effekt mit Widmung (z. B. „{user}s Axt“), damit 10 Zombies töten | Overlay-Zeile „⚔ …s Axt: 10 Zombies erledigt“ und Chatzeile; Community → Legenden → Gegenstände zeigt den Stand | |
+| 11.11 | Dieselbe Axt bis zum Zerbrechen benutzen | Einmal „🪦 …s Axt fiel nach N Zombies“, N stimmt ungefähr mit dem Spiel; Speichern/Laden zählt weiter (ModData) | |
+| 11.12 | KI-Texte (Einstellungen → KI, „Lage-Satz“, experimentell) mit verbundener KI | Lage-Satz passt zur Lage, nie erfundene Werte; ohne Antwort binnen 3 s erscheint der Vorlagen-Satz; ab Werk aus | |
+| 11.13 | Overlay → Studio → „Aktuelles Bild speichern als“ zwei Layouts, dann umschalten | OBS zeigt sofort das andere Layout (Positionen, Fenster, Aussehen); nach Neustart von ChaosCore sind beide noch da | |
+| 11.14 | Doppelklick auf `scripts\Release-signieren.bat` bei einem neuen, unsignierten Release | Findet das Release, prüft alle Dateien, fragt nach, signiert, lädt hoch und meldet „Nachgeprüft: gültig“; ohne gh klare Anleitung zum Hochladen von Hand | |
+| 11.15 | Optional: `node scripts\release-sign.mjs remember`, danach die .bat erneut | Kein Passwort mehr nötig; `forget` löscht es wieder | |

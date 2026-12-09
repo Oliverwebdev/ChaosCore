@@ -229,6 +229,16 @@ Nachruf, dieser Stream oder Season), „Alles zurücksetzen“ alle drei. Gezäh
 - **Spenderspuren:** Geschenke tragen den Namen des Zuschauers („Annas Verband“), ab Mod 1.4.1 auch der
   Versorgungsabwurf („Annas Vorräte“). Im Effekt-Editor heißt das Feld „Name“, `{user}` wird durch den
   Zuschauernamen ersetzt (höchstens 25 Zeichen, ohne Steuerzeichen).
+- **Gegenstände mit Geschichte (ab Mod 1.6.0):** Ein gewidmeter Gegenstand zählt, wie viele Zombies mit ihm
+  fallen. Bei 10, 25, 50, 100 … und wenn er zerbricht, erscheint eine Zeile im Overlay und im Chat („Annas Axt
+  fiel nach 41 Zombies. Danke, Anna.“). Der Zähler steckt im Gegenstand selbst und überlebt Speichern und Laden.
+  Abschalten unter Community → Legenden.
+- **Lagebild:** ruhig, angespannt oder kritisch aus festen Regeln (Leben, Zombies in der Nähe, Blutung,
+  Infektion, Panik, Schmerz, wie schnell das Leben fällt). In kritischer Lage zeigt das Effekt-Banner nur Hilfe.
+  Optional: eigenes Overlay-Fenster, Chatzeile, **Rettungsaufruf** (Countdown, in dem Zuschauer gemeinsam
+  Hilfe einlösen; ab Werk aus) und ein von der KI formulierter Lage-Satz (experimentell, ab Werk aus).
+- **Legenden:** Zuschauer verdienen Titel aus dem, was im Spiel passiert ist (Lebensretter, Nemesis,
+  Stammgast, Schutzengel, Chaosstifter, Gönner). Im Chat mit `!legende`.
 
 ## Overlay und Clips
 

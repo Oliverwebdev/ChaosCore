@@ -2305,7 +2305,7 @@
     "hudMomentSec": "Moment pop-up (sec.)",
     "hudMoments": "Show moments (new wound, infection, low health)",
     "hudNeed": "Moodles “on demand” from level",
-    "hudNoData": "No values yet: start the game (mod 1.5.0) or turn on the simulator under Effects → Try it.",
+    "hudNoData": "No values yet: start the game (mod 1.6.0) or turn on the simulator under Effects → Try it.",
     "hudShowFigure": "Show character card",
     "hudShowFile": "Show survival file",
     "hudZombies": "Zombies “on demand” from",

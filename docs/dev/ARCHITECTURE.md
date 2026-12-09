@@ -36,6 +36,8 @@ GitHub (Updates) und optional dem KI-/Upload-Anbieter des Streamers.
 | Einstellungen | `config.js` + `config-overlay.js`, `config-settings.js`, `config-actions.js`, `config-profile.js` | Pfade, Standardwerte, Laden/Speichern; Overlay, Streamer-Einstellungen, Aktionen/Bits-Stufen, Profil-Export/-Import. `config.js` exportiert alles weiter – Aufrufer importieren nur `config.js`. |
 | Daten | `db.js`, `atomic-file.js`, `secret-store.js`, `backups.js` | SQLite mit Migrationen, absturzsicheres Schreiben, verschlüsselte Zugangsdaten, Sicherungen. |
 | Diagnose | `health.js`, `checks.js`, `log.js` | Ampel pro Dienst, Systemprüfungen, Protokoll ohne Geheimnisse. |
+| Lage und Erinnerung | `situation.js`, `rescue.js`, `world-events.js`, `item-stories.js`, `ai-texts.js` | Lagebild aus festen Regeln (fail-closed), Rettungsaufruf, Ereignis-Schicht mit Legenden, Gegenstände mit Geschichte, experimentelle KI-Formulierung (nur Text, nie Entscheidungen). Server verdrahtet sie in `server.js` am Herzschlag. |
+| Übersicht | `library.js` (`effectKind`, `pickRotation`, `slotPlan`) | Wirkungsarten, gemischte Rotation, Platzplan der 50 Twitch-Plätze. |
 
 ## 3. Lebenslauf einer Einlösung
 
@@ -145,10 +147,14 @@ Wiederherstellung nach einem Absturz. Alles Spielspezifische bleibt in dieser Da
 - Alles unter `data/` (bzw. `UCC_DATA_DIR`). Einstellungsdateien werden atomar geschrieben
   (Zwischendatei, `fsync`, Umbenennen) mit `.bak`; eine kaputte Datei wird beim Start aus der
   Sicherung geholt und als `.broken-<Zeit>` aufbewahrt.
+- Eigene Overlay-Layouts (`cfg.overlay.saved`, höchstens 12) sind Schnappschüsse ohne eigenes CSS und ohne
+  Dateien; beim Laden wird jedes Feld neu geprüft (`config-overlay.js`).
+- Gegenstände mit Geschichte: Spender, Name und Kill-Zähler stehen in der ModData des Gegenstands im Spielstand
+  (`ccGiver`, `ccName`, `ccKills`, `ccFallen`); die Mod meldet Meilensteine im Herzschlag (`stories`).
 - Zugangsdaten (Twitch, OBS, KI, Uploads) unter Windows per DPAPI verschlüsselt; Klartext wird in
   der Diagnose gemeldet.
 - Ereignis-Schicht (`src/world-events.js`, Tabelle `world_events`): feste Ereignisarten (effect, gift,
-  rescue, death, day) mit festen Feldern, 365 Tage / höchstens 50 000 Einträge, nie aus Simulationen.
+  rescue, death, day, save, item) mit festen Feldern, 365 Tage / höchstens 50 000 Einträge, nie aus Simulationen.
   Grundlage für Zuschauer-Legenden und Gegenstände mit Geschichte. Eigenständige neue Tabellen wie diese
   entstehen mit `CREATE TABLE IF NOT EXISTS` im Modul, damit ältere Versionen die Datenbank weiter öffnen.
 - SQLite (`node:sqlite`): Änderungen an bestehenden Tabellen nur als neue Migration in `db.js: MIGRATIONS`
