@@ -1900,6 +1900,17 @@ await t('Signier-Werkzeug: Schlüssel mit Passwort, prüft Release-Dateien vor d
     gh.sums = null;
     r = await run('scripts/release-sign.mjs', ['sign', 'v1.1.0', '--key', keyFile, '--yes', '--out', out + '3'], { ...env, CHAOSCORE_KEY_PASSPHRASE: 'falsch-falsch-falsch' });
     yes(r.code === 1 && /Passwort falsch/.test(r.out), r.out);
+    // Ein-Klick (Release-signieren.bat): sucht das neueste unsignierte Release, auch hinter einem signierten
+    gh.releases = [ghRelease('v1.2.0', true, true), ghRelease('v1.1.0', false, false)];
+    r = await run('scripts/release-sign.mjs', ['auto', '--key', keyFile, '--yes', '--out', out + '4'], env);
+    yes(r.code === 0 && /Release v1\.1\.0/.test(r.out) && fs.existsSync(out + '4'), r.out);
+    gh.releases = [ghRelease('v1.2.0', true, true)];
+    r = await run('scripts/release-sign.mjs', ['auto', '--key', keyFile, '--yes', '--out', out + '5'], env);
+    yes(r.code === 0 && /Nichts zu tun/.test(r.out) && !fs.existsSync(out + '5'), r.out);
+    if (process.platform !== 'win32') yes((await run('scripts/release-sign.mjs', ['remember', '--key', keyFile], env)).code === 1, 'Passwort merken nur unter Windows');
+    yes(/kein Passwort gemerkt/.test((await run('scripts/release-sign.mjs', ['forget', '--key', keyFile], env)).out), 'forget ohne gemerktes Passwort');
+    const bat = fs.readFileSync(path.join(ROOT, 'scripts', 'Release-signieren.bat'), 'utf8');
+    yes(/release-sign\.mjs auto --upload/.test(bat) && /\r\n/.test(bat), 'Ein-Klick-Datei ruft auto --upload auf (Windows-Zeilenenden)');
   } finally { gh.releases = []; gh.sums = null; }
   yes(/\*\.pem/.test(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')), 'Schlüsseldateien sind von Git ausgeschlossen');
 });
