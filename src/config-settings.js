@@ -2,6 +2,9 @@
 // Aus config.js ausgelagert; config.js reicht alles weiter, Aufrufer importieren wie bisher aus config.js.
 
 import { normalizeAi } from './ai-settings.js';
+import { normalizeSituation } from './situation.js';
+import { normalizeRescue } from './rescue.js';
+import { normalizeItemStories } from './item-stories.js';
 import { CUSTOM_TEXTS, CUSTOM_TEXT_MAX } from './engine-shared.js';
 import { normalizeBitsMenu } from './bits-menu.js';
 import { getProfile, isKnownProfile, profileIds } from './games/index.js';
@@ -167,7 +170,8 @@ export function applyLocalClips(cfg, patch) {
 export function applyAi(cfg, patch) {
   // Anbieter, Adresse und Fähigkeiten ändern sich nur über "Verbinden" (ai.js), nicht hier.
   const p = patch && typeof patch === 'object' ? patch : {};
-  const allowed = Object.fromEntries(['analyze', 'apply', 'uploads', 'maxPerStream', 'tone', 'lang', 'model'].filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
+  const allowed = Object.fromEntries(['analyze', 'apply', 'uploads', 'maxPerStream', 'tone', 'lang', 'model', 'texts'].filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
+  if (allowed.texts !== undefined) allowed.texts = { ...(cfg.ai.texts || {}), ...(allowed.texts && typeof allowed.texts === 'object' ? allowed.texts : {}) };
   cfg.ai = normalizeAi({ ...cfg.ai, ...allowed });
   saveConfig(cfg);
   return cfg.ai;
@@ -313,6 +317,9 @@ export function applyPz(cfg, patch) {
   if (p.mercy !== undefined) cfg.pz.mercy = p.mercy !== false; // Gnadenregel aus = schwerer
   if (p.hardcore !== undefined) cfg.pz.hardcore = normalizeHardcore({ ...cfg.pz.hardcore, ...p.hardcore });
   if (p.overlayLite !== undefined) cfg.pz.overlayLite = p.overlayLite === true;
+  if (p.rescue !== undefined) cfg.pz.rescue = normalizeRescue(p.rescue, cfg.pz.rescue); // Rettungsaufruf
+  if (p.itemStories !== undefined) cfg.pz.itemStories = normalizeItemStories(p.itemStories, cfg.pz.itemStories, true); // Gegenstände mit Geschichte
+  if (p.situation !== undefined) cfg.pz.situation = normalizeSituation(p.situation, cfg.pz.situation); // Lagebild
   if (p.pzDir !== undefined) {
     const d = String(p.pzDir || '').trim();
     if (d && (!path.isAbsolute(d) || d.length > 260)) throw new Error('Bitte den vollständigen Pfad zum Zomboid-Ordner angeben (z. B. C:\\Users\\Name\\Zomboid).');

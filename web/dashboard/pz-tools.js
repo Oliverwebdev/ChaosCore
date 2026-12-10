@@ -15,7 +15,8 @@ function pzToolsPaint(s) {
   const n = (st) => items.filter((i) => i.status === st).length;
   $('chkSum').textContent = !items.length ? ''
     : c.running ? tr('dash.chkRunning', 'Läuft: {d} von {n} geprüft …').replace('{d}', items.length - n('wait') - n('run')).replace('{n}', items.length)
-      : tr('dash.chkDone', '{ok} wirken · {guard} von Schutzregeln verhindert · {fail} Probleme').replace('{ok}', n('ok')).replace('{guard}', n('guard')).replace('{fail}', n('fail'));
+      : tr('dash.chkDone', '{ok} wirken · {guard} von Schutzregeln verhindert · {fail} Probleme').replace('{ok}', n('ok')).replace('{guard}', n('guard')).replace('{fail}', n('fail'))
+        + (items.some((i) => i.testOnly) ? ' · ' + tr('dash.chkTestOnly', '{n} nur in der Testwelt prüfbar').replace('{n}', items.filter((i) => i.testOnly).length) : '');
   $('chkSum').className = 'chk-sum' + (!c.running && items.length ? (n('fail') ? ' bad' : ' good') : '');
   const pr = c.protect, cl = c.cleanup || {};
   $('chkProtect').hidden = !pr;
@@ -53,7 +54,8 @@ async function loadSlots() {
   $('slotsMsg').textContent = tr('dash.checking', 'Prüfe …');
   try {
     const r = await api('twitch/slots');
-    if (!r.connected) { $('slotsMsg').textContent = r.error || tr('dash.slotsOffline', 'Twitch nicht verbunden – Plätze unbekannt.'); return; }
+    paintPlan(r.plan);
+    if (!r.connected) { $('slotsMsg').textContent = (r.error || tr('dash.slotsOffline', 'Twitch nicht verbunden – Plätze unbekannt.')) + ' ' + tr('dash.planOffline', 'Der Platzplan zeigt deshalb nur deine eingeschalteten Effekte.'); return; }
     const seg = (cls, n, label) => (n > 0 ? el('i', { class: cls, style: `flex:${n}`, title: `${label}: ${n}` }) : '');
     const thisOff = r.thisGame - r.thisGameOn;
     $('slotsBar').replaceChildren(seg('on', r.thisGameOn, 'an'), seg('off', thisOff, 'aus'), seg('other', r.otherGames, 'andere Spiele'), seg('foreign', r.foreign, 'ohne Zuordnung'), seg('outside', r.outside || 0, 'nicht von ChaosCore'), seg('free', r.free, 'frei'));
@@ -75,6 +77,27 @@ async function loadSlots() {
   } catch (e) { $('slotsMsg').textContent = e.message; }
 }
 
+// ---- Platzplan: 50 Felder, je Feld ein Twitch-Platz; darunter der Katalog (was gerade keinen Platz belegt) ----
+const PLAN_STATE = { on: ['dash.planOn', 'an'], off: ['dash.planOff', 'auf Twitch, aus'], wait: ['dash.planWait', 'eingeschaltet, noch nicht auf Twitch'], other: ['dash.slotsOwnOther', 'anderes Spiel'], foreign: ['dash.slotsOwnForeign', 'ohne Zuordnung'], outside: ['dash.slotsOwnOutside', 'nicht von ChaosCore'], free: ['dash.planFree', 'frei'] };
+function paintPlan(p) {
+  if (!p) return;
+  const open = (t) => { const a = (lastStatus?.actions || []).find((x) => x.id === t.id); if (a) fx.open('points', a); };
+  $('slotGrid').replaceChildren(...p.tiles.map((t, i) => {
+    const st = tr(...PLAN_STATE[t.state] || ['', t.state]);
+    const label = t.state === 'free' ? `${i + 1}: ${st}` : `${i + 1}: ${t.title || ''}${t.cost ? ` (${t.cost})` : ''} · ${t.wk ? tr('dash.wk_' + t.wk, t.wk) + ' · ' : ''}${st}${t.over ? ' · ' + tr('dash.planOver', 'passt nicht mehr') : ''}`;
+    const cls = `slot s-${t.state}${t.wk ? ` wk-${t.wk}` : ''}${t.over ? ' over' : ''}${t.dir ? ` dir-${t.dir}` : ''}`;
+    return t.id ? el('button', { type: 'button', class: cls, role: 'listitem', title: label, 'aria-label': label, onclick: () => open(t) }, t.over ? '!' : '')
+      : el('span', { class: cls, role: 'listitem', title: label, 'aria-label': label });
+  }));
+  const kinds = Object.entries(p.catalog).filter(([, c]) => c.all);
+  $('slotCatalog').replaceChildren(
+    el('div', { class: p.over ? 'warn' : 'muted' }, p.over
+      ? tr('dash.planOverMsg', '{n} eingeschaltete Effekte passen nicht mehr auf Twitch. Schalte so viele aus oder lösche fremde Belohnungen.').replace('{n}', p.over)
+      : tr('dash.planSum', '{used} von {limit} Plätzen belegt, {free} frei.').replace('{used}', p.used).replace('{limit}', p.limit).replace('{free}', p.free)),
+    kinds.length ? el('div', { class: 'chips' }, el('span', { class: 'muted' }, tr('dash.planCatalog', 'Nicht auf Twitch (aus):')),
+      ...kinds.map(([k, c]) => el('button', { type: 'button', class: `opt wk-${k}`, title: tr('dash.planCatalogHint', 'In der Effektliste zeigen'), onclick: () => showKindInList(k) }, `${tr('dash.wk_' + k, k)} ${c.off}`))) : '');
+}
+
 // ---- Effekt-Tests: Teststand je Effekt, von Hand markieren, Fehlerhafte pausieren, Testwelt ----
 const segVal = (id, attr) => $(id).querySelector('button.on')?.dataset[attr];
 const segInit = (id, onPick) => $(id).addEventListener('click', (e) => {
@@ -94,7 +117,13 @@ function paintWorld() {
   $('chkWorldInfo').textContent = test
     ? (tw ? tr('dash.chkWorldIs', 'Testwelt: „{w}“.').replace('{w}', tw) + (save && save !== tw ? ' ' + tr('dash.chkWorldOther', 'Geladen ist gerade „{s}“ – bitte die Testwelt laden.').replace('{s}', save) : '')
       : tr('dash.chkWorldNone', 'Noch keine Testwelt gemerkt. Neue Welt in Project Zomboid anlegen (z. B. „ChaosCore-Test“), laden und hier merken – oder einfach starten, dann merkt ChaosCore die geladene Welt.'))
-    : tr('dash.chkWorldExplain', 'Dein echter Spielstand: Die Figur ist geschützt, Lärm und Hubschrauber locken keine echten Zombies an, und am Ende wird alles zurückgesetzt (Werte, Wunden, Uhrzeit, Wetter, Waffenzustand, Batterien, Geschenke, Zombies, Fahrzeuge, Feuer).');
+    : tr('dash.chkWorldExplain', 'Dein echter Spielstand: Die Figur ist geschützt, Lärm und Hubschrauber locken keine echten Zombies an, und am Ende wird alles zurückgesetzt (Werte, Wunden, Uhrzeit, Wetter, Waffenzustand, Batterien, Geschenke, Zombies, Fahrzeuge, Feuer). Effekte, die den Spielstand dauerhaft ändern (Umgebung, Fahrzeugschäden, Kleidung ablegen, Frisur, Erfahrung), lässt der Check hier aus – die prüft nur die Testwelt.');
+}
+const RISK_TXT = { harmless: ['dash.riskHarmless', 'harmlos'], expires: ['dash.riskExpires', 'läuft aus'], lasting: ['dash.riskLasting', 'bleibt im Spiel'], critical: ['dash.riskCritical', 'kritisch'] };
+function riskLabel(k) { const t = RISK_TXT[k]; return t ? tr(t[0], t[1]) : ''; }
+function riskHint(r) {
+  return r.undo === false ? tr('dash.riskNoUndo', 'Ändert den Spielstand dauerhaft – der Stream-Check prüft ihn nur in der Testwelt.')
+    : r.risk === 'critical' ? tr('dash.riskCriticalHint', 'Kann die Figur ernsthaft gefährden (Zombies, Schaden, Feuer). Die Gnadenregel bremst ihn.') : '';
 }
 function paintTests() {
   if (!tests) return;
@@ -110,7 +139,7 @@ function paintTests() {
   $('testsList').replaceChildren(...rows.slice(0, 400).map((r) => el('li', { class: `chk-${r.stale ? 'wait' : r.status === 'untested' ? 'wait' : r.status}${r.held ? ' held' : ''}` },
     el('span', { class: 'chk-ico' }, r.stale ? '↻' : TEST_ICON[r.status] || '?'),
     el('div', {},
-      el('b', {}, r.title), el('span', { class: 'muted' }, ` · ${r.kind === 'bits' ? `${r.cost} Bits` : `${r.cost} ${tr('dash.thPoints', 'Punkte')}`}${r.enabled ? '' : ' · ' + tr('dash.off', 'aus')}${r.held ? ' · ⏸ ' + tr('dash.testsHeld', 'pausiert') : ''}`),
+      el('b', {}, r.title), r.risk ? el('span', { class: `risk risk-${r.risk}`, title: riskHint(r) }, riskLabel(r.risk)) : '', el('span', { class: 'muted' }, ` · ${r.kind === 'bits' ? `${r.cost} Bits` : `${r.cost} ${tr('dash.thPoints', 'Punkte')}`}${r.enabled ? '' : ' · ' + tr('dash.off', 'aus')}${r.held ? ' · ⏸ ' + tr('dash.testsHeld', 'pausiert') : ''}`),
       el('small', {}, r.status === 'untested' ? tr('dash.testsUntested', 'noch nicht geprüft') : `${r.stale ? tr('dash.testsStale', 'geändert seit dem Test') + ' · ' : ''}${how[r.how] || ''} ${when(r.at)}${r.detail && r.detail !== '{}' ? ' · ' + r.detail : ''}`),
       el('span', { class: 'tests-acts' },
         btn('✔', tr('dash.testsMarkOk', 'Im Spiel gesehen: wirkt'), () => markTest(r, 'ok')),

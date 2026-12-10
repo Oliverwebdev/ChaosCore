@@ -46,7 +46,7 @@ export const CHAT_TEXT = {
     en: (u, total, chaos, fav) => `@${u}: ${total} actions triggered, ${chaos} Chaos points collected${fav ? `, favorite effect: ${fav}` : ''}.`,
   },
   // Tod durch einen Zuschauer-Effekt (soll Lust auf mehr Chaos machen).
-  chaosDeath: { de: (u, t) => `💀 ${u} hat den Streamer mit „${t}“ erledigt!`, en: (u, t) => `💀 ${u} took the streamer out with "${t}"!` },
+  chaosDeath: { de: (u, t) => `💀 Kurz nach „${t}“ von ${u} war es vorbei!`, en: (u, t) => `💀 Shortly after "${t}" from ${u} it was over!` },
   credit: {
     de: (u, what) => `💜 @${u}: ${what} bleiben dir gutgeschrieben und laufen später weiter.`,
     en: (u, what) => `💜 @${u}: ${what} stay credited to you and will run later.`,

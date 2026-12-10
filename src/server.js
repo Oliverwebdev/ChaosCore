@@ -36,7 +36,12 @@ import { Setup, openExternal } from './setup-core.js';
 import { findCs2CfgDir, installCs2Files, cs2FilesInstalled } from './cs2.js';
 import { runChecks } from './checks.js';
 import { stringsFor, normalizeLocale, translateError } from './i18n.js';
-import { renderPage } from './web-pages.js';
+import { splitPage } from './web-pages.js';
+import { WorldEvents, wireWorldEvents } from './world-events.js';
+import { Situation, situationChatLine } from './situation.js';
+import { RescueCall, rescueChatLine } from './rescue.js';
+import { phrase, situationPrompt, situationTemplate } from './ai-texts.js';
+import { effectKind } from './library.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
 import { switchGame } from './game-switch.js';
 import { PzLink } from './games/adapters/pz.js';
@@ -47,12 +52,13 @@ import { AutoPause } from './auto-pause.js';
 import { chatForOverlay } from './overlay-extras.js';
 import { PzStats } from './games/pz-stats.js';
 import { chronicleText } from './games/pz-chronicle.js';
+import { normalizeStory, itemStoryText } from './item-stories.js';
 import { StreamCheck } from './games/stream-check.js';
 import { OverlayPerf } from './overlay-perf.js';
 import { Resources } from './resources.js';
 import { Chatters } from './chatters.js';
 import { ViewersNow } from './viewers-now.js';
-import { isModEffect } from './games/pz-effects.js';
+import { isModEffect, RISK_TABLES } from './games/pz-effects.js';
 import { itemsOfActions, PZ_BLOCKS, ITEM_NAMES } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
 import { checkForUpdate, listReleases, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
@@ -106,7 +112,7 @@ async function releasesList(force = false) {
 }
 const PAGES = { '/overlay': 'overlay.html', '/dashboard': 'dashboard.html', '/setup': 'setup.html' };
 const ASSETS = { '/favicon.svg': ['web/favicon.svg', 'image/svg+xml'], '/icon.png': ['assets/icon.png', 'image/png'], '/i18n.js': ['web/i18n.js', 'text/javascript; charset=utf-8'] };
-const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'self'";
+const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'self'";
 const PRESETS_DIR = path.join(ROOT, 'config', 'presets');
 
 // One-Click-Setups: eine kleine, mitgelieferte Auswahl fertiger
@@ -282,6 +288,7 @@ async function main() {
     describe: describeAction(a, cfg.server.locale), special: !!(a.effect?.dynamic || a.effect?.overlay),
     plan: isModEffect(a.effect) && rt.engine ? rt.engine.planFor(a) : null, // Mod-Spiele: was im Spiel passiert (mit Balance)
     direction: a.direction || null, // Spiel-Pakete: 'help' | 'harm'
+    sound: a.sound || null, wk: isModEffect(a.effect) ? effectKind(a) : null, groupSet: a.group || null, // Wirkungsart (automatisch oder von Hand)
     game: a.effect?.game ? { cmd: a.effect.game.cmd, args: a.effect.game.args || {}, durationMs: a.effect.durationMs ?? 3000 } : null, // Baustein-Editor
     mod: isModEffect(a.effect) ? { combo: a.effect.combo || null, pool: a.effect.pool || null, shield: a.effect.shield || null, strength: a.effect.strength || 'normal', when: a.effect.when || null, durationMs: a.effect.durationMs ?? 3000 } : null,
     core: !!a.core, hardcore: !!a.hardcore,
@@ -344,8 +351,9 @@ async function main() {
         link: rt.gameLink ? rt.gameLink.status() : null,
         directionMode: cfg.pz.directionMode, // Zomboid: wer hilft, wer schadet (Vorgabe)
         blocks: getProfile(cfg.game.profile).kind === 'mod' ? PZ_BLOCKS : null, // Bausteine für den Effekt-Editor
+        risk: getProfile(cfg.game.profile).kind === 'mod' ? RISK_TABLES : null, // Risikoklassen der Bausteine (Effekt-Editor)
         itemNames: getProfile(cfg.game.profile).kind === 'mod' ? ITEM_NAMES : null, // lesbare Gegenstandsnamen für den Effekt-Editor
-        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite,
+        hardcore: cfg.pz.hardcore, overlayLite: cfg.pz.overlayLite, situationCfg: cfg.pz.situation, rescueCfg: cfg.pz.rescue, itemStoriesCfg: cfg.pz.itemStories,
         check: rt.streamCheck ? rt.streamCheck.status() : null, // Stream-Check (alle Effekte im Spiel prüfen)
         prices: priceLevels(cfg), // Preisstufen der mitgelieferten Effekte (Kanalpunkte / Bits)
         twitchSync: rt.rewardSync ? rt.rewardSync.state() : null, // großer Twitch-Abgleich (Fortschritt, Bericht)
@@ -455,11 +463,17 @@ async function main() {
     rt.overlayPerf ??= new OverlayPerf();
     rt.streamCheck.on('change', () => engine.emitState());
     engine.on('game_result', (r) => rt.pzStats.onEffect(r));
+    // Ereignis-Schicht: was mit wem passiert ist, dauerhaft (Grundlage für Legenden, Chronik, Gegenstände mit Geschichte)
+    if (!rt.world) {
+      rt.world = new WorldEvents(db.raw, { thresholds: () => cfg.legends, game: () => cfg.game.profile, figure: () => (rt.pzStats?.figure?.since ? String(rt.pzStats.figure.since) : null), logger });
+      engine.world = rt.world; // !legende
+      wireWorldEvents(rt.world, { engine, pzStats: rt.pzStats });
+    }
     rt.pzStats.on('change', () => engine.emitState());
     // Überlebens-Chronik: Text kommt aus der Statistik der aktuellen Figur, gezeigt wird er im Spiel
     engine.chronicleText = (opts = {}) => chronicleText(rt.pzStats.figure, { locale: cfg.server.locale, ...opts });
     rt.pzStats.on('day', (d) => engine.showChronicle({ days: d.days, force: true }));
-    rt.pzStats.on('moment', (m) => { engine.emit('moment', m); engine.fx('pz_moment', { kind: m.type, user: m.user, effect: m.effect, hours: m.hours }); }); // Highlights + Overlay
+    rt.pzStats.on('moment', (m) => { engine.emit('moment', m); engine.fx('pz_moment', { kind: m.type, user: m.user, effect: m.effect, hours: m.hours, afterSec: m.afterSec ?? null }); }); // Highlights + Overlay
     // Spiele mit eigener Mod (Project Zomboid): Verbindung läuft nur, solange das Spiel aktiv ist.
     // Simulator (pz-sim.js): ersetzt die Verbindung zum Spiel, solange er läuft - nur im Arbeitsspeicher,
     // nach einem Neustart von ChaosCore ist er immer aus (kein erfundenes Spiel aus Versehen im Stream).
@@ -470,19 +484,83 @@ async function main() {
       const now = Date.now(); if (h && now - hudPushAt < 900) return; hudPushAt = now; push({ type: 'hud', hud: h });
       const sig = engine.fitSignature(); if (sig !== fitSig) { fitSig = sig; engine.emitState(); } // "Passt gerade" im Schaufenster
     };
+    // Lagebild (situation.js): aus jedem Herzschlag; das Overlay bekommt nur Änderungen (Stufe oder Gründe, höchstens 1×/s)
+    rt.situation = new Situation();
+    engine.situation = rt.situation;
+    let sitSig = '', sitPushAt = 0, sitChatAt = 0;
+    const onSituationBeat = () => {
+      if (!rt.gameLink || cfg.pz?.situation?.enabled === false) return;
+      const v = rt.situation.update(rt.gameLink.status(), rt.gameLink.hud, cfg.pz?.situation);
+      const sig = `${v.level}|${v.reasons.map((r) => `${r.k}:${r.v ?? ''}`).join(',')}`;
+      const now = Date.now();
+      if (sig !== sitSig && now - sitPushAt >= 1000) { sitSig = sig; sitPushAt = now; engine.emitState(); }
+    };
+    // Gegenstände mit Geschichte: Meilenstein oder Zerbrechen eines gewidmeten Gegenstands (nie aus dem Simulator)
+    const onItemStory = (raw) => {
+      const st = normalizeStory(raw);
+      if (!st || rt.gameLink?.sim || cfg.pz?.itemStories?.enabled === false) return;
+      const text = itemStoryText(st, cfg.server.locale);
+      rt.world?.record('item', { user: st.giver, k: st.k, name: st.name, kills: st.kills });
+      engine.fx('item_story', { k: st.k, text, giver: st.giver, kills: st.kills });
+      if (cfg.pz?.itemStories?.chat !== false) engine.replyChat(text);
+      logger.info(`Gegenstand mit Geschichte: ${text}`);
+    };
+    // Rettungsaufruf: startet, wenn das Lagebild kritisch wird (nie aus dem Simulator)
+    rt.rescue = new RescueCall();
+    engine.rescue = rt.rescue;
+    const rescueTick = setInterval(() => rt.rescue.tick(), 1000); rescueTick.unref();
+    rt.rescue.on('start', (v) => { engine.fx('rescue_call', v); engine.replyChat(rescueChatLine('start', v, cfg.server.locale)); engine.emitState(); });
+    rt.rescue.on('progress', () => engine.emitState());
+    rt.rescue.on('expired', (a) => { engine.fx('rescue_failed', { got: a.got, need: a.need }); engine.emitState(); });
+    rt.rescue.on('success', (a) => {
+      engine.fx('rescue_done', { helpers: a.helpers });
+      for (const h of a.helpers) rt.world?.record('save', { user: h, title: 'Rettungsaufruf', call: 1 });
+      engine.queueRescue(cfg.pz?.rescue?.actionId, a.helpers);
+      engine.replyChat(rescueChatLine('success', a, cfg.server.locale));
+    });
+    engine.on('game_result', (r) => {
+      if (r?.ok && !r.sim && !r.test && !r.system && !r.stepIndex && r.action?.direction === 'help' && r.user && r.user !== 'Stream-Check') rt.rescue.contribute(r.user);
+    });
+    // Experimentell: KI formuliert den Lage-Satz (ab Werk aus). Fakten rein, Prüfung, 3 s, sonst Vorlage.
+    let aiLineAt = 0, aiLines = 0;
+    rt.situation.on('change', async (ch) => {
+      const tx = cfg.ai?.texts;
+      if (!tx?.enabled || !['tense', 'critical'].includes(ch.level)) return;
+      const loc = cfg.server.locale;
+      const v = rt.situation.view(loc);
+      const fallback = situationTemplate(ch.level, v.reasons, loc);
+      const now = Date.now();
+      let out = { text: fallback, src: 'tpl' };
+      if (rt.ai?.connected && aiLines < tx.perStream && now - aiLineAt >= tx.minGapSec * 1000 && !rt.gameLink?.sim) {
+        aiLineAt = now; aiLines++;
+        out = await phrase({ ask: (p) => rt.ai.askLine(p), prompt: situationPrompt({ game: cfg.game.profile, level: ch.level, reasons: v.reasons, loc, style: rt.ai.styleLine() }), facts: v.reasons.map((r) => r.w), fallback });
+        if (out.src === 'tpl' && out.why) logger.info(`KI-Lage-Satz verworfen (${out.why}) – Vorlage genutzt.`);
+      }
+      if (rt.situation.level === ch.level) { rt.situation.line = { ...out, level: ch.level }; engine.emitState(); }
+    });
+    rt.situation.on('change', (ch) => {
+      if (ch.level === 'critical' && rt.gameLink && !rt.gameLink.sim && !rt.streamCheck?.state?.running) rt.rescue.maybeStart(cfg.pz?.rescue);
+      engine.emitState();
+      const sc = cfg.pz?.situation || {};
+      if (!sc.chat || rt.gameLink?.sim) return; // Chatzeile nur auf Wunsch und nie aus dem Simulator
+      const now = Date.now();
+      const line = situationChatLine(ch, cfg.server.locale);
+      if (line && now - sitChatAt >= (sc.chatCooldownSec || 120) * 1000) { sitChatAt = now; engine.replyChat(line); }
+    });
     rt.applyGameLink = () => {
       const want = getProfile(cfg.game.profile).kind === 'mod';
       const sim = want && rt.sim;
       if (rt.gameLink && !!rt.gameLink.sim !== sim) { rt.gameLink.close(); rt.gameLink = null; push({ type: 'hud', hud: null }); }
       if (want && !rt.gameLink) { rt.gameLink = sim ? new PzSim({ logger }) : new PzLink({ cfg, logger, pendingFile: path.join(DATA, 'pz-pending.json') });
-        rt.gameLink.on('beat', (b) => { if (!b.sim) rt.pzStats.onBeat(b); }); // erfundene Werte nie in die Season
+        rt.gameLink.on('beat', (b) => { if (!b.sim) rt.pzStats.onBeat(b); onSituationBeat(); }); // erfundene Werte nie in die Season
         rt.gameLink.on('hud', onHud);
         rt.gameLink.on('hudEvent', (e) => engine.fx('pz_event', { ev: e, sim: !!rt.gameLink?.sim }));
+        rt.gameLink.on('story', onItemStory);
         rt.gameLink.on('late', (l) => logger.warn(`Project Zomboid: verspätete Quittung für "${l.meta?.title || l.cmd}" (${l.meta?.user || '?'}) - ${l.ok ? 'der Effekt lief doch noch im Spiel, wurde aber schon erstattet' : `abgelehnt (${l.err})`}.`));
         rt.gameLink.start(); }
       if (!want && rt.gameLink) { rt.gameLink.close(); rt.gameLink = null; }
       if (rt.gameLink) rt.gameLink.writeItems(itemsOfActions(rt.actions?.list, rt.bitsActions?.list));
-      rt.gameLink?.setOpts?.({ hud: featureOn(cfg, 'hud') });
+      rt.gameLink?.setOpts?.({ hud: featureOn(cfg, 'hud'), ms: cfg.pz?.itemStories?.milestones });
       engine.setGameLink(rt.gameLink);
     };
     // Spielwechsel (Dashboard, Systemaktion): game-switch.js stellt Aktionen, Bits und Twitch-Belohnungen um.
@@ -593,9 +671,17 @@ async function main() {
 
       if (req.method === 'GET' && (p === '/' || PAGES[p])) {
         if (p === '/') { res.writeHead(302, { Location: rt.ready ? '/dashboard' : '/setup' }); return res.end(); }
-        const html = renderPage(PAGES[p]);
+        const { html } = splitPage(PAGES[p]);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
         return res.end(html);
+      }
+      // Skripte der Seiten (siehe web-pages.js: splitPage), damit die CSP kein 'unsafe-inline' für Skripte braucht
+      const pj = req.method === 'GET' && /^\/page-js\/(overlay|dashboard|setup)\/(\d{1,2})\.js$/.exec(p);
+      if (pj) {
+        const body = splitPage(`${pj[1]}.html`).scripts[Number(pj[2])];
+        if (body === undefined) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        return res.end(body);
       }
       if (req.method === 'GET' && ASSETS[p]) {
         res.writeHead(200, { 'Content-Type': ASSETS[p][1], 'Cache-Control': 'max-age=3600' });

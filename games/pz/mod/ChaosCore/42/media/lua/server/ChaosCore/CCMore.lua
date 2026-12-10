@@ -200,16 +200,38 @@ B.zombie_mod = function(a, ctx)
 end
 
 ---------------------------------------------------------------- player_mod: die Figur
+-- Neuere Builds (42.x) erwarten ItemBodyLocation-Konstanten statt Texten ("LeftWrist" -> LEFT_WRIST, "FullHat" -> FULLHAT);
+-- erst die Konstante, dann der Text versuchen, damit es auf beiden Ständen geht.
+local function wornKeys(loc)
+    local keys = {}
+    local ok, enum = pcall(function() return ItemBodyLocation end)
+    if ok and type(enum) == "table" then
+        local snake = string.upper((string.gsub(loc, "(%l)(%u)", "%1_%2")))
+        for _, n in ipairs({ snake, string.upper(loc) }) do
+            local v = nil
+            pcall(function() v = enum[n] end)
+            if v ~= nil then keys[#keys + 1] = v end
+        end
+    end
+    keys[#keys + 1] = loc
+    return keys
+end
+
 local function dropWorn(p, locations)
-    for _, loc in ipairs(locations) do
-        local item = nil
-        pcall(function() item = p:getWornItem(loc) end)
+    for _, name in ipairs(locations) do
+        local item, loc = nil, nil
+        for _, key in ipairs(wornKeys(name)) do
+            pcall(function() item = p:getWornItem(key) end)
+            if item then loc = key; break end
+        end
         if item then
             p:removeWornItem(item)
             p:getInventory():Remove(item)
             p:getCurrentSquare():AddWorldInventoryItem(item, 0.5, 0.5, 0)
             pcall(function() p:resetModelNextFrame() end)
-            return loc
+            -- im Stream-Check vormerken: am Ende zieht die Figur das Stück wieder an
+            if C.protect then C.protect.worn = C.protect.worn or {}; C.protect.worn[#C.protect.worn + 1] = { item = item, loc = loc } end
+            return name
         end
     end
     return nil
@@ -276,7 +298,7 @@ B.player_mod = function(a, ctx)
     C.mercy(p, a)
     if kind == "mirror" then -- jeder Treffer trifft auch dich
         hook("pm_mirror", sec, "OnWeaponHitCharacter", function(att, target, weapon, damage)
-            if isPlayer(att) and isZombie(target) and C.health(att) > 25 then
+            if isPlayer(att) and isZombie(target) and (function() local h, ok = C.health(att); return ok and h > 25 end)() then
                 att:getBodyDamage():ReduceGeneralHealth(math.max(1, math.min(6, (tonumber(damage) or 1) * 5)))
             end
         end)
@@ -288,7 +310,7 @@ B.player_mod = function(a, ctx)
         every("pm_move", sec, 1, function(pl)
             local dx, dy = pl:getX() - lx, pl:getY() - ly
             lx, ly = pl:getX(), pl:getY()
-            if dx * dx + dy * dy < 0.09 and C.health(pl) > 20 then pl:getBodyDamage():ReduceGeneralHealth(dmg) end
+            if dx * dx + dy * dy < 0.09 and (function() local h, ok = C.health(pl); return ok and h > 20 end)() then pl:getBodyDamage():ReduceGeneralHealth(dmg) end
         end)
         say(p, a, false)
         return { kind = kind, seconds = sec, damage = dmg }
@@ -340,6 +362,21 @@ B.player_mod = function(a, ctx)
     elseif kind == "drop_pants" then -- Hose auf den Boden
         local loc = dropWorn(p, { "Pants", "PantsExtra", "ShortPants", "Legs1" })
         if not loc then error("busy: die Figur trägt keine Hose", 0) end
+        say(p, a, false)
+        return { kind = kind, location = loc }
+    elseif kind == "drop_gloves" then -- ab 1.6.0: Handschuhe auf den Boden (Chaos Mod: Remove Player Gloves)
+        local loc = dropWorn(p, { "Hands", "HandsLeft", "HandsRight" })
+        if not loc then error("busy: die Figur trägt keine Handschuhe", 0) end
+        say(p, a, false)
+        return { kind = kind, location = loc }
+    elseif kind == "drop_watch" then -- ab 1.6.0: Uhr auf den Boden (Chaos Mod: Remove Player's Watch)
+        local loc = dropWorn(p, { "LeftWrist", "RightWrist", "Wrist" })
+        if not loc then error("busy: die Figur trägt keine Uhr", 0) end
+        say(p, a, false)
+        return { kind = kind, location = loc }
+    elseif kind == "drop_hat" then -- ab 1.6.0: Mütze/Helm auf den Boden (Chaos Mod: Remove Player's Hat)
+        local loc = dropWorn(p, { "Hat", "FullHat" })
+        if not loc then error("busy: die Figur trägt nichts auf dem Kopf", 0) end
         say(p, a, false)
         return { kind = kind, location = loc }
     end
@@ -499,6 +536,26 @@ B.vehicle_mod = function(a, ctx)
         pcall(function() v:updatePartStats() end)
         say(p, a, false)
         return { kind = kind }
+    elseif kind == "refuel" then -- ab 1.6.0, Hilfe: Tank zur Hälfte bis ganz füllen (nie über die Größe)
+        local tank = v:getPartById("GasTank")
+        if not tank then error("busy: das Auto hat keinen Tank", 0) end
+        local cap = tonumber(tank:getContainerCapacity()) or 0
+        if cap <= 0 then error("busy: das Auto hat keinen Tank", 0) end
+        local share = num(a.fuel, 1, 0.2, 1)
+        tank:setContainerContentAmount(cap * share)
+        pcall(function() v:transmitPartModData(tank); v:updatePartStats() end)
+        say(p, a, true)
+        return { kind = kind, fuel = math.floor(cap * share) }
+    elseif kind == "engine" then -- ab 1.6.0: Motorschaden, höchstens 35 Punkte, nie unter 10 (Auto bleibt fahrbar)
+        local eng = v:getPartById("Engine")
+        if not eng then error("busy: das Auto hat keinen Motor", 0) end
+        local cond = tonumber(eng:getCondition()) or 0
+        if cond <= 10 then error("busy: der Motor ist schon kaputt", 0) end
+        local new = math.max(10, cond - math.floor(num(a.damage, 35, 5, 35)))
+        eng:setCondition(new)
+        pcall(function() v:transmitPartModData(eng); v:updatePartStats() end)
+        say(p, a, false)
+        return { kind = kind, engine = new }
     end
     error("error: unbekannte Art " .. kind, 0)
 end

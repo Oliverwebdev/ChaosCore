@@ -166,6 +166,34 @@ const fx = (() => {
     const sel = el('select', { class: 'ss-input' }, ...Object.entries(S.game.blocks).filter(([, b]) => !b.hardcore || st.kind === 'bits').map(([id, b]) => el('option', { value: id }, b.label)));
     sel.value = cmd; sel.onchange = () => onPick(sel.value); return sel;
   };
+  // Wenn-dann je Schritt (ab Schritt 2): eine Bedingung, geprüft wenn der Schritt dran ist; sonst ein anderer Baustein oder nichts
+  const IF_KINDS = [['', 'dash.ifNone', 'immer'], ['night', 'dash.ifNight', 'wenn es Nacht ist'], ['day', 'dash.ifDay', 'wenn es Tag ist'], ['outside', 'dash.ifOutside', 'wenn die Figur draußen ist'], ['inside', 'dash.ifInside', 'wenn die Figur drinnen ist'],
+    ['minHp', 'dash.ifMinHp', 'wenn Leben mindestens …'], ['maxHp', 'dash.ifMaxHp', 'wenn Leben höchstens …'], ['minZombies', 'dash.ifMinZ', 'wenn mindestens … Zombies nah'], ['maxZombies', 'dash.ifMaxZ', 'wenn höchstens … Zombies nah']];
+  const IF_DEF = { minHp: 50, maxHp: 30, minZombies: 5, maxZombies: 3 };
+  function ifBox(stp) {
+    const key = Object.keys(stp.if || {})[0] || '';
+    const kind = el('select', { class: 'ss-input' }, ...IF_KINDS.map(([v, k, d]) => el('option', { value: v }, tr(k, d))));
+    kind.value = key;
+    const num = el('input', { class: 'ss-input', type: 'number', min: '0', max: key.endsWith('Zombies') ? '500' : '100', step: '1', style: 'width:80px', value: String(stp.if?.[key] ?? IF_DEF[key] ?? '') });
+    num.hidden = !(key in IF_DEF);
+    kind.onchange = () => {
+      const v = kind.value;
+      if (!v) { delete stp.if; delete stp.else; } else stp.if = { [v]: v in IF_DEF ? IF_DEF[v] : true };
+      st.dirty = true; paintGame();
+    };
+    num.onchange = () => { const max = key.endsWith('Zombies') ? 500 : 100; stp.if = { [key]: Math.min(max, Math.max(0, Math.round(Number(num.value) || 0))) }; gChanged(); };
+    const parts = [el('div', { class: 'fx-if-row' }, el('label', { class: 'muted' }, tr('dash.ifLabel', 'Wenn-dann')), kind, num)];
+    if (key) {
+      const elseSel = el('select', { class: 'ss-input' }, el('option', { value: '' }, tr('dash.ifElseNone', 'sonst: Schritt fällt aus')),
+        ...Object.entries(S.game.blocks).filter(([, b]) => !b.hardcore).map(([id, b]) => el('option', { value: id }, tr('dash.ifElsePrefix', 'sonst:') + ' ' + b.label)));
+      elseSel.value = stp.else?.game?.cmd || '';
+      elseSel.onchange = () => { if (elseSel.value) stp.else = { game: { cmd: elseSel.value, args: {} } }; else delete stp.else; st.dirty = true; paintGame(); };
+      parts.push(el('div', { class: 'fx-if-row' }, elseSel));
+      if (stp.else) parts.push(el('div', { class: 'fx-row' }, ...argFields(stp.else.game, gChanged)));
+      parts.push(el('small', { class: 'muted' }, tr('dash.ifHint', 'Geprüft, wenn der Schritt dran ist. Fehlt ein Wert (Mod getrennt, Wert nicht lesbar), gilt „nicht erfüllt“.')));
+    }
+    return el('div', { class: 'fx-if' }, ...parts);
+  }
   function paintGame() {
     const m = st.mod;
     $('fxGForm').value = m.form;
@@ -191,7 +219,8 @@ const fx = (() => {
         const sel = blockSelect(stp.game.cmd, (cmd) => { stp.game = { cmd, args: {} }; st.dirty = true; paintGame(); });
         return el('div', { class: 'fx-block' },
           el('div', { class: 'fx-block-top' }, el('span', { class: 'muted' }, `${i + 1}.`), sel, rm),
-          el('div', { class: 'fx-row' }, el('div', {}, el('label', { class: 'muted' }, tr('dash.fxGLabelL', 'Name')), label), extra, ...argFields(stp.game, gChanged)));
+          el('div', { class: 'fx-row' }, el('div', {}, el('label', { class: 'muted' }, tr('dash.fxGLabelL', 'Name')), label), extra, ...argFields(stp.game, gChanged)),
+          m.form === 'combo' && i > 0 ? ifBox(stp) : '');
       }));
       $('fxGAddStep').disabled = m.steps.length >= (m.form === 'combo' ? 5 : 8);
     } else {
@@ -202,10 +231,41 @@ const fx = (() => {
     $('fxGWHp').value = w.minHp ?? '';
     gChanged(false);
   }
+  // Risikoklasse wie in src/games/pz-effects.js (effectRisk): das Schlimmste aller Bausteine zählt
+  function paintRisk(m) {
+    const t = S.game.risk, box = $('fxGRisk'), row = $('fxGRiskRow');
+    if (!box) return;
+    if (!t || m.form === 'shield' || !m.steps.length) { row.hidden = true; return; }
+    const order = ['harmless', 'expires', 'lasting', 'critical'];
+    let worst = 0, undo = true;
+    for (const x of m.steps.flatMap((y) => (y.else ? [y, y.else] : [y]))) {
+      const cmd = x.game?.cmd, kind = x.game?.args?.kind, nu = t.noUndo[cmd];
+      worst = Math.max(worst, order.indexOf(t.kind[cmd]?.[kind] || t.block[cmd] || 'expires'));
+      if (nu === true || (nu && nu[kind])) undo = false;
+    }
+    const r = { risk: order[worst], undo };
+    row.hidden = false;
+    box.className = `risk risk-${r.risk}`;
+    box.textContent = riskLabel(r.risk);
+    box.title = riskHint(r);
+  }
+  // Zeitleiste einer Kombi: wann welcher Schritt dran ist (Wartezeiten addiert), mit Wenn-dann
+  function timeline(steps) {
+    let t = 0;
+    const name = (g) => S.game.blocks[g.cmd]?.label || g.cmd;
+    const ifText = (c) => { const k = Object.keys(c || {})[0]; const d = IF_KINDS.find((x) => x[0] === k); return d ? tr(d[1], d[2]).replace('…', String(c[k])) : ''; };
+    return steps.map((x, i) => {
+      if (i > 0) t += Math.round((x.waitMs || 0) / 1000);
+      const main = `${x.label || name(x.game)}`;
+      const cond = i > 0 && x.if ? ` (${ifText(x.if)}${x.else ? `, ${tr('dash.ifElsePrefix', 'sonst:')} ${name(x.else.game)}` : ''})` : '';
+      return `${t} s: ${main}${cond}`;
+    }).join(' → ');
+  }
   function gChanged(mark = true) {
     if (mark) st.dirty = true;
     const m = st.mod;
-    if (m.form !== 'single') { $('fxGSentence').textContent = m.form === 'shield' ? tr('dash.fxGsShield', 'Der nächste Chaos-Effekt in {m} Min. prallt ab.').replace('{m}', m.shieldMin || 5) : m.steps.map((x, i) => `${i + 1}. ${x.label || S.game.blocks[x.game.cmd]?.label || x.game.cmd}`).join(m.form === 'combo' ? ' → ' : ' | '); return; }
+    paintRisk(m);
+    if (m.form !== 'single') { $('fxGSentence').textContent = m.form === 'shield' ? tr('dash.fxGsShield', 'Der nächste Chaos-Effekt in {m} Min. prallt ab.').replace('{m}', m.shieldMin || 5) : m.form === 'combo' ? timeline(m.steps) : m.steps.map((x, i) => `${i + 1}. ${x.label || S.game.blocks[x.game.cmd]?.label || x.game.cmd}`).join(' | '); return; }
     // Klartext wie auf der Effekt-Karte (lokal, ohne Balance-Werte)
     const g = m.steps[0].game, a = g.args;
     const sentence = {
@@ -233,6 +293,10 @@ const fx = (() => {
     $('fxGDur').value = String(Math.round(m.durationMs / 1000));
     const first = m.steps[0]?.game?.cmd;
     $('fxGDir').value = a?.direction || (first && blocks[first]?.pressure ? 'harm' : 'help');
+    $('fxGGroup').value = a?.groupSet || '';
+    // "automatisch" zeigt, wohin der Effekt ohne Handeinordnung fällt (nur bei gespeicherten Effekten bekannt)
+    const autoWk = a && !a.groupSet ? a.wk : null;
+    $('fxGGroupAuto').textContent = tr('dash.wkAutoOpt', 'automatisch') + (autoWk ? ` (${tr('dash.wk_' + autoWk, autoWk)})` : '');
     paintGame();
   }
   $('fxGCmd').onchange = () => {
@@ -265,7 +329,7 @@ const fx = (() => {
     if (Object.keys(m.when || {}).length) e.when = m.when;
     if (m.form === 'single') e.game = { cmd: m.steps[0].game.cmd, args: cleanArgs(m.steps[0].game.args) };
     else if (m.form === 'shield') e.shield = { minutes: m.shieldMin || 5 };
-    else e[m.form] = m.steps.map((x) => ({ game: { cmd: x.game.cmd, args: cleanArgs(x.game.args) }, ...(x.label ? { label: x.label } : {}), ...(m.form === 'combo' && x.waitMs ? { waitMs: x.waitMs } : {}), ...(m.form === 'pool' ? { weight: x.weight || 10 } : {}) }));
+    else e[m.form] = m.steps.map((x, i) => ({ game: { cmd: x.game.cmd, args: cleanArgs(x.game.args) }, ...(x.label ? { label: x.label } : {}), ...(m.form === 'combo' && x.waitMs ? { waitMs: x.waitMs } : {}), ...(m.form === 'combo' && i > 0 && x.if ? { if: x.if, ...(x.else ? { else: { game: { cmd: x.else.game.cmd, args: cleanArgs(x.else.game.args) } } } : {}) } : {}), ...(m.form === 'pool' ? { weight: x.weight || 10 } : {}) }));
     return { modEffect: e, direction: $('fxGDir').value };
   };
 
@@ -282,6 +346,7 @@ const fx = (() => {
     $('fxCat').value = a?.category || ((S.categories || []).includes('medium') ? 'medium' : (S.categories || [])[0]);
     $('fxPrompt').value = a?.prompt || ''; $('fxFlavor').value = a?.flavor || '';
     $('fxPhase').value = a?.phase || 'live'; $('fxDeath').value = a?.onDeath || 'stop';
+    $('fxSound').value = a?.sound || '';
     $('fxColorOn').checked = !!a?.color; $('fxColor').value = a?.color || '#B026FF';
     $('fxCooldown').value = a?.cooldownSec ?? ''; $('fxAccess').value = a?.access || 'everyone';
     const modGame = !!S.game?.blocks && !st.special && (!a || a.game || a.mod);
@@ -346,11 +411,11 @@ const fx = (() => {
     const title = $('fxName').value.trim(), cost = Number($('fxCost').value);
     if (!title || !cost) { msg(tr('dash.fillTitleCost', 'Name und Preis ausfüllen.'), true); return; }
     const extra = { prompt: $('fxPrompt').value.trim(), flavor: $('fxFlavor').value.trim(), phase: $('fxPhase').value, onDeath: $('fxDeath').value,
-      color: $('fxColorOn').checked ? $('fxColor').value : '', cooldownSec: $('fxCooldown').value === '' ? null : Number($('fxCooldown').value), access: $('fxAccess').value };
+      color: $('fxColorOn').checked ? $('fxColor').value : '', sound: $('fxSound').value, cooldownSec: $('fxCooldown').value === '' ? null : Number($('fxCooldown').value), access: $('fxAccess').value };
     if (!st.special) extra.scene = sceneValue();
     const builder = !st.special && !st.mod && st.dirty && st.blocks.length ? specOf() : undefined;
     const game = st.mod ? gamePayload() : null;
-    if (game) { delete extra.phase; delete extra.onDeath; } // CS2-Regeln, bei Mod-Spielen ohne Bedeutung
+    if (game) { delete extra.phase; delete extra.onDeath; extra.group = $('fxGGroup').value; } // group '' = automatisch // CS2-Regeln, bei Mod-Spielen ohne Bedeutung
     $('fxSave').disabled = true; msg(tr('dash.fxSaving', 'Speichere …'));
     try {
       let id = st.a?.id, warning = null;

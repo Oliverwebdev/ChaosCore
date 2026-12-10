@@ -1,7 +1,9 @@
 // Routen: Spiel-Pakete (derzeit Project Zomboid). GET /api/pz; POST /api/pz, /api/pz/install, /api/pz/test.
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
-import { ROOT, applyPz, addAction, gameBuilt, setActionsEnabled, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds } from '../config.js';
+import { ROOT, applyPz, addAction, gameBuilt, setActionsEnabled, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds, saveConfig } from '../config.js';
+import { normalizeLegendThresholds } from '../world-events.js';
 import { syncOne, explain } from '../rewards.js';
+import { slotPlan } from '../library.js';
 import { modState, installMod, pzDirs } from '../games/adapters/pz.js';
 import { PZ_BALANCE, PZ_BLOCKS, gameEffectProblem } from '../games/pz-blocks.js';
 
@@ -52,10 +54,13 @@ async function rewardSlots(cfg, rt) {
     out.otherGames = list.filter((r) => !ours.has(r.id) && linked.has(r.id)).length;
     out.foreign = list.filter((r) => !linked.has(r.id) && !ours.has(r.id)).length; // von ChaosCore verwaltbar, aber keinem Effekt zugeordnet
     out.wouldNeed = acts.filter((a) => a.enabled && !Object.values(loadRewardMap()).includes(a.id)).length; // eingeschaltet, aber noch keine Belohnung
-    out.rewards = [...list.map((r) => ({ title: r.title, cost: r.cost, on: !!r.is_enabled, owner: ours.has(r.id) ? 'game' : linked.has(r.id) ? 'other' : 'foreign' })),
+    out.rewards = [...list.map((r) => ({ id: r.id, title: r.title, cost: r.cost, on: !!r.is_enabled, owner: ours.has(r.id) ? 'game' : linked.has(r.id) ? 'other' : 'foreign' })),
       ...outside.map((r) => ({ title: r.title, cost: r.cost, on: r.is_enabled !== false, owner: 'outside', prompt: String(r.prompt || '').slice(0, 200), adopted: (rt.actions?.list || []).some((a) => a.title.toLowerCase() === String(r.title).toLowerCase()) }))]
       .sort((a, b) => ({ game: 0, other: 1, foreign: 2, outside: 3 }[a.owner] - { game: 0, other: 1, foreign: 2, outside: 3 }[b.owner]) || a.cost - b.cost);
   }
+  // Platzplan: auch ohne Twitch-Verbindung (dann nur aus den eingeschalteten Effekten)
+  out.plan = slotPlan({ actions: acts, rewards: out.rewards || null, rewardMap: loadRewardMap(), limit: TWITCH_REWARD_LIMIT });
+  for (const r of out.rewards || []) delete r.id; // Twitch-Ids bleiben im Server
   return out;
 }
 
@@ -65,9 +70,17 @@ export const get = {
   '/api/pz/check': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.status(), plan: rt.streamCheck.state.running ? null : rt.streamCheck.plan().length } : { running: false, items: [] }),
   // Effekt-Tests: Teststand aller Effekte (an und aus), Testwelt, pausierte
   '/api/pz/tests': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.overview(), save: rt.gameLink?.status?.().save || null } : { rows: [], sum: {} }),
+  // Ereignis-Schicht: letzte Ereignisse und Zuschauer mit ihrer Geschichte
+  '/api/world': async ({ res, json, rt }) => json(res, 200, rt.world ? { recent: rt.world.recent(50), people: rt.world.people(20), legends: rt.world.legends(20), items: rt.world.items(20), thresholds: rt.world.th() } : { recent: [], people: [], legends: [], items: [], thresholds: null }),
 };
 
 export const post = {
+  // Schwellen der Zuschauer-Legenden (0 = Titel aus)
+  '/api/world/settings': async ({ body, res, json, cfg }) => {
+    try { if (body.legends !== undefined) cfg.legends = normalizeLegendThresholds(body.legends, cfg.legends, true); } catch (e) { return json(res, 400, { error: e.message }); }
+    saveConfig(cfg);
+    return json(res, 200, { ok: true, legends: cfg.legends });
+  },
   // Überlebens-Chronik sofort im Spiel zeigen (Dashboard-Knopf)
   '/api/pz/chronicle': async ({ res, json, rt }) => {
     const r = rt.engine.showChronicle({ force: true });
@@ -75,6 +88,7 @@ export const post = {
   },
   '/api/pz': async ({ body, res, json, cfg, rt }) => {
     try { applyPz(cfg, body); } catch (e) { return json(res, 400, { error: e.message }); }
+    if (body.situation !== undefined) rt.situation?.reset();
     rt.applyGameLink?.();
     return json(res, 200, { ok: true, ...pzState(cfg, rt) });
   },

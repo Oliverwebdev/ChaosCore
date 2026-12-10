@@ -278,7 +278,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.5.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.6.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -410,7 +410,7 @@ def run(cmd, args):
     return results().get(seq[0])
 write_cmds("S3", []); tick()
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.5.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+check(st["mod"] == "1.6.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
 r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
 check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
 r = run("noise", {"radius": 30, "sound": ["Nope"]})
@@ -649,6 +649,19 @@ check(r["ok"] and L.eval("car.fuel") == 0, f"Tank leer: {r}")
 n0 = L.eval("#inv.items")
 r = run("vehicle_mod", {"kind": "keys"})
 check(r["ok"] and L.eval("#inv.items") == n0 + 1, f"Schlüsselbund: {r}")
+# ab 1.6.0: Volltanken (nie über die Tankgröße) und Motorschaden (höchstens 35, nie unter 10)
+L.execute("""car2 = { fuel = 3, eng = 30, getX = function() return 103 end, getY = function() return 100 end,
+  getPartById = function(self, id) local me = self
+    if id == 'GasTank' then return { getContainerCapacity = function() return 60 end, setContainerContentAmount = function(_, v) me.fuel = v end } end
+    if id == 'Engine' then return { getCondition = function() return me.eng end, setCondition = function(_, v) me.eng = v end } end
+  end, transmitPartModData = function() end, updatePartStats = function() end }
+vehicles = { car2 }""")
+r = run("vehicle_mod", {"kind": "refuel", "fuel": 5})
+check(r["ok"] and L.eval("car2.fuel") == 60, f"Volltanken bis zur Tankgröße: {r}")
+r = run("vehicle_mod", {"kind": "engine", "damage": 99})
+check(r["ok"] and L.eval("car2.eng") == 10, f"Motorschaden nie unter 10: {r} {L.eval('car2.eng')}")
+r = run("vehicle_mod", {"kind": "engine"})
+check(not r["ok"] and r["err"] == "busy", f"kaputter Motor: abgelehnt: {r}")
 r = run("zombies", {"count": 2, "form": "behind", "sprinter": True})
 check(r["ok"] and L.eval("zombies[#zombies].speed") == 1, f"Sprinter: {r}")
 
@@ -690,6 +703,163 @@ L.execute("health = 80; bdParts[3].bit = false; bdState.infected = false; moodle
 py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S9", "opts": {}, "list": []}))
 tick(1.1)
 check("hud" not in beat(), "hud abgeschaltet")
+
+# Gutachten 2: Scheinbiss heilt nie eine echte Infektion
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S10", "opts": {}, "list": []})); tick(1.1)
+L.execute("health = 80; for _, z in ipairs(zombies) do z.dead = true end; bdState.infected = true; bdState.fake = nil; ChaosCore.timers = ChaosCore.timers or {}")
+seqA = [0]
+def runS(cmd, args, session="S10"):
+    seqA[0] += 1
+    write_cmds(session, [{"seq": seqA[0], "cmd": cmd, "args": args, "user": "Fan"}])
+    tick()
+    return results().get(seqA[0])
+r = runS("sickness", {"kind": "fake_bite", "seconds": 60})
+check(r and r["ok"] and L.eval("bdState.infected") is True and L.eval("bdState.fake") is None and r["info"].get("alreadyInfected") is True,
+      f"Scheinbiss an infizierter Figur: Infektion bleibt, kein Schein-Zustand: {r} infected={L.eval('bdState.infected')}")
+L.execute("bdState.infected = false; for _, b in ipairs(bdParts) do b.bit = false end")
+r = runS("sickness", {"kind": "fake_bite", "seconds": 60})
+check(r and r["ok"] and L.eval("bdState.infected") is False and L.eval("bdState.fake") is True, f"Scheinbiss gesund: nur Schein-Infektion: {r}")
+L.execute("for _, b in ipairs(bdParts) do b.bit = true end; bdState.fake = nil")
+r = runS("sickness", {"kind": "fake_bite", "seconds": 60})
+check(r and not r["ok"] and r["err"] == "busy", f"Scheinbiss ohne freien Körperteil: {r}")
+L.execute("for _, b in ipairs(bdParts) do b.bit = false end; bdState.fake = nil; bdState.infected = false")
+
+# Gutachten 3: Gnadenregel schließt, wenn Leben oder Zombies nicht lesbar sind
+L.execute("_bdSave = player.getBodyDamage; player.getBodyDamage = function() error('kaputt') end")
+r = runS("zombies", {"count": 1, "maxActive": 6})
+check(r and not r["ok"] and r["err"] == "mercy" and "nicht lesbar" in (r.get("msg") or ""), f"Leben nicht lesbar -> kein Druck: {r}")
+L.execute("player.getBodyDamage = _bdSave; _cellSave = getCell; getCell = function() return { getZombieList = function() error('kaputt') end, getGridSquare = _cellSave().getGridSquare, getVehicles = _cellSave().getVehicles } end")
+r = runS("zombies", {"count": 1, "maxActive": 6})
+check(r and not r["ok"] and r["err"] == "mercy" and "nicht zählbar" in (r.get("msg") or ""), f"Zombies nicht zählbar -> kein Druck: {r}")
+L.execute("getCell = _cellSave")
+tick(3.5)
+b = beat()
+check(b.get("hpOk") is True and b.get("nearOk") is True, f"Herzschlag meldet lesbare Werte: {b.get('hpOk')} {b.get('nearOk')}")
+
+# Gutachten 1: Stream-Check im echten Spielstand (strict) lässt Nicht-Rücksetzbares aus; Schuhe kommen zurück
+r = runS("protect", {"on": True, "maxSec": 600, "strict": True})
+check(r and r["ok"], f"Schutz strict an: {r}")
+for cmd, args in [("world_mod", {"kind": "open_doors"}), ("xp", {"perk": "Aiming", "amount": 50}), ("player_mod", {"kind": "haircut"}), ("vehicle_mod", {"kind": "flat_tire"})]:
+    r = runS(cmd, args)
+    check(r and not r["ok"] and r["err"] == "busy" and "Testwelt" in (r.get("msg") or ""), f"strict blockiert {cmd}: {r}")
+r = runS("heal", {"health": 5})
+check(r and r["ok"], f"strict lässt Rücksetzbares laufen: {r}")
+runS("protect", {"on": False})
+L.execute("""worn.Shoes = { name = 'Schuh', getWorldItem = function() return nil end, setWorldItem = function() end }
+function player:setWornItem(loc, it) worn[loc] = it end
+inv.contains = function(self, it) for _, x in ipairs(self.items) do if x == it then return true end end return false end
+inv.AddItem = function(self, it) if type(it) == 'table' then self.items[#self.items + 1] = it; return it end end""")
+runS("protect", {"on": True, "maxSec": 600})
+r = runS("player_mod", {"kind": "drop_shoes"})
+check(r and r["ok"] and L.eval("worn.Shoes") is None, f"Testwelt: Schuhe ausgezogen: {r}")
+r = runS("protect", {"on": False})
+check(r and r["ok"] and L.eval("worn.Shoes and worn.Shoes.name") == "Schuh", f"Schuhe am Ende wieder an: {r}")
+# ab 1.6.0: Handschuhe und Uhr ablegen; im strengen Schutz (echter Spielstand) abgelehnt
+L.execute("worn.Hands = { name = 'Handschuh' }; worn.LeftWrist = { name = 'Uhr' }")
+r = runS("player_mod", {"kind": "drop_gloves"})
+check(r and r["ok"] and L.eval("worn.Hands") is None, f"Handschuhe weg: {r}")
+r = runS("player_mod", {"kind": "drop_gloves"})
+check(r and not r["ok"] and r["err"] == "busy", f"ohne Handschuhe abgelehnt: {r}")
+runS("protect", {"on": True, "maxSec": 600, "strict": True})
+r = runS("player_mod", {"kind": "drop_watch"})
+check(r and not r["ok"] and r["err"] == "busy" and L.eval("worn.LeftWrist") is not None, f"strict blockiert Uhr: {r}")
+runS("protect", {"on": False})
+r = runS("player_mod", {"kind": "drop_watch"})
+check(r and r["ok"] and L.eval("worn.LeftWrist") is None, f"Uhr weg: {r}")
+# Mütze/Helm; neuere Builds kennen nur ItemBodyLocation-Konstanten (FULLHAT, LEFT_WRIST ...)
+L.execute("worn.Hat = { name = 'Muetze' }")
+r = runS("player_mod", {"kind": "drop_hat"})
+check(r and r["ok"] and r["info"]["location"] == "Hat" and L.eval("worn.Hat") is None, f"Mütze weg: {r}")
+L.execute("ItemBodyLocation = { FULLHAT = 'E_FULLHAT', LEFT_WRIST = 'E_LEFT_WRIST' }; worn.E_FULLHAT = { name = 'Helm' }; worn.FullHat = nil")
+r = runS("player_mod", {"kind": "drop_hat"})
+check(r and r["ok"] and r["info"]["location"] == "FullHat" and L.eval("worn.E_FULLHAT") is None, f"Helm über Konstante abgelegt: {r}")
+r = runS("player_mod", {"kind": "drop_hat"})
+check(r and not r["ok"] and r["err"] == "busy", f"ohne Kopfbedeckung abgelegt: {r}")
+L.execute("worn.E_LEFT_WRIST = { name = 'Uhr2', getWorldItem = function() return nil end, setWorldItem = function() end }")
+runS("protect", {"on": True, "maxSec": 600})
+r = runS("player_mod", {"kind": "drop_watch"})
+check(r and r["ok"] and L.eval("worn.E_LEFT_WRIST") is None, f"Uhr über Konstante: {r}")
+runS("protect", {"on": False})
+check(L.eval("worn.E_LEFT_WRIST and worn.E_LEFT_WRIST.name") == "Uhr2", "Stream-Check zieht die Uhr mit derselben Konstante wieder an")
+L.execute("ItemBodyLocation = nil")
+
+# Gutachten 4: Hitze, dann Kälte: der ablaufende alte Timer schaltet die Kälte nicht ab; zweiter Nebel bleibt an
+runS("stop", {})
+r = runS("weather", {"kind": "heat", "temp": 40, "seconds": 60})
+tick(30, 1)
+r = runS("weather", {"kind": "cold", "temp": -20, "seconds": 120})
+check(r and r["ok"] and L.eval("climate[4].modded") is True and L.eval("climate[4].value") == -20, f"Kälte ersetzt Hitze: {r}")
+tick(45, 1)
+check(L.eval("climate[4].modded") is True and L.eval("climate[4].interp") == 1, "Kälte bleibt an, als die Hitze abgelaufen wäre")
+tick(80, 1)
+check(L.eval("climate[4].modded") is False, "Kälte endet nach ihrer eigenen Laufzeit")
+runS("weather", {"kind": "fog", "strength": 0.5, "seconds": 60})
+r = runS("weather", {"kind": "fog", "strength": 0.7, "seconds": 60})
+check(r and r["ok"] and L.eval("climate[5].modded") is True and L.eval("climate[5].interp") == 1, f"zweiter Nebel bleibt an: {r}")
+runS("stop", {})
+
+# Gutachten 8: Herzschlag meldet Spielereignisse, die sich nicht anmelden ließen
+tick(3.5)
+b = beat()
+check(b.get("trackMissing") in ([], {}, None), f"alle Ereignisse da: {b.get('trackMissing')}")
+L.execute("_lp = Events.LevelPerk; Events.LevelPerk = nil; package.loaded['ChaosCore/CCTrack'] = nil; require 'ChaosCore/CCTrack'")
+tick(3.5)
+b = beat()
+tm = b.get("trackMissing")
+check(isinstance(tm, list) and tm == ["LevelPerk"], f"fehlendes Ereignis gemeldet: {tm}")
+L.execute("Events.LevelPerk = _lp; package.loaded['ChaosCore/CCTrack'] = nil; require 'ChaosCore/CCTrack'")
+
+# Gegenstände mit Geschichte: Widmung in ModData, Kills mit Meilensteinen, Zerbrechen einmal gemeldet
+L.execute("""inv.AddItem = function(self, full)
+  local it = { full = full, md = {}, cond = 10 }
+  function it:setName(n) self.name = n end
+  function it:setCustomName(b) self.custom = b end
+  function it:getModData() return self.md end
+  function it:getCondition() return self.cond end
+  function it:isBroken() return self.cond <= 0 end
+  self.items[#self.items + 1] = it
+  return it
+end
+inv.items = {}""")
+r = runS("give", {"items": [["Base.Axe"]], "name": "{user}s Axt"})
+check(r and r["ok"] and L.eval("inv.items[#inv.items].md.ccGiver") == "Fan" and L.eval("inv.items[#inv.items].md.ccName") == "Fans Axt", f"Widmung im Gegenstand: {r}")
+L.execute("""hand = inv.items[#inv.items]
+zMine = { getAttackedBy = function() return player end }
+zOther = { getAttackedBy = function() return {} end }
+zBad = { getAttackedBy = function() error('nope') end }""")
+L.execute("for i = 1, 9 do Events.OnZombieDead.fire(zMine) end; Events.OnZombieDead.fire(zOther); Events.OnZombieDead.fire(zBad)")
+tick(1.1)
+st = beat().get("stories") or {}
+check(L.eval("hand.md.ccKills") == 9 and not st.get("list"), f"9 Kills, fremde/unlesbare zählen nicht, noch kein Meilenstein: {st}")
+L.execute("Events.OnZombieDead.fire(zMine)")
+tick(1.1)
+st = beat().get("stories") or {}
+lst = st.get("list") or []
+check(len(lst) == 1 and lst[0]["k"] == "kills" and lst[0]["kills"] == 10 and lst[0]["giver"] == "Fan" and lst[0]["name"] == "Fans Axt", f"Meilenstein 10: {st}")
+L.execute("hand.cond = 0; hand = nil")
+tick(3.5); tick(1.1)  # Bridge schreibt vor CCTrack: Meldung kommt mit dem nächsten Herzschlag
+lst = (beat().get("stories") or {}).get("list") or []
+check(len(lst) == 2 and lst[1]["k"] == "fall" and lst[1]["kills"] == 10, f"zerbrochen gemeldet (auch aus der Hand gelegt): {lst}")
+tick(3.5)
+check(len((beat().get("stories") or {}).get("list") or []) == 2, "Zerbrechen nur einmal")
+L.execute("hand = { getModData = function() return {} end }")
+L.execute("Events.OnZombieDead.fire(zMine); hand = nil")
+check(len((beat().get("stories") or {}).get("list") or []) == 2, "Gegenstand ohne Widmung zählt nicht")
+# Meilensteine aus ChaosCore (opts.ms): hier schon bei 2 Kills
+r = runS("give", {"items": [["Base.Axe"]], "name": "{user}s Messer"})
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S10", "opts": {"ms": [2, "x", 0, 2.5]}, "list": []})); tick(1.1)
+L.execute("hand = inv.items[#inv.items]; Events.OnZombieDead.fire(zMine); Events.OnZombieDead.fire(zMine)")
+tick(1.1); tick(1.1)
+lst = (beat().get("stories") or {}).get("list") or []
+check(lst and lst[-1]["k"] == "kills" and lst[-1]["kills"] == 2 and lst[-1]["name"] == "Fans Messer", f"eigener Meilenstein 2: {lst[-1:] }")
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S10", "opts": {}, "list": []})); tick(1.1)
+L.execute("hand = nil")
+
+# Versionswächter: Herzschlag meldet die Spielversion
+L.execute("function getCore() return { getGameVersion = function() return setmetatable({}, { __tostring = function() return '42.21.0' end }) end } end; ChaosCore.gameVersion = nil")
+tick(3.5)
+b = beat()
+check(b.get("gameVersion") == "42.21.0", f"Spielversion im Herzschlag: {b.get('gameVersion')}")
 
 if fails:
     print("PZ-LUA-FAIL")

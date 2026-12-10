@@ -14,13 +14,14 @@ function paint(s) {
     const ov = s.state.overlay;
     $('ovAccent').value = s.state.accent || '#B026FF';
     $('ovSound').checked = !!s.state.sound;
+    if (document.activeElement !== $('ovVolume')) $('ovVolume').value = String(s.state.volume ?? 100);
     $('ovTop').checked = !!ov.top;
     $('ovReduceFlash').checked = !!ov.reduceFlash;
     $('ovTopCount').value = ov.topCount;
     $('ovTopMode').value = ov.topMode;
     $('ovTopRotateSec').value = ov.topRotateSec;
     layoutData = { ...(ov.layout || {}) };
-    hiddenPanels = [...(ov.hidden || []), ...(['banner', 'hud', 'chatbox'].filter((id) => !(ov.optIn || []).includes(id)))];
+    hiddenPanels = [...(ov.hidden || []), ...(['banner', 'hud', 'chatbox', 'situation'].filter((id) => !(ov.optIn || []).includes(id)))];
     paintArrange(ov);
     paintStyles(ov);
     paintLayoutEditor();
@@ -155,6 +156,8 @@ function paint(s) {
     if (typeof simLoad === 'function') simLoad(s);
     if (typeof pzsPaint === 'function') pzsPaint(s);
     if (typeof pzToolsPaint === 'function') pzToolsPaint(s);
+    if (typeof situationPaint === 'function') situationPaint(s);
+    if (typeof paintItemStories === 'function') paintItemStories(s);
   }
   if (typeof twitchSyncPaint === 'function') twitchSyncPaint(s);
   if (typeof paintObsWhy === 'function') paintObsWhy(s);
@@ -277,8 +280,8 @@ function paint(s) {
         delete tbody.dataset.busy; refresh();
       } }, '✕'));
       // Galerie-Karte: oben an/aus und Stufe, dann Name und was der Effekt tut (als Satz), unten Auslöser und Werkzeuge
-      const card = el('article', { class: 'fx-card' + (a.enabled ? '' : ' off') + (a.direction ? ` dir-${a.direction}` : ''), 'data-title': a.title.toLowerCase(), 'data-on': a.enabled ? '1' : '0', 'data-custom': a.custom ? '1' : '0', 'data-dir': a.direction || '' },
-        el('div', { class: 'fx-c-top' }, sw, ...tags),
+      const card = el('article', { class: 'fx-card' + (a.enabled ? '' : ' off') + (a.direction ? ` dir-${a.direction}` : ''), 'data-title': a.title.toLowerCase(), 'data-on': a.enabled ? '1' : '0', 'data-custom': a.custom ? '1' : '0', 'data-dir': a.direction || '', 'data-wk': a.wk || '' },
+        el('div', { class: 'fx-c-top' }, sw, ...tags, a.wk ? wkTag(a) : ''),
         el('h3', { class: 'fx-c-title' }, a.title),
         el('p', { class: 'fx-c-desc' }, a.describe || ''), ...invalidNote(a),
         el('div', { class: 'fx-c-trig' }, el('label', { class: 'fx-c-cost' }, costInput, el('span', {}, tr('dash.thPoints', 'Punkte'))), accessSelect(a, 'action/access', tbody, refresh).firstChild || el('span')),
@@ -303,6 +306,7 @@ function paint(s) {
       cards.splice(0, cards.length, ...out);
     }
     tbody.replaceChildren(...cards);
+    paintKinds(s.actions);
     applyFxFilter();
   }
 
@@ -419,7 +423,7 @@ function miniFx(a, tbody) {
     catch (e) { banner(tr('dash.toggleFail', 'Konnte nicht umschalten: {msg}').replace('{msg}', e.message), true); cb.checked = !cb.checked; }
     delete tbody.dataset.busy; refresh();
   });
-  return el('div', { class: 'fx-mini' + (a.direction ? ` dir-${a.direction}` : ''), 'data-title': a.title.toLowerCase(), 'data-on': '0', 'data-custom': a.custom ? '1' : '0', 'data-dir': a.direction || '', title: a.describe || '' },
+  return el('div', { class: 'fx-mini' + (a.direction ? ` dir-${a.direction}` : ''), 'data-title': a.title.toLowerCase(), 'data-on': '0', 'data-custom': a.custom ? '1' : '0', 'data-dir': a.direction || '', 'data-wk': a.wk || '', title: a.describe || '' },
     sw,
     el('div', { class: 'fx-mini-main' }, el('b', {}, a.title, a.core ? el('span', { class: 'tag core' }, tr('dash.coreTag', 'Kern')) : ''), el('small', {}, a.describe || '')),
     el('span', { class: 'fx-mini-cost mono' }, `${a.cost} ${tr('dash.ptsShort', 'P.')}`),
@@ -431,10 +435,39 @@ function miniFx(a, tbody) {
 let fxFilter = 'all';
 // Richtung eines Effekts (Spiel-Pakete): hilft dem Streamer oder macht Chaos
 const dirTag = (d) => el('span', { class: `tag dir ${d}` }, d === 'help' ? tr('dash.dirHelp', '♥ Hilfe') : tr('dash.dirHarm', '☠ Chaos'));
+// ---- Wirkungsarten (Spiele mit Mod): automatisch aus den Bausteinen, von Hand im Editor änderbar ----
+// Leiste "Art: Heilung 3/12 …" filtert zusätzlich zum Filter oben (beides muss passen).
+const WK = ['heal', 'gifts', 'zombies', 'body', 'world', 'show'];
+const WK_ICON = { heal: '✚', gifts: '🎁', zombies: '🧟', body: '♟', world: '☁', show: '★' };
+const wkLabel = (k) => tr('dash.wk_' + k, { heal: 'Heilung', gifts: 'Geschenke', zombies: 'Zombies', body: 'Körper', world: 'Welt', show: 'Show' }[k] || k);
+const wkTag = (a) => el('span', { class: `tag wk wk-${a.wk}`, title: a.groupSet ? tr('dash.wkManual', 'von Hand eingeordnet') : tr('dash.wkAuto', 'automatisch eingeordnet') }, `${WK_ICON[a.wk] || ''} ${wkLabel(a.wk)}`);
+let fxKind = 'all';
+function paintKinds(actions) {
+  const box = $('fxKinds');
+  const list = (actions || []).filter((a) => a.wk);
+  box.hidden = !list.length;
+  if (!list.length) { fxKind = 'all'; return; }
+  const count = Object.fromEntries(WK.map((k) => [k, { on: 0, all: 0 }]));
+  for (const a of list) { const c = count[a.wk]; if (!c) continue; c.all++; if (a.enabled) c.on++; }
+  if (fxKind !== 'all' && !count[fxKind]?.all) fxKind = 'all';
+  const chip = (k, label, title) => el('button', { type: 'button', class: 'opt' + (k !== 'all' ? ` wk-${k}` : '') + (fxKind === k ? ' on' : ''), 'data-k': k, 'aria-pressed': String(fxKind === k), title: title || '',
+    onclick: () => { fxKind = k; for (const x of box.querySelectorAll('[data-k]')) { x.classList.toggle('on', x.dataset.k === k); x.setAttribute('aria-pressed', String(x.dataset.k === k)); } applyFxFilter(); } }, label);
+  box.replaceChildren(el('span', { class: 'muted' }, tr('dash.wkHead', 'Art:')), chip('all', tr('dash.fxFAll', 'Alle')),
+    ...WK.filter((k) => count[k].all).map((k) => chip(k, `${WK_ICON[k]} ${wkLabel(k)} ${count[k].on}/${count[k].all}`,
+      tr('dash.wkCount', '{on} von {all} eingeschaltet').replace('{on}', count[k].on).replace('{all}', count[k].all))));
+}
+// Vom Platzplan aus: Effektliste mit dieser Wirkungsart und den ausgeschalteten Effekten zeigen
+function showKindInList(k) {
+  fxKind = k;
+  const offBtn = $('fxFilter').querySelector('[data-f="off"]');
+  if (offBtn) offBtn.click(); else applyFxFilter();
+  paintKinds(lastStatus?.actions);
+  window.__uccReveal?.('fxKinds');
+}
 function applyFxFilter() {
   const q = $('fxSearch').value.trim().toLowerCase();
   let shown = 0;
-  const match = (c) => (!q || c.dataset.title.includes(q)) && (fxFilter === 'all' || (fxFilter === 'on' && c.dataset.on === '1') || (fxFilter === 'off' && c.dataset.on === '0') || (fxFilter === 'custom' && c.dataset.custom === '1') || (fxFilter === 'help' && c.dataset.dir === 'help') || (fxFilter === 'harm' && c.dataset.dir === 'harm'));
+  const match = (c) => (!q || c.dataset.title.includes(q)) && (fxKind === 'all' || c.dataset.wk === fxKind) && (fxFilter === 'all' || (fxFilter === 'on' && c.dataset.on === '1') || (fxFilter === 'off' && c.dataset.on === '0') || (fxFilter === 'custom' && c.dataset.custom === '1') || (fxFilter === 'help' && c.dataset.dir === 'help') || (fxFilter === 'harm' && c.dataset.dir === 'harm'));
   const dirHidden = (cl) => (fxFilter === 'help' && cl.contains('harm')) || (fxFilter === 'harm' && cl.contains('help'));
   for (const c of $('actions').children) {
     if (c.classList.contains('fx-group')) { c.hidden = !!q || fxFilter === 'custom' || dirHidden(c.classList); continue; }
@@ -444,7 +477,7 @@ function applyFxFilter() {
       let n = 0;
       for (const m of c.querySelectorAll('.fx-mini')) { const ok = match(m); m.hidden = !ok; if (ok) n++; }
       c.hidden = !n;
-      const force = !!q || fxFilter === 'off' || fxFilter === 'custom';
+      const force = !!q || fxFilter === 'off' || fxFilter === 'custom' || fxKind !== 'all';
       c.dataset.forced = '1';
       c.open = force ? true : drawerOpen.has(c.dataset.key);
       setTimeout(() => { delete c.dataset.forced; }, 0);

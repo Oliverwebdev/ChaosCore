@@ -380,6 +380,7 @@
   <div id="hud" class="panel"></div>
   <div id="info" class="panel" aria-live="polite"></div>
   <div id="chatbox" class="panel"></div>
+  <div id="situation" class="panel" aria-live="polite"><div class="s-lvl" id="sitLvl"></div><div class="s-line" id="sitLine"></div><div class="s-why" id="sitWhy"></div><div class="s-help" id="sitHelp"></div><div class="s-rescue" id="sitRescue"></div></div>
   <div id="hudMoment" class="panel"></div>
   <div id="hudCard" class="panel"></div>
   <div id="conn" class="mono" data-i18n="overlay.disconnected">Verbindung zu ChaosCore getrennt</div>
@@ -408,12 +409,12 @@
 
   // ---------- Panel-Layout (per Drag & Drop im Dashboard verschoben) ----------
   // Fehlt ein Panel in layout, bleibt es bei seiner festen CSS-Position (left/top/right/bottom).
-  const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits', 'banner', 'hud', 'chatbox'];
-  const OPT_IN = ['banner', 'hud', 'chatbox'];
+  const LAYOUT_PANELS = ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits', 'banner', 'hud', 'chatbox', 'situation'];
+  const OPT_IN = ['banner', 'hud', 'chatbox', 'situation'];
   // gleiche Werte wie LAYOUT_EDITOR_DEFAULTS im Dashboard (web/dashboard/overlay-layout.js)
-  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 } };
+  const DEFAULT_LAYOUT = { chaos: { x: 1.2, y: 39 }, history: { x: 1.2, y: 48 }, stats: { x: 1.2, y: 70 }, queue: { x: 82.3, y: 21 }, season: { x: 82.3, y: 44 }, hall: { x: 82.3, y: 66 }, effect: { x: 23, y: 86 }, bits: { x: 56, y: 86 }, banner: { x: 21.9, y: 92.4 }, hud: { x: 1.2, y: 6 }, chatbox: { x: 60, y: 6 }, situation: { x: 40, y: 2 } };
   // Project Zomboid: Effekt und Bits höher, die Schnellleiste unten bleibt frei (wie PZ_LAYOUT_DEFAULTS im Dashboard)
-  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 } };
+  const PZ_LAYOUT = { ...DEFAULT_LAYOUT, hud: { x: 3.2, y: 2 }, chaos: { x: 3.2, y: 26 }, history: { x: 3.2, y: 35 }, stats: { x: 3.2, y: 56 }, queue: { x: 81.5, y: 12 }, season: { x: 81.5, y: 35 }, hall: { x: 81.5, y: 56 }, effect: { x: 24, y: 70 }, bits: { x: 56, y: 70 }, banner: { x: 21.9, y: 83 }, chatbox: { x: 60, y: 2 }, situation: { x: 81.5, y: 2 } };
   let styleSig = '';
   function applyStyles(styles) {
     const sig = JSON.stringify(styles);
@@ -469,16 +470,28 @@
   let ctx = null;
   let customAudio = null;
   let customImageLoaded = false;
-  function beep(seq) {
+  // Klänge je Effekt (action.sound): kurze Tonfolgen, kein Download. 'none' = still.
+  const SOUNDS = {
+    alarm: [[880, .12, 'square'], [660, .12, 'square'], [880, .12, 'square'], [660, .18, 'square']],
+    heal: [[523, .1, 'sine', .08], [659, .1, 'sine', .08], [784, .1, 'sine', .08], [1046, .3, 'sine', .07]],
+    horde: [[98, .35, 'sawtooth', .09], [82, .35, 'sawtooth', .09], [73, .5, 'sawtooth', .09]],
+    chime: [[1318, .15, 'triangle', .07], [1568, .3, 'triangle', .07]],
+    thunder: [[60, .6, 'sawtooth', .11], [45, .7, 'sawtooth', .1]],
+    gift: [[784, .08, 'triangle', .07], [988, .08, 'triangle', .07], [1175, .25, 'triangle', .07]],
+    drum: [[110, .1, 'square', .1], [110, .1, 'square', .1], [147, .25, 'square', .1]],
+  };
+  function beep(seq, own = false) {
     if (!sound) return;
-    if (customAudio) { try { customAudio.currentTime = 0; customAudio.play().catch(() => {}); } catch { /* Audio nicht verfügbar */ } return; }
+    if (customAudio && !own) { try { customAudio.currentTime = 0; customAudio.play().catch(() => {}); } catch { /* Audio nicht verfügbar */ } return; }
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
       let t = ctx.currentTime;
+      const k = Math.max(0, Math.min(100, state?.volume ?? 100)) / 100;
+      if (!k) return;
       for (const [f, d, type = 'square', vol = 0.05] of seq) {
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = type; o.frequency.setValueAtTime(f, t);
-        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        g.gain.setValueAtTime(Math.max(0.0002, vol * k), t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
         o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d); t += d * 0.8;
       }
     } catch { /* Audio nicht verfügbar */ }
@@ -539,7 +552,7 @@
     applyLayout(ov.layout);
     // Das Spieler-HUD lebt von den Spielwerten der Zomboid-Mod; in CS2 gibt es dafür keine Daten
     const noHud = s.gameTheme !== 'zomboid';
-    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || (id === 'hud' && noHud) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
+    for (const id of LAYOUT_PANELS) document.body.classList.toggle('off-' + id, (ov.hidden || []).includes(id) || ((id === 'hud' || id === 'situation') && noHud) || (OPT_IN.includes(id) && !(ov.optIn || []).includes(id) && !ONLY?.includes(id)));
     applyStyles(ov.styles || {});
     if ($('customCss').textContent !== (ov.customCss || '')) $('customCss').textContent = ov.customCss || '';
     renderHall(s);
@@ -553,6 +566,7 @@
       : (zb ? tr('overlay.dayGoalProgress', 'Tagesziel:') : tr('overlay.contractProgress', 'Daily Contract:')) + ` ${Math.min(c.have, c.target)}/${c.target} ` + tr('overlay.viewers', 'Zuschauer');
     $('contractBar').style.width = Math.min(100, (c.have / Math.max(1, c.target)) * 100) + '%';
 
+    renderSituation(s.situation, s.rescue);
     renderEffect(s.current);
     renderBits(s);
     renderGolden(s.golden);
@@ -564,6 +578,28 @@
     renderBanner(ov.menu, ov.banner);
     HUD.setState(s); HUD.demo(demo); EXTRAS.setState(s);
     scheduleStack(ov.autoStack !== false);
+  }
+
+  // ---------- Lagebild (Zomboid): nur Anzeige; ohne frische Spieldaten verschwindet das Fenster ----------
+  const SIT = { calm: ['overlay.sitCalm', 'Lage: ruhig'], tense: ['overlay.sitTense', 'Lage: angespannt'], critical: ['overlay.sitCritical', 'Lage: kritisch'] };
+  let rescueTimer = null;
+  function paintRescue(r) {
+    const left = r ? Math.max(0, Math.ceil((r.until - Date.now()) / 1000)) : 0;
+    $('sitRescue').textContent = r ? tr('overlay.rescueLine', 'Rettungsaufruf: {got}/{need} Hilfe · noch {s} s').replace('{got}', r.got).replace('{need}', r.need).replace('{s}', left) : '';
+  }
+  function renderSituation(v, rescue) {
+    const box = $('situation');
+    const on = !!(v && v.level) || !!rescue;
+    box.classList.toggle('on', on);
+    clearInterval(rescueTimer); rescueTimer = null;
+    paintRescue(rescue);
+    if (rescue) rescueTimer = setInterval(() => paintRescue(rescue), 1000);
+    if (!v || !v.level) { $('sitLvl').textContent = ''; $('sitWhy').textContent = ''; $('sitLine').textContent = ''; $('sitHelp').textContent = ''; return; }
+    box.dataset.level = v.level;
+    $('sitLvl').textContent = tr(...SIT[v.level]);
+    $('sitWhy').textContent = (v.reasons || []).map((r) => r.w).join(' · ');
+    $('sitLine').textContent = v.line?.text || '';
+    $('sitHelp').textContent = v.level === 'critical' && v.helpOnly ? tr('overlay.sitHelp', 'Jetzt zählt Hilfe.') : '';
   }
 
   // ---------- Beispieldaten: jedes Fenster zeigt etwas, damit man es in OBS anordnen kann ----------
@@ -588,6 +624,7 @@
         helpers: rank([['Lena', 5], ['Mia', 4], ['Noah', 3]]), harmers: rank([['Tom', 4], ['Kai', 3], ['Ben', 2]]), gifters: rank([['Lena', 3]]), zombieSenders: rank([['Tom', 12]]), fatal: rank([['Kai', 1]]), track: {} };
       d.pz = { ...(d.pz || {}), hours: d.pz?.hours || 31, session: demoSes, season: d.pz?.season?.help ? d.pz.season : demoSes };
     }
+    if (pz && !d.situation?.level) d.situation = { level: 'tense', helpOnly: true, reasons: [{ k: 'horde', w: tr('overlay.sitDemo', '7 Zombies in der Nähe') }, { k: 'bleeding', w: tr('overlay.sitDemo2', 'Blutet') }] };
     if (!pz && !d.chaos) d.chaos = 68;
     if (!pz && !((d.factions?.help || 0) + (d.factions?.chaos || 0))) d.factions = { ...(d.factions || {}), help: 12, chaos: 17 };
     if (!d.stats?.active && !d.pz) d.stats = { enabled: true, active: true, show: ['kills', 'deaths', 'kd', 'deathsChaos'], totals: { kills: 18, deaths: 11, kd: 1.64, deathsChaos: 3, deathsNatural: 8 }, torture: [{ name: 'Lena', n: 2 }], overlay: {} };
@@ -840,7 +877,7 @@
   const PZ_LBL = {
     hours: ['overlay.pzHours', 'Überlebt'], help: ['overlay.pzHelp', 'Hilfe'], harm: ['overlay.pzHarm', 'Chaos'], sent: ['overlay.pzSent', 'Zombies geschickt'],
     down: ['overlay.pzDown', 'erledigt'], gifts: ['overlay.pzGifts', 'Geschenke'], lc: ['overlay.pzLc', 'Letzte Chance'], kills: ['overlay.pzKills', 'Kills'],
-    deaths: ['overlay.pzDeaths', 'Tode'], chaosDeaths: ['overlay.pzChaosDeaths', 'Chaos-Tode'], mercy: ['overlay.pzMercy', 'Geschont'],
+    deaths: ['overlay.pzDeaths', 'Tode'], chaosDeaths: ['overlay.pzChaosDeaths', 'Tode nach Chaos'], mercy: ['overlay.pzMercy', 'Geschont'],
     walked: ['overlay.pzWalked', 'km zu Fuß'], driven: ['overlay.pzDriven', 'km gefahren'], shots: ['overlay.pzShots', 'Schüsse'], hits: ['overlay.pzHits', 'Treffer'],
     scratches: ['overlay.pzScratches', 'Kratzer'], bites: ['overlay.pzBites', 'Bisse'], hpLost: ['overlay.pzHpLost', 'Schaden'], slept: ['overlay.pzSlept', 'Std. Schlaf'], xp: ['overlay.pzXp', 'XP'],
   };
@@ -1052,7 +1089,8 @@
     a.dataset.dir = f.dir || '';
     $('alFlav').textContent = f.flavor || (f.dir === 'help' ? tr('overlay.pzHelps', 'hilft dir') : f.dir === 'harm' ? tr('overlay.pzHarms', 'schickt Ärger') : '');
     a.classList.remove('show'); void a.offsetWidth; a.classList.add('show');
-    beep(f.bits > 0 ? [[523, .08], [659, .08], [784, .08], [1046, .1], [1318, .22]] : f.sub ? [[330, .09], [520, .12]] : [[220, .08], [440, .08], [660, .16]]);
+    if (f.sound === 'none') { /* still */ } else if (SOUNDS[f.sound]) beep(SOUNDS[f.sound], true);
+    else beep(f.bits > 0 ? [[523, .08], [659, .08], [784, .08], [1046, .1], [1318, .22]] : f.sub ? [[330, .09], [520, .12]] : [[220, .08], [440, .08], [660, .16]]);
     clearTimeout(alertTimer); alertTimer = setTimeout(() => a.classList.remove('show'), f.sub ? 3800 : 4800);
   }
 
@@ -1197,10 +1235,17 @@
       case 'hardcore_aborted': clearInterval(hcTimer); center(tr('overlay.hcAbortHead', 'Hardcore'), tr('overlay.hcAborted', 'ABGEBROCHEN'), tr('overlay.hcAbortedBy', 'Der Streamer hat „{title}“ gestoppt. Die Bits bleiben gutgeschrieben.').replace('{title}', f.title || ''), { ms: 4500 }); break;
       case 'shield': toast([{ b: f.user }, ' ' + tr('overlay.shieldOn', 'schickt einen Schutzengel – der nächste Chaos-Effekt in {m} Min. prallt ab.').replace('{m}', f.minutes)]); break;
       case 'shield_block': center(tr('overlay.shieldHead', 'Schutzengel'), tr('overlay.shieldBlock', 'ABGEWEHRT'), tr('overlay.shieldBy', '„{title}“ von {user} prallt am Schutzengel von {by} ab.').replace('{title}', f.title || '').replace('{user}', f.user || '?').replace('{by}', f.by || '?'), { ms: 4500, land: true }); beep([[659, .1], [880, .2]]); break;
+      case 'rescue_call': center(tr('overlay.rescueHead', 'Rettungsaufruf'), tr('overlay.rescueCall', 'HILFE!'), tr('overlay.rescueCallSub', '{n}× Hilfe einlösen, dann kommt die Rettung.').replace('{n}', f.need), { ms: 4500, land: true }); beep([[523, .12], [523, .12], [784, .3]]); break;
+      case 'rescue_done': center(tr('overlay.rescueHead', 'Rettungsaufruf'), tr('overlay.rescueDone', 'RETTUNG KOMMT'), tr('overlay.rescueThanks', 'Danke {names}!').replace('{names}', (f.helpers || []).join(', ')), { ms: 5000, land: true }); beep([[523, .1], [659, .1], [784, .25]]); break;
+      case 'item_story':
+        if (f.k === 'fall') center(tr('overlay.itemHead', 'Gegenstand mit Geschichte'), tr('overlay.itemFell', 'IN EHREN GEFALLEN'), f.text || '', { ms: 5000, gold: true });
+        else toast([f.text || '']);
+        break;
+      case 'rescue_failed': toast([tr('overlay.rescueFailed', 'Rettungsaufruf vorbei – diesmal ohne Rettung.')]); break;
       case 'pool_pick': toast([{ b: f.user }, ' · ' + f.title + ' → ' + f.pick]); break;
       case 'pz_moment':
         if (f.kind === 'pz_last_chance') { center(tr('overlay.pzLcHead', 'Letzte Chance'), tr('overlay.pzLcWin', 'ÜBERLEBT'), f.user ? tr('overlay.pzLcBy', 'Die Horde von {user} ist erledigt.').replace('{user}', f.user) : '', { ms: 5000, land: true }); beep([[392, .1], [523, .1], [659, .25]]); }
-        else if (f.kind === 'pz_chaos_death') { center(tr('overlay.pzDeathHead', 'Tod durch Chaos'), tr('overlay.pzDeathWin', 'GEFRESSEN'), tr('overlay.pzDeathBy', '{effect} von {user} war zu viel.').replace('{effect}', f.effect || '?').replace('{user}', f.user || '?'), { ms: 5000, bad: true }); beep([[160, .3, 'sawtooth', .08]]); }
+        else if (f.kind === 'pz_chaos_death') { center(tr('overlay.pzDeathHead', 'Tod nach Chaos-Effekt'), tr('overlay.pzDeathWin', 'GEFRESSEN'), (f.afterSec != null ? tr('overlay.pzDeathAfter', '{s} s nach „{effect}“ von {user}.').replace('{s}', f.afterSec) : tr('overlay.pzDeathBy2', 'Kurz nach „{effect}“ von {user}.')).replace('{effect}', f.effect || '?').replace('{user}', f.user || '?'), { ms: 5000, bad: true }); beep([[160, .3, 'sawtooth', .08]]); }
         break;
       case 'stats_chaos_death': statsPop('death', tr('overlay.stPopDeath', '💀 {user} hat zugeschlagen').replace('{user}', f.user || '?'), f.title || ''); break;
       case 'stats_streak': statsPop('streak', tr('overlay.stPopStreak', '🔥 {n} Kills in dieser Runde').replace('{n}', f.streak), ''); break;

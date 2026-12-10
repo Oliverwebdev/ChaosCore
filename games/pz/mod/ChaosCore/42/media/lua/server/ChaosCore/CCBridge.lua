@@ -16,7 +16,7 @@ require "ChaosCore/CCJson"
 ChaosCore = ChaosCore or {}
 local C = ChaosCore
 local J = CCJson
-C.version = "1.5.0"
+C.version = "1.6.0"
 C.handlers = C.handlers or {}
 C.blocks = C.blocks or {}   -- Bausteine: name -> function(args, ctx) -> info (Fehler per error())
 C.ticks = C.ticks or {}     -- laufende, zeitlich gestaffelte Effekte: name -> function(now) -> true = fertig
@@ -57,7 +57,8 @@ function C.player()
     return nil
 end
 
--- Zombies im Umkreis (für Gnadenregel und Herzschlag)
+-- Zombies im Umkreis (für Gnadenregel und Herzschlag). Zweiter Rückgabewert: false = nicht lesbar
+-- (die Gnadenregel schließt dann, statt mit 0 Zombies durchzulassen).
 function C.zombiesNear(p, radius)
     local n = 0
     local ok = pcall(function()
@@ -71,20 +72,23 @@ function C.zombiesNear(p, radius)
             end
         end
     end)
-    return ok and n or 0
+    if ok then return n, true end
+    return 0, false
 end
 
+-- Leben 0-100. Zweiter Rückgabewert: false = nicht lesbar (dann 100 nur als Anzeige-Wert, nie für Sicherheit).
 function C.health(p)
     local ok, v = pcall(function() return p:getBodyDamage():getOverallBodyHealth() end)
-    return ok and v or 100
+    if ok and type(v) == "number" and v == v then return v, true end
+    return 100, false
 end
 
 -- Zombies in der Nähe für den Herzschlag: nur alle 3 s neu zählen (große Horden kosten sonst Leistung)
-local nearAt, nearVal = 0, 0
+local nearAt, nearVal, nearOk = 0, 0, true
 function C.nearCached(p)
     local now = C.now()
-    if now >= nearAt then nearAt = now + 3; nearVal = C.zombiesNear(p, 20) end
-    return nearVal
+    if now >= nearAt then nearAt = now + 3; nearVal, nearOk = C.zombiesNear(p, 20) end
+    return nearVal, nearOk
 end
 
 local function writeStatus()
@@ -95,7 +99,17 @@ local function writeStatus()
         inGame = p ~= nil, alive = alive, paused = isGamePaused() == true,
         hp = alive and math.floor(C.health(p)) or 0,
         zombiesNear = alive and C.nearCached(p) or 0,
+        -- false = Wert war nicht lesbar (Anzeige-Ersatz); ChaosCore zeigt dann keine Lage und keine Empfehlung
+        hpOk = (function() if not alive then return nil end; local _, ok = C.health(p); return ok == true end)(),
+        nearOk = (function() if not alive then return nil end; local _, ok = C.nearCached(p); return ok == true end)(),
         lastSeq = C.lastSeq, missing = C.missing, active = {},
+        -- Spielversion für den Versionswächter in ChaosCore (z. B. "42.21.0"); nil, wenn nicht lesbar
+        gameVersion = C.gameVersion or (function()
+            local ok, v = pcall(function() return tostring(getCore():getGameVersion()) end)
+            if not ok or not v then ok, v = pcall(function() return tostring(getCore():getVersion()) end) end
+            if ok and v and v ~= "nil" then C.gameVersion = string.sub(v, 1, 20) end
+            return C.gameVersion
+        end)(),
         -- Statistik: Zähler seit Spielstart der Mod (ChaosCore rechnet die Unterschiede)
         hours = alive and math.floor(p:getHoursSurvived() * 10) / 10 or 0,
         hour = (function() local ok, v = pcall(function() return math.floor(getGameTime():getTimeOfDay() * 10) / 10 end); return ok and v or -1 end)(),
@@ -112,6 +126,8 @@ local function writeStatus()
         for _, fn in pairs(C.statusExtras) do pcall(fn, doc, p) end
     end
     if C.trackDoc then local ok, t = pcall(C.trackDoc); if ok then doc.track = t end end -- mehr Statistik (CCTrack)
+    if C.storyDoc then local ok, t = pcall(C.storyDoc); if ok then doc.stories = t end end -- Gegenstände mit Geschichte (CCTrack)
+    if C.trackMissing then doc.trackMissing = C.trackMissing end -- Ereignisse, die diese Spielversion nicht kennt
     if C.sneezeGuard and alive then pcall(C.sneezeGuard, p) end -- hängengebliebenes Niesen beenden (CCEffects)
     for name, _ in pairs(C.ticks) do doc.active[#doc.active + 1] = name end
     doc.blocks = {} -- welche Bausteine diese Mod-Version kann (ChaosCore schaltet fehlende sichtbar ab)
@@ -129,6 +145,11 @@ local function run(cmd)
     if not fn then return { ok = false, err = "unknown_block" } end
     local p = C.player()
     if not p then return { ok = false, err = "no_player" } end
+    -- Stream-Check im echten Spielstand: was der Schutz nicht zurücksetzen kann, läuft nicht (Rückhalt zu ChaosCore)
+    local args = type(cmd.args) == "table" and cmd.args or {}
+    if C.protect and C.protect.strict and C.noUndo and C.noUndo(cmd.cmd, args) then
+        return { ok = false, err = "busy", msg = "busy: nur in der Testwelt prüfbar" }
+    end
     local ok, info = pcall(fn, type(cmd.args) == "table" and cmd.args or {}, { player = p, user = tostring(cmd.user or ""), seq = cmd.seq })
     if ok then return { ok = true, info = info } end
     -- Bausteine melden erwartbare Ablehnungen als "code: Text" (z. B. error("mercy: ...", 0))
@@ -146,7 +167,16 @@ local function poll()
     local session = doc.session
     -- Wünsche von ChaosCore (z. B. opts.hud = Spielwerte mitschicken); nur bekannte Schalter, nur true/false
     local o = type(doc.opts) == "table" and doc.opts or {}
-    C.opts = { hud = o.hud == true }
+    -- ms: Meilensteine für Gegenstände mit Geschichte (nur ganze Zahlen > 0, höchstens 12)
+    local ms = nil
+    if type(o.ms) == "table" then
+        ms = {}
+        for i, n in ipairs(o.ms) do
+            if i > 12 then break end
+            if type(n) == "number" and n >= 1 and n == math.floor(n) then ms[n] = true end
+        end
+    end
+    C.opts = { hud = o.hud == true, ms = ms }
     -- Erster Blick nach dem Laden (Spielstand neu geladen, Mod neu gestartet): was schon in der Datei
     -- steht, ist von vorher und wird NICHT nachgeholt. ChaosCore bekommt dafür keine Quittung und erstattet.
     if not C.primed then

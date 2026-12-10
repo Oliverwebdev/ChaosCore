@@ -4,7 +4,9 @@
 import { loadActions, loadBitsActions, loadRewardMap, patchActions, setActionsEnabled, setBitsActionsEnabled, setCategoryRules } from '../config.js';
 import { MAX_UNDO, effectiveRules, normalizeChange, normalizeScope, previewBulk } from '../rules.js';
 import { syncOne, explain } from '../rewards.js';
-import { MAX_LINEUPS, TWITCH_LIMIT, libraryMap, lineupDiff, normalizeLineup, pickRotation, swapSuggestions } from '../library.js';
+import { MAX_LINEUPS, TWITCH_LIMIT, libraryMap, lineupDiff, normalizeLineup, pickRotation, swapSuggestions, effectKind } from '../library.js';
+// Wirkungsart eines Kanalpunkte-Effekts (für "Mischung halten" bei der Rotation)
+const kindOfIn = (rt) => (id) => { const a = rt.actions?.byId?.get(id); return a ? effectKind(a) : null; };
 
 const KEY = 'lineups';
 const lineups = (rt) => (rt.db?.kvGet?.(KEY, []) || []).filter((l) => l && l.id);
@@ -116,7 +118,7 @@ export const post = {
   '/api/lineup/preview': async ({ body, res, json, rt }) => {
     const lu = lineups(rt).find((l) => l.id === body.id);
     if (!lu) return json(res, 404, { error: 'Unbekannte Aufstellung' });
-    const picked = pickRotation(lu);
+    const picked = pickRotation(lu, Math.random, kindOfIn(rt));
     return json(res, 200, { ok: true, lineup: lu, diff: lineupDiff(lu, rt.actions?.list, rt.bitsActions?.list, picked) });
   },
   '/api/lineup/apply': async ({ body, res, json, cfg, rt, logger, deps }) => {
@@ -126,7 +128,7 @@ export const post = {
     const lu = list.find((l) => l.id === body.id);
     if (!lu) return json(res, 404, { error: 'Unbekannte Aufstellung' });
     // Die Vorschau zeigt eine Ziehung; die wird übernommen, damit angewendet wird, was der Streamer gesehen hat
-    const picked = Array.isArray(body.picked) ? body.picked.filter((id) => lu.pool.includes(id)).slice(0, lu.rotate) : pickRotation(lu);
+    const picked = Array.isArray(body.picked) ? body.picked.filter((id) => lu.pool.includes(id)).slice(0, lu.rotate) : pickRotation(lu, Math.random, kindOfIn(rt));
     const diff = lineupDiff(lu, rt.actions?.list, rt.bitsActions?.list, picked);
     const wantOn = (rt.actions?.list || []).filter((a) => (a.enabled && !diff.points.off.includes(a.id)) || diff.points.on.includes(a.id)).length;
     // Fremde Belohnungen zählen mit: was nicht von ChaosCore ist, belegt trotzdem einen der 50 Plätze

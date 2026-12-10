@@ -21,3 +21,19 @@
   #chatbox .c-msg.out { opacity: 0; }
   #chatbox:empty { display: none; }
   @media (prefers-reduced-motion: reduce) { #info { transition: none; } }
+
+  /* Lagebild (Zomboid): Stufe und höchstens drei Gründe; nur bei Daten aus dem Spiel sichtbar */
+  #situation { position: absolute; left: 81.5%; top: 2%; width: 300px; display: none; flex-direction: column; gap: 4px; padding: 10px 12px; }
+  #situation.on { display: flex; }
+  body.off-situation #situation { display: none !important; }
+  #situation .s-lvl { font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  #situation .s-lvl::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #3BA55D; }
+  #situation[data-level="tense"] .s-lvl::before { background: #D4A72C; }
+  #situation[data-level="critical"] .s-lvl::before { background: #E5483E; box-shadow: 0 0 10px #E5483E; }
+  #situation[data-level="critical"] { border-color: #E5483E; }
+  #situation .s-why { font-size: 14px; line-height: 1.3; opacity: .9; }
+  #situation .s-help { font-size: 13px; color: #6fe39a; }
+  #situation .s-rescue { font-weight: 800; color: #ffd166; font-size: 15px; }
+  #situation .s-rescue:empty, #situation .s-help:empty, #situation .s-why:empty { display: none; }
+  #situation .s-line { font-size: 15px; font-style: italic; }
+  #situation .s-line:empty, #situation .s-lvl:empty { display: none; }

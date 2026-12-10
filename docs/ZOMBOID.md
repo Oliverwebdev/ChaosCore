@@ -111,6 +111,23 @@ Alle neuen Chaos-Effekte laufen über Gnadenregel und Zombie-Obergrenze; ihre Sp
 und Englisch. Mit einer älteren Mod blendet ChaosCore sie aus, bis die Mod aktualisiert ist. Einige Ideen
 stammen aus der Chaos Mod für Project Zomboid von clixff (MIT-Lizenz).
 
+Ab Mod 1.6.0 kommen 17 Effekte dazu, für Kanalpunkte (ab Werk aus, wegen der 50 Twitch-Plätze) und für Bits
+(ab Werk an). Die meisten sind Zusammenstellungen der vorhandenen Bausteine, Ideen nach der öffentlichen
+Effektliste der Chaos Mod. Hilfe: Batterien, Chips-Pause, Hundefutter, Vorschlaghammer, Barrikaden-Set,
+Volltanken, Rettungspaket (Erste Hilfe → alles verbinden → weniger Panik), Guten Morgen (8 Uhr → weniger
+müde). Chaos: Wackelige Beine (dreimal stolpern), Wahnsinn (Nebel → suchende Zombies), Handschuhe weg, Uhr weg,
+Motorschaden (nie unter 10 Zustand), Betrunken, Autopech (Reifen → Tank), Stromausfall bei Nacht, Sie kommen
+alle (Knall → fünf Zombies). Neu in der Mod sind dafür nur vier Arten: Volltanken, Motorschaden, Handschuhe und
+Uhr ablegen.
+
+Eine zweite Runde bringt 23 weitere Effekte, ebenfalls Kanalpunkte ab Werk aus und Bits an. Hilfe:
+Schraubenzieher, Säge, Schachtel Nägel, Hotdog-Packung, Sixpack, zwei Flaschen Wasser, Schmerztabletten,
+Angel-Set, Steinzeit-Set, Katana, Der Löffel, Militärrucksack, Molotow-Cocktails (werfen tut der Streamer),
+Munition, Sanitätsabwurf, Militärabwurf, Morgensport (Fitness-Erfahrung), Satt und zufrieden. Chaos: Trübsal,
+Trockener Mund, Mütze weg, Langer Tag, Nachtjagd (23 Uhr → drei suchende Zombies). Neu in der Mod ist nur „Mütze
+ablegen“. Bewusst nicht nachgebaut: NPCs und Tiere, Teleports, Explosionen, Bildfilter, Eigenschaften
+(Traits), Gegenstände wegnehmen, Fähigkeitsstufen verlieren und alles, was dauerhaft den Spielstand umbaut.
+
 Außerhalb von Hardcore tötet nichts direkt und nichts infiziert wirklich. Gnadenregel und Zombie-Obergrenze
 gelten für alle Chaos-Bausteine.
 
@@ -229,6 +246,16 @@ Nachruf, dieser Stream oder Season), „Alles zurücksetzen“ alle drei. Gezäh
 - **Spenderspuren:** Geschenke tragen den Namen des Zuschauers („Annas Verband“), ab Mod 1.4.1 auch der
   Versorgungsabwurf („Annas Vorräte“). Im Effekt-Editor heißt das Feld „Name“, `{user}` wird durch den
   Zuschauernamen ersetzt (höchstens 25 Zeichen, ohne Steuerzeichen).
+- **Gegenstände mit Geschichte (ab Mod 1.6.0):** Ein gewidmeter Gegenstand zählt, wie viele Zombies mit ihm
+  fallen. Bei 10, 25, 50, 100 … und wenn er zerbricht, erscheint eine Zeile im Overlay und im Chat („Annas Axt
+  fiel nach 41 Zombies. Danke, Anna.“). Der Zähler steckt im Gegenstand selbst und überlebt Speichern und Laden.
+  Abschalten unter Community → Legenden.
+- **Lagebild:** ruhig, angespannt oder kritisch aus festen Regeln (Leben, Zombies in der Nähe, Blutung,
+  Infektion, Panik, Schmerz, wie schnell das Leben fällt). In kritischer Lage zeigt das Effekt-Banner nur Hilfe.
+  Optional: eigenes Overlay-Fenster, Chatzeile, **Rettungsaufruf** (Countdown, in dem Zuschauer gemeinsam
+  Hilfe einlösen; ab Werk aus) und ein von der KI formulierter Lage-Satz (experimentell, ab Werk aus).
+- **Legenden:** Zuschauer verdienen Titel aus dem, was im Spiel passiert ist (Lebensretter, Nemesis,
+  Stammgast, Schutzengel, Chaosstifter, Gönner). Im Chat mit `!legende`.
 
 ## Overlay und Clips
 

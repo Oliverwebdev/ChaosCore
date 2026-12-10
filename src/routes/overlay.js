@@ -1,10 +1,22 @@
 // Routen - Overlay: Aussehen, Fenster, Layout, Vorlagen, eigene Dateien, OBS-Quellen.
 // Aus server.js ausgelagert. Jede Route bekommt { body, res, json, cfg, rt, logger, p, deps } (siehe server.js: routeCtx).
-import { applyOverlayArrange, applyOverlayConfig, applyOverlayHidden, applyOverlayLayout, applyOverlayStyles, removeOverlayAsset, saveConfig, setOverlayAsset } from '../config.js';
+import { applyOverlayArrange, applyOverlayConfig, applyOverlayHidden, applyOverlayLayout, applyOverlayStyles, applySavedLayout, removeOverlayAsset, saveConfig, savedLayoutList, setOverlayAsset } from '../config.js';
 import { DEFAULT_LAYOUT, PANEL_SIZE, PZ_DEFAULT_LAYOUT, describeOverlay, presetLayout, visibleWindows } from '../overlay-describe.js';
 import { applyWindowOpts } from '../overlay-windows.js';
 
+export const get = {
+  // Meine Layouts: Namen, Spiel, Zeitpunkt, Anzahl sichtbarer Fenster
+  '/api/overlay/saved': async ({ res, json, cfg }) => json(res, 200, { list: savedLayoutList(cfg.overlay) }),
+};
+
 export const post = {
+  '/api/overlay/saved': async ({ body, res, json, cfg, rt }) => {
+    let list;
+    try { list = applySavedLayout(cfg, { op: String(body.op || ''), name: body.name, to: body.to }); }
+    catch (e) { return json(res, 400, { error: e.message }); }
+    if (body.op === 'apply') rt.engine.emitState();
+    return json(res, 200, { ok: true, list, overlay: body.op === 'apply' ? describeOverlay(cfg, { base: `http://localhost:${cfg.server.port}`, locale: cfg.server.locale }) : undefined });
+  },
   '/api/overlay/asset': async ({ body, res, json, cfg, rt }) => {
     const { engine } = rt;
     // Eigene Overlay-Sounds/-Bilder hochladen.

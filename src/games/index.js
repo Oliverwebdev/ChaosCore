@@ -17,6 +17,32 @@
 // plus (falls das Spiel eigene Effekte braucht) eine eigene config/actions.<id>.default.json -
 // keine neue Engine-Logik. Das ist das Ziel aus Schritt 1.
 import { BIND_KEYS, cs2KeyName } from '../cs2.js';
+import { modEffectProblem, isModEffect, effectRisk, describeModEffect } from './pz-effects.js';
+import { compatState } from './pz-compat.js';
+
+// ---------- Spiel-Vertrag ----------
+// Jedes Profil erfüllt denselben Vertrag (geprüft von checkProfile, Test: unit-risk.mjs). Pflicht:
+//   id, name, kind ('keys' = Tasten-Effekte über steps.js, 'mod' = eigene Mod mit Datei-Brücke),
+//   supportsGsi, theme, keyDefaults, extraKeyCheck(keys)
+// Für kind 'mod' zusätzlich die Effekt-Schnittstelle (der Kern kennt kein Spiel beim Namen):
+//   effects.isOwn(effect)       gehört dieser Effekt diesem Spiel (Form game/combo/pool/shield)?
+//   effects.problem(effect, {kind})  verständlicher Fehlertext oder null
+//   effects.risk(effect)        { risk: harmless|expires|lasting|critical, undo }
+//   effects.describe(effect, locale)  Klartext für Zuschauer und Dashboard
+//   compat(gameVersion)         Versionswächter: { level: ok|untested|unsupported|unknown, blocked }
+// Spieldateien liegen unter games/<id>/ (z. B. games/pz/mod), Code unter src/games/<id>-*.js.
+// Ein neues Mod-Spiel = neues Profil + eigene Bausteine/Brücke nach diesem Vertrag, keine Engine-Änderung.
+export const PROFILE_REQUIRED = ['id', 'name', 'kind', 'supportsGsi', 'theme', 'keyDefaults', 'extraKeyCheck'];
+export const MOD_EFFECT_API = ['isOwn', 'problem', 'risk', 'describe'];
+export function checkProfile(p) {
+  const miss = PROFILE_REQUIRED.filter((k) => p?.[k] === undefined);
+  if (!['keys', 'mod'].includes(p?.kind)) miss.push('kind (keys|mod)');
+  if (p?.kind === 'mod') {
+    for (const k of MOD_EFFECT_API) if (typeof p.effects?.[k] !== 'function') miss.push(`effects.${k}`);
+    if (typeof p.compat !== 'function') miss.push('compat');
+  }
+  return miss.length ? `Profil "${p?.id || '?'}" erfüllt den Spiel-Vertrag nicht: ${miss.join(', ')}` : null;
+}
 
 export const CS2_PROFILE = {
   id: 'cs2',
@@ -58,6 +84,8 @@ export const PZ_PROFILE = {
   theme: 'zomboid',
   keyDefaults: {},
   extraKeyCheck() {}, // keine Tasten-Effekte
+  effects: { isOwn: isModEffect, problem: modEffectProblem, risk: effectRisk, describe: describeModEffect },
+  compat: compatState,
 };
 CS2_PROFILE.kind = 'keys';
 CS2_PROFILE.theme = 'default';
@@ -74,4 +102,12 @@ export function getProfile(id) {
 
 export function isKnownProfile(id) {
   return Object.prototype.hasOwnProperty.call(PROFILES, id);
+}
+
+// Effekt-Schnittstellen aller Mod-Spiele (für Prüfungen, die nicht wissen sollen, welches Spiel es ist)
+export const modEffectApis = () => Object.values(PROFILES).filter((p) => p.kind === 'mod').map((p) => p.effects);
+export const isAnyModEffect = (eff) => modEffectApis().some((e) => e.isOwn(eff));
+export function anyModEffectProblem(eff, opts) {
+  const api = modEffectApis().find((e) => e.isOwn(eff));
+  return api ? api.problem(eff, opts) : 'unbekannte Effekt-Form';
 }

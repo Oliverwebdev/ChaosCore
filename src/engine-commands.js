@@ -6,6 +6,7 @@
 // Den Not-Aus gibt es nie per Chat: der bleibt beim Streamer. Jede Mod-Aktion landet im Protokoll und im Cockpit.
 // Die Methoden werden in Engine.prototype eingemischt und laufen mit derselben Instanz (this).
 import * as logger from './log.js';
+import { legendText } from './world-events.js';
 import { chatLocale, coolKey } from './engine-shared.js';
 import { featureOn } from './features.js';
 import { AUTO_COMMANDS, MAX, effectGroups, effectText, effectsText, findEffect, howText, matchCommand, modAllowed, parseModCommand } from './chat-commands.js';
@@ -48,6 +49,12 @@ export class EngineCommands {
     // Das Info-Banner wirbt mit diesen Befehlen, also müssen sie ab Werk antworten.
     if (!cdOk()) return true;
     const names = this.commandNames();
+    if (kind === 'legend') {
+      // Ohne Namen: die eigene Legende; mit Namen (auch @name): die eines anderen
+      const who = String(parts[1] || user).replace(/^@/, '').slice(0, 40);
+      this.replyChat(this.world ? legendText(this.world.legend(who), loc).slice(0, MAX) : (loc === 'en' ? 'Legends start with the first game session.' : 'Legenden beginnen mit der ersten Spielrunde.'));
+      return true;
+    }
     if (kind === 'how') this.replyChat(howText(loc, { game: getProfile(this.cfg.game.profile).name, names }));
     else if (kind === 'effects') {
       const text = effectsText(effectGroups(this.actions?.list, this.bitsActions?.list), parts.slice(1), loc, names);

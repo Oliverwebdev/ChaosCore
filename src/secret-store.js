@@ -78,3 +78,15 @@ export function hasPlaintext(data) {
   if ('protected' in data && 'value' in data) return data.protected !== true && data.value !== '';
   return Object.values(data).some((v) => hasPlaintext(v));
 }
+
+// Welche gespeicherten Zugangsdaten liegen unverschlüsselt im Datenordner? (für Diagnose und Dashboard-Ampel)
+// Nur unter Windows sinnvoll: ohne DPAPI gibt es keine Verschlüsselung, dann ist Klartext der Normalfall.
+export const SECRET_FILES = { 'obs-secret.json': 'OBS-Passwort', 'ai-key.json': 'KI-Schlüssel', 'upload-tokens.json': 'YouTube-/TikTok-Anmeldung', 'upload-apps.json': 'eigene Upload-App-Daten' };
+export function plaintextSecrets(dataDir, readJsonFile) {
+  const out = [];
+  for (const [file, label] of Object.entries(SECRET_FILES)) {
+    const data = readJsonFile(`${dataDir}/${file}`);
+    if (data && hasPlaintext(data)) out.push(label);
+  }
+  return out;
+}

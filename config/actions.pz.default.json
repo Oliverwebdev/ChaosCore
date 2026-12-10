@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "catalogVersion": 4,
+  "catalogVersion": 6,
   "categories": {
     "help": {
       "cooldownSec": 120,
@@ -2965,6 +2965,2078 @@
           }
         },
         "durationMs": 20000
+      }
+    },
+    {
+      "id": "pz_batteries",
+      "title": "Batterien vom Chat",
+      "title_en": "Batteries from chat",
+      "cost": 300,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Drei Batterien mit deinem Namen.",
+      "prompt_en": "Three batteries with your name.",
+      "flavor": "Strom für die Lampe.",
+      "flavor_en": "Power for the torch.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Battery"
+              ]
+            ],
+            "count": 3,
+            "name": "{user}s Batterie"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Battery"
+              ]
+            ],
+            "count": 3,
+            "name": "{user}'s battery"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_crisps",
+      "title": "Chips-Pause",
+      "title_en": "Crisps break",
+      "cost": 150,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Zwei Tüten Chips mit deinem Namen.",
+      "prompt_en": "Two bags of crisps with your name.",
+      "flavor": "Knusper.",
+      "flavor_en": "Crunch.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Crisps",
+                "Base.Crisps2",
+                "Base.Crisps3"
+              ]
+            ],
+            "count": 2,
+            "name": "{user}s Chips"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Crisps",
+                "Base.Crisps2",
+                "Base.Crisps3"
+              ]
+            ],
+            "count": 2,
+            "name": "{user}'s crisps"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_dogfood",
+      "title": "Hundefutter",
+      "title_en": "Dog food",
+      "cost": 100,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Dose Hundefutter. Besser als nichts.",
+      "prompt_en": "A can of dog food. Better than nothing.",
+      "flavor": "Wuff.",
+      "flavor_en": "Woof.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Dogfood"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Hundefutter"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Dogfood"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s dog food"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_sledge",
+      "title": "Vorschlaghammer",
+      "title_en": "Sledgehammer",
+      "cost": 1200,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein Vorschlaghammer mit deinem Namen – für Wände und Zombies.",
+      "prompt_en": "A sledgehammer with your name – for walls and zombies.",
+      "flavor": "Bumm.",
+      "flavor_en": "Bonk.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Sledgehammer",
+                "Base.Sledgehammer2"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Vorschlaghammer"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Sledgehammer",
+                "Base.Sledgehammer2"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s sledgehammer"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_barricade",
+      "title": "Barrikaden-Set",
+      "title_en": "Barricade kit",
+      "cost": 900,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Hammer, Nägel und drei Bretter.",
+      "prompt_en": "Hammer, nails and three planks.",
+      "flavor": "Fenster zu!",
+      "flavor_en": "Board it up!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Hammer",
+                "Base.HammerStone"
+              ],
+              [
+                "Base.NailsBox",
+                "Base.Nails"
+              ],
+              [
+                "Base.Plank"
+              ],
+              [
+                "Base.Plank"
+              ],
+              [
+                "Base.Plank"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Barrikade"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Hammer",
+                "Base.HammerStone"
+              ],
+              [
+                "Base.NailsBox",
+                "Base.Nails"
+              ],
+              [
+                "Base.Plank"
+              ],
+              [
+                "Base.Plank"
+              ],
+              [
+                "Base.Plank"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s barricade"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_refuel",
+      "title": "Volltanken",
+      "title_en": "Fill her up",
+      "cost": 800,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Der Tank deines Autos (oder des nächsten) wird voll.",
+      "prompt_en": "The tank of your car (or the nearest) gets filled.",
+      "flavor": "Gluck gluck.",
+      "flavor_en": "Glug glug.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "refuel",
+            "fuel": 1,
+            "text": "Vollgetankt!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "refuel",
+            "fuel": 1,
+            "text": "Tank full!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_rescuepack",
+      "title": "Rettungspaket",
+      "title_en": "Rescue pack",
+      "cost": 1500,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Erste Hilfe, alle Wunden verbunden, dann weniger Panik.",
+      "prompt_en": "First aid, every wound bandaged, then less panic.",
+      "flavor": "Der Chat passt auf dich auf.",
+      "flavor_en": "Chat has your back.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "heal",
+              "args": {
+                "health": 20,
+                "text": "Erste Hilfe!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "player_mod",
+              "args": {
+                "kind": "bandage_all"
+              }
+            },
+            "waitMs": 2000
+          },
+          {
+            "game": {
+              "cmd": "stat",
+              "args": {
+                "stat": "PANIC",
+                "delta": -0.5,
+                "text": "Durchatmen …",
+                "good": true
+              }
+            },
+            "waitMs": 2000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "heal",
+              "args": {
+                "health": 20,
+                "text": "First aid!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "player_mod",
+              "args": {
+                "kind": "bandage_all"
+              }
+            },
+            "waitMs": 2000
+          },
+          {
+            "game": {
+              "cmd": "stat",
+              "args": {
+                "stat": "PANIC",
+                "delta": -0.5,
+                "text": "Breathe …",
+                "good": true
+              }
+            },
+            "waitMs": 2000
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_morning",
+      "title": "Guten Morgen",
+      "title_en": "Good morning",
+      "cost": 700,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Die Uhr springt auf 8 Uhr, die Müdigkeit sinkt.",
+      "prompt_en": "The clock jumps to 8 am, fatigue drops.",
+      "flavor": "Kaffee?",
+      "flavor_en": "Coffee?",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 8,
+                "text": "Guten Morgen!",
+                "good": true
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "stat",
+              "args": {
+                "stat": "FATIGUE",
+                "delta": -0.4,
+                "good": true
+              }
+            },
+            "waitMs": 2000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 8,
+                "text": "Good morning!",
+                "good": true
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "stat",
+              "args": {
+                "stat": "FATIGUE",
+                "delta": -0.4,
+                "good": true
+              }
+            },
+            "waitMs": 2000
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_falls",
+      "title": "Wackelige Beine",
+      "title_en": "Wobbly legs",
+      "cost": 900,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Figur stolpert dreimal hintereinander (nie mit Zombies direkt daneben).",
+      "prompt_en": "The character stumbles three times in a row (never with zombies right next to it).",
+      "flavor": "Hoppla, hoppla, hoppla.",
+      "flavor_en": "Whoops, whoops, whoops.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "mishap",
+              "args": {
+                "kind": "trip",
+                "text": "Hoppla!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "mishap",
+              "args": {
+                "kind": "trip"
+              }
+            },
+            "waitMs": 8000
+          },
+          {
+            "game": {
+              "cmd": "mishap",
+              "args": {
+                "kind": "trip",
+                "text": "Schon wieder?!"
+              }
+            },
+            "waitMs": 8000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "mishap",
+              "args": {
+                "kind": "trip",
+                "text": "Whoops!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "mishap",
+              "args": {
+                "kind": "trip"
+              }
+            },
+            "waitMs": 8000
+          },
+          {
+            "game": {
+              "cmd": "mishap",
+              "args": {
+                "kind": "trip",
+                "text": "Again?!"
+              }
+            },
+            "waitMs": 8000
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_insanity",
+      "title": "Wahnsinn",
+      "title_en": "Insanity",
+      "cost": 1800,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Dichter Nebel, dann kommen Zombies, die dich suchen (Gnadenregel).",
+      "prompt_en": "Thick fog, then zombies come looking for you (mercy rule).",
+      "flavor": "Siehst du das auch?",
+      "flavor_en": "Do you see that too?",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "weather",
+              "args": {
+                "kind": "fog",
+                "strength": 0.8,
+                "seconds": 180,
+                "text": "Wo bin ich?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 4,
+                "form": "around",
+                "hunt": true
+              }
+            },
+            "waitMs": 5000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "weather",
+              "args": {
+                "kind": "fog",
+                "strength": 0.8,
+                "seconds": 180,
+                "text": "Where am I?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 4,
+                "form": "around",
+                "hunt": true
+              }
+            },
+            "waitMs": 5000
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_gloves",
+      "title": "Handschuhe weg",
+      "title_en": "No gloves",
+      "cost": 400,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Handschuhe liegen auf dem Boden.",
+      "prompt_en": "The gloves lie on the floor.",
+      "flavor": "Kalte Finger.",
+      "flavor_en": "Cold fingers.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_gloves",
+            "text": "Meine Handschuhe!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_gloves",
+            "text": "My gloves!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_watch",
+      "title": "Uhr weg",
+      "title_en": "No watch",
+      "cost": 300,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Uhr liegt auf dem Boden.",
+      "prompt_en": "The watch lies on the floor.",
+      "flavor": "Wie spät ist es?",
+      "flavor_en": "What time is it?",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_watch",
+            "text": "Wo ist meine Uhr?"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_watch",
+            "text": "Where is my watch?"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_engine",
+      "title": "Motorschaden",
+      "title_en": "Engine trouble",
+      "cost": 1000,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Der Motor deines Autos (oder des nächsten) verliert 35 Punkte Zustand (nie unter 10).",
+      "prompt_en": "The engine of your car (or the nearest) loses 35 condition points (never below 10).",
+      "flavor": "Das klang nicht gut.",
+      "flavor_en": "That did not sound good.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "engine",
+            "damage": 35,
+            "text": "Was war das für ein Geräusch?"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "engine",
+            "damage": 35,
+            "text": "What was that noise?"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_drunk",
+      "title": "Betrunken",
+      "title_en": "Drunk",
+      "cost": 500,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Figur ist plötzlich betrunken.",
+      "prompt_en": "The character is suddenly drunk.",
+      "flavor": "Hicks.",
+      "flavor_en": "Hic.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "INTOXICATION",
+            "delta": 0.5,
+            "text": "Hicks!",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "INTOXICATION",
+            "delta": 0.5,
+            "text": "Hic!",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_carbad",
+      "title": "Autopech",
+      "title_en": "Car trouble",
+      "cost": 1200,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Erst ein platter Reifen, dann ist der Tank leer.",
+      "prompt_en": "First a flat tire, then the tank is empty.",
+      "flavor": "Heute nicht.",
+      "flavor_en": "Not today.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "vehicle_mod",
+              "args": {
+                "kind": "flat_tire",
+                "text": "Platten!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "vehicle_mod",
+              "args": {
+                "kind": "empty_tank",
+                "text": "Und jetzt noch der Tank?!"
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "vehicle_mod",
+              "args": {
+                "kind": "flat_tire",
+                "text": "Flat tire!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "vehicle_mod",
+              "args": {
+                "kind": "empty_tank",
+                "text": "And now the tank?!"
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_blackout",
+      "title": "Stromausfall bei Nacht",
+      "title_en": "Night blackout",
+      "cost": 1400,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Es wird 22 Uhr, dann gehen die Lampen in der Nähe aus.",
+      "prompt_en": "It turns 10 pm, then the lights nearby go out.",
+      "flavor": "Wer hat das Licht ausgemacht?",
+      "flavor_en": "Who turned off the lights?",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 22,
+                "text": "Schon so spät?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "lights_off",
+                "radius": 20
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 22,
+                "text": "Already that late?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "lights_off",
+                "radius": 20
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_coming",
+      "title": "Sie kommen alle",
+      "title_en": "They are all coming",
+      "cost": 2000,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Ein lauter Knall lockt Zombies von weit her, dann stehen fünf um dich herum (Gnadenregel).",
+      "prompt_en": "A loud bang lures zombies from far away, then five stand around you (mercy rule).",
+      "flavor": "Hörst du das?",
+      "flavor_en": "Hear that?",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "noise",
+              "args": {
+                "radius": 60,
+                "volume": 100,
+                "sound": [
+                  "CarAlarm",
+                  "VehicleAlarm",
+                  "breakdoor"
+                ],
+                "text": "Was war DAS?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 5,
+                "form": "around"
+              }
+            },
+            "waitMs": 6000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "noise",
+              "args": {
+                "radius": 60,
+                "volume": 100,
+                "sound": [
+                  "CarAlarm",
+                  "VehicleAlarm",
+                  "breakdoor"
+                ],
+                "text": "What was THAT?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 5,
+                "form": "around"
+              }
+            },
+            "waitMs": 6000
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_screwdriver",
+      "title": "Schraubenzieher",
+      "title_en": "Screwdriver",
+      "cost": 200,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein Schraubenzieher mit deinem Namen.",
+      "prompt_en": "A screwdriver with your name.",
+      "flavor": "Für Radios und Notfälle.",
+      "flavor_en": "For radios and emergencies.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Screwdriver"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Schraubenzieher"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Screwdriver"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s screwdriver"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_saw",
+      "title": "Säge",
+      "title_en": "Saw",
+      "cost": 300,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Säge mit deinem Namen.",
+      "prompt_en": "A saw with your name.",
+      "flavor": "Bretter gibt es überall.",
+      "flavor_en": "Planks are everywhere.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Saw",
+                "Base.GardenSaw"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Säge"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Saw",
+                "Base.GardenSaw"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s saw"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_nails",
+      "title": "Schachtel Nägel",
+      "title_en": "Box of nails",
+      "cost": 150,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Schachtel Nägel.",
+      "prompt_en": "A box of nails.",
+      "flavor": "Klopf, klopf.",
+      "flavor_en": "Knock, knock.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.NailsBox",
+                "Base.Nails"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Nägel"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.NailsBox",
+                "Base.Nails"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s nails"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_hotdogs",
+      "title": "Hotdog-Packung",
+      "title_en": "Pack of hot dogs",
+      "cost": 250,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Packung Würstchen mit deinem Namen.",
+      "prompt_en": "A pack of hot dogs with your name.",
+      "flavor": "Grillabend!",
+      "flavor_en": "Barbecue night!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.HotdogPack",
+                "Base.Hotdog"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Hotdogs"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.HotdogPack",
+                "Base.Hotdog"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s hot dogs"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_beer",
+      "title": "Sixpack",
+      "title_en": "Six-pack",
+      "cost": 250,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein Sixpack Bier. Trinken auf eigene Gefahr.",
+      "prompt_en": "A six-pack of beer. Drink at your own risk.",
+      "flavor": "Prost!",
+      "flavor_en": "Cheers!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.BeerCanPack",
+                "Base.BeerCan",
+                "Base.BeerBottle"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Bier"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.BeerCanPack",
+                "Base.BeerCan",
+                "Base.BeerBottle"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s beer"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_water",
+      "title": "Zwei Flaschen Wasser",
+      "title_en": "Two bottles of water",
+      "cost": 250,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Zwei volle Wasserflaschen mit deinem Namen.",
+      "prompt_en": "Two full water bottles with your name.",
+      "flavor": "Sauberes Wasser!",
+      "flavor_en": "Clean water!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.WaterBottleFull",
+                "Base.WaterBottle"
+              ]
+            ],
+            "count": 2,
+            "name": "{user}s Wasser"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.WaterBottleFull",
+                "Base.WaterBottle"
+              ]
+            ],
+            "count": 2,
+            "name": "{user}'s water"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_painkillers",
+      "title": "Schmerztabletten",
+      "title_en": "Painkillers",
+      "cost": 250,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Packung Schmerztabletten.",
+      "prompt_en": "A pack of painkillers.",
+      "flavor": "Gegen das Ziehen.",
+      "flavor_en": "For the ache.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Pills"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Tabletten"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Pills"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s pills"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_fishing",
+      "title": "Angel-Set",
+      "title_en": "Fishing kit",
+      "cost": 500,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Angel und Köder.",
+      "prompt_en": "A fishing rod and bait.",
+      "flavor": "Petri Heil.",
+      "flavor_en": "Tight lines.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.FishingRod",
+                "Base.CraftedFishingRod"
+              ],
+              [
+                "Base.Maggots",
+                "Base.Worm"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Angel"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.FishingRod",
+                "Base.CraftedFishingRod"
+              ],
+              [
+                "Base.Maggots",
+                "Base.Worm"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s fishing kit"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_stoneage",
+      "title": "Steinzeit-Set",
+      "title_en": "Stone age kit",
+      "cost": 400,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein selbstgebauter Speer, ein Stein und Stoffstreifen.",
+      "prompt_en": "A crafted spear, a stone and cloth strips.",
+      "flavor": "Zurück zu den Wurzeln.",
+      "flavor_en": "Back to the roots.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.SpearCrafted"
+              ],
+              [
+                "Base.Stone2",
+                "Base.Stone"
+              ],
+              [
+                "Base.RippedSheets"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Steinzeit"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.SpearCrafted"
+              ],
+              [
+                "Base.Stone2",
+                "Base.Stone"
+              ],
+              [
+                "Base.RippedSheets"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s stone age"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_katana",
+      "title": "Katana",
+      "title_en": "Katana",
+      "cost": 3000,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein Katana mit deinem Namen. Selten und stark.",
+      "prompt_en": "A katana with your name. Rare and strong.",
+      "flavor": "Wie im Film.",
+      "flavor_en": "Like in the movies.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Katana"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Katana"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Katana"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s katana"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_spoon",
+      "title": "Der Löffel",
+      "title_en": "The spoon",
+      "cost": 50,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein Löffel mit deinem Namen. Als Waffe. Viel Glück.",
+      "prompt_en": "A spoon with your name. As a weapon. Good luck.",
+      "flavor": "Besser als nichts?",
+      "flavor_en": "Better than nothing?",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Spoon"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Löffel"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Spoon"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s spoon"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_milbag",
+      "title": "Militärrucksack",
+      "title_en": "Military backpack",
+      "cost": 1500,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Ein großer Militärrucksack mit deinem Namen.",
+      "prompt_en": "A large military backpack with your name.",
+      "flavor": "Platz für alles.",
+      "flavor_en": "Room for everything.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Bag_ALICEpack",
+                "Base.Bag_SurvivorBag"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Rucksack"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Bag_ALICEpack",
+                "Base.Bag_SurvivorBag"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s backpack"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_molotov",
+      "title": "Molotow-Cocktails",
+      "title_en": "Molotov cocktails",
+      "cost": 1200,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Zwei Molotow-Cocktails und ein Feuerzeug. Werfen tut der Streamer selbst.",
+      "prompt_en": "Two Molotov cocktails and a lighter. The streamer throws them.",
+      "flavor": "Vorsicht, heiß.",
+      "flavor_en": "Careful, hot.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Molotov"
+              ],
+              [
+                "Base.Molotov"
+              ],
+              [
+                "Base.Lighter",
+                "Base.Matches"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Molotow"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Molotov"
+              ],
+              [
+                "Base.Molotov"
+              ],
+              [
+                "Base.Lighter",
+                "Base.Matches"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s Molotov"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_ammo",
+      "title": "Munition",
+      "title_en": "Ammo",
+      "cost": 600,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Schachtel 9-mm-Patronen und eine Schachtel Schrot.",
+      "prompt_en": "A box of 9 mm rounds and a box of shotgun shells.",
+      "flavor": "Nicht alles auf einmal verschießen.",
+      "flavor_en": "Do not fire it all at once.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Bullets9mmBox"
+              ],
+              [
+                "Base.ShotgunShellsBox"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}s Munition"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "give",
+          "args": {
+            "items": [
+              [
+                "Base.Bullets9mmBox"
+              ],
+              [
+                "Base.ShotgunShellsBox"
+              ]
+            ],
+            "count": 1,
+            "name": "{user}'s ammo"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_medidrop",
+      "title": "Sanitätsabwurf",
+      "title_en": "Medical supply drop",
+      "cost": 2000,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Eine Kiste mit Erste-Hilfe-Set, Antibiotika, Schiene, Vitaminen und Alkoholtüchern landet in der Nähe.",
+      "prompt_en": "A crate with a first aid kit, antibiotics, a splint, vitamins and alcohol wipes lands nearby.",
+      "flavor": "Der Sanitäter ist da.",
+      "flavor_en": "The medic is here.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "airdrop",
+          "args": {
+            "name": "{user}s Sanitätskiste",
+            "items": [
+              [
+                "Base.FirstAidKit",
+                "Base.Bandage"
+              ],
+              [
+                "Base.Antibiotics",
+                "Base.Pills"
+              ],
+              [
+                "Base.Splint",
+                "Base.Bandaid"
+              ],
+              [
+                "Base.PillsVitamins",
+                "Base.Pills"
+              ],
+              [
+                "Base.AlcoholWipes",
+                "Base.Bandaid"
+              ]
+            ],
+            "dist": 7,
+            "sound": [
+              "breakdoor"
+            ],
+            "text": "Sanitätsabwurf!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "airdrop",
+          "args": {
+            "name": "{user}'s medical crate",
+            "items": [
+              [
+                "Base.FirstAidKit",
+                "Base.Bandage"
+              ],
+              [
+                "Base.Antibiotics",
+                "Base.Pills"
+              ],
+              [
+                "Base.Splint",
+                "Base.Bandaid"
+              ],
+              [
+                "Base.PillsVitamins",
+                "Base.Pills"
+              ],
+              [
+                "Base.AlcoholWipes",
+                "Base.Bandaid"
+              ]
+            ],
+            "dist": 7,
+            "sound": [
+              "breakdoor"
+            ],
+            "text": "Medical drop!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_military",
+      "title": "Militärabwurf",
+      "title_en": "Military supply drop",
+      "cost": 3000,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Rucksack, Schutzweste, Stiefel, Munition und Konserven landen in der Nähe.",
+      "prompt_en": "Backpack, armored vest, boots, ammo and canned food land nearby.",
+      "flavor": "Grüße von der Armee.",
+      "flavor_en": "Greetings from the army.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "airdrop",
+          "args": {
+            "name": "{user}s Militärkiste",
+            "items": [
+              [
+                "Base.Bag_ALICEpack",
+                "Base.Bag_SurvivorBag"
+              ],
+              [
+                "Base.Vest_BulletArmy",
+                "Base.Vest_BulletPolice"
+              ],
+              [
+                "Base.Shoes_ArmyBoots",
+                "Base.Shoes_BlackBoots"
+              ],
+              [
+                "Base.ShotgunShellsBox",
+                "Base.Bullets9mmBox"
+              ],
+              [
+                "Base.CannedPotato2",
+                "Base.TinnedBeans"
+              ]
+            ],
+            "dist": 8,
+            "sound": [
+              "breakdoor"
+            ],
+            "text": "Militärabwurf!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "airdrop",
+          "args": {
+            "name": "{user}'s military crate",
+            "items": [
+              [
+                "Base.Bag_ALICEpack",
+                "Base.Bag_SurvivorBag"
+              ],
+              [
+                "Base.Vest_BulletArmy",
+                "Base.Vest_BulletPolice"
+              ],
+              [
+                "Base.Shoes_ArmyBoots",
+                "Base.Shoes_BlackBoots"
+              ],
+              [
+                "Base.ShotgunShellsBox",
+                "Base.Bullets9mmBox"
+              ],
+              [
+                "Base.CannedPotato2",
+                "Base.TinnedBeans"
+              ]
+            ],
+            "dist": 8,
+            "sound": [
+              "breakdoor"
+            ],
+            "text": "Military drop!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_fitness",
+      "title": "Morgensport",
+      "title_en": "Morning workout",
+      "cost": 1000,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Die Figur bekommt Erfahrung in Fitness.",
+      "prompt_en": "The character gets fitness experience.",
+      "flavor": "Und eins, und zwei …",
+      "flavor_en": "And one, and two …",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "xp",
+          "args": {
+            "perk": "Fitness",
+            "amount": 150,
+            "text": "Morgensport!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "xp",
+          "args": {
+            "perk": "Fitness",
+            "amount": 150,
+            "text": "Morning workout!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_fullbelly",
+      "title": "Satt und zufrieden",
+      "title_en": "Full and happy",
+      "cost": 400,
+      "category": "help",
+      "enabled": false,
+      "direction": "help",
+      "prompt": "Hunger und Durst sinken.",
+      "prompt_en": "Hunger and thirst drop.",
+      "flavor": "Mahlzeit!",
+      "flavor_en": "Enjoy!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "HUNGER",
+            "delta": -0.5,
+            "stat2": "THIRST",
+            "delta2": -0.3,
+            "text": "Satt!",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "HUNGER",
+            "delta": -0.5,
+            "stat2": "THIRST",
+            "delta2": -0.3,
+            "text": "Full!",
+            "good": true
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_gloom",
+      "title": "Trübsal",
+      "title_en": "Gloom",
+      "cost": 300,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Figur wird traurig und gelangweilt.",
+      "prompt_en": "The character gets sad and bored.",
+      "flavor": "Seufz.",
+      "flavor_en": "Sigh.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "UNHAPPINESS",
+            "delta": 0.4,
+            "stat2": "BOREDOM",
+            "delta2": 0.3,
+            "text": "Alles ist grau …",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "UNHAPPINESS",
+            "delta": 0.4,
+            "stat2": "BOREDOM",
+            "delta2": 0.3,
+            "text": "Everything is grey …",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_drymouth",
+      "title": "Trockener Mund",
+      "title_en": "Dry mouth",
+      "cost": 300,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Die Figur hat plötzlich großen Durst.",
+      "prompt_en": "The character is suddenly very thirsty.",
+      "flavor": "Wasser …",
+      "flavor_en": "Water …",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "THIRST",
+            "delta": 0.5,
+            "text": "So durstig …",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "THIRST",
+            "delta": 0.5,
+            "text": "So thirsty …",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_hat",
+      "title": "Mütze weg",
+      "title_en": "No hat",
+      "cost": 300,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Mütze oder Helm liegt auf dem Boden.",
+      "prompt_en": "The hat or helmet lies on the floor.",
+      "flavor": "Frische Luft am Kopf.",
+      "flavor_en": "Fresh air on the head.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_hat",
+            "text": "Meine Mütze!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "drop_hat",
+            "text": "My hat!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_longday",
+      "title": "Langer Tag",
+      "title_en": "Long day",
+      "cost": 500,
+      "category": "light",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Hunger und Müdigkeit steigen.",
+      "prompt_en": "Hunger and fatigue rise.",
+      "flavor": "Was für ein Tag.",
+      "flavor_en": "What a day.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "HUNGER",
+            "delta": 0.3,
+            "stat2": "FATIGUE",
+            "delta2": 0.3,
+            "text": "Ich kann nicht mehr …",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "stat",
+          "args": {
+            "stat": "HUNGER",
+            "delta": 0.3,
+            "stat2": "FATIGUE",
+            "delta2": 0.3,
+            "text": "I am done …",
+            "good": false
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_nighthunt",
+      "title": "Nachtjagd",
+      "title_en": "Night hunt",
+      "cost": 1600,
+      "category": "chaos",
+      "enabled": false,
+      "direction": "harm",
+      "prompt": "Es wird 23 Uhr, dann suchen drei Zombies nach dir (Gnadenregel).",
+      "prompt_en": "It turns 11 pm, then three zombies come looking for you (mercy rule).",
+      "flavor": "Sie sehen im Dunkeln.",
+      "flavor_en": "They see in the dark.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 23,
+                "text": "Wird es schon dunkel?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 3,
+                "form": "around",
+                "hunt": true
+              }
+            },
+            "waitMs": 4000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 23,
+                "text": "Getting dark already?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 3,
+                "form": "around",
+                "hunt": true
+              }
+            },
+            "waitMs": 4000
+          }
+        ],
+        "durationMs": 5000
       }
     }
   ]

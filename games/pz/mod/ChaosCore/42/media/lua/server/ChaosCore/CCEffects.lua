@@ -47,9 +47,18 @@ local function noMercy(a) return (a and a.noMercy == true) or C.protect ~= nil e
 C.noMercy = noMercy
 local function mercy(p, a)
     if noMercy(a) then return end
-    local hp = C.health(p)
+    -- Sicher schließen: Was nicht lesbar ist, gilt als eng (kein neuer Druck), mit eigenem Grund.
+    local hp, okHp = C.health(p)
+    if not okHp then error("mercy: Leben nicht lesbar", 0) end
     if hp < num(a.mercyHp, 35, 5, 95) then error("mercy: Leben zu niedrig", 0) end
-    if C.zombiesNear(p, 15) >= num(a.mercyNear, 12, 1, 200) then error("mercy: schon genug Zombies in der Nähe", 0) end
+    local near, okNear = C.zombiesNear(p, 15)
+    if not okNear then error("mercy: Zombies nicht zählbar", 0) end
+    if near >= num(a.mercyNear, 12, 1, 200) then error("mercy: schon genug Zombies in der Nähe", 0) end
+end
+-- Zombies direkt daneben (für Stolpern, Einschlafen): nicht zählbar gilt als "ja"
+local function zombiesClose(p, radius)
+    local n, ok = C.zombiesNear(p, radius)
+    return (not ok) or n > 0
 end
 
 ---------------------------------------------------------------- give: Gegenstände (mit Spendernamen)
@@ -70,6 +79,7 @@ B.give = function(a, ctx)
                 if label ~= "" then
                     label = string.gsub(label, "{user}", function() return str(ctx.user, 25) end)
                     pcall(function() item:setName(label); item:setCustomName(true) end)
+                    if C.tagGift then C.tagGift(item, str(ctx.user, 25), label) end
                 end
                 pcall(function() sendAddItemToContainer(inv, item) end)
                 if C.protect then C.protect.items[#C.protect.items + 1] = item end
@@ -393,6 +403,10 @@ B.weather = function(a, ctx)
         elseif kind == "heat" then val = num(a.temp, 38, 25, 45)
         else val = num(a.temp, -15, -30, 5) end
         local f = cm:getClimateFloat(id)
+        -- Hitze und Kälte stellen denselben Temperaturwert, darum ein gemeinsamer Timer. Ein laufender Effekt
+        -- wird VOR dem Setzen beendet; sonst schaltet sein Aufräumen den neuen Wert gleich wieder ab.
+        local tname = kind == "fog" and "weather_fog" or "weather_temp"
+        if C.cleanup[tname] then pcall(C.cleanup[tname]); C.cleanup[tname] = nil end
         -- Ein "modded" Wert wirkt erst mit Mischanteil 1 (ab Werk 0 = keine Wirkung). Fehlt das in einer
         -- Spielversion, nehmen wir den Admin-Wert (wie das Klima-Menü im Debug-Modus).
         local how = "modded"
@@ -402,7 +416,7 @@ B.weather = function(a, ctx)
             how = "admin"
             pcall(function() f:setEnableModded(false); f:setEnableAdmin(true); f:setAdminValue(val) end)
         end
-        timed("weather_" .. kind, num(a.seconds, 300, 30, 1800), function()
+        timed(tname, num(a.seconds, 300, 30, 1800), function()
             pcall(function() f:setModdedInterpolate(0) end)
             pcall(function() f:setEnableModded(false) end)
             pcall(function() f:setEnableAdmin(false) end)
@@ -460,18 +474,33 @@ B.sickness = function(a, ctx)
         timed("sneeze", 4, function() C.stopSneeze() end)
     elseif kind == "fake_bite" then
         -- Bisswunde OHNE Infektion + Infektions-Angst (Moodle). Nach Ablauf: Entwarnung.
-        local part = LIMBS[C.rnd(#LIMBS) + 1]
-        local bp = bd:getBodyPart(BodyPartType[part])
+        -- Ist die Figur schon echt infiziert, bleibt die Infektion genau so: kein Zurücksetzen (das wäre
+        -- eine Heilung), kein Schein-Zustand und keine falsche Entwarnung. Nur ein noch heiler Körperteil wird gewählt,
+        -- damit die Wunde nie eine echte Bisswunde überschreibt.
+        local wasInfected = bd:IsInfected() == true
+        local start, part, bp = C.rnd(#LIMBS), nil, nil
+        for i = 0, #LIMBS - 1 do
+            local name = LIMBS[(start + i) % #LIMBS + 1]
+            local cand = bd:getBodyPart(BodyPartType[name])
+            local ok, bitten = pcall(function() return cand:bitten() end)
+            if cand and not (ok and bitten) then part, bp = name, cand; break end
+        end
+        if not bp then error("busy: kein freier Körperteil", 0) end
         if C.ownWound then C.ownWound() end -- eigene Wunde: zählt nicht in der Statistik
-        bp:SetBitten(true, false)
-        pcall(function() bp:SetInfected(false) end)
-        if bd:IsInfected() then bd:setInfected(false) end -- Sicherung: nie echt infiziert
-        bd:setIsFakeInfected(true)
-        timed("fake_bite", num(a.seconds, 240, 30, 900), function()
-            pcall(function() bd:setIsFakeInfected(false) end)
-            local pl = C.player()
-            if pl then say(pl, "Nur ein Kratzer - Glück gehabt!", true) end
-        end)
+        if wasInfected then
+            bp:SetBitten(true, true) -- an einer schon infizierten Figur ändert das nichts an der Infektion
+            info.alreadyInfected = true
+        else
+            bp:SetBitten(true, false)
+            pcall(function() bp:SetInfected(false) end)
+            if bd:IsInfected() then bd:setInfected(false) end -- Sicherung: der Schein-Biss selbst infiziert nie
+            bd:setIsFakeInfected(true)
+            timed("fake_bite", num(a.seconds, 240, 30, 900), function()
+                pcall(function() bd:setIsFakeInfected(false) end)
+                local pl = C.player()
+                if pl then say(pl, "Nur ein Kratzer - Glück gehabt!", true) end
+            end)
+        end
         info.part = part
         info.infected = bd:IsInfected() == true
     else
@@ -507,7 +536,7 @@ B.mishap = function(a, ctx)
         p:dropHandItems()
     elseif kind == "trip" then
         mercy(p, a)
-        if not noMercy(a) and C.zombiesNear(p, 4) > 0 then error("mercy: Zombies direkt daneben", 0) end
+        if not noMercy(a) and zombiesClose(p, 4) then error("mercy: Zombies direkt daneben", 0) end
         p:setBumpType("stagger")
         p:setBumpFall(true)
     elseif kind == "battery" then
@@ -531,7 +560,7 @@ B.mishap = function(a, ctx)
         info.condition = w:getCondition()
     elseif kind == "sleep" then
         mercy(p, a)
-        if not noMercy(a) and C.zombiesNear(p, 20) > 0 then error("mercy: Zombies in der Nähe", 0) end
+        if not noMercy(a) and zombiesClose(p, 20) then error("mercy: Zombies in der Nähe", 0) end
         p:setAsleep(true)
         if C.protect then C.protect.slept = true end
     elseif kind == "shout" then
@@ -641,7 +670,10 @@ B.airdrop = function(a, ctx)
                 local full = C.findItem(alts)
                 if full then
                     local it = sq:AddWorldInventoryItem(full, 0.5, 0.5, 0)
-                    if it and label ~= "" and pcall(function() it:setName(label); it:setCustomName(true) end) then named = named + 1 end
+                    if it and label ~= "" and pcall(function() it:setName(label); it:setCustomName(true) end) then
+                        named = named + 1
+                        if C.tagGift then C.tagGift(it, str(ctx.user, 25), label) end
+                    end
                     if C.protect and it then C.protect.world[#C.protect.world + 1] = { sq = sq, item = it } end
                     placed[#placed + 1] = full
                 end
@@ -695,6 +727,14 @@ local WOUND_FLAGS = {
     { get = function(bp) return bp:getBurnTime() > 0 end, clear = function(bp) bp:setBurnTime(0) end },
     { get = function(bp) return bp:bitten() end, clear = function(bp) bp:SetBitten(false) end },
 }
+-- Was protectOff nicht zurücksetzen kann (Spiegel zu NO_UNDO in src/games/pz-effects.js)
+local NO_UNDO = { xp = true, world_mod = true, vehicle_mod = true,
+    player_mod = { haircut = true, drop_shoes = true, drop_pants = true, drop_gloves = true, drop_watch = true, drop_hat = true }, zombie_mod = { outfit = true } }
+C.noUndo = function(cmd, args)
+    local n = NO_UNDO[cmd]
+    if n == true then return true end
+    return type(n) == "table" and n[tostring(args and args.kind or "")] == true
+end
 local function setGod(p, on)
     pcall(function() p:setGodMod(on) end)
     pcall(function() p:setInvincible(on) end)
@@ -745,6 +785,21 @@ local function protectOff(p)
             info.restored = info.restored + 1
         end)
     end
+    for _, w in ipairs(pr.worn or {}) do
+        pcall(function()
+            local it, wi = w.item, w.item:getWorldItem()
+            if wi then
+                local sq = wi:getSquare()
+                if sq then sq:transmitRemoveItemFromSquare(wi) end
+                pcall(function() wi:removeFromWorld() end)
+                it:setWorldItem(nil)
+            end
+            if not p:getInventory():contains(it) then p:getInventory():AddItem(it) end
+            p:setWornItem(w.loc, it)
+            pcall(function() p:resetModelNextFrame() end)
+            info.restored = info.restored + 1
+        end)
+    end
     if pr.slept then pcall(function() p:setAsleep(false) end) end
     if pr.weather then pcall(function() getClimateManager():stopWeatherAndThunder() end); info.weather = true end
     info.lured = pr.lured or 0
@@ -767,7 +822,7 @@ local function protectOff(p)
     local stats = p:getStats()
     for name, v in pairs(pr.stats) do pcall(function() stats:set(CharacterStat[name], v) end) end
     if pr.hour then pcall(function() getGameTime():setTimeOfDay(pr.hour) end) end
-    pcall(function() p:getBodyDamage():setOverallBodyHealth(pr.health) end)
+    if pr.healthOk ~= false then pcall(function() p:getBodyDamage():setOverallBodyHealth(pr.health) end) end
     setGod(p, false)
     say(p, "Stream-Check fertig", true)
     return info
@@ -782,7 +837,7 @@ B.protect = function(a, ctx)
             for _, name in ipairs(PROTECT_STATS) do
                 pcall(function() if CharacterStat[name] then pr.stats[name] = stats:get(CharacterStat[name]) end end)
             end
-            pr.health = C.health(p)
+            pr.health, pr.healthOk = C.health(p)
             pcall(function() pr.hour = getGameTime():getTimeOfDay() end)
             pcall(function() pr.infected = p:getBodyDamage():IsInfected() == true end)
             pcall(function()
@@ -795,6 +850,7 @@ B.protect = function(a, ctx)
             end)
             C.protect = pr
         end
+        C.protect.strict = a.strict == true
         setGod(p, true)
         local untilAt = C.now() + num(a.maxSec, 900, 60, 3600)
         C.ticks.protect = function(now) if now >= untilAt then local pl = C.player(); if pl then protectOff(pl) end; return true end end

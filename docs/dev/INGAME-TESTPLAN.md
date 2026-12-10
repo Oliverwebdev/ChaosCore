@@ -1,10 +1,13 @@
-# Ingame-Testplan (Roadmap Phase 3)
+# Ingame-Testplan
 
-Abnahme auf dem echten Windows-PC, bevor ein Release 2.3 gebaut wird. Was die automatischen Tests nicht
-können: echtes Project Zomboid (Build 42), echtes CS2, AutoHotkey, DPAPI, NSIS-Installer.
+Abnahme auf dem echten Windows-PC. Gilt für die nächste Version nach 2.5.0-beta.1 (Mod ab 1.5.0). Was die
+automatischen Tests nicht können: echtes Project Zomboid (Build 42), echtes CS2, AutoHotkey, DPAPI, NSIS-Installer.
 
-Ergebnis je Zeile in die Spalte **Ergebnis** eintragen (`ok`, `Fehler: …`, `nicht geprüft`) und am Ende
-`TEST_STATUS.md` um eine Zeile mit Datum, Build und Zusammenfassung ergänzen.
+Ergebnis je Zeile in die Spalte **Ergebnis** eintragen (`ok`, `Fehler: …`, `nicht geprüft`) und am Ende in
+`TEST_STATUS.md` die Abnahmezeile der Version ausfüllen (eine Zeile je Version, oben in der Datei).
+
+Für die nächste Version reichen die Abschnitte 7 bis 10; 1 bis 6 sind Regression aus älteren Versionen und
+nur nötig, wenn dort etwas auffällt.
 
 Vorher festhalten: ChaosCore-Build ____, Windows ____, Zomboid-Build ____ (42.21 oder 42.22?), CS2-Stand ____.
 
@@ -185,3 +188,51 @@ den Simulator getestet.
 | 9.12 | Community → Chat → Eigene Texte: „Effekt ausgelöst“ = `>> {user}: {effect}`, dann einlösen | Ansage im Chat mit Name und Effekt; Feld leeren → wieder der eingebaute Text | |
 | 9.13 | CS2: Einstellungen → Erst-Test | Letzter Schritt ist „Ein echter Stream-Abend auf deinem Server“, kein offizielles Casual mehr | |
 | 9.14 | Zomboid im Mehrspieler (auch selbst gehostet) laden | Live zeigt „meldet sich nicht“ mit dem Hinweis „nur Einzelspieler“ | |
+
+## 10. Spielstand-Sicherheit (Gutachten-Paket)
+
+Reihenfolge: 10.1 bis 10.3 zuerst, sie schützen den echten Spielstand. Mod vorher neu installieren
+(Einstellungen → Project Zomboid → „Neu installieren“). Alles hier ist bisher nur gegen die Lua-Attrappe und das
+nachgebaute Twitch getestet.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 10.1 | Effekte → Teststand → Stream-Check mit „Bestehender Spielstand“, alle Effekte | Umgebung, Fahrzeugschäden, Schuhe/Hose ablegen, Frisur, Erfahrung und Zombie-Kleidung stehen als „nur in der Testwelt prüfbar“ in der Liste und laufen nicht; nach dem Check sind Türen, Fenster, Licht, Reifen, Tank, Frisur und Erfahrung unverändert | |
+| 10.2 | Derselbe Check mit „Testwelt“ | Alles läuft, auch Umgebung und Fahrzeug; abgelegte Schuhe/Hose trägt die Figur am Ende wieder | |
+| 10.3 | Figur mit echter Infektion (Testwelt: Debug → infizieren), dann Effekt „Scheinbiss“ | Infektion bleibt (Gesundheitsmenü), keine „Entwarnung“ nach Ablauf | |
+| 10.4 | Gesunde Figur, „Scheinbiss“ | Bisswunde mit Infektionsangst, nach der eingestellten Zeit Entwarnung, nie echt infiziert | |
+| 10.5 | „Hitzewelle“ (z. B. 5 Min.), nach 1 Min. „Kälteeinbruch“ (5 Min.) | Kälte hält volle 5 Minuten, endet nicht nach 4 Minuten mit der Hitze | |
+| 10.6 | Zomboid läuft, Einstellungen → Project Zomboid → „Neu installieren“ | Klare Meldung „Project Zomboid bitte vorher schließen“; die alte Mod funktioniert weiter. Nach dem Schließen klappt es | |
+| 10.7 | Chaos-Effekt mit Zombies, Figur stirbt danach | Overlay „Tod nach Chaos-Effekt“ mit Abstand in Sekunden; „Hose fallen lassen“ vor einem Tod zählt nicht | |
+| 10.8 | Statistik → Figur: Schläge, Treffer, Erfahrung, Stufen | Zählen im echten Spiel; falls ein Ereignis fehlt, steht „–“ und der Hinweis nennt das Ereignis (dann bitte melden) | |
+| 10.9 | Effekte → Bibliothek und Effekt-Editor | Jeder Effekt zeigt eine Risikoklasse (harmlos, läuft aus, bleibt im Spiel, kritisch); die Klasse passt zum Gefühl | |
+| 10.10 | ChaosCore während eines laufenden Effekts hart beenden (Task-Manager), neu starten | Effekte, die im Spiel schon gewirkt haben, werden nicht erstattet; nur die nicht gelaufenen | |
+| 10.11 | Zombie-Effekte „Einfrieren“ und „Schwarmwissen“ in voller Stadt (z. B. Louisville-Rand), FPS beobachten | Kein spürbares Ruckeln; sonst FPS-Wert notieren | |
+
+## 11. Vision: Übersicht, Baukasten 2.0, Lagebild, Die Welt erinnert sich, Meine Layouts (Mod 1.6.0)
+
+Mod vorher neu installieren (Einstellungen → Project Zomboid → „Neu installieren“, Zomboid geschlossen). Alles hier
+ist bisher nur gegen die Lua-Attrappe, den Simulator und das nachgebaute Twitch getestet.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 11.1 | Effekte → Liste: Chips der Wirkungsarten anklicken | Nur Effekte dieser Art; „an/gesamt“ stimmt; ein im Editor gesetzter Typ (Feld „Wirkungsart“) gewinnt | |
+| 11.2 | Effekte → Vorbereitung → Twitch-Plätze | 50 Felder, belegt/frei/anderes Spiel passend zu Twitch (Creator-Dashboard vergleichen); Klick springt zum Effekt | |
+| 11.3 | Bibliothek → Rotation mit „gemischt“ | Die gewählten Effekte verteilen sich über die Wirkungsarten, nicht 5× Zombies | |
+| 11.4 | Effekt-Editor → Kombi, Schritt 2 „wenn mind. 5 Zombies, sonst Heilung“; einmal mit Horde, einmal ohne auslösen | Mit Horde läuft Schritt 2, ohne Horde der Sonst-Schritt; Zeitleiste im Editor passt zum Ablauf | |
+| 11.5 | Live: Lagebild beim Kämpfen, Bluten, wenig Leben | ruhig → angespannt → kritisch passend; fällt erst nach etwa 15 s zurück; Spiel pausiert/Hauptmenü: „kein Spiel“, nie „ruhig“ | |
+| 11.6 | Lagebild kritisch, Effekt-Banner an | Banner zeigt nur Hilfe-Effekte; Overlay-Fenster „Lagebild“ (Studio einschalten) zeigt Stufe und Gründe | |
+| 11.7 | Rettungsaufruf einschalten (3 Hilfe, 60 s), Lage kritisch werden lassen | Overlay „HILFE!“ mit Countdown, Chatzeile; nach 3 Hilfe-Einlösungen „RETTUNG KOMMT“ und Erste Hilfe läuft; ohne Hilfe nach 60 s Abbruchzeile; 20 Min. kein neuer Aufruf | |
+| 11.8 | Effekt mit Sound „Alarm“ (Editor → Sound), Lautstärke im Overlay auf 30 % | Ton in OBS hörbar, leiser als vorher; ohne eigenen Sound bleibt der bisherige Ton | |
+| 11.9 | Community → Legenden; im Chat `!legende <name>` | Titel stimmen mit dem Verlauf (z. B. 25× Hilfe = Schutzengel); Text unter 500 Zeichen | |
+| 11.10 | Geschenk-Effekt mit Widmung (z. B. „{user}s Axt“), damit 10 Zombies töten | Overlay-Zeile „⚔ …s Axt: 10 Zombies erledigt“ und Chatzeile; Community → Legenden → Gegenstände zeigt den Stand | |
+| 11.11 | Dieselbe Axt bis zum Zerbrechen benutzen | Einmal „🪦 …s Axt fiel nach N Zombies“, N stimmt ungefähr mit dem Spiel; Speichern/Laden zählt weiter (ModData) | |
+| 11.12 | KI-Texte (Einstellungen → KI, „Lage-Satz“, experimentell) mit verbundener KI | Lage-Satz passt zur Lage, nie erfundene Werte; ohne Antwort binnen 3 s erscheint der Vorlagen-Satz; ab Werk aus | |
+| 11.13 | Overlay → Studio → „Aktuelles Bild speichern als“ zwei Layouts, dann umschalten | OBS zeigt sofort das andere Layout (Positionen, Fenster, Aussehen); nach Neustart von ChaosCore sind beide noch da | |
+| 11.14 | Doppelklick auf `scripts\Release-signieren.bat` bei einem neuen, unsignierten Release | Findet das Release, prüft alle Dateien, fragt nach, signiert, lädt hoch und meldet „Nachgeprüft: gültig“; ohne gh klare Anleitung zum Hochladen von Hand | |
+| 11.15 | Beim ersten Doppelklick das Angebot „Passwort für nächstes Mal merken?“ mit ja beantworten, danach die .bat erneut | Kein Passwort mehr nötig; `Release-signieren.bat vergessen` löscht es wieder | |
+| 11.16 | Effekte → Liste: die 17 neuen Effekte einzeln einschalten und auslösen (Batterien, Chips, Hundefutter, Vorschlaghammer, Barrikaden-Set, Volltanken, Rettungspaket, Guten Morgen, Wackelige Beine, Wahnsinn, Handschuhe weg, Uhr weg, Motorschaden, Betrunken, Autopech, Stromausfall bei Nacht, Sie kommen alle) | Jeder läuft wie beschrieben; fehlt ein Gegenstand in der Spielversion, wird sauber erstattet (dann Gegenstand melden); Motor nie unter 10 | |
+| 11.17 | Gegenstände mit Geschichte: Meilensteine auf „3, 6“ stellen, mit einer gewidmeten Waffe 6 Zombies töten | Meldung bei 3 und bei 6 | |
+| 11.18 | Lagebild: „Kritisch ab“ auf 3 stellen, in einen Kampf gehen | Kritisch kommt früher als vorher | |
+| 11.19 | Die 23 Effekte der zweiten Runde per Bits-Simulation auslösen (vor allem Katana, Molotow, Munition, Sanitäts- und Militärabwurf, Steinzeit-Set, Angel-Set) | Alle Gegenstände kommen an; fehlt eine ID in der Spielversion, wird sauber erstattet (dann melden) | |
+| 11.20 | Mütze weg, Handschuhe weg, Uhr weg, Schuhe weg mit angezogener Kleidung | Stück liegt am Boden (prüft auch die neuen ItemBodyLocation-Konstanten); im Stream-Check auf eigener Testwelt am Ende wieder angezogen | |

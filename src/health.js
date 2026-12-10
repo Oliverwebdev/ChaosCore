@@ -30,6 +30,8 @@ export function healthReport(s, now = Date.now()) {
     if (!l?.connected) add('game', 'warn', 'modOff', '{game}: Die ChaosCore-Mod meldet sich nicht – Spiel starten und die Mod im Spielstand aktivieren (nur Einzelspieler, nicht auf Mehrspieler-Servern)', 'effects', { game: gname });
     else if (l.paused) add('game', 'ok', 'modPaused', '{game}: verbunden, Spiel pausiert – Effekte warten', null, { game: gname });
     else if (!l.alive) add('game', 'warn', 'modDead', '{game}: verbunden, aber keine lebende Spielfigur', 'effects', { game: gname });
+    else if (l.compat?.level === 'unsupported') add('game', 'fail', 'modVersionBad', '{game} {v}: Die ChaosCore-Mod ist für Build 42 gebaut – Effekte werden abgelehnt', 'effects', { game: gname, v: l.compat.version })
+    else if (l.compat?.level === 'untested') add('game', 'warn', 'modVersionNew', '{game} {v}: Diese Spielversion ist noch nicht mit ChaosCore geprüft – Stream-Check in der Testwelt empfohlen', 'effects', { game: gname, v: l.compat.version })
     else if (l.missing?.length) add('game', 'warn', 'modMissing', '{game}: verbunden, {n} Gegenstand/Gegenstände fehlen in dieser Spielversion', 'effects', { game: gname, n: l.missing.length });
     else add('game', 'ok', 'modOk', '{game}: Mod verbunden, Figur lebt', null, { game: gname });
   } else if (s.game?.supportsGsi === false) add('game', 'off', 'gameNoGsi', '{game}: ohne Spielzustand', null, { game: gname });
@@ -79,6 +81,12 @@ export function healthReport(s, now = Date.now()) {
     const gb = s.freeBytes / 1024 ** 3;
     add('disk', gb < 1 ? 'fail' : gb < 5 ? 'warn' : 'ok', gb < 5 ? 'diskLow' : 'diskOk', gb < 5 ? '{gb} GB frei – Clips brauchen Platz' : '{gb} GB frei', gb < 5 ? 'obs' : null, { gb: gb.toFixed(gb < 10 ? 1 : 0) });
   }
+
+  // Zugangsdaten: unter Windows verschlüsselt (DPAPI); klappt das nicht, speichert ChaosCore sie als Notweg im
+  // Klartext. Das soll man sehen, nicht nur im Protokoll lesen.
+  if (s.secrets?.available === false) add('secrets', 'off', 'secOff', 'Zugangsdaten: Verschlüsselung gibt es nur unter Windows');
+  else if (s.secrets?.plain?.length) add('secrets', 'warn', 'secPlain', 'Unverschlüsselt gespeichert: {list} – einmal neu eintragen, dann wird verschlüsselt', 'system', { list: s.secrets.plain.join(', ') });
+  else if (s.secrets) add('secrets', 'ok', 'secOk', 'Zugangsdaten verschlüsselt gespeichert');
 
   // Fehler im Protokoll (letzte 15 Minuten)
   const errs = (s.log || []).filter((l) => / ERROR /.test(l) && now - Date.parse(l.slice(0, 24)) < 15 * 60 * 1000).length;

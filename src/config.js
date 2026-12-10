@@ -6,6 +6,10 @@ import { COMMANDS_DEFAULT, normalizeCommands } from './chat-commands.js';
 import { loadWindowOpts } from './overlay-windows.js';
 import { BITS_MENU_DEFAULT, normalizeBitsMenu } from './bits-menu.js';
 import { VIEWER_PAGE_DEFAULT, normalizeViewerPage } from './viewer-page.js';
+import { SITUATION_DEFAULTS, normalizeSituation } from './situation.js';
+import { RESCUE_DEFAULTS, normalizeRescue } from './rescue.js';
+import { ITEM_STORIES_DEFAULTS, normalizeItemStories } from './item-stories.js';
+import { LEGEND_DEFAULTS, normalizeLegendThresholds } from './world-events.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -23,7 +27,7 @@ import { UPLOADS_DEFAULT, normalizeUploads } from './upload-settings.js';
 import { AI_DEFAULT, normalizeAi } from './ai-settings.js';
 import { HARDCORE_DEFAULT, normalizeHardcore } from './games/pz-effects.js';
 import { DIRECTION_MODES } from './config-actions.js';
-import { OPT_IN_PANELS, normalizeHidden, normalizeStyles } from './config-overlay.js';
+import { OPT_IN_PANELS, normalizeHidden, normalizeStyles, normalizeSavedLayouts } from './config-overlay.js';
 import { FACTIONS_DEFAULT, normalizeBitsPriority, normalizeFactions, normalizeGames, normalizeModeLock, normalizeStats, validateKeys } from './config-settings.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -156,7 +160,7 @@ export const DEFAULTS = {
   engine: { maxQueue: 3, holdTimeoutSec: 180, roundMaxSec: 125, autoRefund: true, queueWaitSec: 0 },
   contract: { distinctViewers: 2 },
   overlay: { sound: true, brand: product.brand, accent: product.accent, history: true, top: true, historyCount: 5, topCount: 5, topMode: 'both', topRotateSec: 12, reduceFlash: false, layout: {}, hidden: [], optIn: ['banner', 'hud'], statsLayout: 'row', bannerMode: 'both', autoStack: true, styles: {}, customCss: '', customSound: null, customImage: null }, // layout: { panelId: { x, y } } in Prozent (0-100), per Drag & Drop im Dashboard gesetzt. Fehlt ein Panel hier, bleibt es bei seiner festen Standardposition im Overlay-CSS. customSound/customImage: { name, mime, filename } oder null - die Datei selbst liegt in data/uploads/, siehe setOverlayAsset().
-  pz: { balance: 'balanced', mercy: true, pzDir: '', directionMode: 'all', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
+  pz: { balance: 'balanced', mercy: true, pzDir: '', directionMode: 'all', hardcore: { ...HARDCORE_DEFAULT }, overlayLite: false, situation: { ...SITUATION_DEFAULTS }, rescue: { ...RESCUE_DEFAULTS }, itemStories: { ...ITEM_STORIES_DEFAULTS } }, // Project Zomboid: Balance-Modell (gentle | balanced | hard), eigener Zomboid-Ordner (leer = Benutzerordner\Zomboid)
   season: { lengthDays: 7 }, // Zeitraum für das Season-Chaos-Score-Ranking (Alleinstellungsmerkmal ggü. Crowd Control); läuft automatisch ab, im Dashboard auch jederzeit von Hand eine neue Season starten.
   // das bisher fest "Chaos Overload" genannte Ziel bei 100% ist jetzt ein
   // frei benennbares, aus mehreren Schwellen bestehendes "Community-Ziel" - die Standard-Einstellung
@@ -188,6 +192,7 @@ export const DEFAULTS = {
   factions: { enabled: false, softenCost: 3 },
   // Zuschauer-Seite (viewer-page.js): öffentliche Adresse der exportierten Seite, Momente/Namen zeigen
   viewerPage: { ...VIEWER_PAGE_DEFAULT },
+  legends: { ...LEGEND_DEFAULTS }, // Schwellen der Zuschauer-Legenden (0 = Titel aus)
   // ChaosCore meldet sich selbst im Chat (ausgelöster Effekt, Season
   // endet in Kürze, neuer Season-Sieger) und beantwortet eigene, statische Befehle - bewusst KEIN
   // Nachbau von Nightbot/StreamElements (keine Moderation, keine Verlosungen). Standardmäßig AUS
@@ -290,6 +295,7 @@ export function loadConfig() {
   try { cfg.modeLock = normalizeModeLock(cfg.modeLock); } catch { cfg.modeLock = structuredClone(DEFAULTS.modeLock); }
   try { cfg.factions = normalizeFactions(cfg.factions); } catch { cfg.factions = { ...FACTIONS_DEFAULT }; }
   try { cfg.viewerPage = normalizeViewerPage(cfg.viewerPage); } catch { cfg.viewerPage = { ...VIEWER_PAGE_DEFAULT }; }
+  cfg.legends = normalizeLegendThresholds(cfg.legends);
   cfg.highlights = normalizeHighlights(cfg.highlights);
   cfg.events = normalizeStreamEvents(cfg.events);
   // 2.0: Fortnite-Profil entfernt - frühere Fortnite-Einstellung wird wieder CS2.
@@ -303,6 +309,7 @@ export function loadConfig() {
     .filter((v) => v && typeof v.id === 'string' && v.id.length <= 64).slice(0, 500).map((v) => ({ id: v.id, name: String(v.name || '').slice(0, 40) })) };
   try { cfg.overlay.styles = normalizeStyles(cfg.overlay.styles); } catch { cfg.overlay.styles = {}; }
   if (typeof cfg.overlay.customCss !== 'string') cfg.overlay.customCss = '';
+  cfg.overlay.saved = normalizeSavedLayouts(cfg.overlay.saved); // Meine Layouts
   try { cfg.bitsMenu = normalizeBitsMenu(cfg.bitsMenu); } catch (e) { console.warn(`Bits-Menü ungültig, Standard wird benutzt: ${e.message}`); cfg.bitsMenu = normalizeBitsMenu(BITS_MENU_DEFAULT); }
   // Früher gab es nur den Schalter "Verlauf anzeigen" - der lebt jetzt als ausgeblendetes Fenster weiter.
   if (cfg.overlay.history === false) { cfg.overlay.hidden = normalizeHidden([...cfg.overlay.hidden, 'history']); cfg.overlay.history = true; }
@@ -330,6 +337,9 @@ export function validatePortable(cfg) {
   if (!DIRECTION_MODES.includes(cfg.pz.directionMode)) cfg.pz.directionMode = 'all';
   cfg.pz.hardcore = normalizeHardcore(cfg.pz.hardcore);
   cfg.pz.overlayLite = cfg.pz.overlayLite === true;
+  try { cfg.pz.situation = normalizeSituation(cfg.pz.situation || {}); } catch { cfg.pz.situation = { ...SITUATION_DEFAULTS }; }
+  try { cfg.pz.rescue = normalizeRescue(cfg.pz.rescue || {}); } catch { cfg.pz.rescue = { ...RESCUE_DEFAULTS }; }
+  cfg.pz.itemStories = normalizeItemStories(cfg.pz.itemStories);
   validateKeys(cfg.keys, cfg.game.profile);
   if (!['both', 'today', 'all'].includes(cfg.overlay.topMode)) throw new Error('overlay.topMode muss "both", "today" oder "all" sein.');
   cfg.overlay.topRotateSec = Math.min(120, Math.max(4, Number(cfg.overlay.topRotateSec) || 12));

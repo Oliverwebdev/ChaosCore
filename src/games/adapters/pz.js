@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { compatState } from '../pz-compat.js';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
@@ -67,6 +68,7 @@ export class PzLink extends EventEmitter {
     this.opts = { hud: false }; // Wünsche an die Mod: hud = Spielwerte (CCHud) im Herzschlag mitschicken
     this.hud = null;       // letzter Spielwerte-Block (nur bei opts.hud und lebender Figur)
     this.hudEvN = null;    // letzte gesehene Ereignis-Nummer der Mod (je Mod-Start "boot")
+    this.storyN = null;    // dasselbe für "Gegenstände mit Geschichte" (unabhängig vom hud-Wunsch)
     this.recovered = {}; // redemptionId -> true (lief im Spiel) | false (abgelehnt) aus der letzten Sitzung
     this.loadPrevious();
   }
@@ -127,7 +129,7 @@ export class PzLink extends EventEmitter {
     if (st) {
       const fresh = !this.last || st.t !== this.last.t;
       this.last = st;
-      if (fresh) { this.lastBeatAt = now; this.emit('beat', st); this.takeHud(st); } // Statistik (Zähler der Mod)
+      if (fresh) { this.lastBeatAt = now; this.emit('beat', st); this.takeHud(st); this.takeStories(st); } // Statistik (Zähler der Mod)
     }
     if (!this.pending.size && !this.late.size) return;
     const res = readJson(this.file('chaoscore_res.json'));
@@ -155,10 +157,12 @@ export class PzLink extends EventEmitter {
   }
 
   // Spielwerte an- oder abbestellen (die Mod liest den Wunsch mit der Befehlsdatei)
+  // ms = Meilensteine für Gegenstände mit Geschichte (Kills, ab denen die Mod meldet)
   setOpts(o = {}) {
     const hud = !!o.hud;
-    if (hud === this.opts.hud) return;
-    this.opts = { ...this.opts, hud };
+    const ms = Array.isArray(o.ms) ? o.ms.filter((n) => Number.isInteger(n) && n > 0).slice(0, 12) : this.opts.ms;
+    if (hud === this.opts.hud && JSON.stringify(ms) === JSON.stringify(this.opts.ms)) return;
+    this.opts = { ...this.opts, hud, ...(ms ? { ms } : {}) };
     if (!hud) this.hud = null;
     this.flush();
   }
@@ -179,15 +183,26 @@ export class PzLink extends EventEmitter {
     this.emit('hud', this.hud);
   }
 
+  // Gegenstände mit Geschichte: neue Meldungen der Mod einzeln weitergeben (nach Mod-Neustart nichts nachholen)
+  takeStories(st) {
+    const s = st && st.stories && typeof st.stories === 'object' ? st.stories : null;
+    if (!s) return;
+    const key = `${st.boot}`, n = Number(s.n) || 0;
+    if (!this.storyN || this.storyN.boot !== key) { this.storyN = { boot: key, n }; return; }
+    for (const e of Array.isArray(s.list) ? s.list : []) if (Number(e?.id) > this.storyN.n) this.emit('story', e);
+    this.storyN.n = Math.max(this.storyN.n, n);
+  }
+
   // Zustand für Engine, Dashboard und Diagnose
   status() {
     const s = this.last;
     const connected = !!(s && Date.now() / 1000 - Number(s.t || 0) < STALE_SEC);
     return {
       connected, mod: s?.mod || null, inGame: connected && !!s.inGame, alive: connected && !!s.alive, paused: connected && !!s.paused,
-      hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, hour: connected ? s.hour ?? null : null, outside: connected ? s.outside ?? null : null,
+      hp: connected ? s.hp : null, zombiesNear: connected ? s.zombiesNear : null, hpOk: connected && s.hpOk !== false, nearOk: connected && s.nearOk !== false, hour: connected ? s.hour ?? null : null, outside: connected ? s.outside ?? null : null,
       blocks: Array.isArray(s?.blocks) ? s.blocks : null, hours: connected && s.alive ? s.hours ?? null : null, kills: connected && s.alive ? s.kills ?? null : null, missing: s?.missing || [], active: connected ? s.active || [] : [],
       save: connected && typeof s.save === 'string' ? s.save.slice(0, 120) : null, protect: connected && s.protect === true,
+      gameVersion: typeof s?.gameVersion === 'string' ? s.gameVersion.slice(0, 20) : null, compat: compatState(s?.gameVersion),
     };
   }
 
@@ -234,14 +249,34 @@ function copyDir(src, dst) {
 }
 
 // Kopiert die mitgelieferte Mod nach Zomboid\mods\ChaosCore. Ersetzt nur diesen einen Ordner.
-export function installMod(cfg, root) {
+// Ablauf mit Rückweg: neue Fassung neben das Ziel kopieren, alte Fassung zur Seite umbenennen, neue einsetzen,
+// erst dann die alte löschen. Scheitert ein Schritt (Windows sperrt Dateien, solange Zomboid läuft), bleibt die
+// alte Mod unverändert an ihrem Platz.
+const LOCKED = new Set(['EBUSY', 'EPERM', 'EACCES']);
+export function installMod(cfg, root, { fsx = fs } = {}) {
   const { base, mods } = pzDirs(cfg);
-  if (!fs.existsSync(base)) throw new Error(`Project-Zomboid-Ordner nicht gefunden (${base}). Starte das Spiel einmal oder trage den Ordner ein.`);
+  if (!fsx.existsSync(base)) throw new Error(`Project-Zomboid-Ordner nicht gefunden (${base}). Starte das Spiel einmal oder trage den Ordner ein.`);
   const target = path.join(mods, MOD_ID);
-  const tmp = `${target}.new`;
-  fs.rmSync(tmp, { recursive: true, force: true });
-  copyDir(bundledModDir(root), tmp);
-  fs.rmSync(target, { recursive: true, force: true });
-  fs.renameSync(tmp, target);
+  const tmp = `${target}.new`, old = `${target}.old`;
+  const hint = (e) => (LOCKED.has(e.code) ? ' Project Zomboid bitte vorher schließen – Windows sperrt die Mod-Dateien, solange das Spiel läuft.' : '');
+  fsx.rmSync(tmp, { recursive: true, force: true });
+  fsx.rmSync(old, { recursive: true, force: true });
+  try { copyDir(bundledModDir(root), tmp); } catch (e) {
+    fsx.rmSync(tmp, { recursive: true, force: true });
+    throw new Error(`Mod konnte nicht kopiert werden: ${e.message}.${hint(e)}`);
+  }
+  const had = fsx.existsSync(target);
+  if (had) {
+    try { fsx.renameSync(target, old); } catch (e) {
+      fsx.rmSync(tmp, { recursive: true, force: true });
+      throw new Error(`Die installierte Mod ließ sich nicht ersetzen (${e.code || e.message}); sie bleibt unverändert.${hint(e)}`);
+    }
+  }
+  try { fsx.renameSync(tmp, target); } catch (e) {
+    if (had) { try { fsx.renameSync(old, target); } catch { /* bleibt als .old liegen; nächster Versuch räumt auf */ } }
+    fsx.rmSync(tmp, { recursive: true, force: true });
+    throw new Error(`Die neue Mod ließ sich nicht einsetzen (${e.code || e.message}); die alte ist wiederhergestellt.${hint(e)}`);
+  }
+  fsx.rmSync(old, { recursive: true, force: true });
   return modState(cfg, root);
 }

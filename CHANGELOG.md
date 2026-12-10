@@ -3,6 +3,61 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
+## Unreleased (in PR #11, mod 1.6.0)
+
+Everything here is tested against the Lua stand-in, the simulator and mocked Twitch only. In-game acceptance:
+`docs/dev/INGAME-TESTPLAN.md`, sections 10 and 11.
+
+### Safety of the real save
+- Stream check on an existing save skips effects it cannot undo (environment, vehicle damage, dropped clothes,
+  haircut, XP, zombie outfits); each effect carries a risk class shown in the library and editor.
+- Fake bite never cures a real infection; the mercy rule fails closed when health or nearby zombies cannot be read.
+- Heat and cold share one timer; recovery after a crash never refunds an effect the game already confirmed;
+  mod install moves the old folder aside and rolls back if Windows locks files.
+- Honest death stat ("death after a chaos effect", gap in seconds); the heartbeat reports game events that could
+  not be registered.
+
+### Technology
+- Version guard (game build reported by the mod), event layer (`world_events`), game contract for mod games,
+  CSP without inline scripts, load test with a mod restart, `UCC_TEST_GREP` for single tests.
+
+### Overview and builder
+- Effect kinds (heal, gifts, zombies, body, world, show) as filter chips; a kind can be set per effect.
+- Slot plan for the 50 Twitch slots: which effect, which game, what is free.
+- Rotation mixes the kinds.
+- Builder 2.0: from step 2 a combo step can have "if … then … else …" (fail-closed), shown as a timeline.
+
+### The world remembers
+- Situation view: calm, tense or critical from fixed rules, 15 s hysteresis, never "calm" with missing values;
+  in a critical moment the effect banner shows help only; optional overlay window and chat line.
+- Viewer legends (lifesaver, nemesis, regular, guardian, troublemaker, patron) with `!legend`.
+- Rescue call (off by default): when it turns critical, viewers have a countdown to redeem help; success queues a
+  rescue effect.
+- Items with a story: dedicated items count the zombies they kill; milestones and breaking show in the overlay
+  and chat and are kept in the event layer.
+- Sound per effect (built-in tones) and an overlay volume slider.
+- Experimental, off by default: AI phrases the situation line from facts only, with validation and a 3 s
+  fallback to the template.
+
+### More effects and adjustable thresholds
+- 17 new effects, ideas from the public effect list of the Chaos Mod (MIT): batteries, crisps, dog food,
+  sledgehammer, barricade kit, fill her up, rescue pack, good morning; wobbly legs, insanity, no gloves, no
+  watch, engine trouble, drunk, car trouble, night blackout, they are all coming. Channel points: off by default
+  (50 Twitch slots); Bits: on. New mod kinds: refuel, engine damage, drop gloves, drop watch.
+- 23 more effects after going through the full Chaos Mod effect list (454 effects, MIT): screwdriver, saw,
+  box of nails, hot dogs, six-pack, two bottles of water, painkillers, fishing kit, stone age kit, katana, the
+  spoon, military backpack, Molotov cocktails, ammo, medical supply drop, military supply drop, morning
+  workout, full and happy; gloom, dry mouth, no hat, long day, night hunt. Same defaults (points off, Bits on).
+  New mod kind: drop hat. Taking off worn items now also tries the ItemBodyLocation constants of newer builds.
+- Thresholds you can set: legend titles (0 = title off), item story milestones (sent to the mod), situation
+  levels (tense/critical points); rescue call settings as before.
+
+### Studio and tooling
+- My layouts: save the current overlay look under a name, switch, rename, delete (up to 12).
+- `scripts/Release-signieren.bat`: one click finds the newest unsigned release, checks, signs, uploads and
+  verifies the signature; after the first correct passphrase it offers to remember it with Windows DPAPI
+  (`Release-signieren.bat vergessen` deletes it; also `remember` / `forget`).
+
 ## 2.5.0 (beta)
 
 Published as a test release: everything below is tested against a simulated game and mocked Twitch, not yet in

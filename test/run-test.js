@@ -23,7 +23,13 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ucc-test-'));
 let passed = 0, failed = 0;
 const failures = [];
 
+// Nur ausgewählte Tests: UCC_TEST_GREP="Bits-Vorrang|Szenen" npm test. Die Tests teilen sich einen laufenden
+// Server und bauen teils aufeinander auf - ein ausgewählter Test kann darum ohne seine Vorgänger scheitern.
+// Gedacht zum Nachstellen einzelner Fehler (z. B. wackelige Zeittests), nicht als Ersatz für den vollen Lauf.
+const GREP = process.env.UCC_TEST_GREP ? new RegExp(process.env.UCC_TEST_GREP) : null;
+let skipped = 0;
 async function t(name, fn) {
+  if (GREP && !GREP.test(name) && !/^(Erstes Setup|Start: Server läuft)/.test(name)) { skipped++; return; } // Einrichtung und Serverstart laufen immer
   try { await fn(); passed++; console.log(`  ✔ ${name}`); }
   catch (e) { failed++; failures.push(name); console.log(`  ✖ ${name}\n      ${e.message}`); }
 }
@@ -672,6 +678,12 @@ process.on('exit', (code) => { if (code && !globalThis.__runDone) console.log(`\
 srv.stdout.on('data', (d) => { srvOut += d; });
 srv.stderr.on('data', (d) => { srvOut += d; });
 const base = `http://127.0.0.1:${cfg.server.port}`;
+// Seite samt ihrer Skriptdateien (/page-js/...), so wie der Browser sie zusammen ausführt
+const fullPage = async (f) => {
+  const html = await (await fetch(`${base}/${f}`)).text();
+  const js = await Promise.all([...html.matchAll(/<script src="(\/page-js\/[\w/.-]+)"><\/script>/g)].map(async (m) => (await fetch(`${base}${m[1]}`)).text()));
+  return `${html}\n${js.join('\n')}`;
+};
 const H = { 'x-admin-token': cfg.server.adminToken, 'Content-Type': 'application/json' };
 const api = async (p, body) => {
   const r = await fetch(`${base}/api/${p}`, { method: body === undefined ? 'GET' : 'POST', headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -728,6 +740,17 @@ await t('Start: Server läuft, Token wurde erneuert, EventSub abonniert', async 
     }
   })().catch(() => {});
   await waitFor(() => events.length >= 1, 3000, 'erster SSE-Zustand');
+  // CSP ohne 'unsafe-inline' für Skripte: Seiten laden ihre Skripte als Dateien
+  for (const pg of ['dashboard', 'overlay', 'setup']) {
+    const r = await fetch(`${base}/${pg}`);
+    const csp = r.headers.get('content-security-policy') || '';
+    const html = await r.text();
+    yes(/script-src 'self';/.test(csp) && !/<script>/.test(html) && html.includes(`/page-js/${pg}/0.js`), `${pg}: CSP ${csp}`);
+    const js = await fetch(`${base}/page-js/${pg}/0.js`);
+    yes(js.ok && /javascript/.test(js.headers.get('content-type')) && (await js.text()).length > 50, `${pg}: Skript ausgeliefert`);
+  }
+  eq((await fetch(`${base}/page-js/dashboard/9.js`)).status, 404, 'unbekanntes Seitenskript');
+
   eq(events[0].type, 'state');
 });
 // Die älteren Tests unten prüfen die klassischen Bits-Stufen - dafür das (standardmäßig aktive)
@@ -1877,6 +1900,17 @@ await t('Signier-Werkzeug: Schlüssel mit Passwort, prüft Release-Dateien vor d
     gh.sums = null;
     r = await run('scripts/release-sign.mjs', ['sign', 'v1.1.0', '--key', keyFile, '--yes', '--out', out + '3'], { ...env, CHAOSCORE_KEY_PASSPHRASE: 'falsch-falsch-falsch' });
     yes(r.code === 1 && /Passwort falsch/.test(r.out), r.out);
+    // Ein-Klick (Release-signieren.bat): sucht das neueste unsignierte Release, auch hinter einem signierten
+    gh.releases = [ghRelease('v1.2.0', true, true), ghRelease('v1.1.0', false, false)];
+    r = await run('scripts/release-sign.mjs', ['auto', '--key', keyFile, '--yes', '--out', out + '4'], env);
+    yes(r.code === 0 && /Release v1\.1\.0/.test(r.out) && fs.existsSync(out + '4'), r.out);
+    gh.releases = [ghRelease('v1.2.0', true, true)];
+    r = await run('scripts/release-sign.mjs', ['auto', '--key', keyFile, '--yes', '--out', out + '5'], env);
+    yes(r.code === 0 && /Nichts zu tun/.test(r.out) && !fs.existsSync(out + '5'), r.out);
+    if (process.platform !== 'win32') yes((await run('scripts/release-sign.mjs', ['remember', '--key', keyFile], env)).code === 1, 'Passwort merken nur unter Windows');
+    yes(/kein Passwort gemerkt/.test((await run('scripts/release-sign.mjs', ['forget', '--key', keyFile], env)).out), 'forget ohne gemerktes Passwort');
+    const bat = fs.readFileSync(path.join(ROOT, 'scripts', 'Release-signieren.bat'), 'utf8');
+    yes(/release-sign\.mjs auto --upload/.test(bat) && /\r\n/.test(bat), 'Ein-Klick-Datei ruft auto --upload auf (Windows-Zeilenenden)');
   } finally { gh.releases = []; gh.sums = null; }
   yes(/\*\.pem/.test(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')), 'Schlüsseldateien sind von Git ausgeschlossen');
 });
@@ -2307,6 +2341,9 @@ await t('Automatische Chatbefehle (!wie, !effekte, !effekt) und Moderatorbefehle
   const s0 = await st();
   const one = s0.actions.find((a) => a.enabled && a.cost > 0);
   yes((await said(`!effekt ${one.title.slice(0, 6)}`)).includes(one.title), 'Effekt per Teilname gefunden');
+  // Legenden: ohne Spielrunde (CS2) freundlicher Hinweis oder die eigene Geschichte, nie über 500 Zeichen
+  const lg = await said('!legende @fragefan');
+  yes(/Legenden beginnen|fragefan: (noch keine Geschichte|.*Hilfe)/i.test(lg) && lg.length <= 500, `!legende: ${lg}`);
   // Moderator pausiert, Zuschauer darf nicht
   const n0 = mock.st.chatMessages.length;
   mock.chat({ text: '!cc pause', user: 'zuschauer' });
@@ -3019,10 +3056,39 @@ await t('Overlay-Fenster einzeln ausschalten: gespeichert, im Zustand, im Overla
   yes(/classList\.toggle\('off-' \+ id/.test(ovl), 'Overlay setzt die Klassen aus dem Zustand');
   eq((await api('overlay/hidden', { hidden: [] })).json.hidden.length, 0);
 });
+await t('Meine Layouts: speichern, umschalten, umbenennen, löschen, Prüfung, Obergrenze', async () => {
+  eq((await api('overlay/saved')).json.list.length, 0, 'ab Werk leer');
+  const ov0 = (await st()).state.overlay;
+  const vis0 = (await api('overlay/describe')).json.windows.filter((w) => w.visible).map((w) => w.id);
+  eq((await api('overlay/saved', { op: 'save', name: '  ' })).status, 400, 'ohne Namen abgelehnt');
+  eq((await api('overlay/saved', { op: 'apply', name: 'Gibtsnicht' })).status, 400, 'unbekannt abgelehnt');
+  eq((await api('overlay/saved', { op: 'boom', name: 'x' })).status, 400, 'unbekannte Aktion');
+  await api('overlay/arrange', { layout: { chaos: { x: 10, y: 20, scale: 1.5 } }, visible: ['chaos', 'queue', 'banner'], options: { statsLayout: 'column' } });
+  const a = await api('overlay/saved', { op: 'save', name: 'Horror<b>-Nacht' });
+  eq(a.status, 200); eq(a.json.list[0].name, 'Horrorb-Nacht', 'Name ohne spitze Klammern'); eq(a.json.list[0].windows, 3, 'drei sichtbare Fenster');
+  await api('overlay/arrange', { layout: {}, visible: ['chaos', 'queue', 'history', 'hall', 'effect', 'season', 'stats', 'bits'], options: { statsLayout: 'row' } });
+  eq((await api('overlay/saved', { op: 'save', name: 'Standard' })).json.list.length, 2);
+  const ap = await api('overlay/saved', { op: 'apply', name: 'horrorb-nacht' });
+  eq(ap.status, 200, 'Name ohne Groß/klein');
+  const ov = (await st()).state.overlay;
+  yes(ov.layout.chaos?.x === 10 && ov.layout.chaos.scale === 1.5 && ov.statsLayout === 'column' && ov.optIn.includes('banner') && ov.hidden.includes('history'), `geladen: ${JSON.stringify({ l: ov.layout, h: ov.hidden, o: ov.optIn })}`);
+  yes(ap.json.overlay?.windows?.some((w) => w.id === 'chaos' && w.position.custom), 'Antwort beschreibt das neue Overlay');
+  eq((await api('overlay/saved', { op: 'rename', name: 'Standard', to: 'horrorb-nacht' })).status, 400, 'Umbenennen auf vorhandenen Namen abgelehnt');
+  eq((await api('overlay/saved', { op: 'rename', name: 'Standard', to: 'Ruhig' })).json.list.map((x) => x.name).join(','), 'Horrorb-Nacht,Ruhig');
+  await api('overlay/saved', { op: 'apply', name: 'Ruhig' });
+  yes(!(await st()).state.overlay.layout.chaos && (await st()).state.overlay.statsLayout === 'row', 'zurückgeschaltet');
+  for (let i = 0; i < 10; i++) await api('overlay/saved', { op: 'save', name: `L${i}` });
+  eq((await api('overlay/saved', { op: 'save', name: 'Zuviel' })).status, 400, 'höchstens 12');
+  eq((await api('overlay/saved', { op: 'save', name: 'L3' })).status, 200, 'gleicher Name überschreibt auch bei voller Liste');
+  for (const x of (await api('overlay/saved')).json.list) await api('overlay/saved', { op: 'remove', name: x.name });
+  eq((await api('overlay/saved')).json.list.length, 0, 'alle gelöscht');
+  eq(JSON.parse(fs.readFileSync(cfgFile, 'utf8')).overlay.saved.length, 0, 'in config.json gespeichert');
+  await api('overlay/arrange', { layout: ov0.layout, visible: vis0, options: { statsLayout: ov0.statsLayout } }); // Ausgangszustand für spätere Tests
+});
 await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Banner, Statistik als Spalte, Beispieldaten, kein Überlappen', async () => {
   const d = (await api('overlay/describe')).json;
   eq(JSON.stringify(d.canvas), '{"width":1920,"height":1080}');
-  yes(d.windows.length === 11 && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && d.windows.find((w) => w.id === 'banner').visible && !d.windows.find((w) => w.id === 'chatbox').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
+  yes(d.windows.length === 12 && d.windows.find((w) => w.id === 'situation')?.optIn && d.windows.find((w) => w.id === 'hud').optIn && d.windows.find((w) => w.id === 'banner').optIn && d.windows.find((w) => w.id === 'banner').visible && !d.windows.find((w) => w.id === 'chatbox').visible && d.windows.find((w) => w.id === 'history').url.endsWith('/overlay?only=history'), JSON.stringify(d.windows.map((w) => [w.id, w.visible])));
   yes(d.hudZones.some((z) => z.id === 'radar') && d.presets.some((p) => p.id === 'banner-stats') && /arrange/.test(d.api.arrange), 'HUD-Zonen, Vorlagen, API-Hinweise');
   eq((await api('overlay/arrange', { preset: 'nope' })).status, 400, 'unbekannte Vorlage');
   eq((await api('overlay/arrange', { visible: ['chaos', 'nope'] })).status, 400, 'unbekanntes Fenster');
@@ -4661,11 +4727,11 @@ await t('Abgelaufener Login (App "Vertraulich"): Start ins Dashboard, Hinweis au
 });
 await t('Nur ein Fenster: Dashboard und Einrichtung schließen ältere Fenster, Einrichtung springt per #step', async () => {
   for (const f of ['dashboard', 'setup']) {
-    const page = await (await fetch(`${base}/${f}`)).text();
+    const page = await fullPage(f);
     yes(/new BroadcastChannel\('chaoscore-window'\)/.test(page) && /window\.close\(\)/.test(page), `${f}: Einzelfenster-Logik fehlt`);
     yes(!/location\.href\s*=/.test(page), `${f}: Seitenwechsel sollen location.replace nutzen (sonst lässt sich das alte Fenster nicht schließen)`);
   }
-  const setupPage = await (await fetch(`${base}/setup`)).text();
+  const setupPage = await fullPage('setup');
   yes(/get\('step'\)/.test(setupPage) && /id="okConfidential"/.test(setupPage), 'Einrichtung: #step oder App-Typ-Warnung fehlt');
   const { needsSecret } = await import('../src/twitch.js');
   yes(needsSecret({ status: 400, message: 'missing client secret' }) && !needsSecret({ status: 400, message: 'Invalid refresh token' }), 'Erkennung "Vertraulich"');
@@ -4820,7 +4886,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Hilfe und Chaos: ab Werk "Beides für alle" - Kanalpunkte (Kern-Effekte) und Bits helfen und schaden
     eq(s1.game.directionMode, 'all', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 95 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
+    yes(dirOnly(s1.actions).length === 135 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
     yes(rw('Besuch von hinten') && rw('Verband vom Chat'), 'Chaos- und Hilfe-Effekt als Belohnung angelegt');
     eq(dirOnly(s1.actions).filter((a) => a.enabled).length, 20, '20 Kern-Effekte ab Werk');
     let dr0 = (await api('pz/direction', { mode: 'points-help' })).json;
@@ -4900,7 +4966,9 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq(JSON.stringify([ps.deaths, ps.fatal[0]?.user]), '[1,"bitsfan"]', 'wer dich erwischt hat');
     const pzAll = (await st()).game.pzStats;
     yes(pzAll.lastFigure?.track.walked === 1250 && pzAll.lastFigure.by === 'bitsfan' && pzAll.lastFigure.kills >= 3 && pzAll.figure.track.walked === 0, 'Nachruf der Figur, neue Figur beginnt bei null');
-    yes(events.slice(ne).some((e) => e.type === 'fx' && e.fx.type === 'pz_moment' && e.fx.user === 'bitsfan'), 'Overlay-Meldung');
+    yes(events.slice(ne).some((e) => e.type === 'fx' && e.fx.type === 'pz_moment' && e.fx.user === 'bitsfan' && Number.isInteger(e.fx.afterSec) && e.fx.afterSec >= 0), 'Overlay-Meldung mit Abstand in Sekunden');
+    const wd = (await api('world')).json;
+    yes(wd.recent.some((e) => e.type === 'death' && e.user === 'bitsfan') && wd.recent.some((e) => e.type === 'effect' && e.user === 'Zuschauer123' && e.data.direction === 'help') && wd.people.length >= 2, JSON.stringify(wd).slice(0, 400));
     pzm.st.alive = true;
     await waitFor(async () => (await st()).game.link?.alive, 4000, 'Figur lebt wieder');
     yes((await st()).game.pzStats.season.chaosDeaths >= 1, 'Season zählt mit');
@@ -5000,6 +5068,22 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
     await waitFor(() => pzm.st.calls.length >= n0c + 3, 8000, 'Kombi: drei Bausteine nacheinander');
     eq(JSON.stringify(pzm.st.calls.slice(n0c, n0c + 3).map((c) => c.cmd)), '["time","weather","zombies"]');
+    // Klang je Effekt (Overlay) und Lautstärke
+    yes((await api('action/update', { id: cb.id, sound: 'horde' })).json.ok && (await st()).actions.find((a) => a.id === cb.id).sound === 'horde', 'Klang gespeichert');
+    yes((await api('action/update', { id: cb.id, sound: 'quatsch' })).json.ok && (await st()).actions.find((a) => a.id === cb.id).sound === null, 'unbekannter Klang = Standard');
+    const ov0 = (await st()).state;
+    yes((await api('overlay', { accent: ov0.accent, volume: 40 })).json && (await st()).state.volume === 40, 'Lautstärke gespeichert');
+    await api('overlay', { accent: ov0.accent, volume: 100 });
+    // Wenn-dann je Schritt: Spiel meldet 12 Uhr, draußen, 0 Zombies -> sonst-Zweig, Dann-Zweig, Schritt entfällt
+    eq((await api('action/update', { id: cb.id, modEffect: { combo: [{ game: { cmd: 'message', args: { text: 'a' } }, if: { night: true } }, { game: { cmd: 'message', args: { text: 'b' } } }] } })).status, 400, 'erster Schritt ohne Wenn-dann');
+    yes((await api('action/update', { id: cb.id, modEffect: { combo: [{ game: { cmd: 'message', args: { text: 'w1' } } }, { game: { cmd: 'message', args: { text: 'w2' } }, waitMs: 100, if: { night: true }, else: { game: { cmd: 'message', args: { text: 'w2else' } } } }, { game: { cmd: 'message', args: { text: 'w3' } }, if: { outside: true } }, { game: { cmd: 'zombies', args: { count: 2 } }, if: { minZombies: 5 } }] } })).json.ok, 'Wenn-dann gespeichert');
+    ca = (await st()).actions.find((a) => a.id === cb.id);
+    yes(/wenn nachts: .*sonst/.test(ca.describe) && ca.plan.steps[1].if?.night === true && ca.plan.steps[1].else?.cmd === 'message', ca.describe);
+    const n0w = pzm.st.calls.length;
+    await api('simulate', { kind: 'points', id: cb.id, user: 'WennFan', ignoreCooldown: true });
+    await waitFor(() => pzm.st.calls.slice(n0w).some((c) => c.args?.text === 'w3'), 8000, 'Wenn-dann gelaufen');
+    await sleep(400);
+    eq(JSON.stringify(pzm.st.calls.slice(n0w).map((c) => c.args?.text || c.cmd)), '["w1","w2else","w3"]', 'sonst-Zweig, Dann-Zweig, Zombies-Schritt entfällt');
     yes((await api('action/update', { id: cb.id, modEffect: { game: { cmd: 'message', args: { text: 'x' } }, when: { night: true } } })).json.ok, 'Bedingung gespeichert');
     await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
     await waitFor(() => rej('Apokalypse', /nur nachts/), 8000, 'Bedingung "nur nachts" (Spiel meldet 12 Uhr)');
@@ -5030,16 +5114,105 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     eq((await api('pz/hardcore/abort', {})).status, 409, 'nur einmal pro Stream abbrechen');
     await waitFor(() => pzm.st.calls.some((c) => c.cmd === 'hardcore' && c.args.allow === true && c.args.kind === 'death'), 15000, 'Hardcore mit Freigabe an die Mod');
     await api('pz', { hardcore: { enabled: false } });
+    // Lasttest: 5, 20 und 50 gleichzeitige Einlösungen, gemischt mit Bits, beim größten Schwung startet die Mod neu.
+    // Prüft: jede Einlösung endet genau einmal (erledigt oder erstattet), erledigt heißt genau einmal im Spiel,
+    // erstattet heißt nie im Spiel - nichts verloren, nichts doppelt.
+    {
+      const qp = (await st()).info.queueMax;
+      await api('queuepolicy', { maxQueue: 50, queueWaitSec: 0 });
+      const la = (await api('action/add', { title: 'Lastprobe', cost: 11, category: 'help', game: { cmd: 'message', args: { text: 'Last' } }, durationMs: 0, direction: 'help' })).json;
+      yes(la.ok, JSON.stringify(la));
+      await api('action/update', { id: la.id, cooldownSec: 0 });
+      const lt = rw('Lastprobe');
+      yes(lt, 'Belohnung für den Lasttest');
+      for (const [round, n] of [[1, 5], [2, 20], [3, 50]]) {
+        const ids = [];
+        for (let i = 0; i < n; i++) { const id = `load${round}_${i}`; mock.redeem({ id, rewardId: lt, user: `Last${round}x${i}` }); ids.push(id); }
+        for (let i = 0; i < Math.ceil(n / 10); i++) mock.cheer({ bits: 100, user: `Cheer${round}x${i}`, message: 'Cheer100' });
+        if (round === 3) { await sleep(300); pzm.restart(11000); }
+        await waitFor(() => ids.every((id) => ['FULFILLED', 'CANCELED'].includes(status(id))), 90000, `Runde ${round}: alle ${n} Einlösungen abgeschlossen`);
+        const ran = (u) => pzm.st.calls.filter((c) => c.user === u).length;
+        const bad = ids.map((id, i) => ({ id, s: status(id), n: ran(`Last${round}x${i}`) })).filter((x) => (x.s === 'FULFILLED' ? x.n !== 1 : x.n !== 0));
+        yes(!bad.length, `Runde ${round}: ${JSON.stringify(bad).slice(0, 400)}`);
+        const fulfilled = ids.filter((id) => status(id) === 'FULFILLED').length;
+        yes(round !== 1 || fulfilled === n, `Runde 1 ohne Störung: alle erledigt (${fulfilled}/${n})`);
+        for (let i = 0; i < Math.ceil(n / 10); i++) yes(ran(`Cheer${round}x${i}`) <= 1, `Bits von Cheer${round}x${i} höchstens einmal im Spiel`);
+      }
+      await waitFor(async () => (await st()).game.link?.alive, 15000, 'Mod nach dem Neustart wieder da');
+      await api('action/delete', { id: la.id });
+      await api('queuepolicy', { maxQueue: qp, queueWaitSec: 0 });
+    }
     // Twitch-Plätze: belegt / frei / dieses Spiel / andere Spiele
     const sl = (await api('twitch/slots')).json;
     yes(sl.connected && sl.limit === 50 && sl.used === mock.st.rewards.length && sl.free === 50 - sl.used && sl.thisGame >= 1 && sl.otherGames === 0 && sl.effects.points >= 60 && sl.used <= 50, JSON.stringify(sl).slice(0, 400));
+    yes(sl.plan?.known && sl.plan.tiles.length >= 50 && sl.plan.used === sl.used && sl.plan.tiles.filter((t) => t.state === 'on').every((t) => t.wk && t.id) && !sl.rewards.some((r) => 'id' in r), `Platzplan: ${JSON.stringify(sl.plan).slice(0, 300)}`);
+    // Lagebild: aus dem Herzschlag; kritisch -> Banner zeigt nur Hilfe; Einstellung ändern setzt zurück
+    await waitFor(async () => (await st()).state.situation?.level === 'calm', 8000, 'Lagebild ruhig');
+    const vis0 = (await api('overlay/describe')).json.windows.filter((w) => w.visible).map((w) => w.id);
+    if (!vis0.includes('banner')) await api('overlay/arrange', { visible: [...vis0, 'banner'] }); // frühere Tests können das Banner ausgeschaltet haben
+    yes((await api('ai', { texts: { enabled: true } })).json.settings?.texts?.enabled === true, 'KI-Texte eingeschaltet (ohne verbundene KI: Vorlage)');
+    yes((await api('pz', { rescue: { enabled: true, need: 1, seconds: 60, cooldownMin: 5, actionId: 'pz_firstaid' } })).json.ok, 'Rettungsaufruf eingeschaltet');
+    const hp0 = pzm.st.hp;
+    const chat0 = mock.st.chatMessages?.length || 0;
+    pzm.st.hp = 15;
+    await waitFor(async () => (await st()).state.situation?.level === 'critical', 8000, 'Lagebild kritisch bei wenig Leben');
+    await waitFor(async () => (await st()).state.rescue?.need === 1, 4000, 'Rettungsaufruf offen');
+    await waitFor(async () => (await st()).state.situation?.line?.src === 'tpl', 4000, 'Lage-Satz aus der Vorlage');
+    yes(/gefährlich/.test((await st()).state.situation.line.text), 'Vorlage passt zur Stufe');
+    await api('ai', { texts: { enabled: false } });
+    yes((mock.st.chatMessages || []).slice(chat0).some((m) => /Rettungsaufruf/.test(m)), 'Chatzeile zum Rettungsaufruf');
+    const helpA = (await st()).actions.find((a) => a.enabled && a.linked && a.direction === 'help' && a.game?.cmd === 'stat');
+    const nHeal0 = pzm.st.calls.filter((c) => c.cmd === 'heal').length;
+    await done(await redeemFree(helpA.title, 'Retterin'));
+    await waitFor(() => events.some((e) => e.type === 'fx' && e.fx.type === 'rescue_done' && e.fx.helpers?.includes('Retterin')), 15000, 'Rettung gelungen');
+    await waitFor(() => pzm.st.calls.filter((c) => c.cmd === 'heal').length > nHeal0, 15000, 'Rettungs-Effekt lief im Spiel');
+    yes(!(await st()).state.rescue, 'Aufruf beendet');
+    const wl = (await api('world')).json;
+    yes(wl.recent.some((e) => e.type === 'save' && e.user === 'Retterin'), 'Rettung in der Ereignis-Schicht');
+    await api('pz', { rescue: { enabled: false } });
+    // Gegenstände mit Geschichte: Meldung der Mod -> Ereignis-Schicht, Overlay, Chat (nur einmal)
+    pzm.st.stories = { n: 0, list: [] };
+    await sleep(400);
+    const chatI = mock.st.chatMessages?.length || 0;
+    pzm.st.stories = { n: 1, list: [{ id: 1, k: 'fall', giver: 'Retterin', name: 'Retterins Axt', kills: 41 }] };
+    await waitFor(() => events.some((e) => e.type === 'fx' && e.fx.type === 'item_story' && /fiel nach 41/.test(e.fx.text)), 6000, 'Gegenstand mit Geschichte im Overlay');
+    await sleep(400);
+    yes((mock.st.chatMessages || []).slice(chatI).filter((m) => /Retterins Axt fiel nach 41 Zombies/.test(m)).length === 1, 'genau eine Chatzeile');
+    yes((await api('world')).json.items?.some((i) => i.giver === 'Retterin' && i.fallen && i.kills === 41), 'in der Ereignis-Schicht');
+    delete pzm.st.stories;
+    // Schwellen einstellbar: Meilensteine gehen als Wunsch an die Mod, Legenden-Titel, Lagebild-Stufen
+    eq((await api('pz', { itemStories: { milestones: 'zehn' } })).status, 400, 'ungültige Meilensteine abgelehnt');
+    yes((await api('pz', { itemStories: { milestones: '5, 15' } })).json.ok, 'Meilensteine gespeichert');
+    await waitFor(() => JSON.stringify(JSON.parse(fs.readFileSync(path.join(pzLua, 'chaoscore_cmd.json'), 'utf8')).opts?.ms) === '[5,15]', 4000, 'Meilensteine an die Mod');
+    await api('pz', { itemStories: { milestones: '10, 25, 50, 100, 250, 500, 1000' } });
+    eq((await api('world/settings', { legends: { angel: -5 } })).status, 400, 'ungültige Legenden-Schwelle abgelehnt');
+    yes((await api('world/settings', { legends: { lifesaver: 0, angel: 1 } })).json.legends.angel === 1, 'Legenden-Schwelle gespeichert');
+    const wth = (await api('world')).json;
+    yes(wth.thresholds?.lifesaver === 0 && !wth.legends.some((l) => l.titles.some((t) => t.id === 'lifesaver')) && wth.legends.some((l) => l.titles.some((t) => t.id === 'angel')), `Schwellen wirken: ${JSON.stringify(wth.legends).slice(0, 300)}`);
+    await api('world/settings', { legends: { lifesaver: 3, angel: 25 } });
+    eq((await api('pz', { situation: { tenseAt: 5, criticalAt: 3 } })).status, 400, 'kritisch muss über angespannt liegen');
+    yes((await api('pz', { situation: { tenseAt: 1, criticalAt: 30 } })).json.ok, 'Lagebild-Schwellen gespeichert');
+    await waitFor(async () => (await st()).state.situation?.level === 'tense', 8000, 'mit hoher Schwelle nur angespannt (Einstellung setzt das Lagebild zurück)');
+    await api('pz', { situation: { tenseAt: 2, criticalAt: 5 } });
+    await waitFor(async () => (await st()).state.situation?.level === 'critical', 8000, 'wieder kritisch');
+    const sit = (await st()).state;
+    yes(sit.situation.reasons[0]?.k === 'hp' && /Wenig Leben|Low health/.test(sit.situation.reasons[0].w), `kritisch: ${JSON.stringify(sit.situation).slice(0, 200)}`);
+    yes((sit.overlay.menu || []).length > 0 && !(sit.overlay.menu || []).some((m) => m.dir === 'harm'), `Banner nur Hilfe: ${JSON.stringify(sit.overlay.optIn)} ${JSON.stringify((sit.overlay.menu || []).slice(0, 4))}`);
+    eq((await api('pz', { situation: { chatCooldownSec: 5 } })).status, 400, 'Abstand der Chatzeile geprüft');
+    pzm.st.hp = hp0;
+    yes((await api('pz', { situation: { helpOnlyCritical: true } })).json.ok, 'Einstellung gespeichert');
+    await waitFor(async () => (await st()).state.situation?.level === 'calm', 8000, 'nach Zurücksetzen wieder ruhig');
+    yes((await st()).state.overlay.menu.some((m) => m.dir === 'harm'), 'Banner zeigt wieder Chaos');
+    if (!vis0.includes('banner')) await api('overlay/arrange', { visible: vis0 });
     // Stream-Check: alle eingeschalteten Kanalpunkte-Effekte nacheinander im Spiel, mit Ergebnis je Effekt
+    const nCalls0 = pzm.st.calls.length;
     const ck = (await api('pz/check', { kinds: ['points'] })).json;
     yes(ck.ok && ck.items.length >= 15 && ck.items[0].direction === 'help', JSON.stringify(ck).slice(0, 300));
     eq((await api('pz/check', {})).status, 409, 'läuft schon');
     await waitFor(async () => !(await st()).game.check.running, 150000, 'Stream-Check fertig');
     const ckItems = (await st()).game.check.items;
-    yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard'), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status))).slice(0, 500));
+    yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard' || (i.status === 'skip' && i.testOnly)), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status) && !i.testOnly)).slice(0, 500));
+    yes(ckItems.filter((i) => i.testOnly).every((i) => i.undo === false) && !pzm.st.calls.slice(nCalls0).some((c) => c.cmd === 'world_mod' || c.cmd === 'xp' || c.cmd === 'vehicle_mod'), `echter Spielstand: Nicht-Rücksetzbares nie geschickt: ${JSON.stringify(pzm.st.calls.slice(nCalls0).filter((c) => ['world_mod', 'xp', 'vehicle_mod'].includes(c.cmd))).slice(0, 400)}`);
     yes(pzm.st.calls.slice(-3).some((c) => c.cmd === 'stop'), 'am Ende aufgeräumt (Not-Aus-Baustein)');
     // Schutz: Figur unverwundbar während des Checks, Zombies zwischendurch weg, am Ende alles zurück
     const pc = pzm.st.calls.filter((c) => c.cmd === 'protect');
@@ -5181,6 +5354,26 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         yes(!(await page.$$eval('#actions .fx-drawer', (ds) => ds.some((d) => d.open))), 'ohne Suche wieder zu');
         await page.click('#actions .fx-drawer.harm > summary'); await page.waitForTimeout(150);
         yes(await page.isVisible('#actions .fx-drawer.harm .fx-mini'), 'Schublade per Klick auf');
+        // Wirkungsarten: Leiste mit "an/gesamt", Filter wirkt zusätzlich und klappt die Schubladen auf
+        yes(await page.isVisible('#fxKinds') && (await page.$$('#fxKinds [data-k]')).length >= 4 && /\d+\/\d+/.test(await page.textContent('#fxKinds')), 'Leiste der Wirkungsarten');
+        await page.click('#fxKinds [data-k="heal"]'); await page.waitForTimeout(150);
+        const wkShown = await page.$$eval('#actions .fx-card, #actions .fx-mini', (cs) => cs.filter((c) => !c.hidden && c.offsetParent).map((c) => c.dataset.wk));
+        yes(wkShown.length >= 1 && wkShown.every((k) => k === 'heal'), `nur Heilung: ${wkShown.join(',')}`);
+        await page.click('#fxKinds [data-k="all"]'); await page.waitForTimeout(150);
+        // Editor: Kombi mit Wenn-dann und Zeitleiste (nur Anzeige, wird nicht gespeichert)
+        await page.click('#actions .fx-card .fx-c-tools button.primary'); await page.waitForSelector('#fxDlg[open]', { timeout: 3000 });
+        await page.selectOption('#fxGForm', 'combo'); await page.waitForTimeout(100);
+        const ifSel = page.locator('#fxGSteps .fx-block').nth(1).locator('.fx-if select').first();
+        await ifSel.selectOption('minZombies'); await page.waitForTimeout(100);
+        await page.locator('#fxGSteps .fx-block').nth(1).locator('.fx-if select').nth(1).selectOption('heal'); await page.waitForTimeout(100);
+        yes(/^0 s: .* → 0 s: .*\(.*5.*\)/.test(await page.textContent('#fxGSentence')) && (await page.$$('#fxGSteps .fx-if')).length === 1, `Zeitleiste: ${await page.textContent('#fxGSentence')}`);
+        await page.click('#fxCancel'); await page.waitForTimeout(100);
+        await page.click('#subtabs [data-tab="prep"]'); await page.waitForTimeout(150);
+        await page.waitForFunction(() => document.querySelectorAll('#slotGrid .slot').length >= 50, null, { timeout: 5000 });
+        yes((await page.$$('#slotGrid button.slot[class*="wk-"]')).length >= 1 && /\d+/.test(await page.textContent('#slotCatalog')), 'Platzplan mit 50 Feldern und Katalog');
+        await page.click('#slotCatalog [class*="wk-zombies"]'); await page.waitForTimeout(400);
+        yes(await page.isVisible('#fxKinds [data-k="zombies"].on') && await page.isVisible('#fxFilter [data-f="off"].on'), 'Katalog springt in die Effektliste');
+        await page.click('#fxKinds [data-k="all"]'); await page.click('#fxFilter [data-f="all"]'); await page.waitForTimeout(150);
         await page.click('[data-nav="stats"]'); await page.waitForTimeout(300);
         yes(!(await page.isVisible('#pzlCard')) && await page.isVisible('#subtabs [data-tab="figure"]'), 'Unterreiter: Figur liegt in eigenem Reiter');
         await page.click('#subtabs [data-tab="figure"]'); await page.waitForTimeout(150);
@@ -5190,6 +5383,13 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         await page.click('[data-nav="effects"]'); await page.waitForTimeout(300);
         await page.click('[data-nav="overlay"]'); await page.waitForTimeout(300);
         yes(/Zomboid/.test(await page.textContent('#layoutCanvas')), 'Bühne mit Zomboid-Anzeigen');
+        // Meine Layouts im Studio: speichern über das Namensfeld, Liste zeigt das Spiel, löschen
+        await page.fill('#svName', 'Browser-Test'); await page.click('#svSave'); await page.waitForTimeout(300);
+        yes(/Browser-Test · Zomboid/.test(await page.textContent('#svList')) && /gespeichert|saved/.test(await page.textContent('#arMsg')), `Layout gespeichert: ${await page.textContent('#svList')}`);
+        await page.click('#svApply'); await page.waitForTimeout(300);
+        yes(/geladen|loaded/.test(await page.textContent('#arMsg')), 'Layout geladen');
+        page.once('dialog', (d) => d.accept()); await page.click('#svDel'); await page.waitForTimeout(300);
+        yes(!/Browser-Test/.test(await page.textContent('#svList')) && (await api('overlay/saved')).json.list.length === 0, 'Layout gelöscht');
         if (process.env.UCC_SHOTS) {
           for (const [w, h] of [[390, 844], [1440, 900]]) {
             await page.setViewportSize({ width: w, height: h });
@@ -5212,6 +5412,19 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
           const ov = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
           await ov.goto(`${base}/overlay`); await ov.waitForTimeout(1500);
           await ov.screenshot({ path: path.join(process.env.UCC_SHOTS, 'pz-overlay.png') });
+        }
+        // Lagebild-Fenster im Overlay (eingeschaltet): Stufe und Gründe aus dem Herzschlag
+        {
+          const vis = (await api('overlay/describe')).json.windows.filter((w) => w.visible).map((w) => w.id);
+          await api('overlay/arrange', { visible: [...new Set([...vis, 'situation'])] });
+          const ov2 = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+          ov2.on('pageerror', (e) => errs.push('overlay: ' + e.message));
+          await ov2.goto(`${base}/overlay`);
+          await ov2.waitForFunction(() => document.getElementById('situation')?.classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
+          yes(await ov2.isVisible('#situation') && /Lage|Situation/.test(await ov2.textContent('#sitLvl')), `Lagebild im Overlay: ${await ov2.textContent('#situation')}`);
+          if (process.env.UCC_SHOTS) await ov2.screenshot({ path: path.join(process.env.UCC_SHOTS, 'pz-overlay-situation.png') });
+          await ov2.close();
+          await api('overlay/arrange', { visible: vis });
         }
         // Bild für die README: Zomboid-Design, Effekte (Testreste ausgeblendet)
         if (process.env.UCC_README_SHOTS) {
@@ -5277,7 +5490,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('features', { set: { autoPause: true } }); await api('autopause', { graceSec: 30 });
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.5.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.6.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;
@@ -5310,6 +5523,46 @@ await t('Datenbank-Migrationen: alte Datenbanken werden genau einmal nachgerüst
 await t('Überlebens-Chronik: Kopf, beide Seiten, höchstens 80 Zeichen, keine Steuerzeichen', async () => {
   const r = await run('test/unit-chronicle.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('CHRONICLE-OK'), r.out.slice(-1500));
+});
+
+await t('Risikoklassen je Effekt; Stream-Check im echten Spielstand lässt Nicht-Rücksetzbares aus', async () => {
+  const r = await run('test/unit-risk.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('RISK-OK'), r.out.slice(-1500));
+});
+
+await t('Lagebild: Stufen, Gründe, fail-closed bei fehlenden Werten, Hysterese, Verlauf, Chatzeile ab Werk aus', async () => {
+  const r = await run('test/unit-situation.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('SITUATION-OK'), r.out.slice(-1500));
+});
+
+await t('Rettungsaufruf: ab Werk aus, Abklingzeit, Zählen, Erfolg und Ablauf', async () => {
+  const r = await run('test/unit-rescue.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('RESCUE-OK'), r.out.slice(-1500));
+});
+
+await t('Gegenstände mit Geschichte: Meldungen, Texte, Ereignis-Schicht, keine doppelten Meldungen', async () => {
+  const r = await run('test/unit-item-stories.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('ITEMSTORIES-OK'), r.out.slice(-1500));
+});
+
+await t('KI-Texte (experimentell): ab Werk aus, Prüfung jeder Zeile, 3 s Zeitlimit mit Vorlage', async () => {
+  const r = await run('test/unit-ai-texts.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('AITEXTS-OK'), r.out.slice(-1500));
+});
+
+await t('Baukasten 2.0: Wenn-dann je Schritt (Prüfung, fail-closed, Klartext, Risiko des sonst-Zweigs)', async () => {
+  const r = await run('test/unit-builder.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('BUILDER-OK'), r.out.slice(-1500));
+});
+
+await t('Mod-Installation mit Rückweg: gesperrte Dateien lassen die alte Mod unverändert', async () => {
+  const r = await run('test/unit-mod-install.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('MODINSTALL-OK'), r.out.slice(-1500));
+});
+
+await t('Ereignis-Schicht: feste Arten, bereinigte Felder, Zuschauer-Geschichte, keine Simulationen', async () => {
+  const r = await run('test/unit-world.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('WORLD-OK'), r.out.slice(-1500));
 });
 
 await t('Szenen-Prüfung: Form, Grenzen, Verweise nur auf vorhandene Aktionen, keine Verschachtelung, keine Sondereffekte', async () => {
@@ -5459,12 +5712,15 @@ await t('Diagnosezentrum: Ampel pro Dienst, schlimmster Zustand oben, Texte de/e
   const lv = Object.fromEntries(h.items.map((x) => [x.id, x.level]));
   eq(JSON.stringify([lv.twitch, lv.disk, lv.backups, lv.overlay, lv.log]), '["fail","warn","warn","warn","warn"]');
   yes(h.items.find((x) => x.id === 'twitch').fix === 'settings' && /Twitch/.test(h.items.find((x) => x.id === 'twitch').text), 'Beheben-Ziel und Klartext');
+  h = healthReport({ ...base, secrets: { available: true, plain: ['KI-Schlüssel'] } }, now);
+  yes(h.items.find((x) => x.id === 'secrets')?.level === 'warn' && /KI-Schlüssel/.test(h.items.find((x) => x.id === 'secrets').text), 'Klartext-Rückfall sichtbar');
+  eq(healthReport({ ...base, secrets: { available: false, plain: [] } }, now).items.find((x) => x.id === 'secrets').level, 'off', 'ohne Windows kein Problem');
   const src = fs.readFileSync(path.join(ROOT, 'src', 'health.js'), 'utf8');
   const keys = [...src.matchAll(/add\('\w+', [^,]+, (?:[^,]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
   yes(keys.length >= 28, `zu wenige Schlüssel gefunden: ${keys.length}`);
   for (const f of ['de.json', 'en.json']) { const hz = JSON.parse(fs.readFileSync(path.join(ROOT, 'locale', f), 'utf8')).dash.hz; for (const k of keys) yes(hz[k], `${f}: dash.hz.${k} fehlt`); }
   const r = (await api('health')).json;
-  yes(['ok', 'warn', 'fail'].includes(r.overall) && r.items.length === 10 && r.items.every((x) => x.id && x.level && x.text), JSON.stringify(r).slice(0, 400));
+  yes(['ok', 'warn', 'fail'].includes(r.overall) && r.items.length === 11 && r.items.every((x) => x.id && x.level && x.text), JSON.stringify(r).slice(0, 400));
   eq(r.items.find((x) => x.id === 'bridge').level, 'warn', 'Testlauf: Tasten-Effekte simuliert');
 });
 
@@ -5496,6 +5752,6 @@ const mockStopped = await Promise.race([mock.stop().then(() => true), sleep(3000
 if (!mockStopped) console.log('  (Hinweis: der simulierte Twitch-Server hat sich nicht innerhalb von 3 s geschlossen - Aufräumen übersprungen)');
 fs.rmSync(tmp, { recursive: true, force: true });
 globalThis.__runDone = true;
-console.log(`\n${failed ? '✖' : '✔'} ${passed} bestanden, ${failed} fehlgeschlagen${failed ? `: ${failures.join(' | ')}` : ''}\n`);
+console.log(`\n${failed ? '✖' : '✔'} ${passed} bestanden, ${failed} fehlgeschlagen${skipped ? `, ${skipped} übersprungen (UCC_TEST_GREP)` : ''}${failed ? `: ${failures.join(' | ')}` : ''}\n`);
 if (failed) console.log(srvOut.split('\n').slice(-40).join('\n'));
 process.exit(failed ? 1 : 0);

@@ -7,7 +7,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, loadActions, loadRewardMap, loadTokens, tokensProtected, SCOPES, ACCESS_SCOPES, configExists, recoveredFiles, DATA } from './config.js';
-import { cryptoAvailable, hasPlaintext, sealError } from './secret-store.js';
+import { cryptoAvailable, hasPlaintext, sealError, SECRET_FILES } from './secret-store.js';
 import { Twitch, validateToken, looksLikeClientId } from './twitch.js';
 import { findCs2CfgDir, cs2FilesInstalled } from './cs2.js';
 import { findAhk } from './bridge.js';
@@ -48,8 +48,7 @@ export async function runChecks(mode = 'cli') {
 
   // Zugangsdaten: unter Windows sollen alle verschlüsselt sein - nicht nur der Twitch-Login
   if (cryptoAvailable()) {
-    const names = { 'obs-secret.json': 'OBS-Passwort', 'ai-key.json': 'KI-Schlüssel', 'upload-tokens.json': 'YouTube-/TikTok-Anmeldung', 'upload-apps.json': 'eigene Upload-App-Daten' };
-    for (const [file, label] of Object.entries(names)) {
+    for (const [file, label] of Object.entries(SECRET_FILES)) {
       let data = null;
       try { data = JSON.parse(fs.readFileSync(path.join(DATA, file), 'utf8')); } catch { continue; }
       if (hasPlaintext(data)) add('warn', `${label} liegt unverschlüsselt vor`, `Einmal neu eintragen, dann wird es verschlüsselt gespeichert.${sealError() ? ` Letzter Fehler: ${sealError()}` : ''}`);

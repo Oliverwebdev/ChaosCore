@@ -139,6 +139,7 @@ export class EngineGoals {
   // vom Streamer fest gewählte Aktion (Kanalpunkte- oder Bits-Pool) - ohne das (null, der Standard)
   // ein zufälliger, aktuell aktivierter Effekt wie bisher.
   triggerGoalEffect(actionId) {
+    if (this.checkRunning?.()) return; // Stream-Check läuft: kein Zufallseffekt dazwischen (könnte den echten Spielstand treffen)
     if (this.queue.length >= this.cfg.engine.maxQueue) return; // Warteschlange voll: nur die Bildschirmmeldung
     // Nur Effekte mit echter Spiel-Wirkung (Tasten/Steps/dynamisch) — reine Overlay-Meldungen ohne
     // Spiel-Effekt würden das Versprechen "ChaosCore übernimmt die Kontrolle" nicht einlösen.

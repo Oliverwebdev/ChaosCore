@@ -137,6 +137,36 @@
           </div>
         </div>
       </div>
+      <div class="card full sit-card" id="sitCard" data-only="pz">
+        <div class="sit-head"><h2 data-i18n="dash.sitHeading">Lagebild</h2><span class="sit-pill" id="sitLevel">–</span><span class="sit-hist" id="sitHist" aria-hidden="true"></span></div>
+        <div class="sit-reasons" id="sitReasons" aria-live="polite"></div>
+        <details class="sit-why"><summary data-i18n="dash.sitWhy">Warum?</summary>
+          <ul id="sitWhyList"></ul>
+          <div class="muted" style="font-size:12px" data-i18n="dash.sitRules">Feste Regeln, keine KI: Leben, Zombies in der Nähe, Blutung, Infektion, Panik, Schmerz und wie schnell das Leben fällt. Hoch geht es sofort, herunter erst nach 15 Sekunden. Fehlen Werte aus dem Spiel, sagt das Lagebild nie „ruhig“.</div>
+          <div class="sit-opts">
+            <label class="chk"><input type="checkbox" id="sitOn"> <span data-i18n="dash.sitOn">Lagebild an</span></label>
+            <label class="chk"><input type="checkbox" id="sitHelpOnly"> <span data-i18n="dash.sitHelpOnly">In kritischer Lage zeigt das Effekt-Banner nur Hilfe</span></label>
+            <label class="chk"><input type="checkbox" id="sitChat"> <span data-i18n="dash.sitChat">Chatzeile, wenn es kritisch wird (höchstens alle 2 Minuten)</span></label>
+            <div class="row2">
+              <div><label class="muted" for="sitTense" data-i18n="dash.sitTenseAt">Angespannt ab (Punkte)</label><input id="sitTense" class="ss-input" type="number" min="1" max="20"></div>
+              <div><label class="muted" for="sitCrit" data-i18n="dash.sitCritAt">Kritisch ab (Punkte)</label><input id="sitCrit" class="ss-input" type="number" min="2" max="30"></div>
+            </div>
+          </div>
+          <h3 style="margin:12px 0 4px" data-i18n="dash.rescueHeading">Rettungsaufruf</h3>
+          <div class="muted" style="font-size:12px" data-i18n="dash.rescueExplain">Wird es kritisch, startet ein Countdown. Lösen Zuschauer in der Zeit genug Hilfe-Effekte ein, kommt zusätzlich die Rettung. Ohne Zufall, mit Abstand zwischen zwei Aufrufen. Ab Werk aus.</div>
+          <div class="sit-opts">
+            <label class="chk"><input type="checkbox" id="rcOn"> <span data-i18n="dash.rescueOn">Rettungsaufruf an</span></label>
+            <div class="row2">
+              <div><label class="muted" for="rcNeed" data-i18n="dash.rescueNeed">Nötige Hilfe-Effekte</label><input id="rcNeed" class="ss-input" type="number" min="1" max="10"></div>
+              <div><label class="muted" for="rcSec" data-i18n="dash.rescueSec">Zeit (Sekunden)</label><input id="rcSec" class="ss-input" type="number" min="20" max="180"></div>
+              <div><label class="muted" for="rcCool" data-i18n="dash.rescueCool">Abstand (Minuten)</label><input id="rcCool" class="ss-input" type="number" min="5" max="120"></div>
+              <div><label class="muted" for="rcAction" data-i18n="dash.rescueAction">Rettung</label><select id="rcAction" class="ss-input"></select></div>
+            </div>
+          </div>
+          <span class="muted" id="sitMsg" role="status"></span>
+        </details>
+        <div class="sit-rescue" id="sitRescue" hidden></div>
+      </div>
       <div class="card">
         <h2 style="display:flex;align-items:center;gap:8px"><span data-i18n="dash.lvInbox">Braucht dich</span> <span class="cnt zero" id="lvInboxCount">0</span></h2>
         <div class="inbox" id="lvInbox" data-empty="Alles erledigt - gerade wartet nichts auf dich."></div>
@@ -391,6 +421,7 @@
           <div class="hl-rule"><div><span data-i18n="dash.aiAuto1">Neue Clips automatisch analysieren, höchstens</span> <input id="aiMax" class="ss-input" type="number" min="0" max="50" style="width:64px;min-height:32px;padding:4px 8px;display:inline-block"> <span data-i18n="dash.aiAuto2">pro Stream</span></div><label class="switch"><input type="checkbox" id="aiAnalyze"><span></span></label></div>
           <div class="hl-rule"><div><span data-i18n="dash.aiResult">Ergebnis</span> <select id="aiApply" class="ss-input" style="width:auto;max-width:100%;min-height:32px;padding:4px 8px;display:inline-block">
             <option value="suggest" data-i18n="dash.aiApplySuggest">als Vorschlag zeigen - du entscheidest</option><option value="auto" data-i18n="dash.aiApplyAuto">Titel direkt eintragen</option></select></div></div>
+          <div class="hl-rule"><div><span data-i18n="dash.aiTexts">Experimentell: KI formuliert den Lage-Satz im Overlay</span><div class="muted" style="font-size:12px" data-i18n="dash.aiTextsHint">Nur Formulierung aus festen Fakten, nie Auswahl oder Auslösen. Höchstens einmal pro Minute, nach 3 Sekunden ohne Antwort gilt die Vorlage. Kostet ein paar Anfragen beim Anbieter.</div></div><label class="switch"><input type="checkbox" id="aiTexts"><span></span></label></div>
           <div class="hl-rule"><div data-i18n="dash.aiUseUploads">Titel, Hashtags und Beschreibung für Uploads schreibt die KI</div><label class="switch"><input type="checkbox" id="aiUploads"><span></span></label></div>
           <div class="hl-rule"><div><span data-i18n="dash.aiTone">Ton</span> <select id="aiTone" class="ss-input" style="width:auto;max-width:100%;min-height:32px;padding:4px 8px;display:inline-block">
             <option value="frech" data-i18n="dash.aiToneCheeky">frech</option><option value="episch" data-i18n="dash.aiToneEpic">episch</option><option value="trocken" data-i18n="dash.aiToneDry">trocken</option><option value="witzig" data-i18n="dash.aiToneFunny">witzig</option></select>
@@ -457,6 +488,13 @@
             <div><label class="muted" for="arPreset" data-i18n="dash.arPreset">Vorlage</label>
               <select id="arPreset" class="ss-input"><option value="standard" data-i18n="dash.arPresetStandard">Standard: alles an den Rändern</option><option value="banner-stats" data-i18n="dash.arPresetBanner">Banner unten, Statistik rechts als Spalte</option><option value="minimal" data-i18n="dash.arPresetMinimal">Schlicht: Chaos-Meter, Effekt, Bits</option></select></div>
             <button id="arPresetApply" data-i18n="dash.arPresetApplyBtn">Übernehmen</button>
+            <div><label class="muted" for="svList" data-i18n="dash.svList">Meine Layouts</label>
+              <select id="svList" class="ss-input"></select></div>
+            <button type="button" id="svApply" data-i18n="dash.svApply">Laden</button>
+            <button type="button" class="ghostBtn" id="svDel" data-i18n="dash.svDel">Löschen</button>
+            <div><label class="muted" for="svName" data-i18n="dash.svName">Aktuelles Bild speichern als</label>
+              <input id="svName" class="ss-input" maxlength="40" placeholder="z. B. Horror-Nacht" data-i18n-ph="dash.svNamePh"></div>
+            <button type="button" id="svSave" data-i18n="dash.svSave">Speichern</button>
             <div class="seg-view" role="group" aria-label="Ansicht" data-i18n-aria="dash.stuView"><button type="button" class="on" data-view="full" data-i18n="dash.stuViewFull">Ganzes Bild</button><button type="button" data-view="phone" data-i18n="dash.stuViewPhone">Wie auf dem Handy</button></div>
           </div>
         </div>
@@ -662,6 +700,10 @@
           <div class="row2" style="align-items:center">
             <label class="muted" for="ovSound" data-i18n="dash.sound">Sound</label>
             <label class="switch"><input id="ovSound" type="checkbox"><span></span></label>
+          </div>
+          <div class="row2" style="align-items:center">
+            <label class="muted" for="ovVolume" data-i18n="dash.volume">Lautstärke</label>
+            <input id="ovVolume" type="range" min="0" max="100" step="5">
           </div>
           <span class="muted" id="ovMsg"></span>
         </div>
@@ -988,6 +1030,10 @@
         <h3 class="q" data-i18n="dash.q.slots">Wie viele Belohnungen passen noch auf Twitch?</h3>
         <h2 data-i18n="dash.slotsHeading">Twitch-Plätze</h2>
         <div class="muted" data-i18n="dash.slotsExplain">Twitch erlaubt 50 eigene Kanalpunkte-Belohnungen pro Kanal – auch ausgeschaltete zählen. Bits-Stufen liegen nur in ChaosCore und haben keine Grenze.</div>
+        <h3 style="margin:12px 0 4px" data-i18n="dash.planHeading">Platzplan</h3>
+        <div class="muted" style="font-size:13px" data-i18n="dash.planExplain">Jedes Feld ist einer der 50 Plätze. Farbe = Wirkungsart, grau = belegt von etwas anderem, gestrichelt = frei. Ein Klick auf ein Feld öffnet den Effekt.</div>
+        <div class="slot-grid" id="slotGrid" role="list"></div>
+        <div class="slot-catalog" id="slotCatalog"></div>
         <div class="slots-bar" id="slotsBar" aria-hidden="true"></div>
         <div class="slots-legend" id="slotsLegend"></div>
         <details style="margin-top:8px"><summary class="muted" data-i18n="dash.slotsList">Alle Belohnungen auf Twitch</summary><table style="margin-top:6px"><tbody id="slotsList"></tbody></table></details>
@@ -1057,6 +1103,7 @@
         <div class="row2" style="gap:6px;flex-wrap:wrap;align-items:end">
           <div><label class="muted" for="luName" data-i18n="dash.luName">Name</label><input id="luName" class="ss-input" maxlength="40" data-i18n-ph="dash.luNamePh" placeholder="z. B. Gemütlicher Abend"></div>
           <div><label class="muted" for="luRotate" data-i18n="dash.luRotate">Wechselnde Plätze</label><input id="luRotate" class="ss-input" type="number" min="0" max="50" value="0" style="width:90px"></div>
+          <label class="chk" title="Zieht reihum aus jeder Wirkungsart, damit nicht nur eine Sorte wechselt." data-i18n-title="dash.luMixHint"><input type="checkbox" id="luMix" checked> <span data-i18n="dash.luMix">Mischung halten</span></label>
           <button type="button" id="luSave" data-i18n="dash.luSave">Aktuelle Auswahl speichern</button>
         </div>
         <div class="muted" id="luPoolInfo" style="font-size:12px;margin-top:4px"></div>
@@ -1124,6 +1171,7 @@
           <button class="primary" type="button" id="fxNew" data-i18n="dash.fxNew">+ Neuer Effekt</button>
           <button type="button" id="fxImport" data-i18n="dash.fxImport">Effekt importieren</button>
         </div>
+        <div class="chips fx-kinds" id="fxKinds" role="group" aria-label="Wirkungsart" data-i18n-aria="dash.wkAria" hidden></div>
         <div class="fx-gallery" id="actions" aria-live="polite"></div>
         <div class="price-box" id="priceBox" style="margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:10px">
           <h3 style="margin:0 0 4px" data-i18n="dash.prHeading">Preise für deinen Kanal</h3>
@@ -1268,6 +1316,24 @@
         <div id="viewerBlocked" class="muted"></div>
         <span class="muted" id="viewerMsg" style="display:block;margin-top:6px"></span>
       </div>
+      <div data-tab="people" class="card" id="legendsCard">
+        <h2 data-i18n="dash.legendsHeading">Legenden</h2>
+        <div class="muted" data-i18n="dash.legendsExplain">Titel, die Zuschauer sich durch das verdienen, was im Spiel passiert. Im Chat mit !legende.</div>
+        <ul id="legendsList" class="legend-list"></ul>
+        <details class="sit-why"><summary data-i18n="dash.legendsTh">Schwellen einstellen</summary>
+          <div class="muted" style="font-size:12px" data-i18n="dash.legendsThHint">Ab wie viel es den Titel gibt. 0 schaltet einen Titel ab. Gilt sofort, auch rückwirkend.</div>
+          <div class="row2 sit-opts" id="legendTh"></div>
+          <span class="muted" id="legendThMsg" role="status"></span>
+        </details>
+        <h3 style="margin:12px 0 4px" data-i18n="dash.itemsHeading">Gegenstände mit Geschichte</h3>
+        <div class="muted" style="font-size:12px" data-i18n="dash.itemsExplain">Gegenstände mit Widmung („{user}s Axt“) zählen im Spiel, wie viele Zombies mit ihnen fallen. Bei den eingestellten Zahlen (ab Werk 10, 25, 50, 100 …) und wenn der Gegenstand zerbricht, gibt es eine kurze Zeile im Overlay und im Chat.</div>
+        <div class="sit-opts">
+          <label class="chk"><input type="checkbox" id="itemsOn"> <span data-i18n="dash.itemsOn">Gegenstände mit Geschichte an</span></label>
+          <label class="chk"><input type="checkbox" id="itemsChat"> <span data-i18n="dash.itemsChat">Auch im Chat melden</span></label>
+          <div><label class="muted" for="itemsMs" data-i18n="dash.itemsMs">Melden bei so vielen Zombies</label><input id="itemsMs" class="ss-input" placeholder="10, 25, 50, 100"></div>
+        </div>
+        <ul id="itemsList" class="legend-list"></ul>
+      </div>
       <div data-tab="people" class="card">
         <h2 data-i18n="dash.recentHeading">Letzte Einlösungen</h2>
         <div class="scroll"><table><thead><tr><th data-i18n="dash.thTime">Zeit</th><th data-i18n="dash.thViewer">Zuschauer</th><th data-i18n="dash.thAction">Aktion</th><th data-i18n="dash.thStatus">Status</th><th data-i18n="dash.thReason">Grund</th></tr></thead><tbody id="recent"></tbody></table></div>
@@ -1289,7 +1355,7 @@
         <h2>Project Zomboid</h2>
         <div class="muted" data-i18n="dash.pzExplain">ChaosCore steuert Project Zomboid über eine eigene, kleine Mod. Sie bleibt auf deinem PC (kein Workshop) und kann nur die geprüften ChaosCore-Bausteine ausführen.</div>
         <ol class="pz-steps">
-          <li><span data-i18n="dash.pzStep1">Mod installieren:</span> <button type="button" id="pzInstall" data-i18n="dash.pzInstall">Mod installieren</button> <span class="muted" id="pzModState"></span></li>
+          <li><span data-i18n="dash.pzStep1">Mod installieren:</span> <button type="button" id="pzInstall" data-i18n="dash.pzInstall">Mod installieren</button> <span class="muted" id="pzModState"></span> <small class="muted" data-i18n="dash.pzInstallClose">Project Zomboid dafür vorher schließen.</small></li>
           <li data-i18n="dash.pzStep2">Im Spiel: Hauptmenü → Mods → „ChaosCore“ aktivieren. Beim Spielstand (neu oder „Laden“ → Mods) ebenfalls aktivieren.</li>
           <li><span data-i18n="dash.pzStep3">Spielstand laden, dann:</span> <button type="button" id="pzTest" data-i18n="dash.pzTest">Verbindung testen</button> <span class="muted" id="pzLink"></span></li>
         </ol>
@@ -1638,6 +1704,8 @@
       <div class="fx-row">
         <div><label class="muted" for="fxGDir" data-i18n="dash.fxGDir">Richtung</label>
           <select id="fxGDir" class="ss-input"><option value="help" data-i18n="dash.fxGDirHelp">♥ hilft dir</option><option value="harm" data-i18n="dash.fxGDirHarm">☠ macht Chaos</option></select></div>
+        <div><label class="muted" for="fxGGroup" data-i18n="dash.wkLabel">Wirkungsart</label>
+          <select id="fxGGroup" class="ss-input" title="Ordnet den Effekt in der Liste und im Platzplan ein. Ändert nichts am Spiel." data-i18n-title="dash.wkLabelHint"><option value="" id="fxGGroupAuto" data-i18n="dash.wkAutoOpt">automatisch</option><option value="heal" data-i18n="dash.wk_heal">Heilung</option><option value="gifts" data-i18n="dash.wk_gifts">Geschenke</option><option value="zombies" data-i18n="dash.wk_zombies">Zombies</option><option value="body" data-i18n="dash.wk_body">Körper</option><option value="world" data-i18n="dash.wk_world">Welt</option><option value="show" data-i18n="dash.wk_show">Show</option></select></div>
         <div><label class="muted" for="fxGForm" data-i18n="dash.fxGForm">Form</label>
           <select id="fxGForm" class="ss-input"><option value="single" data-i18n="dash.fxGFormSingle">ein Baustein</option><option value="combo" data-i18n="dash.fxGFormCombo">Kombi (nacheinander)</option><option value="pool" id="fxGPoolOpt" data-i18n="dash.fxGFormPool">Zufall (einer davon)</option><option value="shield" data-i18n="dash.fxGFormShield">Schutzengel</option></select></div>
         <div><label class="muted" for="fxGStrength" data-i18n="dash.fxGStrength">Stärke</label>
@@ -1666,6 +1734,7 @@
         <div class="muted" style="font-size:12px" data-i18n="dash.fxGWNote">Passt die Bedingung nicht, bekommt der Zuschauer seine Punkte zurück – mit Grund im Overlay.</div>
       </details>
       <div id="fxGSentence" class="fx-sentence" aria-live="polite"></div>
+      <div id="fxGRiskRow" class="muted" style="font-size:12px" hidden><span data-i18n="dash.fxGRisk">Risiko:</span> <span id="fxGRisk" class="risk"></span></div>
       <div class="muted" style="font-size:12px;margin-top:6px" data-i18n="dash.fxGNote">ChaosCore prüft jeden Wert. Zombies, Lärm, Kratzer und Letzte Chance bekommen zusätzlich die Balance-Grenzen (Zombie-Obergrenze, Gnadenregel).</div>
     </div>
 
@@ -1677,6 +1746,8 @@
           <select id="fxDeath" class="ss-input"><option value="stop" data-i18n="dash.fxDeathStop">Effekt endet</option><option value="continue" data-i18n="dash.fxDeathGo">Effekt läuft weiter</option></select></div>
       </div>
       <div class="fx-row" style="margin-top:8px">
+        <div><label class="muted" for="fxSound" data-i18n="dash.fxSound">Klang im Overlay</label>
+          <select id="fxSound" class="ss-input"><option value="" data-i18n="dash.sndDefault">Standard</option><option value="none" data-i18n="dash.sndNone">still</option><option value="alarm" data-i18n="dash.sndAlarm">Alarm</option><option value="heal" data-i18n="dash.sndHeal">Heilung</option><option value="horde" data-i18n="dash.sndHorde">Horde</option><option value="chime" data-i18n="dash.sndChime">Glocke</option><option value="thunder" data-i18n="dash.sndThunder">Donner</option><option value="gift" data-i18n="dash.sndGift">Geschenk</option><option value="drum" data-i18n="dash.sndDrum">Trommel</option></select></div>
         <div><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="fxColorOn"> <span data-i18n="dash.fxOwnColor">Eigene Farbe</span></label><input id="fxColor" type="color" value="#B026FF" style="margin-top:6px"></div>
       </div>
     </details>
@@ -1740,6 +1811,7 @@
   //@include dashboard/simulate.js
   //@include dashboard/pz-stats.js
   //@include dashboard/pz-tools.js
+  //@include dashboard/situation.js
   //@include dashboard/hud.js
   //@include dashboard/extras.js
   //@include dashboard/library.js

@@ -36,7 +36,7 @@ function paintLibrary() {
     $('libList').replaceChildren(...rows.slice(0, 60).map((r) => el('li', { class: r.enabled ? 'chk-ok' : 'chk-wait' },
       el('span', { class: 'chk-ico' }, r.direction === 'help' ? '♥' : r.direction === 'harm' ? '☠' : '·'),
       el('div', {},
-        el('b', {}, r.title), el('span', { class: 'muted' }, ` · ${r.kind === 'bits' ? `${r.cost} Bits` : `${r.cost} ${tr('dash.thPoints', 'Punkte')}`}${r.used ? ` · ${r.used}×` : ''}${r.invalid ? ' · ⚠' : ''}`),
+        el('b', {}, r.title), r.risk ? el('span', { class: `risk risk-${r.risk}`, title: riskHint(r) }, riskLabel(r.risk)) : '', el('span', { class: 'muted' }, ` · ${r.kind === 'bits' ? `${r.cost} Bits` : `${r.cost} ${tr('dash.thPoints', 'Punkte')}`}${r.used ? ` · ${r.used}×` : ''}${r.invalid ? ' · ⚠' : ''}`),
         r.prompt ? el('small', {}, r.prompt) : el('small', { class: 'lib-nodesc' }, tr('dash.libNoDesc', '⚠ Ohne Beschreibung: Zuschauer sehen im Effekt-Banner nur die automatische Kurzbeschreibung. Im Effekt-Editor ergänzen.')),
         r.prompt && r.prompt.split(/(?<=[.!?])\s/)[0].length > 90 ? el('small', { class: 'lib-nodesc' }, tr('dash.libLongDesc', '⚠ Erster Satz länger als 90 Zeichen: im Effekt-Banner wird er gekürzt.')) : '',
         el('span', { class: 'tests-acts' },
@@ -112,7 +112,7 @@ $('luSave').onclick = async () => {
   if (!name) { $('luName').focus(); return; }
   const same = (libData?.lineups || []).find((l) => l.name.toLowerCase() === name.toLowerCase());
   try {
-    await api('lineup/save', { from: 'current', name, id: same?.id, pool: [...libPool], rotate: Number($('luRotate').value) || 0 });
+    await api('lineup/save', { from: 'current', name, id: same?.id, pool: [...libPool], rotate: Number($('luRotate').value) || 0, mix: $('luMix').checked });
     showToast(tr('dash.luSaved', 'Aufstellung gespeichert.'));
     $('luName').value = '';
     await loadLibrary();

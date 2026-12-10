@@ -5,6 +5,11 @@
 //   node scripts/release-sign.mjs sign v1.2.0-beta.1     Release prüfen und signieren
 //   node scripts/release-sign.mjs sign-file SHA256SUMS.txt   eine lokale Prüfsummen-Datei signieren
 //   node scripts/release-sign.mjs verify SHA256SUMS.txt SHA256SUMS.txt.sig
+//   node scripts/release-sign.mjs auto [--upload]        neuestes noch unsigniertes Release finden, prüfen,
+//                                                        signieren, hochladen und die Signatur im Release nachprüfen
+//                                                        (das macht scripts/Release-signieren.bat mit einem Doppelklick)
+//   node scripts/release-sign.mjs remember | forget      nur Windows, freiwillig: Passwort mit DPAPI für dieses
+//                                                        Windows-Konto merken bzw. wieder löschen
 //
 // Der private Schlüssel liegt passwortgeschützt in ~/.chaoscore/release-key.pem (änderbar mit
 // --key <datei>) und gehört NIE ins Repo oder in GitHub-Secrets. Den öffentlichen Schlüssel trägt
@@ -16,6 +21,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readProduct } from '../src/product.js';
 import { signSums, verifySums, publicKeyBase64, keyId } from '../src/release-signature.js';
+import { protect, unprotect } from '../src/secret-store.js';
 
 const args = process.argv.slice(2);
 const cmd = args[0];
@@ -60,11 +66,69 @@ async function ask(question) {
   return new Promise((resolve) => { process.stdin.resume(); process.stdin.once('data', (d) => { process.stdin.pause(); resolve(String(d).trim().toLowerCase()); }); });
 }
 
+// ---------- Passwort merken (nur Windows, freiwillig) ----------
+// DPAPI (CurrentUser) verschlüsselt das Passwort so, dass nur dieses Windows-Konto auf diesem PC es lesen kann.
+// Abwägung: Wer als du angemeldet ist (auch Schadsoftware unter deinem Konto), kann dann signieren - genau wie
+// mit einem ungeschützten Schlüssel. Darum ab Werk aus und jederzeit mit "forget" zu löschen.
+// Das Passwort läuft nur über stdin zu PowerShell, nie über die Kommandozeile (src/secret-store.js).
+const PASS_FILE = path.join(path.dirname(KEY_FILE), 'release-pass.dpapi');
+// Derselbe DPAPI-Weg wie für den Twitch-Login (src/secret-store.js): nur dieses Windows-Konto kann es lesen.
+const dpapiProtect = (text) => protect(text);
+const dpapiUnprotect = (b64) => unprotect(b64);
+function rememberedPass() {
+  if (process.platform !== 'win32' || !fs.existsSync(PASS_FILE)) return null;
+  try { return dpapiUnprotect(fs.readFileSync(PASS_FILE, 'utf8')); } catch (e) { console.log(`⚠ Gemerktes Passwort nicht lesbar (${e.message}) - bitte eingeben.`); return null; }
+}
+function openKey(pass) {
+  try { return crypto.createPrivateKey({ key: fs.readFileSync(KEY_FILE), passphrase: pass }); } catch { return null; }
+}
+
 async function loadPrivateKey() {
   if (!fs.existsSync(KEY_FILE)) die(`Kein Schlüssel unter ${KEY_FILE}. Zuerst: node scripts/release-sign.mjs keygen`);
+  const saved = process.env.CHAOSCORE_KEY_PASSPHRASE ? null : rememberedPass();
+  if (saved) {
+    const k = openKey(saved);
+    if (k) { console.log('  (gemerktes Passwort benutzt - löschen mit: node scripts/release-sign.mjs forget)'); return k; }
+    console.log('⚠ Das gemerkte Passwort passt nicht mehr - bitte eingeben (danach neu merken mit "remember").');
+  }
   const pass = await askHidden('Passwort für den Release-Schlüssel: ');
-  try { return crypto.createPrivateKey({ key: fs.readFileSync(KEY_FILE), passphrase: pass }); }
-  catch { die('Passwort falsch oder Schlüsseldatei beschädigt.'); }
+  const key = openKey(pass) || die('Passwort falsch oder Schlüsseldatei beschädigt.');
+  await offerRemember(pass);
+  return key;
+}
+
+// Ein-Klick-Weg: nach richtig eingetipptem Passwort einmal anbieten, es zu merken (nie ungefragt, nie mit --yes)
+async function offerRemember(pass) {
+  if (!flag('--offer-remember') || flag('--yes') || process.platform !== 'win32' || process.env.CHAOSCORE_KEY_PASSPHRASE || !process.stdin.isTTY) return;
+  console.log('\nTipp: Das Passwort kann für dieses Windows-Konto auf diesem PC verschlüsselt (DPAPI) gemerkt werden.');
+  console.log('Dann reicht beim nächsten Mal der Doppelklick. Jedes Programm unter deinem Konto könnte dann signieren.');
+  if (!['ja', 'j', 'yes', 'y'].includes(await ask('Passwort für nächstes Mal merken? (ja/nein) '))) { console.log('  Nicht gemerkt.'); return; }
+  try {
+    const blob = dpapiProtect(pass);
+    if (dpapiUnprotect(blob) !== pass) throw new Error('Selbstprüfung');
+    fs.mkdirSync(path.dirname(PASS_FILE), { recursive: true });
+    fs.writeFileSync(PASS_FILE, blob, { mode: 0o600 });
+    console.log(`✔ Gemerkt (löschen: Release-signieren.bat vergessen). ${PASS_FILE}`);
+  } catch (e) { console.log(`⚠ Konnte das Passwort nicht merken (${e.message}) - weiter ohne.`); }
+}
+
+async function remember() {
+  if (process.platform !== 'win32') die('Passwort merken geht nur unter Windows (DPAPI).');
+  if (!fs.existsSync(KEY_FILE)) die(`Kein Schlüssel unter ${KEY_FILE}.`);
+  console.log('\nDas Passwort wird mit Windows-DPAPI für dein Konto auf diesem PC verschlüsselt gespeichert.');
+  console.log('Danach kann jedes Programm, das unter deinem Konto läuft, Releases signieren. Löschen: forget.\n');
+  if (!['ja', 'j', 'yes', 'y'].includes(await ask('Passwort merken? (ja/nein) '))) die('Abgebrochen, nichts gespeichert.');
+  const pass = await askHidden('Passwort für den Release-Schlüssel: ');
+  if (!openKey(pass)) die('Passwort falsch - nichts gespeichert.');
+  const blob = dpapiProtect(pass);
+  if (dpapiUnprotect(blob) !== pass) die('DPAPI-Selbstprüfung fehlgeschlagen - nichts gespeichert.');
+  fs.writeFileSync(PASS_FILE, blob, { mode: 0o600 });
+  console.log(`✔ Gemerkt: ${PASS_FILE}\n`);
+}
+function forget() {
+  if (!fs.existsSync(PASS_FILE)) { console.log('Es ist kein Passwort gemerkt.'); return; }
+  fs.rmSync(PASS_FILE);
+  console.log('✔ Gemerktes Passwort gelöscht.');
 }
 
 function checkKnown(priv) {
@@ -149,12 +213,53 @@ async function signRelease(tag) {
 
   if (flag('--upload')) {
     const r = spawnSync('gh', ['release', 'upload', tag, out, '--clobber', '-R', repo], { stdio: 'inherit' });
-    if (r.status === 0) { console.log('✔ Signatur zum Release hochgeladen. Updates sind jetzt installierbar.\n'); return; }
-    console.log('⚠ Hochladen mit gh hat nicht geklappt - bitte von Hand (siehe unten).');
+    if (r.status === 0) {
+      console.log('✔ Signatur zum Release hochgeladen.');
+      await verifyOnline(tag, sums);
+      return;
+    }
+    console.log(r.error?.code === 'ENOENT' ? '⚠ Die GitHub-CLI (gh) ist nicht installiert oder nicht im PATH - bitte von Hand hochladen (siehe unten).'
+      : '⚠ Hochladen mit gh hat nicht geklappt (angemeldet? gh auth login) - bitte von Hand (siehe unten).');
   }
   console.log(`\nJetzt hochladen: ${rel.html_url}`);
   console.log('  -> „Edit“ (Stift) -> die Datei SHA256SUMS.txt.sig in die Anhänge ziehen -> „Update release“.');
   console.log('  Erst danach installieren bestehende ChaosCore-Installationen dieses Update automatisch.\n');
+}
+
+// Nach dem Hochladen: die Signatur so laden, wie eine Installation sie lädt, und gegen product.json prüfen
+async function verifyOnline(tag, sums) {
+  const repo = product.githubRepo;
+  const api = (process.env.UCC_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(`${api}/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'chaoscore-release-sign' } });
+    const sig = res.ok ? (await res.json()).assets?.find((a) => a.name === 'SHA256SUMS.txt.sig') : null;
+    if (sig) {
+      const v = verifySums(sums, (await getBuf(sig.browser_download_url)).toString('utf8'), product.releaseKeys);
+      if (v.ok) { console.log(`✔ Nachgeprüft: Die Signatur im Release ist gültig (Schlüssel ${v.keyId}). Updates sind jetzt installierbar.\n`); return true; }
+      console.log('✖ Die Signatur im Release ist UNGÜLTIG für die Schlüssel in product.json - bitte prüfen.\n');
+      process.exitCode = 1;
+      return false;
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  console.log('⚠ Die Signatur ist im Release noch nicht zu sehen - in ein paar Minuten "verify" von Hand prüfen.\n');
+  return false;
+}
+
+// Ein-Klick: neuestes Release ohne Signatur suchen (auch Vorabversionen) und signieren
+async function auto() {
+  const repo = product.githubRepo || die('product.json: githubRepo fehlt.');
+  const api = (process.env.UCC_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
+  console.log(`\nSuche das neueste Release von ${repo} ohne Signatur …`);
+  const res = await fetch(`${api}/repos/${repo}/releases?per_page=10`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'chaoscore-release-sign' } });
+  if (!res.ok) die(`Releases nicht lesbar (${res.status}).`);
+  const list = (await res.json()).filter((r) => !r.draft);
+  if (!list.length) die('Es gibt noch kein Release.');
+  const open = list.filter((r) => (r.assets || []).some((a) => a.name === 'SHA256SUMS.txt') && !(r.assets || []).some((a) => a.name === 'SHA256SUMS.txt.sig'));
+  if (!open.length) { console.log(`✔ Nichts zu tun: Das neueste Release (${list[0].tag_name}) ist schon signiert.\n`); return; }
+  if (open[0] !== list[0] && !(list[0].assets || []).some((a) => a.name === 'SHA256SUMS.txt')) console.log(`  (Das neueste Release ${list[0].tag_name} hat keine Prüfsummen und wird übersprungen.)`);
+  if (open.length > 1) console.log(`  Ebenfalls unsigniert: ${open.slice(1).map((r) => r.tag_name).join(', ')} - einzeln mit "sign <tag>".`);
+  await signRelease(open[0].tag_name);
 }
 
 async function signFile(file) {
@@ -179,7 +284,10 @@ switch (cmd) {
   case 'sign': await signRelease(args[1]); break;
   case 'sign-file': await signFile(args[1]); break;
   case 'verify': verify(args[1], args[2]); break;
+  case 'auto': await auto(); break;
+  case 'remember': await remember(); break;
+  case 'forget': forget(); break;
   default:
-    console.log('Benutzung:\n  node scripts/release-sign.mjs keygen\n  node scripts/release-sign.mjs sign <tag> [--upload]\n  node scripts/release-sign.mjs sign-file <SHA256SUMS.txt>\n  node scripts/release-sign.mjs verify <SHA256SUMS.txt> <SHA256SUMS.txt.sig>');
+    console.log('Benutzung:\n  node scripts/release-sign.mjs auto [--upload]\n  node scripts/release-sign.mjs remember | forget\n  node scripts/release-sign.mjs keygen\n  node scripts/release-sign.mjs sign <tag> [--upload]\n  node scripts/release-sign.mjs sign-file <SHA256SUMS.txt>\n  node scripts/release-sign.mjs verify <SHA256SUMS.txt> <SHA256SUMS.txt.sig>');
     process.exit(cmd ? 1 : 0);
 }

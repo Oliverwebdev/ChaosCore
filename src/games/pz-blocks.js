@@ -30,9 +30,9 @@ export const PZ_BLOCKS = {
   hardcore: { label: 'Hardcore: echter Biss oder Tod', args: { kind: ['bite', 'death'], text: 'text80' }, hardcore: true, since: '1.2.0' },
   // ab Mod 1.4.0 (Ideen teils nach der Chaos Mod von clixff, MIT): Zombies, Figur, Umgebung, Fahrzeug
   zombie_mod: { label: 'Zombies beeinflussen', args: { kind: ['freeze', 'flee', 'one_hp', 'drop_food', 'outfit', 'smell', 'hivemind', 'hydra', 'rain'], seconds: [5, 600], radius: [5, 60], max: [1, 30], count: [1, 15], look: ['Police', 'skeleton', 'naked', 'Clown', 'Fireman', 'Doctor'], text: 'text80' }, pressure: true, since: '1.4.0' },
-  player_mod: { label: 'Die Figur', args: { kind: ['endurance', 'knockback', 'repair', 'bandage_all', 'haircut', 'tips', 'mirror', 'move_or_bleed', 'shout_loop', 'cough', 'no_sprint', 'sneak', 'drop_shoes', 'drop_pants'], seconds: [5, 600], damage: [0.5, 4], every: [2, 20], lines: 'lines', text: 'text80' }, pressure: true, since: '1.4.0' },
+  player_mod: { label: 'Die Figur', args: { kind: ['endurance', 'knockback', 'repair', 'bandage_all', 'haircut', 'tips', 'mirror', 'move_or_bleed', 'shout_loop', 'cough', 'no_sprint', 'sneak', 'drop_shoes', 'drop_pants', 'drop_gloves', 'drop_watch', 'drop_hat'], seconds: [5, 600], damage: [0.5, 4], every: [2, 20], lines: 'lines', text: 'text80' }, pressure: true, since: '1.4.0' },
   world_mod: { label: 'Umgebung', args: { kind: ['unlock_doors', 'campfire', 'tvs', 'windows_break', 'open_doors', 'lights_off', 'alarm'], radius: [3, 25], max: [1, 30], sound: 'names', text: 'text80' }, pressure: true, since: '1.4.0' },
-  vehicle_mod: { label: 'Fahrzeug', args: { kind: ['keys', 'flat_tire', 'empty_tank'], text: 'text80' }, since: '1.4.0' },
+  vehicle_mod: { label: 'Fahrzeug', args: { kind: ['keys', 'flat_tire', 'empty_tank', 'refuel', 'engine'], fuel: [0.2, 1], damage: [5, 35], text: 'text80' }, since: '1.4.0' }, // refuel, engine ab Mod 1.6.0
 };
 
 // Kann die installierte Mod diesen Baustein? (Mod meldet ihre Bausteine im Herzschlag; ältere Mods nur ihre Version)
@@ -120,7 +120,7 @@ export function itemsOfActions(...lists) {
   const out = [];
   for (const l of lists) for (const a of l || []) {
     const e = a.effect || {};
-    const games = e.game ? [e.game] : [...(e.combo || []), ...(e.pool || [])].map((s) => s.game);
+    const games = e.game ? [e.game] : [...(e.combo || []).flatMap((s) => (s.else?.game ? [s, s.else] : [s])), ...(e.pool || [])].map((s) => s.game);
     for (const g of games) {
       if (g?.cmd === 'give' || g?.cmd === 'airdrop') for (const alts of g.args?.items || []) out.push(Array.isArray(alts) ? alts : [alts]);
     }
@@ -181,21 +181,25 @@ const PM_DE = { endurance: (a) => `${sec(a, 30)} lang unendliche Ausdauer.`, kno
   mirror: (a) => `${sec(a, 30)} lang trifft jeder deiner Treffer auch dich (Gnadenregel).`, move_or_bleed: (a) => `${sec(a, 20)} lang kostet Stillstehen Leben (Gnadenregel).`,
   shout_loop: (a) => `${sec(a, 30)} lang ruft die Figur immer wieder laut (lockt Zombies).`, cough: (a) => `${sec(a, 30)} lang Hustenanfälle (lockt Zombies).`,
   no_sprint: (a) => `${sec(a, 30)} lang kein Rennen und kein Springen.`, sneak: (a) => `${sec(a, 30)} lang Zwangs-Schleichen.`,
-  drop_shoes: () => 'Die Schuhe liegen auf dem Boden, daneben Glasscherben.', drop_pants: () => 'Die Hose liegt auf dem Boden.' };
+  drop_shoes: () => 'Die Schuhe liegen auf dem Boden, daneben Glasscherben.', drop_pants: () => 'Die Hose liegt auf dem Boden.',
+  drop_gloves: () => 'Die Handschuhe liegen auf dem Boden.', drop_watch: () => 'Die Uhr liegt auf dem Boden.', drop_hat: () => 'Mütze oder Helm liegt auf dem Boden.' };
 const PM_EN = { endurance: (a) => `Infinite endurance for ${secEn(a, 30)}.`, knockback: (a) => `For ${secEn(a, 30)} your hits knock zombies down.`, repair: () => 'Every weapon in the inventory is repaired.',
   bandage_all: () => 'Every wound gets bandaged.', haircut: () => 'The character gets a new haircut.', tips: (a) => `For ${secEn(a, 30)} the character shares tips from chat.`,
   mirror: (a) => `For ${secEn(a, 30)} each of your hits hurts you too (mercy rule).`, move_or_bleed: (a) => `For ${secEn(a, 20)} standing still costs health (mercy rule).`,
   shout_loop: (a) => `For ${secEn(a, 30)} the character keeps shouting (draws zombies).`, cough: (a) => `Coughing fits for ${secEn(a, 30)} (draws zombies).`,
   no_sprint: (a) => `No running or jumping for ${secEn(a, 30)}.`, sneak: (a) => `Forced sneaking for ${secEn(a, 30)}.`,
-  drop_shoes: () => 'The shoes lie on the floor, broken glass next to them.', drop_pants: () => 'The pants lie on the floor.' };
+  drop_shoes: () => 'The shoes lie on the floor, broken glass next to them.', drop_pants: () => 'The pants lie on the floor.',
+  drop_gloves: () => 'The gloves lie on the floor.', drop_watch: () => 'The watch lies on the floor.', drop_hat: () => 'The hat or helmet lies on the floor.' };
 const WM_DE = { unlock_doors: (a) => `Türen im Umkreis von ${a.radius || 15} Feldern sind aufgeschlossen.`, campfire: () => 'Ein brennendes Lagerfeuer neben dir (nur draußen).',
   tvs: (a) => `Fernseher und Radios im Umkreis von ${a.radius || 15} Feldern gehen laut an.`, windows_break: (a) => `Fenster im Umkreis von ${a.radius || 15} Feldern zerbrechen – laut.`,
   open_doors: (a) => `Türen und Fenster im Umkreis von ${a.radius || 15} Feldern gehen auf.`, lights_off: (a) => `Lampen im Umkreis von ${a.radius || 15} Feldern gehen aus.`, alarm: () => 'Die Alarmanlage des nächsten Hauses geht los.' };
 const WM_EN = { unlock_doors: (a) => `Doors within ${a.radius || 15} tiles are unlocked.`, campfire: () => 'A burning campfire next to you (outdoors only).',
   tvs: (a) => `TVs and radios within ${a.radius || 15} tiles turn on loudly.`, windows_break: (a) => `Windows within ${a.radius || 15} tiles shatter – loudly.`,
   open_doors: (a) => `Doors and windows within ${a.radius || 15} tiles swing open.`, lights_off: (a) => `Lights within ${a.radius || 15} tiles go out.`, alarm: () => 'The nearest house alarm goes off.' };
-const VM_DE = { keys: () => 'Schlüssel für bis zu 3 Autos in der Nähe.', flat_tire: () => 'Ein Reifen deines Autos (oder des nächsten) ist platt.', empty_tank: () => 'Der Tank deines Autos (oder des nächsten) ist leer.' };
-const VM_EN = { keys: () => 'Keys for up to 3 cars nearby.', flat_tire: () => 'A tire of your car (or the nearest) is flat.', empty_tank: () => 'The tank of your car (or the nearest) is empty.' };
+const VM_DE = { keys: () => 'Schlüssel für bis zu 3 Autos in der Nähe.', flat_tire: () => 'Ein Reifen deines Autos (oder des nächsten) ist platt.', empty_tank: () => 'Der Tank deines Autos (oder des nächsten) ist leer.',
+  refuel: (a) => `Der Tank deines Autos (oder des nächsten) wird zu ${Math.round((a.fuel ?? 1) * 100)} % gefüllt.`, engine: (a) => `Der Motor deines Autos (oder des nächsten) verliert ${a.damage || 35} Punkte Zustand (nie unter 10).` };
+const VM_EN = { keys: () => 'Keys for up to 3 cars nearby.', flat_tire: () => 'A tire of your car (or the nearest) is flat.', empty_tank: () => 'The tank of your car (or the nearest) is empty.',
+  refuel: (a) => `The tank of your car (or the nearest) is filled to ${Math.round((a.fuel ?? 1) * 100)} %.`, engine: (a) => `The engine of your car (or the nearest) loses ${a.damage || 35} condition points (never below 10).` };
 // Lesbare Namen für Gegenstände in Effekt-Texten (Chat, Dashboard, Zuschauer-Seite) statt Spiel-IDs wie "TinnedBeans".
 // Unbekannte IDs werden aus der Schreibweise abgeleitet ("BaseballBat_Nails" -> "Baseball Bat Nails").
 export const ITEM_NAMES = {
@@ -207,6 +211,16 @@ export const ITEM_NAMES = {
   Hammer: ['Hammer', 'hammer'], Saw: ['Säge', 'saw'], NailsBox: ['Schachtel Nägel', 'box of nails'], Nails: ['Nägel', 'nails'],
   Axe: ['Axt', 'axe'], WoodAxe: ['Holzfälleraxt', 'wood axe'], WaterBottleFull: ['Flasche Wasser', 'bottle of water'], WaterBottle: ['Wasserflasche', 'water bottle'],
   Pills: ['Schmerztabletten', 'painkillers'], PillsBeta: ['Betablocker', 'beta blockers'],
+  Battery: ['Batterie', 'battery'], Crisps: ['Tüte Chips', 'bag of crisps'], Crisps2: ['Tüte Chips', 'bag of crisps'], Sledgehammer: ['Vorschlaghammer', 'sledgehammer'],
+  Plank: ['Brett', 'plank'], Dogfood: ['Dose Hundefutter', 'can of dog food'],
+  Screwdriver: ['Schraubenzieher', 'screwdriver'], GardenSaw: ['Gartensäge', 'garden saw'], HotdogPack: ['Packung Hotdogs', 'pack of hot dogs'],
+  BeerCanPack: ['Sixpack Bier', 'six-pack of beer'], FishingRod: ['Angel', 'fishing rod'], Maggots: ['Maden', 'maggots'], SpearCrafted: ['Speer', 'spear'],
+  Stone2: ['Stein', 'stone'], RippedSheets: ['Stoffstreifen', 'ripped sheets'], Katana: ['Katana', 'katana'], Spoon: ['Löffel', 'spoon'],
+  Bag_ALICEpack: ['Militärrucksack', 'military backpack'], Molotov: ['Molotow-Cocktail', 'Molotov cocktail'], Lighter: ['Feuerzeug', 'lighter'],
+  Bullets9mmBox: ['Schachtel 9-mm-Patronen', 'box of 9 mm rounds'], ShotgunShellsBox: ['Schachtel Schrot', 'box of shotgun shells'],
+  FirstAidKit: ['Erste-Hilfe-Set', 'first aid kit'], Antibiotics: ['Antibiotika', 'antibiotics'], Splint: ['Schiene', 'splint'],
+  PillsVitamins: ['Vitamine', 'vitamins'], AlcoholWipes: ['Alkoholtücher', 'alcohol wipes'], Vest_BulletArmy: ['Schutzweste', 'armored vest'],
+  Shoes_ArmyBoots: ['Armeestiefel', 'army boots'], CannedPotato2: ['Dose Kartoffeln', 'can of potatoes'],
 };
 export function itemDisplay(id, locale = 'de') {
   const key = String(id || '').replace(/^Base\./, '');
