@@ -729,7 +729,7 @@ local WOUND_FLAGS = {
 }
 -- Was protectOff nicht zurücksetzen kann (Spiegel zu NO_UNDO in src/games/pz-effects.js)
 local NO_UNDO = { xp = true, world_mod = true, vehicle_mod = true,
-    player_mod = { haircut = true, drop_shoes = true, drop_pants = true, drop_gloves = true, drop_watch = true }, zombie_mod = { outfit = true } }
+    player_mod = { haircut = true, drop_shoes = true, drop_pants = true, drop_gloves = true, drop_watch = true, drop_hat = true }, zombie_mod = { outfit = true } }
 C.noUndo = function(cmd, args)
     local n = NO_UNDO[cmd]
     if n == true then return true end

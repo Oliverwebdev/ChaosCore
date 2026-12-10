@@ -4886,7 +4886,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Hilfe und Chaos: ab Werk "Beides für alle" - Kanalpunkte (Kern-Effekte) und Bits helfen und schaden
     eq(s1.game.directionMode, 'all', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 112 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
+    yes(dirOnly(s1.actions).length === 135 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
     yes(rw('Besuch von hinten') && rw('Verband vom Chat'), 'Chaos- und Hilfe-Effekt als Belohnung angelegt');
     eq(dirOnly(s1.actions).filter((a) => a.enabled).length, 20, '20 Kern-Effekte ab Werk');
     let dr0 = (await api('pz/direction', { mode: 'points-help' })).json;

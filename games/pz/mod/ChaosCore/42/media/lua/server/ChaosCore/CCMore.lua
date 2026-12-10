@@ -200,10 +200,30 @@ B.zombie_mod = function(a, ctx)
 end
 
 ---------------------------------------------------------------- player_mod: die Figur
+-- Neuere Builds (42.x) erwarten ItemBodyLocation-Konstanten statt Texten ("LeftWrist" -> LEFT_WRIST, "FullHat" -> FULLHAT);
+-- erst die Konstante, dann der Text versuchen, damit es auf beiden Ständen geht.
+local function wornKeys(loc)
+    local keys = {}
+    local ok, enum = pcall(function() return ItemBodyLocation end)
+    if ok and type(enum) == "table" then
+        local snake = string.upper((string.gsub(loc, "(%l)(%u)", "%1_%2")))
+        for _, n in ipairs({ snake, string.upper(loc) }) do
+            local v = nil
+            pcall(function() v = enum[n] end)
+            if v ~= nil then keys[#keys + 1] = v end
+        end
+    end
+    keys[#keys + 1] = loc
+    return keys
+end
+
 local function dropWorn(p, locations)
-    for _, loc in ipairs(locations) do
-        local item = nil
-        pcall(function() item = p:getWornItem(loc) end)
+    for _, name in ipairs(locations) do
+        local item, loc = nil, nil
+        for _, key in ipairs(wornKeys(name)) do
+            pcall(function() item = p:getWornItem(key) end)
+            if item then loc = key; break end
+        end
         if item then
             p:removeWornItem(item)
             p:getInventory():Remove(item)
@@ -211,7 +231,7 @@ local function dropWorn(p, locations)
             pcall(function() p:resetModelNextFrame() end)
             -- im Stream-Check vormerken: am Ende zieht die Figur das Stück wieder an
             if C.protect then C.protect.worn = C.protect.worn or {}; C.protect.worn[#C.protect.worn + 1] = { item = item, loc = loc } end
-            return loc
+            return name
         end
     end
     return nil
@@ -352,6 +372,11 @@ B.player_mod = function(a, ctx)
     elseif kind == "drop_watch" then -- ab 1.6.0: Uhr auf den Boden (Chaos Mod: Remove Player's Watch)
         local loc = dropWorn(p, { "LeftWrist", "RightWrist", "Wrist" })
         if not loc then error("busy: die Figur trägt keine Uhr", 0) end
+        say(p, a, false)
+        return { kind = kind, location = loc }
+    elseif kind == "drop_hat" then -- ab 1.6.0: Mütze/Helm auf den Boden (Chaos Mod: Remove Player's Hat)
+        local loc = dropWorn(p, { "Hat", "FullHat" })
+        if not loc then error("busy: die Figur trägt nichts auf dem Kopf", 0) end
         say(p, a, false)
         return { kind = kind, location = loc }
     end

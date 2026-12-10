@@ -120,6 +120,14 @@ Motorschaden (nie unter 10 Zustand), Betrunken, Autopech (Reifen → Tank), Stro
 alle (Knall → fünf Zombies). Neu in der Mod sind dafür nur vier Arten: Volltanken, Motorschaden, Handschuhe und
 Uhr ablegen.
 
+Eine zweite Runde bringt 23 weitere Effekte, ebenfalls Kanalpunkte ab Werk aus und Bits an. Hilfe:
+Schraubenzieher, Säge, Schachtel Nägel, Hotdog-Packung, Sixpack, zwei Flaschen Wasser, Schmerztabletten,
+Angel-Set, Steinzeit-Set, Katana, Der Löffel, Militärrucksack, Molotow-Cocktails (werfen tut der Streamer),
+Munition, Sanitätsabwurf, Militärabwurf, Morgensport (Fitness-Erfahrung), Satt und zufrieden. Chaos: Trübsal,
+Trockener Mund, Mütze weg, Langer Tag, Nachtjagd (23 Uhr → drei suchende Zombies). Neu in der Mod ist nur „Mütze
+ablegen“. Bewusst nicht nachgebaut: NPCs und Tiere, Teleports, Explosionen, Bildfilter, Eigenschaften
+(Traits), Gegenstände wegnehmen, Fähigkeitsstufen verlieren und alles, was dauerhaft den Spielstand umbaut.
+
 Außerhalb von Hardcore tötet nichts direkt und nichts infiziert wirklich. Gnadenregel und Zombie-Obergrenze
 gelten für alle Chaos-Bausteine.
 

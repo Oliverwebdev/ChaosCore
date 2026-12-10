@@ -44,6 +44,11 @@ Everything here is tested against the Lua stand-in, the simulator and mocked Twi
   sledgehammer, barricade kit, fill her up, rescue pack, good morning; wobbly legs, insanity, no gloves, no
   watch, engine trouble, drunk, car trouble, night blackout, they are all coming. Channel points: off by default
   (50 Twitch slots); Bits: on. New mod kinds: refuel, engine damage, drop gloves, drop watch.
+- 23 more effects after going through the full Chaos Mod effect list (454 effects, MIT): screwdriver, saw,
+  box of nails, hot dogs, six-pack, two bottles of water, painkillers, fishing kit, stone age kit, katana, the
+  spoon, military backpack, Molotov cocktails, ammo, medical supply drop, military supply drop, morning
+  workout, full and happy; gloom, dry mouth, no hat, long day, night hunt. Same defaults (points off, Bits on).
+  New mod kind: drop hat. Taking off worn items now also tries the ItemBodyLocation constants of newer builds.
 - Thresholds you can set: legend titles (0 = title off), item story milestones (sent to the mod), situation
   levels (tense/critical points); rescue call settings as before.
 

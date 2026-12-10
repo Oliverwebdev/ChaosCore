@@ -30,7 +30,7 @@ export const PZ_BLOCKS = {
   hardcore: { label: 'Hardcore: echter Biss oder Tod', args: { kind: ['bite', 'death'], text: 'text80' }, hardcore: true, since: '1.2.0' },
   // ab Mod 1.4.0 (Ideen teils nach der Chaos Mod von clixff, MIT): Zombies, Figur, Umgebung, Fahrzeug
   zombie_mod: { label: 'Zombies beeinflussen', args: { kind: ['freeze', 'flee', 'one_hp', 'drop_food', 'outfit', 'smell', 'hivemind', 'hydra', 'rain'], seconds: [5, 600], radius: [5, 60], max: [1, 30], count: [1, 15], look: ['Police', 'skeleton', 'naked', 'Clown', 'Fireman', 'Doctor'], text: 'text80' }, pressure: true, since: '1.4.0' },
-  player_mod: { label: 'Die Figur', args: { kind: ['endurance', 'knockback', 'repair', 'bandage_all', 'haircut', 'tips', 'mirror', 'move_or_bleed', 'shout_loop', 'cough', 'no_sprint', 'sneak', 'drop_shoes', 'drop_pants', 'drop_gloves', 'drop_watch'], seconds: [5, 600], damage: [0.5, 4], every: [2, 20], lines: 'lines', text: 'text80' }, pressure: true, since: '1.4.0' },
+  player_mod: { label: 'Die Figur', args: { kind: ['endurance', 'knockback', 'repair', 'bandage_all', 'haircut', 'tips', 'mirror', 'move_or_bleed', 'shout_loop', 'cough', 'no_sprint', 'sneak', 'drop_shoes', 'drop_pants', 'drop_gloves', 'drop_watch', 'drop_hat'], seconds: [5, 600], damage: [0.5, 4], every: [2, 20], lines: 'lines', text: 'text80' }, pressure: true, since: '1.4.0' },
   world_mod: { label: 'Umgebung', args: { kind: ['unlock_doors', 'campfire', 'tvs', 'windows_break', 'open_doors', 'lights_off', 'alarm'], radius: [3, 25], max: [1, 30], sound: 'names', text: 'text80' }, pressure: true, since: '1.4.0' },
   vehicle_mod: { label: 'Fahrzeug', args: { kind: ['keys', 'flat_tire', 'empty_tank', 'refuel', 'engine'], fuel: [0.2, 1], damage: [5, 35], text: 'text80' }, since: '1.4.0' }, // refuel, engine ab Mod 1.6.0
 };
@@ -182,14 +182,14 @@ const PM_DE = { endurance: (a) => `${sec(a, 30)} lang unendliche Ausdauer.`, kno
   shout_loop: (a) => `${sec(a, 30)} lang ruft die Figur immer wieder laut (lockt Zombies).`, cough: (a) => `${sec(a, 30)} lang Hustenanfälle (lockt Zombies).`,
   no_sprint: (a) => `${sec(a, 30)} lang kein Rennen und kein Springen.`, sneak: (a) => `${sec(a, 30)} lang Zwangs-Schleichen.`,
   drop_shoes: () => 'Die Schuhe liegen auf dem Boden, daneben Glasscherben.', drop_pants: () => 'Die Hose liegt auf dem Boden.',
-  drop_gloves: () => 'Die Handschuhe liegen auf dem Boden.', drop_watch: () => 'Die Uhr liegt auf dem Boden.' };
+  drop_gloves: () => 'Die Handschuhe liegen auf dem Boden.', drop_watch: () => 'Die Uhr liegt auf dem Boden.', drop_hat: () => 'Mütze oder Helm liegt auf dem Boden.' };
 const PM_EN = { endurance: (a) => `Infinite endurance for ${secEn(a, 30)}.`, knockback: (a) => `For ${secEn(a, 30)} your hits knock zombies down.`, repair: () => 'Every weapon in the inventory is repaired.',
   bandage_all: () => 'Every wound gets bandaged.', haircut: () => 'The character gets a new haircut.', tips: (a) => `For ${secEn(a, 30)} the character shares tips from chat.`,
   mirror: (a) => `For ${secEn(a, 30)} each of your hits hurts you too (mercy rule).`, move_or_bleed: (a) => `For ${secEn(a, 20)} standing still costs health (mercy rule).`,
   shout_loop: (a) => `For ${secEn(a, 30)} the character keeps shouting (draws zombies).`, cough: (a) => `Coughing fits for ${secEn(a, 30)} (draws zombies).`,
   no_sprint: (a) => `No running or jumping for ${secEn(a, 30)}.`, sneak: (a) => `Forced sneaking for ${secEn(a, 30)}.`,
   drop_shoes: () => 'The shoes lie on the floor, broken glass next to them.', drop_pants: () => 'The pants lie on the floor.',
-  drop_gloves: () => 'The gloves lie on the floor.', drop_watch: () => 'The watch lies on the floor.' };
+  drop_gloves: () => 'The gloves lie on the floor.', drop_watch: () => 'The watch lies on the floor.', drop_hat: () => 'The hat or helmet lies on the floor.' };
 const WM_DE = { unlock_doors: (a) => `Türen im Umkreis von ${a.radius || 15} Feldern sind aufgeschlossen.`, campfire: () => 'Ein brennendes Lagerfeuer neben dir (nur draußen).',
   tvs: (a) => `Fernseher und Radios im Umkreis von ${a.radius || 15} Feldern gehen laut an.`, windows_break: (a) => `Fenster im Umkreis von ${a.radius || 15} Feldern zerbrechen – laut.`,
   open_doors: (a) => `Türen und Fenster im Umkreis von ${a.radius || 15} Feldern gehen auf.`, lights_off: (a) => `Lampen im Umkreis von ${a.radius || 15} Feldern gehen aus.`, alarm: () => 'Die Alarmanlage des nächsten Hauses geht los.' };
@@ -213,6 +213,14 @@ export const ITEM_NAMES = {
   Pills: ['Schmerztabletten', 'painkillers'], PillsBeta: ['Betablocker', 'beta blockers'],
   Battery: ['Batterie', 'battery'], Crisps: ['Tüte Chips', 'bag of crisps'], Crisps2: ['Tüte Chips', 'bag of crisps'], Sledgehammer: ['Vorschlaghammer', 'sledgehammer'],
   Plank: ['Brett', 'plank'], Dogfood: ['Dose Hundefutter', 'can of dog food'],
+  Screwdriver: ['Schraubenzieher', 'screwdriver'], GardenSaw: ['Gartensäge', 'garden saw'], HotdogPack: ['Packung Hotdogs', 'pack of hot dogs'],
+  BeerCanPack: ['Sixpack Bier', 'six-pack of beer'], FishingRod: ['Angel', 'fishing rod'], Maggots: ['Maden', 'maggots'], SpearCrafted: ['Speer', 'spear'],
+  Stone2: ['Stein', 'stone'], RippedSheets: ['Stoffstreifen', 'ripped sheets'], Katana: ['Katana', 'katana'], Spoon: ['Löffel', 'spoon'],
+  Bag_ALICEpack: ['Militärrucksack', 'military backpack'], Molotov: ['Molotow-Cocktail', 'Molotov cocktail'], Lighter: ['Feuerzeug', 'lighter'],
+  Bullets9mmBox: ['Schachtel 9-mm-Patronen', 'box of 9 mm rounds'], ShotgunShellsBox: ['Schachtel Schrot', 'box of shotgun shells'],
+  FirstAidKit: ['Erste-Hilfe-Set', 'first aid kit'], Antibiotics: ['Antibiotika', 'antibiotics'], Splint: ['Schiene', 'splint'],
+  PillsVitamins: ['Vitamine', 'vitamins'], AlcoholWipes: ['Alkoholtücher', 'alcohol wipes'], Vest_BulletArmy: ['Schutzweste', 'armored vest'],
+  Shoes_ArmyBoots: ['Armeestiefel', 'army boots'], CannedPotato2: ['Dose Kartoffeln', 'can of potatoes'],
 };
 export function itemDisplay(id, locale = 'de') {
   const key = String(id || '').replace(/^Base\./, '');

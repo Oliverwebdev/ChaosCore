@@ -51,6 +51,9 @@ Prüfung durch jemanden mit IT-Rechts-Hintergrund.
 - Ab Mod 1.6.0 kommen weitere Ideen aus der öffentlichen Effektliste dieser Mod dazu (z. B. Batterien,
   Vorschlaghammer, Barrikaden-Set, Volltanken, Motorschaden, Handschuhe/Uhr weg, „Wackelige Beine“, „Wahnsinn“).
   Auch hier wurde kein Code übernommen: Es sind Zusammenstellungen unserer eigenen Bausteine.
+- Für die zweite Runde (23 Effekte, z. B. Sanitäts- und Militärabwurf, Katana, Löffel, Mütze weg) wurde die
+  vollständige Effektliste der Chaos Mod gelesen (Copyright 2026 zoidxf, MIT). Übernommen wurden nur Ideen und
+  Gegenstands-IDs des Spiels, kein Code; ChaosCore führt kein fremdes Lua aus.
 
 ## Eigener Code
 
