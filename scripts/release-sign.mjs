@@ -92,7 +92,24 @@ async function loadPrivateKey() {
     console.log('⚠ Das gemerkte Passwort passt nicht mehr - bitte eingeben (danach neu merken mit "remember").');
   }
   const pass = await askHidden('Passwort für den Release-Schlüssel: ');
-  return openKey(pass) || die('Passwort falsch oder Schlüsseldatei beschädigt.');
+  const key = openKey(pass) || die('Passwort falsch oder Schlüsseldatei beschädigt.');
+  await offerRemember(pass);
+  return key;
+}
+
+// Ein-Klick-Weg: nach richtig eingetipptem Passwort einmal anbieten, es zu merken (nie ungefragt, nie mit --yes)
+async function offerRemember(pass) {
+  if (!flag('--offer-remember') || flag('--yes') || process.platform !== 'win32' || process.env.CHAOSCORE_KEY_PASSPHRASE || !process.stdin.isTTY) return;
+  console.log('\nTipp: Das Passwort kann für dieses Windows-Konto auf diesem PC verschlüsselt (DPAPI) gemerkt werden.');
+  console.log('Dann reicht beim nächsten Mal der Doppelklick. Jedes Programm unter deinem Konto könnte dann signieren.');
+  if (!['ja', 'j', 'yes', 'y'].includes(await ask('Passwort für nächstes Mal merken? (ja/nein) '))) { console.log('  Nicht gemerkt.'); return; }
+  try {
+    const blob = dpapiProtect(pass);
+    if (dpapiUnprotect(blob) !== pass) throw new Error('Selbstprüfung');
+    fs.mkdirSync(path.dirname(PASS_FILE), { recursive: true });
+    fs.writeFileSync(PASS_FILE, blob, { mode: 0o600 });
+    console.log(`✔ Gemerkt (löschen: Release-signieren.bat vergessen). ${PASS_FILE}`);
+  } catch (e) { console.log(`⚠ Konnte das Passwort nicht merken (${e.message}) - weiter ohne.`); }
 }
 
 async function remember() {

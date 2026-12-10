@@ -55,7 +55,8 @@ Everything here is tested against the Lua stand-in, the simulator and mocked Twi
 ### Studio and tooling
 - My layouts: save the current overlay look under a name, switch, rename, delete (up to 12).
 - `scripts/Release-signieren.bat`: one click finds the newest unsigned release, checks, signs, uploads and
-  verifies the signature; optionally remembers the passphrase with Windows DPAPI (`remember` / `forget`).
+  verifies the signature; after the first correct passphrase it offers to remember it with Windows DPAPI
+  (`Release-signieren.bat vergessen` deletes it; also `remember` / `forget`).
 
 ## 2.5.0 (beta)
 
