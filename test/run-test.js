@@ -4886,7 +4886,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Hilfe und Chaos: ab Werk "Beides für alle" - Kanalpunkte (Kern-Effekte) und Bits helfen und schaden
     eq(s1.game.directionMode, 'all', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 95 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
+    yes(dirOnly(s1.actions).length === 112 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
     yes(rw('Besuch von hinten') && rw('Verband vom Chat'), 'Chaos- und Hilfe-Effekt als Belohnung angelegt');
     eq(dirOnly(s1.actions).filter((a) => a.enabled).length, 20, '20 Kern-Effekte ab Werk');
     let dr0 = (await api('pz/direction', { mode: 'points-help' })).json;
@@ -5212,7 +5212,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await waitFor(async () => !(await st()).game.check.running, 150000, 'Stream-Check fertig');
     const ckItems = (await st()).game.check.items;
     yes(ckItems.every((i) => i.status === 'ok' || i.status === 'guard' || (i.status === 'skip' && i.testOnly)), JSON.stringify(ckItems.filter((i) => !['ok', 'guard'].includes(i.status) && !i.testOnly)).slice(0, 500));
-    yes(ckItems.filter((i) => i.testOnly).every((i) => i.undo === false) && !pzm.st.calls.slice(nCalls0).some((c) => c.cmd === 'world_mod' || c.cmd === 'xp' || c.cmd === 'vehicle_mod'), 'echter Spielstand: Nicht-Rücksetzbares nie geschickt');
+    yes(ckItems.filter((i) => i.testOnly).every((i) => i.undo === false) && !pzm.st.calls.slice(nCalls0).some((c) => c.cmd === 'world_mod' || c.cmd === 'xp' || c.cmd === 'vehicle_mod'), `echter Spielstand: Nicht-Rücksetzbares nie geschickt: ${JSON.stringify(pzm.st.calls.slice(nCalls0).filter((c) => ['world_mod', 'xp', 'vehicle_mod'].includes(c.cmd))).slice(0, 400)}`);
     yes(pzm.st.calls.slice(-3).some((c) => c.cmd === 'stop'), 'am Ende aufgeräumt (Not-Aus-Baustein)');
     // Schutz: Figur unverwundbar während des Checks, Zombies zwischendurch weg, am Ende alles zurück
     const pc = pzm.st.calls.filter((c) => c.cmd === 'protect');

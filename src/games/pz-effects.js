@@ -197,7 +197,7 @@ export const RISK_LABEL = {
   en: { harmless: 'harmless', expires: 'wears off', lasting: 'stays in the game', critical: 'critical' },
 };
 const KIND_RISK = {
-  player_mod: { endurance: 'harmless', repair: 'harmless', bandage_all: 'harmless', tips: 'harmless', haircut: 'lasting', drop_shoes: 'lasting', drop_pants: 'lasting', mirror: 'critical', move_or_bleed: 'critical' },
+  player_mod: { endurance: 'harmless', repair: 'harmless', bandage_all: 'harmless', tips: 'harmless', haircut: 'lasting', drop_shoes: 'lasting', drop_pants: 'lasting', drop_gloves: 'lasting', drop_watch: 'lasting', mirror: 'critical', move_or_bleed: 'critical' },
   zombie_mod: { freeze: 'harmless', flee: 'harmless', one_hp: 'harmless', drop_food: 'harmless', outfit: 'lasting', hydra: 'critical', rain: 'critical', smell: 'critical', hivemind: 'critical' },
   mishap: { blunt: 'lasting', battery: 'lasting' },
   sickness: { cure: 'harmless' },
@@ -209,7 +209,7 @@ const BLOCK_RISK = {
   zombies: 'critical', last_chance: 'critical', helicopter: 'critical', fire: 'critical', hardcore: 'critical',
 };
 // Was der Schutz des Stream-Checks am Ende nicht zurücksetzt (Mod: protectOff)
-const NO_UNDO = { xp: true, world_mod: true, vehicle_mod: true, player_mod: { haircut: true, drop_shoes: true, drop_pants: true }, zombie_mod: { outfit: true } };
+const NO_UNDO = { xp: true, world_mod: true, vehicle_mod: true, player_mod: { haircut: true, drop_shoes: true, drop_pants: true, drop_gloves: true, drop_watch: true }, zombie_mod: { outfit: true } };
 
 // Für den Effekt-Editor im Dashboard (rechnet dieselbe Klasse im Browser)
 export const RISK_TABLES = { kind: KIND_RISK, block: BLOCK_RISK, noUndo: NO_UNDO };

@@ -48,6 +48,9 @@ Prüfung durch jemanden mit IT-Rechts-Hintergrund.
   sind von der „Chaos Mod“ für Project Zomboid von clixff inspiriert (MIT-Lizenz,
   https://github.com/clixff). Es wurde kein Code übernommen; die Umsetzung in
   `games/pz/mod/ChaosCore/…/CCMore.lua` ist eigene Arbeit.
+- Ab Mod 1.6.0 kommen weitere Ideen aus der öffentlichen Effektliste dieser Mod dazu (z. B. Batterien,
+  Vorschlaghammer, Barrikaden-Set, Volltanken, Motorschaden, Handschuhe/Uhr weg, „Wackelige Beine“, „Wahnsinn“).
+  Auch hier wurde kein Code übernommen: Es sind Zusammenstellungen unserer eigenen Bausteine.
 
 ## Eigener Code
 

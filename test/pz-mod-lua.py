@@ -649,6 +649,19 @@ check(r["ok"] and L.eval("car.fuel") == 0, f"Tank leer: {r}")
 n0 = L.eval("#inv.items")
 r = run("vehicle_mod", {"kind": "keys"})
 check(r["ok"] and L.eval("#inv.items") == n0 + 1, f"Schlüsselbund: {r}")
+# ab 1.6.0: Volltanken (nie über die Tankgröße) und Motorschaden (höchstens 35, nie unter 10)
+L.execute("""car2 = { fuel = 3, eng = 30, getX = function() return 103 end, getY = function() return 100 end,
+  getPartById = function(self, id) local me = self
+    if id == 'GasTank' then return { getContainerCapacity = function() return 60 end, setContainerContentAmount = function(_, v) me.fuel = v end } end
+    if id == 'Engine' then return { getCondition = function() return me.eng end, setCondition = function(_, v) me.eng = v end } end
+  end, transmitPartModData = function() end, updatePartStats = function() end }
+vehicles = { car2 }""")
+r = run("vehicle_mod", {"kind": "refuel", "fuel": 5})
+check(r["ok"] and L.eval("car2.fuel") == 60, f"Volltanken bis zur Tankgröße: {r}")
+r = run("vehicle_mod", {"kind": "engine", "damage": 99})
+check(r["ok"] and L.eval("car2.eng") == 10, f"Motorschaden nie unter 10: {r} {L.eval('car2.eng')}")
+r = run("vehicle_mod", {"kind": "engine"})
+check(not r["ok"] and r["err"] == "busy", f"kaputter Motor: abgelehnt: {r}")
 r = run("zombies", {"count": 2, "form": "behind", "sprinter": True})
 check(r["ok"] and L.eval("zombies[#zombies].speed") == 1, f"Sprinter: {r}")
 
@@ -741,6 +754,18 @@ r = runS("player_mod", {"kind": "drop_shoes"})
 check(r and r["ok"] and L.eval("worn.Shoes") is None, f"Testwelt: Schuhe ausgezogen: {r}")
 r = runS("protect", {"on": False})
 check(r and r["ok"] and L.eval("worn.Shoes and worn.Shoes.name") == "Schuh", f"Schuhe am Ende wieder an: {r}")
+# ab 1.6.0: Handschuhe und Uhr ablegen; im strengen Schutz (echter Spielstand) abgelehnt
+L.execute("worn.Hands = { name = 'Handschuh' }; worn.LeftWrist = { name = 'Uhr' }")
+r = runS("player_mod", {"kind": "drop_gloves"})
+check(r and r["ok"] and L.eval("worn.Hands") is None, f"Handschuhe weg: {r}")
+r = runS("player_mod", {"kind": "drop_gloves"})
+check(r and not r["ok"] and r["err"] == "busy", f"ohne Handschuhe abgelehnt: {r}")
+runS("protect", {"on": True, "maxSec": 600, "strict": True})
+r = runS("player_mod", {"kind": "drop_watch"})
+check(r and not r["ok"] and r["err"] == "busy" and L.eval("worn.LeftWrist") is not None, f"strict blockiert Uhr: {r}")
+runS("protect", {"on": False})
+r = runS("player_mod", {"kind": "drop_watch"})
+check(r and r["ok"] and L.eval("worn.LeftWrist") is None, f"Uhr weg: {r}")
 
 # Gutachten 4: Hitze, dann Kälte: der ablaufende alte Timer schaltet die Kälte nicht ab; zweiter Nebel bleibt an
 runS("stop", {})

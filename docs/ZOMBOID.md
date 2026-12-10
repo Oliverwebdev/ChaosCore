@@ -111,6 +111,15 @@ Alle neuen Chaos-Effekte laufen über Gnadenregel und Zombie-Obergrenze; ihre Sp
 und Englisch. Mit einer älteren Mod blendet ChaosCore sie aus, bis die Mod aktualisiert ist. Einige Ideen
 stammen aus der Chaos Mod für Project Zomboid von clixff (MIT-Lizenz).
 
+Ab Mod 1.6.0 kommen 17 Effekte dazu, für Kanalpunkte (ab Werk aus, wegen der 50 Twitch-Plätze) und für Bits
+(ab Werk an). Die meisten sind Zusammenstellungen der vorhandenen Bausteine, Ideen nach der öffentlichen
+Effektliste der Chaos Mod. Hilfe: Batterien, Chips-Pause, Hundefutter, Vorschlaghammer, Barrikaden-Set,
+Volltanken, Rettungspaket (Erste Hilfe → alles verbinden → weniger Panik), Guten Morgen (8 Uhr → weniger
+müde). Chaos: Wackelige Beine (dreimal stolpern), Wahnsinn (Nebel → suchende Zombies), Handschuhe weg, Uhr weg,
+Motorschaden (nie unter 10 Zustand), Betrunken, Autopech (Reifen → Tank), Stromausfall bei Nacht, Sie kommen
+alle (Knall → fünf Zombies). Neu in der Mod sind dafür nur vier Arten: Volltanken, Motorschaden, Handschuhe und
+Uhr ablegen.
+
 Außerhalb von Hardcore tötet nichts direkt und nichts infiziert wirklich. Gnadenregel und Zombie-Obergrenze
 gelten für alle Chaos-Bausteine.
 

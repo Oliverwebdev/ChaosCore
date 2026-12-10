@@ -344,6 +344,16 @@ B.player_mod = function(a, ctx)
         if not loc then error("busy: die Figur trägt keine Hose", 0) end
         say(p, a, false)
         return { kind = kind, location = loc }
+    elseif kind == "drop_gloves" then -- ab 1.6.0: Handschuhe auf den Boden (Chaos Mod: Remove Player Gloves)
+        local loc = dropWorn(p, { "Hands", "HandsLeft", "HandsRight" })
+        if not loc then error("busy: die Figur trägt keine Handschuhe", 0) end
+        say(p, a, false)
+        return { kind = kind, location = loc }
+    elseif kind == "drop_watch" then -- ab 1.6.0: Uhr auf den Boden (Chaos Mod: Remove Player's Watch)
+        local loc = dropWorn(p, { "LeftWrist", "RightWrist", "Wrist" })
+        if not loc then error("busy: die Figur trägt keine Uhr", 0) end
+        say(p, a, false)
+        return { kind = kind, location = loc }
     end
     error("error: unbekannte Art " .. kind, 0)
 end
@@ -501,6 +511,26 @@ B.vehicle_mod = function(a, ctx)
         pcall(function() v:updatePartStats() end)
         say(p, a, false)
         return { kind = kind }
+    elseif kind == "refuel" then -- ab 1.6.0, Hilfe: Tank zur Hälfte bis ganz füllen (nie über die Größe)
+        local tank = v:getPartById("GasTank")
+        if not tank then error("busy: das Auto hat keinen Tank", 0) end
+        local cap = tonumber(tank:getContainerCapacity()) or 0
+        if cap <= 0 then error("busy: das Auto hat keinen Tank", 0) end
+        local share = num(a.fuel, 1, 0.2, 1)
+        tank:setContainerContentAmount(cap * share)
+        pcall(function() v:transmitPartModData(tank); v:updatePartStats() end)
+        say(p, a, true)
+        return { kind = kind, fuel = math.floor(cap * share) }
+    elseif kind == "engine" then -- ab 1.6.0: Motorschaden, höchstens 35 Punkte, nie unter 10 (Auto bleibt fahrbar)
+        local eng = v:getPartById("Engine")
+        if not eng then error("busy: das Auto hat keinen Motor", 0) end
+        local cond = tonumber(eng:getCondition()) or 0
+        if cond <= 10 then error("busy: der Motor ist schon kaputt", 0) end
+        local new = math.max(10, cond - math.floor(num(a.damage, 35, 5, 35)))
+        eng:setCondition(new)
+        pcall(function() v:transmitPartModData(eng); v:updatePartStats() end)
+        say(p, a, false)
+        return { kind = kind, engine = new }
     end
     error("error: unbekannte Art " .. kind, 0)
 end

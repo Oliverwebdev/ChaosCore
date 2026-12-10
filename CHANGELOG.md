@@ -39,6 +39,14 @@ Everything here is tested against the Lua stand-in, the simulator and mocked Twi
 - Experimental, off by default: AI phrases the situation line from facts only, with validation and a 3 s
   fallback to the template.
 
+### More effects and adjustable thresholds
+- 17 new effects, ideas from the public effect list of the Chaos Mod (MIT): batteries, crisps, dog food,
+  sledgehammer, barricade kit, fill her up, rescue pack, good morning; wobbly legs, insanity, no gloves, no
+  watch, engine trouble, drunk, car trouble, night blackout, they are all coming. Channel points: off by default
+  (50 Twitch slots); Bits: on. New mod kinds: refuel, engine damage, drop gloves, drop watch.
+- Thresholds you can set: legend titles (0 = title off), item story milestones (sent to the mod), situation
+  levels (tense/critical points); rescue call settings as before.
+
 ### Studio and tooling
 - My layouts: save the current overlay look under a name, switch, rename, delete (up to 12).
 - `scripts/Release-signieren.bat`: one click finds the newest unsigned release, checks, signs, uploads and
