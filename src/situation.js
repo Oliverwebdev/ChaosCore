@@ -9,7 +9,8 @@
 import { EventEmitter } from 'node:events';
 
 export const LEVELS = ['calm', 'tense', 'critical'];
-export const SITUATION_DEFAULTS = { enabled: true, helpOnlyCritical: true, chat: false, chatCooldownSec: 120 };
+// tenseAt / criticalAt: ab wie vielen Punkten die Lage angespannt bzw. kritisch ist (einstellbar, Standard 2 / 5)
+export const SITUATION_DEFAULTS = { enabled: true, helpOnlyCritical: true, chat: false, chatCooldownSec: 120, tenseAt: 2, criticalAt: 5 };
 
 export function normalizeSituation(v = {}, cur = SITUATION_DEFAULTS) {
   const o = v && typeof v === 'object' ? v : {};
@@ -20,6 +21,13 @@ export function normalizeSituation(v = {}, cur = SITUATION_DEFAULTS) {
     if (!(n >= 60 && n <= 1800)) throw new Error('Abstand der Chatzeile: 60 bis 1800 Sekunden');
     out.chatCooldownSec = n;
   }
+  for (const [k, lo, hi, what] of [['tenseAt', 1, 20, 'Angespannt ab'], ['criticalAt', 2, 30, 'Kritisch ab']]) {
+    if (o[k] === undefined) continue;
+    const n = Math.round(Number(o[k]));
+    if (!(n >= lo && n <= hi)) throw new Error(`${what}: ${lo} bis ${hi} Punkte`);
+    out[k] = n;
+  }
+  if (!(out.criticalAt > out.tenseAt)) throw new Error('„Kritisch ab“ muss über „Angespannt ab“ liegen.');
   return out;
 }
 
@@ -67,7 +75,7 @@ export function assess(st, hud, hpMax60 = null) {
   r.sort((a, b) => b.p - a.p);
   return { known: true, partial: !hpOk || !nearOk, score: r.reduce((s, x) => s + x.p, 0), reasons: r };
 }
-export const levelOf = (score) => (score >= 5 ? 'critical' : score >= 2 ? 'tense' : 'calm');
+export const levelOf = (score, c = SITUATION_DEFAULTS) => (score >= (c.criticalAt || 5) ? 'critical' : score >= (c.tenseAt || 2) ? 'tense' : 'calm');
 
 export class Situation extends EventEmitter {
   constructor({ hysteresisMs = 15000, historyMs = 60000, now = () => Date.now() } = {}) {
@@ -83,7 +91,7 @@ export class Situation extends EventEmitter {
   // Neu anfangen (Einstellung geändert, Spiel gewechselt): kein alter Verlauf, keine alte Stufe
   reset() { this.line = null; this.samples = []; this.level = null; this.since = 0; this.downSince = 0; this.last = { known: false, partial: false, score: 0, reasons: [] }; }
 
-  update(st, hud) {
+  update(st, hud, cfg = SITUATION_DEFAULTS) {
     const t = this.now();
     this.samples = this.samples.filter((s) => t - s.t <= this.historyMs);
     const hpOk = typeof st?.hp === 'number' && st.hpOk !== false && st.connected && st.alive;
@@ -91,7 +99,7 @@ export class Situation extends EventEmitter {
     const a = assess(st, hud, hps.length ? Math.max(...hps) : null);
     this.last = a;
     // Ohne Daten oder mit Lücken und ohne Grund zur Sorge: "unklar" statt "ruhig"
-    const raw = !a.known ? null : (a.partial && levelOf(a.score) === 'calm' ? null : levelOf(a.score));
+    const raw = !a.known ? null : (a.partial && levelOf(a.score, cfg) === 'calm' ? null : levelOf(a.score, cfg));
     const prev = this.level;
     if (raw === null || prev === null) { this.level = raw; this.downSince = 0; }
     else if (LEVELS.indexOf(raw) > LEVELS.indexOf(prev)) { this.level = raw; this.downSince = 0; }

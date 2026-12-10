@@ -2,10 +2,26 @@
 // ihnen fielen (CCTrack.lua). Die Mod meldet Meilensteine (10, 25, 50, ...) und das Zerbrechen einmalig im
 // Herzschlag ("stories"); hier werden daraus feste Texte für Overlay, Chat und Dashboard. Keine freie Eingabe:
 // Name und Spender kommen aus der eigenen Widmung, gekürzt und ohne Steuerzeichen.
-export const ITEM_STORIES_DEFAULTS = { enabled: true, chat: true };
-export function normalizeItemStories(raw = {}, base = ITEM_STORIES_DEFAULTS) {
+export const MILESTONES_DEFAULT = [10, 25, 50, 100, 250, 500, 1000];
+export const ITEM_STORIES_DEFAULTS = { enabled: true, chat: true, milestones: MILESTONES_DEFAULT };
+// milestones: Kills, bei denen die Mod meldet (aufsteigend, 1 bis 100000, höchstens 12); auch als Text "10, 25, 50"
+export function normalizeMilestones(v, strict = false) {
+  const raw = typeof v === 'string' ? v.split(/[\s,;]+/) : Array.isArray(v) ? v : null;
+  if (!raw) return [...MILESTONES_DEFAULT];
+  const nums = raw.filter((x) => x !== '').map((x) => Number(x));
+  if (strict && nums.some((n) => !Number.isInteger(n) || n < 1 || n > 100000)) throw new Error('Meilensteine: ganze Zahlen von 1 bis 100000, z. B. 10, 25, 50');
+  const out = [...new Set(nums.filter((n) => Number.isInteger(n) && n >= 1 && n <= 100000))].sort((a, b) => a - b);
+  if (strict && out.length > 12) throw new Error('Höchstens 12 Meilensteine.');
+  if (strict && !out.length) throw new Error('Mindestens ein Meilenstein, z. B. 10.');
+  return out.length ? out.slice(0, 12) : [...MILESTONES_DEFAULT];
+}
+export function normalizeItemStories(raw = {}, base = ITEM_STORIES_DEFAULTS, strict = false) {
   const r = raw && typeof raw === 'object' ? raw : {};
-  return { enabled: r.enabled !== undefined ? r.enabled !== false : base.enabled !== false, chat: r.chat !== undefined ? r.chat !== false : base.chat !== false };
+  return {
+    enabled: r.enabled !== undefined ? r.enabled !== false : base.enabled !== false,
+    chat: r.chat !== undefined ? r.chat !== false : base.chat !== false,
+    milestones: r.milestones !== undefined ? normalizeMilestones(r.milestones, strict) : normalizeMilestones(base.milestones),
+  };
 }
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
 

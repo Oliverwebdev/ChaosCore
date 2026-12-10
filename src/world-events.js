@@ -34,8 +34,8 @@ function cleanData(type, d = {}) {
 }
 
 export class WorldEvents {
-  constructor(db, { game = () => 'pz', figure = () => null, logger = console } = {}) {
-    this.db = db; this.game = game; this.figure = figure; this.logger = logger;
+  constructor(db, { game = () => 'pz', figure = () => null, thresholds = () => LEGEND_DEFAULTS, logger = console } = {}) {
+    this.db = db; this.game = game; this.figure = figure; this.logger = logger; this.th = () => normalizeLegendThresholds(thresholds());
     db.exec(`CREATE TABLE IF NOT EXISTS world_events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, game TEXT, figure TEXT,
       type TEXT NOT NULL, user_id TEXT, user_name TEXT, data TEXT);
       CREATE INDEX IF NOT EXISTS idx_world_type ON world_events(type, ts);
@@ -91,9 +91,9 @@ export class WorldEvents {
     const name = clean(user, 40);
     if (!name) return null;
     const r = this.q.legend.get(name);
-    if (!r || !r.name) return { user: name, known: false, help: 0, harm: 0, saves: 0, gifts: 0, deaths: 0, days: 0, titles: [] };
+    if (!r || !r.name) return { user: name, known: false, help: 0, harm: 0, saves: 0, gifts: 0, deaths: 0, days: 0, titles: [], th: this.th() };
     const s = { help: Number(r.help) || 0, harm: Number(r.harm) || 0, saves: Number(r.saves) || 0, gifts: Number(r.gifts) || 0, deaths: Number(r.deaths) || 0, days: Number(r.days) || 0 };
-    return { user: r.name, known: true, ...s, first: Number(r.first), titles: legendTitles(s) };
+    return { user: r.name, known: true, ...s, first: Number(r.first), titles: legendTitles(s, this.th()), th: this.th() };
   }
   // Legenden der aktivsten Zuschauer der letzten 90 Tage (Dashboard)
   legends(n = 20) {
@@ -114,7 +114,8 @@ export class WorldEvents {
   people(n = 20) { return this.q.tally.all(Math.max(1, Math.min(200, Number(n) || 20))).map((r) => ({ user: r.user, help: Number(r.help), harm: Number(r.harm), total: Number(r.total), first: Number(r.first), last: Number(r.last) })); }
 }
 
-// Titel aus dem Verhalten (feste Schwellen). Reihenfolge = Wichtigkeit.
+// Titel aus dem Verhalten. Reihenfolge = Wichtigkeit. Die Zahl ist der Standard; der Streamer stellt jede
+// Schwelle selbst ein (cfg.legends, 0 = dieser Titel ist aus).
 export const LEGENDS = [
   ['lifesaver', 'Lebensretter', 'Lifesaver', 'saves', 3, ['{n} Rettungen', '{n} saves']],
   ['nemesis', 'Nemesis', 'Nemesis', 'deaths', 2, ['{n} Figuren auf dem Gewissen', '{n} characters on their conscience']],
@@ -123,8 +124,21 @@ export const LEGENDS = [
   ['chaos', 'Chaosstifter', 'Troublemaker', 'harm', 25, ['{n}× Chaos', '{n}× chaos']],
   ['patron', 'Gönner', 'Patron', 'gifts', 5, ['{n} Geschenke', '{n} gifts']],
 ];
-export function legendTitles(s) {
-  return LEGENDS.filter(([, , , k, min]) => (s[k] || 0) >= min).map(([id, de, en, k, , why]) => ({ id, de, en, n: s[k], why }));
+export const LEGEND_DEFAULTS = Object.fromEntries(LEGENDS.map(([id, , , , min]) => [id, min]));
+export function normalizeLegendThresholds(v = {}, cur = LEGEND_DEFAULTS, strict = false) {
+  const o = v && typeof v === 'object' ? v : {};
+  const out = { ...LEGEND_DEFAULTS, ...cur };
+  for (const id of Object.keys(LEGEND_DEFAULTS)) {
+    if (o[id] === undefined) continue;
+    const n = Math.round(Number(o[id]));
+    if (!(n >= 0 && n <= 10000)) { if (strict) throw new Error(`Schwelle für „${id}“: 0 (aus) bis 10000`); continue; }
+    out[id] = n;
+  }
+  return out;
+}
+const minOf = (th, id, min) => (th && th[id] !== undefined ? th[id] : min);
+export function legendTitles(s, th = LEGEND_DEFAULTS) {
+  return LEGENDS.filter(([id, , , k, min]) => minOf(th, id, min) > 0 && (s[k] || 0) >= minOf(th, id, min)).map(([id, de, en, k, , why]) => ({ id, de, en, n: s[k], why }));
 }
 export function legendText(l, loc = 'de') {
   const en = loc === 'en';
@@ -132,7 +146,7 @@ export function legendText(l, loc = 'de') {
   const base = en ? `${l.help}× help, ${l.harm}× chaos` : `${l.help}× Hilfe, ${l.harm}× Chaos`;
   if (!l.known) return en ? `${l.user}: no story yet. Redeem an effect to start one.` : `${l.user}: noch keine Geschichte. Ein Effekt, und sie beginnt.`;
   if (!l.titles.length) {
-    const next = LEGENDS.map(([, de, enN, k, min]) => ({ t: en ? enN : de, left: min - (l[k] || 0) })).filter((x) => x.left > 0).sort((a, b) => a.left - b.left)[0];
+    const next = LEGENDS.filter(([id, , , , min]) => minOf(l.th, id, min) > 0).map(([id, de, enN, k, min]) => ({ t: en ? enN : de, left: minOf(l.th, id, min) - (l[k] || 0) })).filter((x) => x.left > 0).sort((a, b) => a.left - b.left)[0];
     return (en ? `${l.user}: ${base}. No title yet` : `${l.user}: ${base}. Noch kein Titel`) + (next ? (en ? ` – ${next.t} is ${next.left} away.` : ` – bis ${next.t} fehlen ${next.left}.`) : '.');
   }
   const t = l.titles.map((x) => `${en ? x.en : x.de} (${x.why[en ? 1 : 0].replace('{n}', x.n)})`).join(' · ');

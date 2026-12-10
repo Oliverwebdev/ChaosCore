@@ -9,6 +9,7 @@ import { VIEWER_PAGE_DEFAULT, normalizeViewerPage } from './viewer-page.js';
 import { SITUATION_DEFAULTS, normalizeSituation } from './situation.js';
 import { RESCUE_DEFAULTS, normalizeRescue } from './rescue.js';
 import { ITEM_STORIES_DEFAULTS, normalizeItemStories } from './item-stories.js';
+import { LEGEND_DEFAULTS, normalizeLegendThresholds } from './world-events.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -191,6 +192,7 @@ export const DEFAULTS = {
   factions: { enabled: false, softenCost: 3 },
   // Zuschauer-Seite (viewer-page.js): öffentliche Adresse der exportierten Seite, Momente/Namen zeigen
   viewerPage: { ...VIEWER_PAGE_DEFAULT },
+  legends: { ...LEGEND_DEFAULTS }, // Schwellen der Zuschauer-Legenden (0 = Titel aus)
   // ChaosCore meldet sich selbst im Chat (ausgelöster Effekt, Season
   // endet in Kürze, neuer Season-Sieger) und beantwortet eigene, statische Befehle - bewusst KEIN
   // Nachbau von Nightbot/StreamElements (keine Moderation, keine Verlosungen). Standardmäßig AUS
@@ -293,6 +295,7 @@ export function loadConfig() {
   try { cfg.modeLock = normalizeModeLock(cfg.modeLock); } catch { cfg.modeLock = structuredClone(DEFAULTS.modeLock); }
   try { cfg.factions = normalizeFactions(cfg.factions); } catch { cfg.factions = { ...FACTIONS_DEFAULT }; }
   try { cfg.viewerPage = normalizeViewerPage(cfg.viewerPage); } catch { cfg.viewerPage = { ...VIEWER_PAGE_DEFAULT }; }
+  cfg.legends = normalizeLegendThresholds(cfg.legends);
   cfg.highlights = normalizeHighlights(cfg.highlights);
   cfg.events = normalizeStreamEvents(cfg.events);
   // 2.0: Fortnite-Profil entfernt - frühere Fortnite-Einstellung wird wieder CS2.

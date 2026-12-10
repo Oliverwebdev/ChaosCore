@@ -157,10 +157,12 @@ export class PzLink extends EventEmitter {
   }
 
   // Spielwerte an- oder abbestellen (die Mod liest den Wunsch mit der Befehlsdatei)
+  // ms = Meilensteine für Gegenstände mit Geschichte (Kills, ab denen die Mod meldet)
   setOpts(o = {}) {
     const hud = !!o.hud;
-    if (hud === this.opts.hud) return;
-    this.opts = { ...this.opts, hud };
+    const ms = Array.isArray(o.ms) ? o.ms.filter((n) => Number.isInteger(n) && n > 0).slice(0, 12) : this.opts.ms;
+    if (hud === this.opts.hud && JSON.stringify(ms) === JSON.stringify(this.opts.ms)) return;
+    this.opts = { ...this.opts, hud, ...(ms ? { ms } : {}) };
     if (!hud) this.hud = null;
     this.flush();
   }

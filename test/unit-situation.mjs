@@ -46,4 +46,11 @@ assert.throws(() => normalizeSituation({ chatCooldownSec: 5 }), /60 bis 1800/);
 assert.match(situationChatLine({ level: 'critical', from: 'tense', reasons: [{ k: 'horde', v: 9 }] }), /Lage kritisch: 9 Zombies/);
 assert.match(situationChatLine({ level: 'calm', from: 'critical', reasons: [] }, 'en'), /eased/);
 assert.equal(situationChatLine({ level: 'tense', from: 'calm', reasons: [] }), null);
+// Schwellen einstellbar
+assert.equal(levelOf(4, { tenseAt: 2, criticalAt: 4 }), 'critical');
+assert.equal(levelOf(4), 'tense');
+assert.equal(levelOf(1, { tenseAt: 1, criticalAt: 9 }), 'tense');
+assert.throws(() => normalizeSituation({ tenseAt: 6 }), /über/);
+assert.throws(() => normalizeSituation({ criticalAt: 99 }), /2 bis 30/);
+assert.deepEqual([normalizeSituation({ tenseAt: 3, criticalAt: 8 }).tenseAt, SITUATION_DEFAULTS.criticalAt], [3, 5]);
 console.log('SITUATION-OK');

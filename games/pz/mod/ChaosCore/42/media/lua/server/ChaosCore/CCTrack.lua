@@ -137,7 +137,8 @@ local function onZombieDead(zombie)
     if not md or md.ccFallen then return end
     md.ccKills = (tonumber(md.ccKills) or 0) + 1
     last.gift = w
-    if MILESTONES[md.ccKills] then story("kills", md) end
+    local ms = (C.opts and C.opts.ms and next(C.opts.ms)) and C.opts.ms or MILESTONES -- von ChaosCore eingestellt, sonst Standard
+    if ms[md.ccKills] then story("kills", md) end
 end
 
 local function onTick()

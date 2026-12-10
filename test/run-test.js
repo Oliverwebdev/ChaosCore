@@ -5180,6 +5180,21 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes((mock.st.chatMessages || []).slice(chatI).filter((m) => /Retterins Axt fiel nach 41 Zombies/.test(m)).length === 1, 'genau eine Chatzeile');
     yes((await api('world')).json.items?.some((i) => i.giver === 'Retterin' && i.fallen && i.kills === 41), 'in der Ereignis-Schicht');
     delete pzm.st.stories;
+    // Schwellen einstellbar: Meilensteine gehen als Wunsch an die Mod, Legenden-Titel, Lagebild-Stufen
+    eq((await api('pz', { itemStories: { milestones: 'zehn' } })).status, 400, 'ungültige Meilensteine abgelehnt');
+    yes((await api('pz', { itemStories: { milestones: '5, 15' } })).json.ok, 'Meilensteine gespeichert');
+    await waitFor(() => JSON.stringify(JSON.parse(fs.readFileSync(path.join(pzLua, 'chaoscore_cmd.json'), 'utf8')).opts?.ms) === '[5,15]', 4000, 'Meilensteine an die Mod');
+    await api('pz', { itemStories: { milestones: '10, 25, 50, 100, 250, 500, 1000' } });
+    eq((await api('world/settings', { legends: { angel: -5 } })).status, 400, 'ungültige Legenden-Schwelle abgelehnt');
+    yes((await api('world/settings', { legends: { lifesaver: 0, angel: 1 } })).json.legends.angel === 1, 'Legenden-Schwelle gespeichert');
+    const wth = (await api('world')).json;
+    yes(wth.thresholds?.lifesaver === 0 && !wth.legends.some((l) => l.titles.some((t) => t.id === 'lifesaver')) && wth.legends.some((l) => l.titles.some((t) => t.id === 'angel')), `Schwellen wirken: ${JSON.stringify(wth.legends).slice(0, 300)}`);
+    await api('world/settings', { legends: { lifesaver: 3, angel: 25 } });
+    eq((await api('pz', { situation: { tenseAt: 5, criticalAt: 3 } })).status, 400, 'kritisch muss über angespannt liegen');
+    yes((await api('pz', { situation: { tenseAt: 1, criticalAt: 30 } })).json.ok, 'Lagebild-Schwellen gespeichert');
+    await waitFor(async () => (await st()).state.situation?.level === 'tense', 8000, 'mit hoher Schwelle nur angespannt (Einstellung setzt das Lagebild zurück)');
+    await api('pz', { situation: { tenseAt: 2, criticalAt: 5 } });
+    await waitFor(async () => (await st()).state.situation?.level === 'critical', 8000, 'wieder kritisch');
     const sit = (await st()).state;
     yes(sit.situation.reasons[0]?.k === 'hp' && /Wenig Leben|Low health/.test(sit.situation.reasons[0].w), `kritisch: ${JSON.stringify(sit.situation).slice(0, 200)}`);
     yes((sit.overlay.menu || []).length > 0 && !(sit.overlay.menu || []).some((m) => m.dir === 'harm'), `Banner nur Hilfe: ${JSON.stringify(sit.overlay.optIn)} ${JSON.stringify((sit.overlay.menu || []).slice(0, 4))}`);

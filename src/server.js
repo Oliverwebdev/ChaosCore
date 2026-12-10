@@ -465,7 +465,7 @@ async function main() {
     engine.on('game_result', (r) => rt.pzStats.onEffect(r));
     // Ereignis-Schicht: was mit wem passiert ist, dauerhaft (Grundlage für Legenden, Chronik, Gegenstände mit Geschichte)
     if (!rt.world) {
-      rt.world = new WorldEvents(db.raw, { game: () => cfg.game.profile, figure: () => (rt.pzStats?.figure?.since ? String(rt.pzStats.figure.since) : null), logger });
+      rt.world = new WorldEvents(db.raw, { thresholds: () => cfg.legends, game: () => cfg.game.profile, figure: () => (rt.pzStats?.figure?.since ? String(rt.pzStats.figure.since) : null), logger });
       engine.world = rt.world; // !legende
       wireWorldEvents(rt.world, { engine, pzStats: rt.pzStats });
     }
@@ -490,7 +490,7 @@ async function main() {
     let sitSig = '', sitPushAt = 0, sitChatAt = 0;
     const onSituationBeat = () => {
       if (!rt.gameLink || cfg.pz?.situation?.enabled === false) return;
-      const v = rt.situation.update(rt.gameLink.status(), rt.gameLink.hud);
+      const v = rt.situation.update(rt.gameLink.status(), rt.gameLink.hud, cfg.pz?.situation);
       const sig = `${v.level}|${v.reasons.map((r) => `${r.k}:${r.v ?? ''}`).join(',')}`;
       const now = Date.now();
       if (sig !== sitSig && now - sitPushAt >= 1000) { sitSig = sig; sitPushAt = now; engine.emitState(); }
@@ -560,7 +560,7 @@ async function main() {
         rt.gameLink.start(); }
       if (!want && rt.gameLink) { rt.gameLink.close(); rt.gameLink = null; }
       if (rt.gameLink) rt.gameLink.writeItems(itemsOfActions(rt.actions?.list, rt.bitsActions?.list));
-      rt.gameLink?.setOpts?.({ hud: featureOn(cfg, 'hud') });
+      rt.gameLink?.setOpts?.({ hud: featureOn(cfg, 'hud'), ms: cfg.pz?.itemStories?.milestones });
       engine.setGameLink(rt.gameLink);
     };
     // Spielwechsel (Dashboard, Systemaktion): game-switch.js stellt Aktionen, Bits und Twitch-Belohnungen um.

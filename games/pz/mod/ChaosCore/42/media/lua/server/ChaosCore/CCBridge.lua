@@ -167,7 +167,16 @@ local function poll()
     local session = doc.session
     -- Wünsche von ChaosCore (z. B. opts.hud = Spielwerte mitschicken); nur bekannte Schalter, nur true/false
     local o = type(doc.opts) == "table" and doc.opts or {}
-    C.opts = { hud = o.hud == true }
+    -- ms: Meilensteine für Gegenstände mit Geschichte (nur ganze Zahlen > 0, höchstens 12)
+    local ms = nil
+    if type(o.ms) == "table" then
+        ms = {}
+        for i, n in ipairs(o.ms) do
+            if i > 12 then break end
+            if type(n) == "number" and n >= 1 and n == math.floor(n) then ms[n] = true end
+        end
+    end
+    C.opts = { hud = o.hud == true, ms = ms }
     -- Erster Blick nach dem Laden (Spielstand neu geladen, Mod neu gestartet): was schon in der Datei
     -- steht, ist von vorher und wird NICHT nachgeholt. ChaosCore bekommt dafür keine Quittung und erstattet.
     if not C.primed then

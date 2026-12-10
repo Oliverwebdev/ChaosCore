@@ -804,6 +804,15 @@ check(len((beat().get("stories") or {}).get("list") or []) == 2, "Zerbrechen nur
 L.execute("hand = { getModData = function() return {} end }")
 L.execute("Events.OnZombieDead.fire(zMine); hand = nil")
 check(len((beat().get("stories") or {}).get("list") or []) == 2, "Gegenstand ohne Widmung zählt nicht")
+# Meilensteine aus ChaosCore (opts.ms): hier schon bei 2 Kills
+r = runS("give", {"items": [["Base.Axe"]], "name": "{user}s Messer"})
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S10", "opts": {"ms": [2, "x", 0, 2.5]}, "list": []})); tick(1.1)
+L.execute("hand = inv.items[#inv.items]; Events.OnZombieDead.fire(zMine); Events.OnZombieDead.fire(zMine)")
+tick(1.1); tick(1.1)
+lst = (beat().get("stories") or {}).get("list") or []
+check(lst and lst[-1]["k"] == "kills" and lst[-1]["kills"] == 2 and lst[-1]["name"] == "Fans Messer", f"eigener Meilenstein 2: {lst[-1:] }")
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S10", "opts": {}, "list": []})); tick(1.1)
+L.execute("hand = nil")
 
 # Versionswächter: Herzschlag meldet die Spielversion
 L.execute("function getCore() return { getGameVersion = function() return setmetatable({}, { __tostring = function() return '42.21.0' end }) end } end; ChaosCore.gameVersion = nil")

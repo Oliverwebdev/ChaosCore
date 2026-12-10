@@ -2,13 +2,20 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
-const { normalizeStory, itemStoryText, normalizeItemStories, ITEM_STORIES_DEFAULTS } = await import('../src/item-stories.js');
+const { normalizeStory, itemStoryText, normalizeItemStories, normalizeMilestones, ITEM_STORIES_DEFAULTS } = await import('../src/item-stories.js');
 const { WorldEvents } = await import('../src/world-events.js');
 const { PzLink } = await import('../src/games/adapters/pz.js');
 
-assert.deepEqual(ITEM_STORIES_DEFAULTS, { enabled: true, chat: true });
-assert.deepEqual(normalizeItemStories({ chat: false }), { enabled: true, chat: false });
-assert.deepEqual(normalizeItemStories({ enabled: false }, { enabled: true, chat: false }), { enabled: false, chat: false });
+assert.deepEqual(ITEM_STORIES_DEFAULTS, { enabled: true, chat: true, milestones: [10, 25, 50, 100, 250, 500, 1000] });
+assert.deepEqual(normalizeItemStories({ chat: false }).chat, false);
+assert.deepEqual(normalizeItemStories({ enabled: false }, { enabled: true, chat: false }), { enabled: false, chat: false, milestones: [10, 25, 50, 100, 250, 500, 1000] });
+// Meilensteine einstellbar: Text oder Liste, sortiert, ohne Doppelte; beim Speichern streng
+assert.deepEqual(normalizeMilestones('50, 5 ;5 20'), [5, 20, 50]);
+assert.deepEqual(normalizeItemStories({ milestones: [3, 1] }, undefined, true).milestones, [1, 3]);
+assert.throws(() => normalizeItemStories({ milestones: 'zehn' }, undefined, true), /ganze Zahlen/);
+assert.throws(() => normalizeItemStories({ milestones: '' }, undefined, true), /Mindestens/);
+assert.throws(() => normalizeMilestones(Array.from({ length: 13 }, (_, i) => i + 1), true), /Höchstens 12/);
+assert.deepEqual(normalizeMilestones('kaputt'), [10, 25, 50, 100, 250, 500, 1000], 'beim Laden still auf Standard');
 assert.equal(normalizeStory(null), null);
 assert.equal(normalizeStory({ k: 'boom', giver: 'Lena' }), null, 'unbekannte Art');
 assert.equal(normalizeStory({ k: 'kills', giver: '' }), null, 'ohne Spender keine Geschichte');

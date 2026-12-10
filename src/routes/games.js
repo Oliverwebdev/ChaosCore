@@ -1,6 +1,7 @@
 // Routen: Spiel-Pakete (derzeit Project Zomboid). GET /api/pz; POST /api/pz, /api/pz/install, /api/pz/test.
 // Jede Route bekommt { body, res, json, cfg, rt, logger, deps } (siehe server.js: routeCtx).
-import { ROOT, applyPz, addAction, gameBuilt, setActionsEnabled, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds } from '../config.js';
+import { ROOT, applyPz, addAction, gameBuilt, setActionsEnabled, loadActions, loadBitsActions, loadRewardMap, applyDirectionPreset, DIRECTION_MODES, allLinkedRewardIds, saveConfig } from '../config.js';
+import { normalizeLegendThresholds } from '../world-events.js';
 import { syncOne, explain } from '../rewards.js';
 import { slotPlan } from '../library.js';
 import { modState, installMod, pzDirs } from '../games/adapters/pz.js';
@@ -70,10 +71,16 @@ export const get = {
   // Effekt-Tests: Teststand aller Effekte (an und aus), Testwelt, pausierte
   '/api/pz/tests': async ({ res, json, rt }) => json(res, 200, rt.streamCheck ? { ...rt.streamCheck.overview(), save: rt.gameLink?.status?.().save || null } : { rows: [], sum: {} }),
   // Ereignis-Schicht: letzte Ereignisse und Zuschauer mit ihrer Geschichte
-  '/api/world': async ({ res, json, rt }) => json(res, 200, rt.world ? { recent: rt.world.recent(50), people: rt.world.people(20), legends: rt.world.legends(20), items: rt.world.items(20) } : { recent: [], people: [], legends: [], items: [] }),
+  '/api/world': async ({ res, json, rt }) => json(res, 200, rt.world ? { recent: rt.world.recent(50), people: rt.world.people(20), legends: rt.world.legends(20), items: rt.world.items(20), thresholds: rt.world.th() } : { recent: [], people: [], legends: [], items: [], thresholds: null }),
 };
 
 export const post = {
+  // Schwellen der Zuschauer-Legenden (0 = Titel aus)
+  '/api/world/settings': async ({ body, res, json, cfg }) => {
+    try { if (body.legends !== undefined) cfg.legends = normalizeLegendThresholds(body.legends, cfg.legends, true); } catch (e) { return json(res, 400, { error: e.message }); }
+    saveConfig(cfg);
+    return json(res, 200, { ok: true, legends: cfg.legends });
+  },
   // Überlebens-Chronik sofort im Spiel zeigen (Dashboard-Knopf)
   '/api/pz/chronicle': async ({ res, json, rt }) => {
     const r = rt.engine.showChronicle({ force: true });

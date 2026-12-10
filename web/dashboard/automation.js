@@ -22,9 +22,26 @@ async function loadViewers() {
   }) : [tr('dash.viewersNoneBlocked', 'niemand')]));
 }
 // ---- Legenden (Ereignis-Schicht, src/world-events.js) ----
+const LEGEND_TH = [['lifesaver', 'dash.lgLifesaver', 'Lebensretter (Rettungen)'], ['nemesis', 'dash.lgNemesis', 'Nemesis (Figuren auf dem Gewissen)'], ['regular', 'dash.lgRegular', 'Stammgast (Tage dabei)'],
+  ['angel', 'dash.lgAngel', 'Schutzengel (Hilfe)'], ['chaos', 'dash.lgChaos', 'Chaosstifter (Chaos)'], ['patron', 'dash.lgPatron', 'Gönner (Geschenke)']];
+function paintLegendTh(th) {
+  if (!th || document.activeElement?.closest?.('#legendTh')) return;
+  if (!$('legendTh').children.length) {
+    $('legendTh').replaceChildren(...LEGEND_TH.map(([id, key, fb]) => {
+      const inp = el('input', { id: `lg_${id}`, class: 'ss-input', type: 'number', min: '0', max: '10000' });
+      inp.onchange = async () => {
+        try { await api('world/settings', { legends: { [id]: Number(inp.value) } }); $('legendThMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); loadLegends(); }
+        catch (e) { $('legendThMsg').textContent = e.message; }
+      };
+      return el('div', {}, el('label', { class: 'muted', for: `lg_${id}` }, tr(key, fb)), inp);
+    }));
+  }
+  for (const [id] of LEGEND_TH) $(`lg_${id}`).value = th[id] ?? '';
+}
 async function loadLegends() {
   let r;
   try { r = await api('world'); } catch { return; }
+  paintLegendTh(r.thresholds);
   const en = document.documentElement.lang === 'en';
   $('legendsList').replaceChildren(...(r.legends?.length ? r.legends.map((l) => el('li', {}, el('b', {}, l.user), ' ',
     ...l.titles.map((t) => el('span', { class: 'tag legend', title: t.why[en ? 1 : 0].replace('{n}', t.n) }, `🏅 ${en ? t.en : t.de}`))))
@@ -37,10 +54,12 @@ function paintItemStories(s) {
   const c = s.game?.itemStoriesCfg;
   if (!$('itemsOn') || !c || document.activeElement?.closest?.('#legendsCard .sit-opts')) return;
   $('itemsOn').checked = c.enabled !== false; $('itemsChat').checked = c.chat !== false;
+  if (document.activeElement !== $('itemsMs')) $('itemsMs').value = (c.milestones || []).join(', ');
 }
 const itemsSave = async (patch) => { try { await api('pz', { itemStories: patch }); refresh(); } catch (e) { $('legendsList').before(el('div', { class: 'muted' }, e.message)); } };
 $('itemsOn').onchange = () => itemsSave({ enabled: $('itemsOn').checked });
 $('itemsChat').onchange = () => itemsSave({ chat: $('itemsChat').checked });
+$('itemsMs').onchange = () => itemsSave({ milestones: $('itemsMs').value });
 setTimeout(loadLegends, 1800);
 $('subtabs')?.addEventListener('click', (e) => { if (e.target.closest('[data-tab="people"]')) setTimeout(loadLegends, 30); });
 let viewerTimer = null;

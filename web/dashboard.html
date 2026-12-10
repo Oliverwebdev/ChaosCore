@@ -147,6 +147,10 @@
             <label class="chk"><input type="checkbox" id="sitOn"> <span data-i18n="dash.sitOn">Lagebild an</span></label>
             <label class="chk"><input type="checkbox" id="sitHelpOnly"> <span data-i18n="dash.sitHelpOnly">In kritischer Lage zeigt das Effekt-Banner nur Hilfe</span></label>
             <label class="chk"><input type="checkbox" id="sitChat"> <span data-i18n="dash.sitChat">Chatzeile, wenn es kritisch wird (höchstens alle 2 Minuten)</span></label>
+            <div class="row2">
+              <div><label class="muted" for="sitTense" data-i18n="dash.sitTenseAt">Angespannt ab (Punkte)</label><input id="sitTense" class="ss-input" type="number" min="1" max="20"></div>
+              <div><label class="muted" for="sitCrit" data-i18n="dash.sitCritAt">Kritisch ab (Punkte)</label><input id="sitCrit" class="ss-input" type="number" min="2" max="30"></div>
+            </div>
           </div>
           <h3 style="margin:12px 0 4px" data-i18n="dash.rescueHeading">Rettungsaufruf</h3>
           <div class="muted" style="font-size:12px" data-i18n="dash.rescueExplain">Wird es kritisch, startet ein Countdown. Lösen Zuschauer in der Zeit genug Hilfe-Effekte ein, kommt zusätzlich die Rettung. Ohne Zufall, mit Abstand zwischen zwei Aufrufen. Ab Werk aus.</div>
@@ -1314,13 +1318,19 @@
       </div>
       <div data-tab="people" class="card" id="legendsCard">
         <h2 data-i18n="dash.legendsHeading">Legenden</h2>
-        <div class="muted" data-i18n="dash.legendsExplain">Titel, die Zuschauer sich verdienen: Lebensretter (3 Rettungen in kritischer Lage), Nemesis (2 Figuren auf dem Gewissen), Stammgast (an 5 Tagen dabei), Schutzengel (25× Hilfe), Chaosstifter (25× Chaos), Gönner (5 Geschenke). Im Chat mit !legende.</div>
+        <div class="muted" data-i18n="dash.legendsExplain">Titel, die Zuschauer sich durch das verdienen, was im Spiel passiert. Im Chat mit !legende.</div>
         <ul id="legendsList" class="legend-list"></ul>
+        <details class="sit-why"><summary data-i18n="dash.legendsTh">Schwellen einstellen</summary>
+          <div class="muted" style="font-size:12px" data-i18n="dash.legendsThHint">Ab wie viel es den Titel gibt. 0 schaltet einen Titel ab. Gilt sofort, auch rückwirkend.</div>
+          <div class="row2 sit-opts" id="legendTh"></div>
+          <span class="muted" id="legendThMsg" role="status"></span>
+        </details>
         <h3 style="margin:12px 0 4px" data-i18n="dash.itemsHeading">Gegenstände mit Geschichte</h3>
-        <div class="muted" style="font-size:12px" data-i18n="dash.itemsExplain">Gegenstände mit Widmung („{user}s Axt“) zählen im Spiel, wie viele Zombies mit ihnen fallen. Bei 10, 25, 50, 100 … und wenn der Gegenstand zerbricht, gibt es eine kurze Zeile im Overlay und im Chat.</div>
+        <div class="muted" style="font-size:12px" data-i18n="dash.itemsExplain">Gegenstände mit Widmung („{user}s Axt“) zählen im Spiel, wie viele Zombies mit ihnen fallen. Bei den eingestellten Zahlen (ab Werk 10, 25, 50, 100 …) und wenn der Gegenstand zerbricht, gibt es eine kurze Zeile im Overlay und im Chat.</div>
         <div class="sit-opts">
           <label class="chk"><input type="checkbox" id="itemsOn"> <span data-i18n="dash.itemsOn">Gegenstände mit Geschichte an</span></label>
           <label class="chk"><input type="checkbox" id="itemsChat"> <span data-i18n="dash.itemsChat">Auch im Chat melden</span></label>
+          <div><label class="muted" for="itemsMs" data-i18n="dash.itemsMs">Melden bei so vielen Zombies</label><input id="itemsMs" class="ss-input" placeholder="10, 25, 50, 100"></div>
         </div>
         <ul id="itemsList" class="legend-list"></ul>
       </div>

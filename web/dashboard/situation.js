@@ -8,6 +8,7 @@ function situationPaint(s) {
   const c = s.game?.situationCfg || {};
   if (!document.activeElement?.closest?.('.sit-opts')) {
     $('sitOn').checked = c.enabled !== false; $('sitHelpOnly').checked = c.helpOnlyCritical !== false; $('sitChat').checked = !!c.chat;
+    $('sitTense').value = c.tenseAt || 2; $('sitCrit').value = c.criticalAt || 5;
   }
   const rc = s.game?.rescueCfg || {};
   if (!document.activeElement?.closest?.('.sit-opts')) {
@@ -20,7 +21,7 @@ function situationPaint(s) {
   const r = s.state?.rescue;
   $('sitRescue').hidden = !r;
   if (r) $('sitRescue').textContent = tr('dash.rescueRunning', 'Rettungsaufruf läuft: {got}/{need} Hilfe · noch {s} s').replace('{got}', r.got).replace('{need}', r.need).replace('{s}', Math.max(0, Math.ceil((r.until - Date.now()) / 1000)));
-  const sig = JSON.stringify([v, c.enabled]);
+  const sig = JSON.stringify([v, c.enabled, c.tenseAt, c.criticalAt]);
   if (sig === sitSig) return;
   sitSig = sig;
   const lvl = v?.level || '';
@@ -32,7 +33,7 @@ function situationPaint(s) {
     : lvl === 'calm' ? tr('dash.sitNothing', 'Nichts Auffälliges.') : v.partial ? tr('dash.sitPartial', 'Einige Werte aus dem Spiel fehlen gerade.') : '';
   $('sitHist').replaceChildren(...(v?.history || []).map((h) => el('i', { class: h || 'none', title: h ? tr(...(SIT_TXT[h] || ['', h])) : '' })));
   $('sitWhyList').replaceChildren(...(v?.all || []).map((r) => el('li', {}, `${r.w} `, el('span', { class: 'muted' }, `+${r.p}`))),
-    v ? el('li', { class: 'muted' }, tr('dash.sitScore', 'Summe {n} · ab 2 angespannt, ab 5 kritisch').replace('{n}', v.score || 0)) : '');
+    v ? el('li', { class: 'muted' }, tr('dash.sitScore', 'Summe {n} · ab {t} angespannt, ab {c} kritisch').replace('{n}', v.score || 0).replace('{t}', c.tenseAt || 2).replace('{c}', c.criticalAt || 5)) : '');
 }
 const sitSave = async (patch) => {
   try { await api('pz', { situation: patch }); $('sitMsg').textContent = tr('dash.layoutSaved', 'Gespeichert.'); sitSig = ''; refresh(); }
@@ -50,3 +51,5 @@ $('rcAction').onchange = () => rcSave({ actionId: $('rcAction').value });
 $('sitOn').onchange = () => sitSave({ enabled: $('sitOn').checked });
 $('sitHelpOnly').onchange = () => sitSave({ helpOnlyCritical: $('sitHelpOnly').checked });
 $('sitChat').onchange = () => sitSave({ chat: $('sitChat').checked });
+$('sitTense').onchange = () => sitSave({ tenseAt: Number($('sitTense').value) });
+$('sitCrit').onchange = () => sitSave({ criticalAt: Number($('sitCrit').value) });

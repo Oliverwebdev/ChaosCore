@@ -50,6 +50,16 @@ assert.deepEqual(w.legend('ben').titles.map((t) => t.id), ['nemesis'], 'zwei Tod
 assert.match(legendText(w.legend('cleo')), /Noch kein Titel – bis .* fehlen/);
 assert.match(legendText(w.legend('niemand'), 'en'), /no story yet/);
 assert.deepEqual(legendTitles({ help: 30, harm: 30 }).map((t) => t.id), ['angel', 'chaos']);
+// Schwellen einstellbar: 0 = Titel aus, ungültig beim Laden still Standard, beim Speichern Fehler
+const { normalizeLegendThresholds, LEGEND_DEFAULTS } = await import('../src/world-events.js');
+assert.equal(LEGEND_DEFAULTS.angel, 25);
+assert.deepEqual(legendTitles({ help: 30, harm: 30 }, { ...LEGEND_DEFAULTS, angel: 0, chaos: 40 }).map((t) => t.id), [], 'aus und höher');
+assert.deepEqual(legendTitles({ help: 3 }, { ...LEGEND_DEFAULTS, angel: 3 }).map((t) => t.id), ['angel']);
+assert.equal(normalizeLegendThresholds({ angel: -1 }).angel, 25);
+assert.throws(() => normalizeLegendThresholds({ angel: -1 }, undefined, true), /0 \(aus\) bis 10000/);
+const w2 = new WorldEvents(db, { thresholds: () => ({ lifesaver: 0, angel: 1 }), logger: { warn() {} } });
+assert.ok(!w2.legend('Eva').titles.some((t) => t.id === 'lifesaver'), 'Lebensretter abgeschaltet');
+assert.doesNotMatch(legendText(w2.legend('cleo')), /Lebensretter/, 'abgeschalteter Titel nicht als nächstes Ziel');
 assert.deepEqual(w.legends().map((l) => l.user).sort(), ['Ben', 'Eva']);
 // Aufräumen: alte Einträge fallen weg
 w.maintain(Date.now() + 400 * 24 * 3600 * 1000);
