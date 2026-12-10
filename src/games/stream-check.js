@@ -33,6 +33,7 @@ export class StreamCheck extends EventEmitter {
     this.held = new Set(db?.kvGet?.(HELD_KEY, []) || []);
     this.testWorld = db?.kvGet?.(WORLD_KEY, null) || null;
     engine.held = this.held; // die Engine lehnt pausierte Effekte ab (Kanalpunkte erstattet, Bits-Stufen übersprungen)
+    engine.checkRunning = () => this.state.running; // währenddessen keine automatischen Effekte (Community-Ziel, Inaktivität)
     this.state = { running: false, items: [], startedAt: null, finishedAt: null, protect: null };
     this.showMs = 2500 * TIME_SCALE; // so lange bleiben Zombies eines Prüfschritts sichtbar, bevor sie verschwinden
   }

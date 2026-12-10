@@ -251,6 +251,7 @@ export class Engine extends EventEmitter {
     // Fix 2026-11-15: nur auslösen, wenn das Spiel läuft und gespielt wird - sonst feuerte das alle
     // 5 Minuten ins Leere (z. B. über Nacht ohne CS2) und füllte das Log.
     if (!this.gsi.get().live) return;
+    if (this.checkRunning?.()) return; // Stream-Check läuft: nichts Zufälliges dazwischen
     if (this.queue.length >= this.cfg.engine.maxQueue) return; // Warteschlange voll: nächster Tick versucht es erneut
     const pool = [...this.actions.list, ...(this.bitsActions?.list || [])]
       .filter((a) => idle.whitelist.includes(a.id) && a.enabled && hasGameEffect(a));
