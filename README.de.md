@@ -60,10 +60,10 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 
 Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 
-> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.5 Beta**). CS2 ist live in CS2 und OBS
+> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.6 Beta**). CS2 ist live in CS2 und OBS
 > unter Windows getestet. Für Project Zomboid läuft der echte Mod-Code in automatischen Tests gegen ein nachgebautes
-> Spiel; die Abnahme im echten Spiel steht in [TEST_STATUS](docs/dev/TEST_STATUS.md). Die neuesten Funktionen (Overlay-Studio, Spieler-HUD,
-> Effekt-Tests, Rückblick, Stream-Rezepte, Zuschauer-Seite) sind bisher nur gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet. Rechne mit Ecken und Kanten —
+> Spiel; die Abnahme im echten Spiel steht in [TEST_STATUS](docs/dev/TEST_STATUS.md). Die neuesten Funktionen (Lagebild, Zuschauer-Legenden,
+> Rettungsruf, Gegenstände mit Geschichte, Overlay-Studio, Spieler-HUD, Effekt-Tests, Rückblick) sind bisher nur gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet. Rechne mit Ecken und Kanten —
 > [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
 > Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist (siehe unten).
 
@@ -87,7 +87,7 @@ Signatur. Details in [SECURITY.md](SECURITY.md).
 |---|---|---|
 | **Wie Effekte ins Spiel kommen** | Simulierte Tastatur-/Mauseingaben über AutoHotkey, nur ins aktive Spielfenster | Eine kleine lokale Mod, die ChaosCore installiert (kein Workshop) und die nur geprüfte Bausteine ausführt |
 | **Spiel auslesen** | Valves offizielle Game State Integration | Herzschlag der Mod: Leben, Zombies in der Nähe, Überlebenszeit, Kills … |
-| **Effekte** | 23 fertige Effekte (WASD invertiert, Knife Time, Fadenkreuz riesig, Kauf-Sperre …) | 95 Kanalpunkte-Effekte und 95 Bits-Stufen (dazu 2 Hardcore auf Wunsch) — jeder Effekt **♥ hilft** oder **☠ macht Chaos** |
+| **Effekte** | 23 fertige Effekte (WASD invertiert, Knife Time, Fadenkreuz riesig, Kauf-Sperre …) | 135 Kanalpunkte-Effekte und 135 Bits-Stufen (dazu 2 Hardcore auf Wunsch) — jeder Effekt **♥ hilft** oder **☠ macht Chaos** |
 | **Statistik** | Session Stats mit Toden *durch Chaos* und Folter-Rangliste | Hilfe gegen Chaos, Helfer und Chaosstifter, was deine Figur erlebt hat, ein Nachruf pro Figur |
 
 Du wählst einmal deine Spiele; jedes hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Wechseln ist ein
@@ -107,7 +107,7 @@ Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt
   Wer cheert, wählt einen Effekt genau, indem er ihn in der Nachricht nennt (*Cheer500 Hubschrauber*).
 - **Passt zu Twitchs Grenzen.** Twitch erlaubt 50 Belohnungen pro Kanal, deshalb schalten die Vorgaben bei
   Kanalpunkten 20 **Kern**-Effekte ein; die Karte **Twitch-Plätze** zeigt, was belegt und was frei ist.
-- **Über 90 Effekte** (Mod 1.5.0), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
+- **Über 130 Effekte** (Mod 1.6.0), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
   *Zombie-Hydra*, *Zombie-Regen*, Sprinter, Spiegelschaden, *Beweg dich oder blute*, Alarmanlage, platter
   Reifen — und zum Helfen *Erstarrt!*, *Zweiter Atem*, ein Schlüsselbund oder ein Lagerfeuer.
 - **Effekt-Baukasten ohne Code.** Einzelne Bausteine, **Kombis** (Lärm, 10 s später Zombies),
@@ -245,6 +245,7 @@ Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funk
 - [x] 2.3 (Beta, erstes Release seit 2.0, enthält 2.1 und 2.2): Zuverlässigkeit (Erstattungen, Twitch-Ausfälle, Mod-Neustarts), Verlauf jeder Einlösung, Zomboid-Szenen, Helfer gegen Chaos, Überlebens-Chronik, Spenderspuren
 - [x] 2.4 (Beta, Test-Release, Mod 1.5.0): Spieler-HUD und Simulator, Effekt-Tests je Effekt, Bibliothek mit Aufstellungen und Rotation, Regeln mit Rückgängig, Live-Cockpit, Info-Banner und Chat im Overlay, Chat- und Moderatoren-Befehle, Auto-Pause, neue Community-Ziel-Arten — gegen ein simuliertes Spiel getestet, der Ingame-Test steht noch aus
 - [x] 2.5 (Beta, Test-Release, Mod 1.5.0): Overlay-Studio, Effekt-Banner mit Beschreibung, eingebaute Twitch-App, Ansicht Einfach und Suche, Rückblick nach dem Stream, Stream-Rezepte, Zuschauer-Seite, Leistungsanzeige, Sprachwahl, Bits-Effekte per Name, bessere Werte für neue Installationen — gegen nachgebautes Twitch und Spiel getestet, der Ingame-Test steht noch aus
+- [x] 2.6 (Beta, Test-Release, Mod 1.6.0): sichererer Stream-Check im echten Spielstand (Risikoklasse je Effekt), Lagebild (ruhig, angespannt, kritisch), Zuschauer-Legenden, Rettungsruf, Gegenstände mit Geschichte, Sound je Effekt, Effekt-Arten und Platzplan, Baukasten mit „wenn … dann … sonst“, Meine Layouts, Signieren per Klick, 40 neue Zomboid-Effekte — gegen Lua-Nachbau, simuliertes Spiel und nachgebautes Twitch getestet, der Ingame-Test steht noch aus
 - [ ] Weitere Spiele
 - [ ] Signierter Installer
 
