@@ -12,10 +12,11 @@ export const MAX_LINEUPS = 30;
 // Wirkungsart aus den Bausteinen des Effekts (der erste Baustein entscheidet, Hilfe-Bausteine haben Vorrang)
 export const KINDS = [
   ['heal', 'Heilung', 'Healing', ['heal', 'surgery']],
-  ['gifts', 'Geschenke', 'Gifts', ['give', 'airdrop', 'vehicle', 'vehicle_mod']],
+  ['trial', 'Mutproben', 'Dares', ['fire_ring', 'challenge']], // ab Mod 1.7.0: überleben oder schaffen
+  ['gifts', 'Geschenke', 'Gifts', ['give', 'airdrop', 'item_rain', 'vehicle', 'vehicle_mod']],
   ['zombies', 'Zombies', 'Zombies', ['zombies', 'zombie_mod', 'noise', 'helicopter', 'last_chance']],
   ['body', 'Körper', 'Body', ['stat', 'sickness', 'injury', 'player_mod', 'mishap']],
-  ['world', 'Welt', 'World', ['weather', 'time', 'fire', 'world_mod']],
+  ['world', 'Welt', 'World', ['weather', 'time', 'fire', 'world_mod', 'warp']],
   ['show', 'Show', 'Show', ['message', 'xp']],
 ];
 const BLOCK_KIND_IDS = new Set(KINDS.map((k) => k[0]));

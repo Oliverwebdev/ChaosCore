@@ -197,8 +197,11 @@ export const RISK_LABEL = {
   en: { harmless: 'harmless', expires: 'wears off', lasting: 'stays in the game', critical: 'critical' },
 };
 const KIND_RISK = {
-  player_mod: { endurance: 'harmless', repair: 'harmless', bandage_all: 'harmless', tips: 'harmless', haircut: 'lasting', drop_shoes: 'lasting', drop_pants: 'lasting', drop_gloves: 'lasting', drop_watch: 'lasting', drop_hat: 'lasting', mirror: 'critical', move_or_bleed: 'critical' },
-  zombie_mod: { freeze: 'harmless', flee: 'harmless', one_hp: 'harmless', drop_food: 'harmless', outfit: 'lasting', hydra: 'critical', rain: 'critical', smell: 'critical', hivemind: 'critical' },
+  player_mod: { endurance: 'harmless', repair: 'harmless', bandage_all: 'harmless', tips: 'harmless', haircut: 'lasting', drop_shoes: 'lasting', drop_pants: 'lasting', drop_gloves: 'lasting', drop_watch: 'lasting', drop_hat: 'lasting', mirror: 'critical', move_or_bleed: 'critical', invisible: 'harmless', invincible: 'harmless' },
+  zombie_mod: { freeze: 'harmless', flee: 'harmless', one_hp: 'harmless', drop_food: 'harmless', outfit: 'lasting', hydra: 'critical', rain: 'critical', smell: 'critical', hivemind: 'critical', pinata: 'harmless', slowmo: 'harmless', knockdown: 'harmless', sprint: 'critical' },
+  world_mod: { fireworks: 'expires' },
+  vehicle_mod: { alarm: 'expires' },
+  warp: { rewind: 'expires' },
   mishap: { blunt: 'lasting', battery: 'lasting' },
   sickness: { cure: 'harmless' },
 };
@@ -207,9 +210,12 @@ const BLOCK_RISK = {
   stat: 'expires', injury: 'expires', noise: 'expires', weather: 'expires', sickness: 'expires', mishap: 'expires', player_mod: 'expires', zombie_mod: 'expires',
   time: 'lasting', xp: 'lasting', world_mod: 'lasting', vehicle_mod: 'lasting',
   zombies: 'critical', last_chance: 'critical', helicopter: 'critical', fire: 'critical', hardcore: 'critical',
+  fire_ring: 'critical', challenge: 'expires', warp: 'expires', item_rain: 'harmless',
 };
 // Was der Schutz des Stream-Checks am Ende nicht zurücksetzt (Mod: protectOff)
-const NO_UNDO = { xp: true, world_mod: true, vehicle_mod: true, player_mod: { haircut: true, drop_shoes: true, drop_pants: true, drop_gloves: true, drop_watch: true, drop_hat: true }, zombie_mod: { outfit: true } };
+const NO_UNDO = { xp: true, vehicle_mod: true,
+  world_mod: { unlock_doors: true, campfire: true, tvs: true, windows_break: true, open_doors: true, lights_off: true, alarm: true, glass: true },
+  player_mod: { haircut: true, drop_shoes: true, drop_pants: true, drop_gloves: true, drop_watch: true, drop_hat: true }, zombie_mod: { outfit: true } };
 
 // Für den Effekt-Editor im Dashboard (rechnet dieselbe Klasse im Browser)
 export const RISK_TABLES = { kind: KIND_RISK, block: BLOCK_RISK, noUndo: NO_UNDO };
@@ -232,7 +238,7 @@ export function effectRisk(eff) {
 
 // Druck-Effekt im Sinne von "Tod nach Chaos-Effekt": was die Figur wirklich in Gefahr bringen kann
 // (Zombies, Anlocken, Feuer, Schaden, Hardcore). "Hose fallen lassen" oder eine Frisur zählen nicht.
-const LURES = { noise: true, helicopter: true, world_mod: { alarm: true, windows_break: true, tvs: true }, mishap: { shout: true }, player_mod: { shout_loop: true, cough: true } };
+const LURES = { noise: true, helicopter: true, challenge: true, world_mod: { alarm: true, windows_break: true, tvs: true }, mishap: { shout: true }, player_mod: { shout_loop: true, cough: true, stomp: true }, vehicle_mod: { alarm: true }, warp: { hop: true } };
 export function isPressureStep(game) {
   if (!game?.cmd) return false;
   if (blockRisk(game).risk === 'critical') return true;

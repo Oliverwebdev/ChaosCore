@@ -4827,7 +4827,7 @@ await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Pr
   yes(py.status === 0 && /PZ-LUA-OK/.test(out), out.slice(-1500));
   // Katalog: jede Zomboid-Aktion nutzt einen Baustein, den die Mod kennt
   const luaDir = path.join(ROOT, 'games', 'pz', 'mod', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore');
-  const lua = ['CCEffects.lua', 'CCMore.lua'].map((f) => fs.readFileSync(path.join(luaDir, f), 'utf8')).join('\n');
+  const lua = ['CCEffects.lua', 'CCMore.lua', 'CCWild.lua'].map((f) => fs.readFileSync(path.join(luaDir, f), 'utf8')).join('\n');
   const { PZ_BLOCKS } = await import('../src/games/pz-blocks.js');
   for (const b of Object.keys(PZ_BLOCKS)) yes(new RegExp(`B\\.${b} = function`).test(lua), `Baustein ${b} fehlt in der Mod`);
   const { withBalance } = await import('../src/games/pz-blocks.js');
@@ -4886,7 +4886,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     // Hilfe und Chaos: ab Werk "Beides für alle" - Kanalpunkte (Kern-Effekte) und Bits helfen und schaden
     eq(s1.game.directionMode, 'all', 'Vorgabe');
     const dirOnly = (l) => l.filter((a) => a.direction && !a.custom); // mitgelieferte Effekte
-    yes(dirOnly(s1.actions).length === 135 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
+    yes(dirOnly(s1.actions).length === 184 && dirOnly(s1.actions).every((a) => a.enabled === !!a.core) && dirOnly(s1.bitsActions).every((a) => a.enabled === !a.hardcore), 'ab Werk: Punkte Kern-Effekte beider Richtungen (Twitch-Grenze), Bits alles außer Hardcore');
     yes(rw('Besuch von hinten') && rw('Verband vom Chat'), 'Chaos- und Hilfe-Effekt als Belohnung angelegt');
     eq(dirOnly(s1.actions).filter((a) => a.enabled).length, 20, '20 Kern-Effekte ab Werk');
     let dr0 = (await api('pz/direction', { mode: 'points-help' })).json;
@@ -5250,7 +5250,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('pz/tests/world', { clear: true });
     // Bibliothek und Aufstellungen: Landkarte, aktuelle Auswahl speichern, Vorschau, anwenden (mit Twitch)
     const lib = (await api('library')).json;
-    yes(lib.sum.total >= 90 && lib.kinds.length === 6 && lib.cells.reduce((n, c) => n + c.total, 0) === lib.sum.total && lib.sum.pointsOn <= 50, JSON.stringify(lib.sum));
+    yes(lib.sum.total >= 90 && lib.kinds.length === 7 && lib.cells.reduce((n, c) => n + c.total, 0) === lib.sum.total && lib.sum.pointsOn <= 50, JSON.stringify(lib.sum));
     const onRows = lib.rows.filter((r) => r.kind === 'points' && r.enabled);
     const sv = (await api('lineup/save', { from: 'current', name: 'Testabend' })).json;
     yes(sv.ok && sv.lineup.points.length === onRows.length, JSON.stringify(sv).slice(0, 200));
@@ -5490,7 +5490,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('features', { set: { autoPause: true } }); await api('autopause', { graceSec: 30 });
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.6.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.7.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { actionsDefaultFile, actionsFile, activeProfile, bitsDefaultFile, bitsFile, ensureData, loadConfig, readJson, safeId, saveConfig } from './config.js';
 import { keyPolicy } from './config-settings.js';
 
-import { ACCESS_LEVELS } from './validate.js';
+import { ACCESS_LEVELS, EFFECT_GROUPS } from './validate.js';
 // title/prompt/flavor sind Zuschauer-
 // sichtbar (Twitch-Belohnungsname, Overlay-Meldung) - das sind Dateninhalte, keine normalen
 // UI-Strings, darum nicht über locale/*.json übersetzt, sondern direkt in den mitgelieferten
@@ -513,7 +513,7 @@ export function updateAction(kind, id, patch, profileId = 'cs2') {
   if (p.onDeath !== undefined) { if (p.onDeath === 'continue') a.onDeath = 'continue'; else delete a.onDeath; }
   if (p.direction !== undefined) { if (['help', 'harm'].includes(p.direction)) a.direction = p.direction; else delete a.direction; }
   if (p.sound !== undefined) { if (['none', 'alarm', 'heal', 'horde', 'chime', 'thunder', 'gift', 'drum'].includes(p.sound)) a.sound = p.sound; else delete a.sound; } // '' = Standard
-  if (p.group !== undefined) { if (['heal', 'gifts', 'zombies', 'body', 'world', 'show'].includes(p.group)) a.group = p.group; else delete a.group; } // '' = automatisch
+  if (p.group !== undefined) { if (EFFECT_GROUPS.includes(p.group)) a.group = p.group; else delete a.group; } // '' = automatisch
   if (p.game) {
     // Mod-Spiele: Baustein mit Werten (geprüft), ersetzt den Ablauf
     const g = gameBuilt(p.game, p.durationMs ?? a.effect?.durationMs ?? 3000);

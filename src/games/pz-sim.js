@@ -54,7 +54,7 @@ function freshState() {
 }
 
 export class PzSim extends EventEmitter {
-  constructor({ logger = console, stepMs = 1000, speed = 1, mod = '1.6.0' } = {}) {
+  constructor({ logger = console, stepMs = 1000, speed = 1, mod = '1.7.0' } = {}) {
     super();
     Object.assign(this, { logger, stepMs, speed, mod });
     this.sim = true;

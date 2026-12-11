@@ -2,7 +2,7 @@
 let rulesData = null;
 const RB_CAT = { help: 'Hilfe', light: 'Leichtes Chaos', chaos: 'Chaos', small: 'klein', medium: 'mittel', strong: 'stark' };
 const catName = (id) => tr(`dash.cat.${id}`, RB_CAT[id] || id);
-const RB_WK = [['heal', 'Heilung'], ['gifts', 'Geschenke'], ['zombies', 'Zombies'], ['body', 'Körper'], ['world', 'Welt'], ['show', 'Show']];
+const RB_WK = [['heal', 'Heilung'], ['trial', 'Mutproben'], ['gifts', 'Geschenke'], ['zombies', 'Zombies'], ['body', 'Körper'], ['world', 'Welt'], ['show', 'Show']];
 const RB_TIER = [['s', 'klein'], ['m', 'mittel'], ['l', 'groß'], ['xl', 'riesig']];
 
 async function loadRules() {

@@ -87,7 +87,7 @@ Signatur. Details in [SECURITY.md](SECURITY.md).
 |---|---|---|
 | **Wie Effekte ins Spiel kommen** | Simulierte Tastatur-/Mauseingaben über AutoHotkey, nur ins aktive Spielfenster | Eine kleine lokale Mod, die ChaosCore installiert (kein Workshop) und die nur geprüfte Bausteine ausführt |
 | **Spiel auslesen** | Valves offizielle Game State Integration | Herzschlag der Mod: Leben, Zombies in der Nähe, Überlebenszeit, Kills … |
-| **Effekte** | 23 fertige Effekte (WASD invertiert, Knife Time, Fadenkreuz riesig, Kauf-Sperre …) | 135 Kanalpunkte-Effekte und 135 Bits-Stufen (dazu 2 Hardcore auf Wunsch) — jeder Effekt **♥ hilft** oder **☠ macht Chaos** |
+| **Effekte** | 23 fertige Effekte (WASD invertiert, Knife Time, Fadenkreuz riesig, Kauf-Sperre …) | 184 Kanalpunkte-Effekte und 181 Bits-Stufen (dazu 2 Hardcore auf Wunsch) — jeder Effekt **♥ hilft** oder **☠ macht Chaos** |
 | **Statistik** | Session Stats mit Toden *durch Chaos* und Folter-Rangliste | Hilfe gegen Chaos, Helfer und Chaosstifter, was deine Figur erlebt hat, ein Nachruf pro Figur |
 
 Du wählst einmal deine Spiele; jedes hat eigene Kanalpunkte-Belohnungen und Bits-Stufen. Wechseln ist ein
@@ -107,7 +107,7 @@ Klick — ChaosCore löscht die Belohnungen des alten Spiels auf Twitch und legt
   Wer cheert, wählt einen Effekt genau, indem er ihn in der Nachricht nennt (*Cheer500 Hubschrauber*).
 - **Passt zu Twitchs Grenzen.** Twitch erlaubt 50 Belohnungen pro Kanal, deshalb schalten die Vorgaben bei
   Kanalpunkten 20 **Kern**-Effekte ein; die Karte **Twitch-Plätze** zeigt, was belegt und was frei ist.
-- **Über 130 Effekte** (Mod 1.6.0), viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
+- **Über 180 Effekte** (Mod 1.7.0), darunter eigene Erfindungen wie *Ring of Fire* (überlebe den Feuerkreis) und *Mutproben*, viele angelehnt an die MIT-lizenzierte Chaos Mod: *Schwarmgeist*,
   *Zombie-Hydra*, *Zombie-Regen*, Sprinter, Spiegelschaden, *Beweg dich oder blute*, Alarmanlage, platter
   Reifen — und zum Helfen *Erstarrt!*, *Zweiter Atem*, ein Schlüsselbund oder ein Lagerfeuer.
 - **Effekt-Baukasten ohne Code.** Einzelne Bausteine, **Kombis** (Lärm, 10 s später Zombies),

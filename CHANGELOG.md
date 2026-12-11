@@ -3,6 +3,26 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
+## Unreleased
+
+Zomboid mod 1.7.0. Tested against the Lua stand-in and mocked Twitch only; in-game acceptance:
+`docs/dev/INGAME-TESTPLAN.md`, section 12. The new effects are off for channel points (50 Twitch slots) and on for
+Bits (random effects are channel points only).
+
+### The crazy effect library (49 new effects)
+- New mod blocks: **ring of fire** (survive a circle of fire for 30 s to 10 min, optionally shrinking or with zombies
+  coming through the flames; outdoors only, never next to buildings, the inside is kept safe, everything goes out
+  at the end and on emergency stop), **dare** (kill X zombies in time / no hits / no running, with a reward or a
+  penalty), **warp** (jump to a free spot, emergency exit to a spot without zombies, rewind after X seconds) and
+  **item rain**.
+- New kinds: invisibility cloak, invincible, borrowed weapon (frying pan, spoon, plunger; your own weapon comes
+  back), butterfingers, elephant steps, piñata zombies, slow-motion and turbo zombies (speed restored from the
+  sandbox setting), strike (knock all down), fireworks (draws zombies away), sea of glass, car alarm, pit stop.
+- Crazy combos and gambles: Doomsday, Deal with the devil, Chaos roulette, Lucky bag, Trial by fate, Fake exit,
+  Zombie disco, Fire and ice, Phoenix and more.
+- Library: new kind "Dares" for ring-of-fire and dare effects.
+- Stream check ends every timed effect it started and puts the character back after a jump.
+
 ## 2.6.0 (beta)
 
 Published as a test release with Zomboid mod 1.6.0: everything here is tested against the Lua stand-in, the

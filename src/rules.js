@@ -12,7 +12,7 @@ export function normalizeScope(raw = {}) {
   return {
     direction: pick(raw.direction, ['help', 'harm']),
     category: typeof raw.category === 'string' && /^[\w-]{1,40}$/.test(raw.category) ? raw.category : null,
-    wk: pick(raw.wk, ['heal', 'gifts', 'zombies', 'body', 'world', 'show']),
+    wk: pick(raw.wk, ['heal', 'trial', 'gifts', 'zombies', 'body', 'world', 'show']),
     tier: pick(raw.tier, ['s', 'm', 'l', 'xl']),
     onlyEnabled: raw.onlyEnabled !== false,
     ids: Array.isArray(raw.ids) ? raw.ids.filter((x) => typeof x === 'string' && /^[\w.-]{1,80}$/.test(x)).slice(0, 400) : null,

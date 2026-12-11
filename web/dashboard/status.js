@@ -437,9 +437,9 @@ let fxFilter = 'all';
 const dirTag = (d) => el('span', { class: `tag dir ${d}` }, d === 'help' ? tr('dash.dirHelp', '♥ Hilfe') : tr('dash.dirHarm', '☠ Chaos'));
 // ---- Wirkungsarten (Spiele mit Mod): automatisch aus den Bausteinen, von Hand im Editor änderbar ----
 // Leiste "Art: Heilung 3/12 …" filtert zusätzlich zum Filter oben (beides muss passen).
-const WK = ['heal', 'gifts', 'zombies', 'body', 'world', 'show'];
-const WK_ICON = { heal: '✚', gifts: '🎁', zombies: '🧟', body: '♟', world: '☁', show: '★' };
-const wkLabel = (k) => tr('dash.wk_' + k, { heal: 'Heilung', gifts: 'Geschenke', zombies: 'Zombies', body: 'Körper', world: 'Welt', show: 'Show' }[k] || k);
+const WK = ['heal', 'trial', 'gifts', 'zombies', 'body', 'world', 'show'];
+const WK_ICON = { heal: '✚', trial: '🔥', gifts: '🎁', zombies: '🧟', body: '♟', world: '☁', show: '★' };
+const wkLabel = (k) => tr('dash.wk_' + k, { heal: 'Heilung', trial: 'Mutproben', gifts: 'Geschenke', zombies: 'Zombies', body: 'Körper', world: 'Welt', show: 'Show' }[k] || k);
 const wkTag = (a) => el('span', { class: `tag wk wk-${a.wk}`, title: a.groupSet ? tr('dash.wkManual', 'von Hand eingeordnet') : tr('dash.wkAuto', 'automatisch eingeordnet') }, `${WK_ICON[a.wk] || ''} ${wkLabel(a.wk)}`);
 let fxKind = 'all';
 function paintKinds(actions) {

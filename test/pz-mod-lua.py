@@ -247,7 +247,7 @@ g.MODDIR = MOD.replace("\\", "/")
 L.execute("MODDIR = '" + g.MODDIR + "'")
 L.execute(STUB)
 L.execute('package.path = MODDIR .. "/shared/?.lua;" .. MODDIR .. "/server/?.lua;" .. package.path')
-L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"; require "ChaosCore/CCMore"; require "ChaosCore/CCHud"')
+L.execute('require "ChaosCore/CCJson"; require "ChaosCore/CCBridge"; require "ChaosCore/CCEffects"; require "ChaosCore/CCTrack"; require "ChaosCore/CCMore"; require "ChaosCore/CCHud"; require "ChaosCore/CCWild"')
 
 fails = []
 def check(cond, msg):
@@ -278,7 +278,7 @@ write_cmds("S1", [{"seq": 1, "cmd": "message", "args": {"text": "alt"}}])
 tick()
 check(not results(), "altes Kommando wurde beim Start ausgeführt")
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.6.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
+check(st["mod"] == "1.7.0" and st["inGame"] and st["alive"] and st["hp"] == 80 and st["hours"] == 12.3 and st["kills"] == 42 and st["lcSurvived"] == 0, f"Herzschlag: {st}")
 
 # 2) Gegenstand mit Spendernamen
 write_cmds("S1", [{"seq": 2, "cmd": "give", "user": "Zuschauer123", "args": {"items": [["Base.NoSuch", "Base.Axe"]], "name": "{user}s Axt"}}])
@@ -410,7 +410,7 @@ def run(cmd, args):
     return results().get(seq[0])
 write_cmds("S3", []); tick()
 st = json.loads(py_read("chaoscore_status.json"))
-check(st["mod"] == "1.6.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
+check(st["mod"] == "1.7.0" and "weather" in st["blocks"] and "hardcore" in st["blocks"], f"Version und Bausteinliste im Herzschlag: {st.get('mod')} {st.get('blocks')}")
 r = run("noise", {"radius": 30, "volume": 80, "sound": ["NoSuchSound", "CarAlarm"]})
 check(r and r["ok"] and r["info"]["sound"] == "CarAlarm", f"Lärm mit echtem Sound (erster bekannter Name): {r}")
 r = run("noise", {"radius": 30, "sound": ["Nope"]})
@@ -860,6 +860,199 @@ L.execute("function getCore() return { getGameVersion = function() return setmet
 tick(3.5)
 b = beat()
 check(b.get("gameVersion") == "42.21.0", f"Spielversion im Herzschlag: {b.get('gameVersion')}")
+
+# ---------------------------------------------------------------- ab 1.7.0: Feuerring, Mutprobe, Versetzen, Gegenstandsregen, neue Arten
+py_write("chaoscore_cmd.json", json.dumps({"v": 1, "session": "S11", "opts": {}, "list": []})); tick(1.1)
+L.execute("""health = 80; for _, z in ipairs(zombies) do z.dead = true end; outside = true; sqBuilding = nil
+here = { isOutside = function() return outside ~= false end, getBuilding = function() return sqBuilding end, AddWorldInventoryItem = function(_, it) log.ground[#log.ground + 1] = it end }
+function player:getCurrentSquare() return here end
+log.stopFire = 0; sq.stopFire = function() log.stopFire = log.stopFire + 1 end
+log.fires = {}""")
+def runW(cmd, args):
+    return runS(cmd, args, session="S11")
+# Feuerring: Gnadenregel, nur draußen, nicht an Gebäuden, Ring brennt, Ende löscht, Überlebt-Meldung
+L.execute("health = 20")
+r = runW("fire_ring", {"radius": 6, "seconds": 60})
+check(r and r["err"] == "mercy", f"Feuerring: Gnadenregel: {r}")
+L.execute("health = 80; outside = false")
+r = runW("fire_ring", {"radius": 6, "seconds": 60})
+check(r and r["err"] == "busy" and "draußen" in r.get("msg", ""), f"Feuerring nur draußen: {r}")
+L.execute("outside = true; sqBuilding = building")
+r = runW("fire_ring", {"radius": 6, "seconds": 60})
+check(r and r["err"] == "busy", f"Feuerring nie an Gebäuden: {r}")
+L.execute("sqBuilding = nil; here.getBuilding = function() return nil end; sq.getBuilding = function() return nil end")
+r = runW("fire_ring", {"radius": 6, "seconds": 60, "zombies": 3, "maxActive": 20})
+nf = len(L.eval("log.fires"))
+check(r and r["ok"] and r["info"]["tiles"] >= 30 and nf >= 30 and r["info"]["zombies"] == 3, f"Feuerring brennt: {r} Feuer={nf}")
+r2 = runW("fire_ring", {"radius": 6, "seconds": 60})
+check(r2 and r2["err"] == "busy", f"zweiter Feuerring abgelehnt: {r2}")
+tick(5, 2)
+check(len(L.eval("log.fires")) > nf, "erloschene Ringfelder werden neu entzündet")
+L.execute("log.halo = {}")
+tick(30, 2)
+halo = list(L.eval("log.halo").values())
+check(L.eval("ChaosCore.ticks.fire_ring") is None and "Feuerring überlebt!" in halo and L.eval("log.stopFire") > 0, f"Feuerring endet, löscht und meldet: {halo}")
+# Not-Aus löscht den Ring, keine Überlebt-Meldung
+for _, z in enumerate([0]): pass
+L.execute("for _, z in ipairs(zombies) do z.dead = true end; log.halo = {}; log.stopFire = 0")
+r = runW("fire_ring", {"radius": 4, "seconds": 120, "shrink": True, "minRadius": 3})
+check(r and r["ok"] and r["info"]["minRadius"] == 3, f"schrumpfender Ring: {r}")
+runW("stop", {})
+halo = list(L.eval("log.halo").values())
+check(L.eval("ChaosCore.ticks.fire_ring") is None and L.eval("log.stopFire") > 0 and "Feuerring überlebt!" not in halo, f"Not-Aus löscht den Ring: {halo}")
+# Stream-Check: Ringfeuer wird vorgemerkt und am Ende gelöscht, der Ring-Timer endet mit dem Schutz
+runW("protect", {"on": True, "maxSec": 600})
+r = runW("fire_ring", {"radius": 5, "seconds": 300})
+check(r and r["ok"] and L.eval("#ChaosCore.protect.fires") > 0, f"Ring im Stream-Check vorgemerkt: {r}")
+r = runW("protect", {"on": False})
+check(r and r["ok"] and r["info"]["fires"] > 0 and r["info"]["ended"] >= 1 and L.eval("ChaosCore.ticks.fire_ring") is None, f"Stream-Check räumt den Ring ab: {r}")
+
+# Versetzen: Sprung, nie im Auto, Zurückspulen, Not-Aus bricht Zurückspulen ab, Stream-Check stellt den Platz wieder her
+L.execute("""function player:setX(v) px = v end
+function player:setY(v) py = v end
+function player:setZ(v) end
+function player:setLx(v) end; function player:setLy(v) end; function player:setLz(v) end
+function player:setCurrent() end""")
+L.execute("inCar = {}")
+r = runW("warp", {"kind": "hop"})
+check(r and r["err"] == "busy", f"kein Sprung im Auto: {r}")
+L.execute("inCar = nil; px, py = 100, 100")
+r = runW("warp", {"kind": "hop", "minDist": 6, "maxDist": 10})
+d = ((L.eval("px") - 100) ** 2 + (L.eval("py") - 100) ** 2) ** 0.5
+check(r and r["ok"] and 5 <= d <= 11.5, f"Sprung 6-10 Felder: {r} d={d}")
+L.execute("px, py = 100, 100")
+r = runW("warp", {"kind": "rewind", "seconds": 10})
+L.execute("px, py = 140, 140")
+tick(11, 1)
+check(r and r["ok"] and abs(L.eval("px") - 100.5) < 0.01, f"Zurückgespult: {r} px={L.eval('px')}")
+r = runW("warp", {"kind": "rewind", "seconds": 10})
+L.execute("px, py = 150, 150")
+runW("stop", {})
+tick(11, 1)
+check(L.eval("px") == 150, "Not-Aus: kein Zurückspulen")
+L.execute("px, py = 100, 100")
+runW("protect", {"on": True, "maxSec": 600})
+runW("warp", {"kind": "hop"})
+r = runW("protect", {"on": False})
+check(r and r["info"].get("moved") and abs(L.eval("px") - 100.5) < 0.01, f"Stream-Check: zurück an den Anfangsplatz: {r}")
+L.execute("health = 20")
+r = runW("warp", {"kind": "hop", "escape": True})
+check(r and r["ok"] and r["info"]["escape"], f"Notausgang ohne Gnadenregel: {r}")
+L.execute("health = 80")
+
+# Gegenstandsregen: nach und nach, mit Spendernamen, unbekannte Gegenstände -> item
+L.execute("log.ground = {}; log.groundNames = {}")
+r = runW("item_rain", {"items": [["Base.Nope"]]})
+check(r and r["err"] == "item", f"Regen ohne Gegenstand: {r}")
+r = runW("item_rain", {"items": [["Base.Axe"]], "count": 6, "seconds": 3, "name": "{user}s Axt"})
+tick(0.5, 12)
+check(r and r["ok"] and len(L.eval("log.ground")) == 6 and L.eval("log.groundNames[1]") == "Fans Axt", f"Gegenstandsregen: {r} {len(L.eval('log.ground'))}")
+
+# Mutprobe: Kills geschafft -> Belohnung; Pazifist verletzt -> Panik; Lärm-Strafe mit Gnadenregel
+L.execute("inv.items = {}; zMine = { getAttackedBy = function() return player end }")
+hooksBefore = (L.eval("Events.OnZombieDead.count()"), L.eval("Events.OnWeaponHitCharacter.count()"))
+r = runW("challenge", {"kind": "kills", "goal": 3, "seconds": 60, "items": [["Base.Bandage"]], "name": "{user}s Preis"})
+check(r and r["ok"], f"Mutprobe gestartet: {r}")
+r2 = runW("challenge", {"kind": "quiet", "seconds": 60})
+check(r2 and r2["err"] == "busy", f"nur eine Mutprobe: {r2}")
+L.execute("for i = 1, 3 do Events.OnZombieDead.fire(zMine) end")
+tick(0.5)
+check(L.eval("ChaosCore.ticks.challenge") is None and L.eval("inv.items[#inv.items] and inv.items[#inv.items].full") == "Base.Bandage" and L.eval("ChaosCore.counts.chWon") == 1, "Mutprobe geschafft: Belohnung")
+check((L.eval("Events.OnZombieDead.count()"), L.eval("Events.OnWeaponHitCharacter.count()")) == hooksBefore, "Ereignisse wieder abgemeldet")
+L.execute("player:getStats():set(CharacterStat.PANIC, 0)")
+r = runW("challenge", {"kind": "pacifist", "seconds": 60, "penalty": "panic"})
+L.execute("Events.OnWeaponHitCharacter.fire(player, {})")
+tick(0.5)
+check(L.eval("ChaosCore.counts.chLost") == 1 and L.eval("statsByName('PANIC')") > 0, "Pazifist: Schlag -> Panik")
+L.execute("log.sounds = {}; health = 20")
+r = runW("challenge", {"kind": "kills", "goal": 2, "seconds": 15, "penalty": "noise"})
+tick(16, 1)
+check(L.eval("#log.sounds") == 0 and L.eval("ChaosCore.counts.chLost") == 2, "Lärm-Strafe fällt bei Gnade aus")
+L.execute("health = 80")
+L.execute("allowRun = true; function player:isRunning() return true end; function player:isSprinting() return false end")
+r = runW("challenge", {"kind": "quiet", "seconds": 30, "penalty": "none"})
+tick(0.5)
+check(L.eval("ChaosCore.counts.chLost") == 3, "Schleichmission: Rennen -> verloren")
+L.execute("function player:isRunning() return false end")
+r = runW("challenge", {"kind": "quiet", "seconds": 15, "rewardHeal": 10, "penalty": "none"})
+L.execute("health = 50")
+tick(16, 1)
+check(L.eval("ChaosCore.counts.chWon") == 2 and L.eval("health") == 60, f"Schleichmission geschafft: +10 Gesundheit ({L.eval('health')})")
+
+# Figur: Tarnkappe, Unverwundbar (schaltet den Stream-Check-Schutz nicht ab), Leihwaffe, Butterfinger, Stampfen
+L.execute("function player:setGhostMode(b) self.ghost = b end")
+r = runW("player_mod", {"kind": "invisible", "seconds": 10})
+check(r and r["ok"] and L.eval("player.ghost") is True and L.eval("player.md.ChaosCoreGhost") is True, f"Tarnkappe an: {r}")
+tick(11, 1)
+check(L.eval("player.ghost") is False and L.eval("player.md.ChaosCoreGhost") is None, "Tarnkappe aus")
+r = runW("player_mod", {"kind": "invincible", "seconds": 10})
+check(r and r["ok"] and L.eval("player.god") is True, f"Unverwundbar: {r}")
+tick(11, 1)
+check(L.eval("player.god") is False, "Unverwundbar endet")
+runW("protect", {"on": True, "maxSec": 600})
+runW("player_mod", {"kind": "invincible", "seconds": 10})
+tick(11, 1)
+check(L.eval("player.god") is True, "Unverwundbar-Ende lässt den Stream-Check-Schutz an")
+runW("protect", {"on": False})
+check(L.eval("player.god") is False, "Schutz aus")
+L.execute("""KNOWN['Base.Pan'] = true
+inv.items = {}
+orig = inv:AddItem('Base.Axe'); function orig:isTwoHandWeapon() return true end
+hand = orig; second = orig
+function player:getSecondaryHandItem() return second end
+function player:setSecondaryHandItem(it) second = it end
+function player:setPrimaryHandItem(it) hand = it end
+inv.contains = function(self, it) for _, x in ipairs(self.items) do if x == it then return true end end return false end""")
+r = runW("player_mod", {"kind": "weapon_swap", "seconds": 10, "items": [["Base.Pan"]]})
+check(r and r["ok"] and L.eval("hand.full") == "Base.Pan" and L.eval("second") is None, f"Leihwaffe in der Hand: {r}")
+tick(11, 1)
+check(L.eval("hand == orig") and L.eval("second == orig") and not any(it.full == "Base.Pan" for it in L.eval("inv.items").values()), "eigene Waffe zurück, Leihwaffe weg")
+L.execute("log.sounds = {}; px, py = 100, 100")
+r = runW("player_mod", {"kind": "stomp", "seconds": 10})
+L.execute("px = 105"); tick(2.1, 1)
+L.execute("px = 105"); tick(2.1, 1)
+check(r and r["ok"] and L.eval("#log.sounds") == 1, f"Stampfen nur beim Gehen laut: {L.eval('#log.sounds')}")
+runW("stop", {})
+
+# Zombies: Piñata, Zeitlupe/Turbo mit Rücksetzen auf das Spieltempo, Umwerfen
+L.execute("for _, z in ipairs(zombies) do z.dead = true end; health = 80")
+L.execute("addZombiesInOutfit(102, 100, 0, 3, nil, 50); for _, z in ipairs(zombies) do function z:setKnockedDown(b) self.down = b end end; SandboxVars = { ZombieLore = { Speed = 3 } }")
+r = runW("zombie_mod", {"kind": "knockdown", "radius": 10})
+check(r and r["ok"] and r["info"]["zombies"] == 3, f"Strike: {r}")
+r = runW("zombie_mod", {"kind": "sprint", "seconds": 10, "radius": 10})
+tick(1.1)
+check(r and r["ok"] and all((z.speed == 1) for z in L.eval("zombies").values() if not z.dead), "Turbo: Zombies rennen")
+tick(11, 1)
+check(all((z.speed == 3) for z in L.eval("zombies").values() if not z.dead), "Turbo endet: Tempo laut Spieleinstellung")
+r = runW("zombie_mod", {"kind": "pinata", "seconds": 10, "items": [["Base.Axe"]]})
+L.execute("_pz = zombies[#zombies]; Events.OnZombieDead.fire(_pz)")
+check(r and r["ok"] and L.eval("_pz.inv[1]") == "Base.Axe", "Piñata lässt Gegenstand fallen")
+runW("stop", {})
+
+# Welt: Feuerwerk weit weg (lockt weg), Scherben; Fahrzeug: Alarm (Gnadenregel), Boxenstopp
+L.execute("log.sounds = {}; log.lightning = 0")
+r = runW("world_mod", {"kind": "fireworks", "max": 3, "radius": 20})
+tick(1.6, 4)
+check(r and r["ok"] and L.eval("#log.sounds") == 3, f"Feuerwerk: {r} {L.eval('#log.sounds')}")
+L.execute("log.glass = 0")
+r = runW("world_mod", {"kind": "glass", "radius": 4, "max": 5})
+check(r and r["ok"] and L.eval("log.glass") == 5, f"Scherben: {r}")
+L.execute("""car = { _cls = 'BaseVehicle', alarmed = false }
+function car:getX() return 103 end; function car:getY() return 100 end; function car:getZ() return 0 end
+function car:setAlarmed(b) self.alarmed = b end; function car:triggerAlarm() self.alarm = true end
+function car:repair() self.repaired = true end; function car:updatePartStats() end
+vehicles = { car }""")
+L.execute("health = 20")
+r = runW("vehicle_mod", {"kind": "alarm"})
+check(r and r["err"] == "mercy", f"Autoalarm: Gnadenregel: {r}")
+L.execute("health = 80; log.sounds = {}")
+r = runW("vehicle_mod", {"kind": "alarm"})
+check(r and r["ok"] and L.eval("car.alarm") is True and L.eval("#log.sounds") == 1, f"Autoalarm: {r}")
+r = runW("vehicle_mod", {"kind": "repair"})
+check(r and r["ok"] and L.eval("car.repaired") is True, f"Boxenstopp: {r}")
+L.execute("vehicles = {}")
+tick(3.5)
+check("fire_ring" in beat()["blocks"] and "challenge" in beat()["blocks"], "neue Bausteine im Herzschlag")
 
 if fails:
     print("PZ-LUA-FAIL")
