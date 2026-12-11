@@ -60,10 +60,10 @@ No Git, no commands — just click the big download button at the top.
 
 Prefer no installer? Grab the `portable.zip`, unzip it and start the `.exe`.
 
-> **Early access:** ChaosCore is in active development (current: **2.5 beta**). CS2 has been tested live in
+> **Early access:** ChaosCore is in active development (current: **2.6 beta**). CS2 has been tested live in
 > CS2 and OBS on Windows. For Project Zomboid the real mod code runs in automated tests against a simulated game;
 > the in-game acceptance on Windows is tracked in [TEST_STATUS](docs/dev/TEST_STATUS.md). The newest features
-> (overlay studio, player HUD, effect tests, post-stream review, stream recipes, viewer page) are tested against a simulated game and a simulated Twitch so far.
+> (situation view, viewer legends, rescue call, items with a story, overlay studio, player HUD, effect tests, post-stream review) are tested against a simulated game and a simulated Twitch so far.
 > Expect rough edges — [bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) are very
 > welcome. Windows SmartScreen may warn because the installer isn't code-signed yet (see below).
 
@@ -85,7 +85,7 @@ checked by ChaosCore itself, checksum and signature. Details in [SECURITY.md](SE
 |---|---|---|
 | **How effects reach the game** | Simulated keyboard/mouse input via AutoHotkey, only into the focused game window | A small local mod installed by ChaosCore (no Workshop) that runs vetted building blocks |
 | **Reading the game** | Valve's official Game State Integration | The mod's heartbeat: health, nearby zombies, time survived, kills … |
-| **Effects** | 23 ready-made effects (WASD inverted, Knife Time, Huge Crosshair, Buy Lock …) | 95 channel point effects and 95 Bits tiers (plus 2 opt-in Hardcore) — every effect either **♥ helps** or **☠ causes chaos** |
+| **Effects** | 23 ready-made effects (WASD inverted, Knife Time, Huge Crosshair, Buy Lock …) | 135 channel point effects and 135 Bits tiers (plus 2 opt-in Hardcore) — every effect either **♥ helps** or **☠ causes chaos** |
 | **Statistics** | Session stats with deaths *by chaos* and a torture leaderboard | Help vs. chaos, helpers and troublemakers, what your character went through, an obituary per character |
 
 You pick your games once; each has its own channel point rewards and Bits tiers. Switching is one click —
@@ -105,7 +105,7 @@ ChaosCore removes the old game's rewards on Twitch and creates the new game's.
   exact effect by naming it in their message (*Cheer500 Helicopter*).
 - **Built for Twitch's limits.** Twitch allows 50 rewards per channel, so presets switch on 20 **core**
   effects for channel points; the **Twitch slots** card shows what's used and what's free.
-- **Over 90 effects** (mod 1.5.0), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
+- **Over 130 effects** (mod 1.6.0), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
   *Zombie Rain*, sprinters, mirror damage, *Move or Bleed*, house alarm, flat tire — and on the helpful side
   *Freeze!*, *Second Wind*, a key ring or a campfire.
 - **Effect builder without code.** Single blocks, **combos** (noise, then zombies 10 s later), **random pools**
@@ -239,6 +239,7 @@ Guides (German): quick start in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), every 
 - [x] 2.3 (beta, first release since 2.0, includes 2.1 and 2.2): reliability work (refunds, Twitch outages, mod restarts), redemption history, Zomboid scenes, helpers vs. chaos, survival chronicle, donor traces
 - [x] 2.4 (beta, test release, mod 1.5.0): player HUD and simulator, effect tests per effect, library with line-ups and rotation, rules with undo, live cockpit, info banner and chat in the overlay, chat and moderator commands, auto-pause, new community goal kinds — tested against a simulated game, the in-game test is still open
 - [x] 2.5 (beta, test release, mod 1.5.0): overlay studio, effect banner with descriptions, built-in Twitch app, simple view and search, post-stream review, stream recipes, viewer page, performance view, language switch, Bits effects picked by name, better defaults for new installs — tested against simulated Twitch and game, the in-game test is still open
+- [x] 2.6 (beta, test release, mod 1.6.0): safer stream check on your real save (risk class per effect), situation view (calm, tense, critical), viewer legends, rescue call, items with a story, sound per effect, effect kinds and slot plan, builder with "if … then … else", my layouts, one-click signing, 40 new Zomboid effects — tested against the Lua stand-in, simulated game and mocked Twitch, the in-game test is still open
 - [ ] More games
 - [ ] Code-signed installer
 

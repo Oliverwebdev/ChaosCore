@@ -1,6 +1,6 @@
 # Ingame-Testplan
 
-Abnahme auf dem echten Windows-PC. Gilt für die nächste Version nach 2.5.0-beta.1 (Mod ab 1.5.0). Was die
+Abnahme auf dem echten Windows-PC. Gilt für 2.6.0-beta.1 (Mod 1.6.0) und die Versionen davor ab 2.4 (Mod ab 1.5.0). Was die
 automatischen Tests nicht können: echtes Project Zomboid (Build 42), echtes CS2, AutoHotkey, DPAPI, NSIS-Installer.
 
 Ergebnis je Zeile in die Spalte **Ergebnis** eintragen (`ok`, `Fehler: …`, `nicht geprüft`) und am Ende in

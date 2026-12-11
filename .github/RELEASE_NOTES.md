@@ -1,9 +1,23 @@
-**ChaosCore 2.5 beta — an overlay studio, setup without your own Twitch app, and a look back after every stream.**
+**ChaosCore 2.6 beta — the world remembers: a situation view, viewer legends, a rescue call and 40 new Zomboid effects.**
 *Deutsch weiter unten.*
 
-> **Test release (beta):** everything new in 2.5 is tested against a simulated game and mocked Twitch, not yet in the real game. Please report anything odd. Windows SmartScreen may warn because the installer isn't code-signed yet ("More info" → "Run anyway"). The Zomboid mod stays at **1.5.0**, and existing installs keep their settings.
+> **Test release (beta):** everything new in 2.6 is tested against a stand-in for the game's Lua, a simulated game and mocked Twitch, not yet in the real game. Please report anything odd. Windows SmartScreen may warn because the installer isn't code-signed yet ("More info" → "Run anyway"). The Zomboid mod moves to **1.6.0**: ChaosCore marks the old mod under Settings → Games → Project Zomboid, one click installs the new one (with Zomboid closed). Existing installs keep their settings.
 
-### New in 2.5
+### New in 2.6
+- **Safer on your real save:** the stream check on an existing save skips effects it cannot undo; every effect carries a risk class, shown in the library and the editor. The fake bite never cures a real infection, the mercy rule stays on when health or nearby zombies cannot be read, and a crash never refunds an effect the game already confirmed.
+- **Situation view:** calm, tense or critical, decided by fixed rules and never "calm" with missing values. In a critical moment the effect banner shows only help; optional as an overlay window and a chat line.
+- **Viewer legends:** lifesaver, nemesis, regular, guardian, troublemaker and patron, with `!legend` in chat.
+- **Rescue call** (off by default): when it turns critical, viewers get a countdown to redeem help together; success queues a rescue effect.
+- **Items with a story:** a dedicated item counts the zombies it kills; milestones and the moment it breaks show in the overlay and chat.
+- **Sound per effect** with built-in tones and an overlay volume slider.
+- **Overview and builder:** effect kinds as filter chips, a slot plan for the 50 Twitch rewards, a rotation that mixes kinds, and combo steps with "if … then … else".
+- **40 new Zomboid effects** (ideas from the MIT-licensed Chaos Mod), from batteries, a katana and supply drops to wobbly legs, engine trouble and a night blackout. Off for channel points (50 Twitch slots), on for Bits.
+- **My layouts:** save the overlay look under a name and switch between up to 12.
+- **Adjustable thresholds** for legend titles, item milestones and situation levels.
+- **Experimental, off by default:** AI phrases the situation line from facts only, with a fallback to the template.
+
+### Also new since 2.0
+#### 2.5
 - **Overlay studio:** blocks on the left, the real overlay with sample data on a 16:9 stage, every setting of the selected block next to it. The effect banner now shows descriptions, the HUD comes in layers.
 - **Built-in Twitch app:** setup no longer asks you to register your own Twitch app; sign in and go. Switching apps moves your existing rewards along.
 - **Simple view and search:** "Simple" shows only what you need for a stream, Ctrl+K finds every setting.
@@ -15,7 +29,6 @@
 - **Better defaults for new installs:** 20 core effects in both directions and all Bits tiers, banner and HUD on, chat answers to `!wie`/`!effekte` work out of the box, custom chat texts.
 - **Fixes:** setup no longer skips consent and game choice, correct Twitch permission text, a clearer Valve note for CS2.
 
-### Also new since 2.0
 #### 2.4
 - **Player HUD (Zomboid, mod 1.5.0):** health, moodles, wounds per body part, infection, hands, load and weather in the overlay — little permanent, more on demand; `!figur` and `!akte` for viewers. Two looks: calm and Zomboid.
 - **Simulator:** an invented game run to set up overlay, HUD and effects without starting the game.
@@ -55,11 +68,25 @@ All changes: [CHANGELOG.md](https://github.com/Oliverwebdev/ChaosCore/blob/main/
 
 ---
 
-**ChaosCore 2.5 Beta — Overlay-Studio, Einrichtung ohne eigene Twitch-App und ein Rückblick nach jedem Stream.**
+**ChaosCore 2.6 Beta — Die Welt erinnert sich: Lagebild, Zuschauer-Legenden, Rettungsruf und 40 neue Zomboid-Effekte.**
 
-> **Test-Release (Beta):** Alles Neue in 2.5 ist gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet, noch nicht im echten Spiel. Bitte alles Merkwürdige melden. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Die Zomboid-Mod bleibt bei **1.5.0**, bestehende Installationen behalten ihre Einstellungen.
+> **Test-Release (Beta):** Alles Neue in 2.6 ist gegen einen Nachbau der Spiel-Lua, ein simuliertes Spiel und ein nachgebautes Twitch getestet, noch nicht im echten Spiel. Bitte alles Merkwürdige melden. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Die Zomboid-Mod springt auf **1.6.0**: ChaosCore markiert die alte Mod unter Einstellungen → Spiele → Project Zomboid, ein Klick installiert die neue (bei geschlossenem Zomboid). Bestehende Installationen behalten ihre Einstellungen.
 
-### Neu in 2.5
+### Neu in 2.6
+- **Sicherer im echten Spielstand:** Der Stream-Check in einem bestehenden Spielstand überspringt Effekte, die er nicht rückgängig machen kann; jeder Effekt hat eine Risikoklasse, sichtbar in Bibliothek und Editor. Der Fake-Biss heilt nie eine echte Infektion, die Gnadenregel bleibt an, wenn Gesundheit oder Zombies in der Nähe nicht lesbar sind, und nach einem Absturz wird kein Effekt erstattet, den das Spiel schon bestätigt hat.
+- **Lagebild:** ruhig, angespannt oder kritisch nach festen Regeln, nie „ruhig“ bei fehlenden Werten. In kritischen Momenten zeigt das Effekt-Banner nur Hilfe; wahlweise als Overlay-Fenster und Chatzeile.
+- **Zuschauer-Legenden:** Lebensretter, Nemesis, Stammgast, Schutzengel, Chaosstifter und Gönner, mit `!legende` im Chat.
+- **Rettungsruf** (ab Werk aus): Wird es kritisch, haben Zuschauer einen Countdown, um gemeinsam Hilfe einzulösen; klappt es, folgt ein Rettungseffekt.
+- **Gegenstände mit Geschichte:** Ein gewidmeter Gegenstand zählt die Zombies, die er erledigt; Meilensteine und sein Zerbrechen erscheinen in Overlay und Chat.
+- **Sound je Effekt** mit eingebauten Tönen und einem Lautstärkeregler im Overlay.
+- **Übersicht und Baukasten:** Effekt-Arten als Filter, ein Platzplan für die 50 Twitch-Belohnungen, eine Rotation, die Arten mischt, und Kombi-Schritte mit „wenn … dann … sonst“.
+- **40 neue Zomboid-Effekte** (Ideen aus der MIT-lizenzierten Chaos Mod), von Batterien, Katana und Versorgungsabwürfen bis zu Wackelbeinen, Motorschaden und nächtlichem Stromausfall. Für Kanalpunkte ab Werk aus (50 Twitch-Plätze), für Bits an.
+- **Meine Layouts:** den Overlay-Look unter einem Namen speichern und zwischen bis zu 12 wechseln.
+- **Einstellbare Schwellen** für Legenden-Titel, Meilensteine und Lagestufen.
+- **Experimentell, ab Werk aus:** KI formuliert die Lagezeile nur aus Fakten, mit Rückfall auf die Vorlage.
+
+### Außerdem neu seit 2.0
+#### 2.5
 - **Overlay-Studio:** Bausteine links, das echte Overlay mit Beispieldaten auf einer 16:9-Bühne, alle Einstellungen des gewählten Bausteins daneben. Das Effekt-Banner zeigt jetzt Beschreibungen, das HUD kommt in Ebenen.
 - **Eingebaute Twitch-App:** Die Einrichtung verlangt keine eigene Twitch-App mehr, anmelden und los. Beim Wechsel ziehen deine Belohnungen mit um.
 - **Ansicht Einfach und Suche:** „Einfach“ zeigt nur, was du für den Stream brauchst, Strg+K findet jede Einstellung.
@@ -71,7 +98,6 @@ All changes: [CHANGELOG.md](https://github.com/Oliverwebdev/ChaosCore/blob/main/
 - **Bessere Werte für neue Installationen:** 20 Kern-Effekte in beide Richtungen und alle Bits-Stufen, Banner und HUD an, Chat-Antworten auf `!wie`/`!effekte` funktionieren ab Werk, eigene Chat-Texte.
 - **Korrekturen:** Die Einrichtung überspringt Zustimmung und Spielauswahl nicht mehr, richtiger Text zu den Twitch-Rechten, klarerer Valve-Hinweis für CS2.
 
-### Außerdem neu seit 2.0
 #### 2.4
 - **Spieler-HUD (Zomboid, Mod 1.5.0):** Gesundheit, Moodles, Wunden je Körperstelle, Infektion, Hände, Beladung und Wetter im Overlay — wenig dauerhaft, mehr bei Bedarf; `!figur` und `!akte` für Zuschauer. Zwei Looks: ruhig und Zomboid.
 - **Simulator:** ein erfundener Spielverlauf, um Overlay, HUD und Effekte ohne laufendes Spiel einzurichten.
@@ -84,7 +110,6 @@ All changes: [CHANGELOG.md](https://github.com/Oliverwebdev/ChaosCore/blob/main/
 - **Community-Ziele:** Gemeinsam, Sprint und Tauziehen; Belohnung Effekt, Salve aus 3 oder Ehrung.
 - **Fremde Belohnungen übernehmen** als ChaosCore-Effekt, und ein OBS-Reiter, der erklärt, wozu die Verbindung da ist.
 
-#### 2.1 bis 2.3
 #### 2.3
 - **Szenen:** Jeder Effekt kann zur kurzen Abfolge werden: Warnung mit Countdown in Overlay, Chat und Spiel, der Effekt, ein optionales Nachspiel und ein Aufräumen, das immer läuft. Überspringst du während der Warnung, bekommt der Zuschauer seine Punkte zurück.
 - **Helfer gegen Chaos** (ab Werk aus): Helfer sammeln gemeinsam Punkte; mit genug Punkten trifft der nächste Chaos-Effekt eine Stufe sanfter.

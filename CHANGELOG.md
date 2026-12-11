@@ -3,10 +3,12 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
-## Unreleased (in PR #11, mod 1.6.0)
+## 2.6.0 (beta)
 
-Everything here is tested against the Lua stand-in, the simulator and mocked Twitch only. In-game acceptance:
-`docs/dev/INGAME-TESTPLAN.md`, sections 10 and 11.
+Published as a test release with Zomboid mod 1.6.0: everything here is tested against the Lua stand-in, the
+simulator and mocked Twitch only, not yet in the real game. Existing installs keep their settings; the new effects
+are off for channel points (50 Twitch slots) and on for Bits. In-game acceptance: `docs/dev/INGAME-TESTPLAN.md`,
+sections 10 and 11.
 
 ### Safety of the real save
 - Stream check on an existing save skips effects it cannot undo (environment, vehicle damage, dropped clothes,
