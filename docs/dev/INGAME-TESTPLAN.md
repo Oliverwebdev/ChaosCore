@@ -1,6 +1,6 @@
 # Ingame-Testplan
 
-Abnahme auf dem echten Windows-PC. Gilt für 2.6.0-beta.1 (Mod 1.6.0) und die Versionen davor ab 2.4 (Mod ab 1.5.0). Was die
+Abnahme auf dem echten Windows-PC. Gilt für 2.6.0-beta.1 (Mod 1.6.0, Abschnitt 12: Mod 1.7.0) und die Versionen davor ab 2.4 (Mod ab 1.5.0). Was die
 automatischen Tests nicht können: echtes Project Zomboid (Build 42), echtes CS2, AutoHotkey, DPAPI, NSIS-Installer.
 
 Ergebnis je Zeile in die Spalte **Ergebnis** eintragen (`ok`, `Fehler: …`, `nicht geprüft`) und am Ende in
@@ -236,3 +236,35 @@ ist bisher nur gegen die Lua-Attrappe, den Simulator und das nachgebaute Twitch 
 | 11.18 | Lagebild: „Kritisch ab“ auf 3 stellen, in einen Kampf gehen | Kritisch kommt früher als vorher | |
 | 11.19 | Die 23 Effekte der zweiten Runde per Bits-Simulation auslösen (vor allem Katana, Molotow, Munition, Sanitäts- und Militärabwurf, Steinzeit-Set, Angel-Set) | Alle Gegenstände kommen an; fehlt eine ID in der Spielversion, wird sauber erstattet (dann melden) | |
 | 11.20 | Mütze weg, Handschuhe weg, Uhr weg, Schuhe weg mit angezogener Kleidung | Stück liegt am Boden (prüft auch die neuen ItemBodyLocation-Konstanten); im Stream-Check auf eigener Testwelt am Ende wieder angezogen | |
+
+## 12. Verrückte Effekte-Bibliothek (Mod 1.7.0)
+
+Mod vorher neu installieren (Einstellungen → Project Zomboid → „Neu installieren“, Zomboid geschlossen). Alles hier ist
+nur gegen die Lua-Attrappe (`test/pz-mod-lua.py`) und das nachgebaute Twitch getestet. Unsicher sind vor allem echte
+Spiel-Funktionen, die die Attrappe nur nachahmt: Feuer (`IsoFireManager.StartFire`, `stopFire`, Erkennen per `IsoFire`),
+Teleport (`setX/setY/setLx/setLy`), `setGhostMode`, `doZombieSpeed`, `BaseVehicle:triggerAlarm/repair`. Am besten auf
+einer eigenen Testwelt, die Effekte über Effekte → Ausprobieren oder die Bits-Simulation auslösen.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 12.1 | Ring of Fire draußen auf freiem Feld | Geschlossener Feuerkreis Radius ~6; innen kein Feuer, auch nicht nach 2 Min.; nach Ablauf alles aus und „Feuerring überlebt!“ | |
+| 12.2 | Ring of Fire neben einem Haus (1–3 Felder) und in einem Haus | Neben dem Haus: entweder Ring mit Lücke zum Haus hin oder Erstattung „zu nah an Gebäuden“; im Haus: Erstattung „nur draußen“; **das Haus fängt nie Feuer** | |
+| 12.3 | Feuer-Arena (6 Zombies von außen) | Zombies laufen durchs Feuer und brennen; brennende Zombies zünden innen nichts dauerhaft an (wird jede Sekunde gelöscht); FPS notieren | |
+| 12.4 | Der Ring schrumpft | Ring wird alle paar Sekunden um ein Feld enger, „Der Ring wird enger!“, endet bei Radius 3 | |
+| 12.5 | Während Ring of Fire: Not-Aus in ChaosCore | Alle Feuer aus, keine Überlebt-Meldung; Gras darf verbrannt aussehen | |
+| 12.6 | Teleport-Unfall drinnen und draußen, Flummi | Drinnen landet die Figur im selben Haus, draußen nie in einem Haus; keine Figur in Wänden; Kamera folgt sofort | |
+| 12.7 | Zurückspulen (30 s), dabei weglaufen; einmal im Auto sitzen, wenn die Zeit um ist | Nach 30 s zurück am Platz; im Auto: „Zurückspulen fällt aus“ | |
+| 12.8 | Notausgang mitten in einer Gruppe Zombies | Sprung an einen Platz ohne Zombies in der Nähe, auch bei wenig Leben | |
+| 12.9 | Mutprobe Kopfgeld: 5 Zombies in 60 s schaffen, einmal nicht schaffen | Fortschritt alle 15 s; geschafft: Verband/Tabletten mit Namen im Inventar; nicht geschafft: Lärm (bei wenig Leben fällt die Strafe aus) | |
+| 12.10 | Pazifist (einmal zuschlagen), Schleichmission (einmal rennen) | Sofort „Nicht geschafft!“ mit Panik bzw. Lärm | |
+| 12.11 | Tarnkappe 30 s neben Zombies | Zombies verlieren dich, nach 30 s sehen sie dich wieder; Speichern und Laden mittendrin: danach nicht mehr unsichtbar | |
+| 12.12 | Unverwundbar 20 s, sich beißen lassen | Kein Schaden in den 20 s; danach wieder normal; Speichern/Laden mittendrin hebt es auf | |
+| 12.13 | Bratpfannen-Duell mit Zweihandwaffe in der Hand | Bratpfanne in der Hand, Zweihandwaffe im Inventar; nach 45 s ist die eigene Waffe wieder in beiden Händen, die Pfanne weg | |
+| 12.14 | Turbo-Zombies und Zeitlupen-Zombies | Zombies rennen bzw. schlurfen; nach Ablauf wieder Tempo laut Spieleinstellung (bei „gemischt“ werden sie schnelle Schlurfer, bitte notieren) | |
+| 12.15 | Strike!, Piñata-Zombies | Zombies in 10 Feldern fallen um; erledigte Zombies tragen danach einen Gegenstand aus der Liste | |
+| 12.16 | Feuerwerk | Blitze/Knall ~20 Felder entfernt, Zombies laufen dorthin, kein Feuer | |
+| 12.17 | Scherbenmeer ohne Schuhe | Glas auf Feldern um die Figur, nie unter ihr | |
+| 12.18 | Autoalarm und Boxenstopp an einem kaputten Auto | Alarm heult (oder Ersatzton), Zombies kommen; Boxenstopp macht alle Teile heil | |
+| 12.19 | Dosen-, Bratpfannen-, Klopapier-, Geld-, Munitions-, Obstregen | Gegenstände fallen nach und nach um die Figur; fehlt eine ID in der Spielversion, Erstattung bzw. weniger Sorten (dann melden) | |
+| 12.20 | Stream-Check auf eigener Testwelt mit Ring of Fire, Teleport, Gegenstandsregen | Am Ende: Feuer aus, Figur zurück am Startplatz, Regen-Gegenstände weg | |
+| 12.21 | Bibliothek → Reihe „Mutproben“ | Feuerring-Effekte und Mutproben stehen dort; Platzplan zeigt die neue Farbe | |

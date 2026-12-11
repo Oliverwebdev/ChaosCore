@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "catalogVersion": 6,
+  "catalogVersion": 7,
   "categories": {
     "bits": {
       "cooldownSec": 15,
@@ -5084,6 +5084,2585 @@
               }
             },
             "waitMs": 4000
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_ringoffire",
+      "title": "Ring of Fire",
+      "title_en": "Ring of Fire",
+      "cost": 2750,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Ein Feuerkreis um dich, 2 Minuten. Innen sicher, draußen brennt es. Überleben! (nur draußen, nie an Gebäuden)",
+      "prompt_en": "A circle of fire around you for 2 minutes. Safe inside, burning outside. Survive! (outdoors only, never near buildings)",
+      "flavor": "Und es brennt, brennt, brennt.",
+      "flavor_en": "And it burns, burns, burns.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "game": {
+          "cmd": "fire_ring",
+          "args": {
+            "radius": 6,
+            "seconds": 120,
+            "text": "Überlebe den Feuerring!"
+          }
+        },
+        "durationMs": 120000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "fire_ring",
+          "args": {
+            "radius": 6,
+            "seconds": 120,
+            "text": "Survive the ring of fire!"
+          }
+        },
+        "durationMs": 120000
+      }
+    },
+    {
+      "id": "pz_bits_ringshrink",
+      "title": "Der Ring schrumpft",
+      "title_en": "The ring closes in",
+      "cost": 3250,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Feuerring mit Radius 10, der in 2,5 Minuten bis auf 3 Felder zusammenschrumpft.",
+      "prompt_en": "A ring of fire, radius 10, that shrinks to 3 tiles over 2.5 minutes.",
+      "flavor": "Battle Royale in Knox County.",
+      "flavor_en": "Battle royale in Knox County.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "game": {
+          "cmd": "fire_ring",
+          "args": {
+            "radius": 10,
+            "seconds": 150,
+            "shrink": true,
+            "minRadius": 3,
+            "text": "Der Ring wird enger ..."
+          }
+        },
+        "durationMs": 150000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "fire_ring",
+          "args": {
+            "radius": 10,
+            "seconds": 150,
+            "shrink": true,
+            "minRadius": 3,
+            "text": "The ring is closing in ..."
+          }
+        },
+        "durationMs": 150000
+      }
+    },
+    {
+      "id": "pz_bits_firearena",
+      "title": "Feuer-Arena",
+      "title_en": "Fire arena",
+      "cost": 4500,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Feuerring, 2 Minuten, und 6 Zombies kommen von außen durch die Flammen (Gnadenregel).",
+      "prompt_en": "Ring of fire for 2 minutes, and 6 zombies come through the flames from outside (mercy rule).",
+      "flavor": "Brennend und hungrig.",
+      "flavor_en": "Burning and hungry.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "game": {
+          "cmd": "fire_ring",
+          "args": {
+            "radius": 7,
+            "seconds": 120,
+            "zombies": 6,
+            "text": "Willkommen in der Arena!"
+          }
+        },
+        "durationMs": 120000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "fire_ring",
+          "args": {
+            "radius": 7,
+            "seconds": 120,
+            "zombies": 6,
+            "text": "Welcome to the arena!"
+          }
+        },
+        "durationMs": 120000
+      }
+    },
+    {
+      "id": "pz_bits_fireandice",
+      "title": "Feuer und Eis",
+      "title_en": "Fire and ice",
+      "cost": 3750,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Erst ein Blizzard, dann ein Feuerring. Wärmt wenigstens.",
+      "prompt_en": "First a blizzard, then a ring of fire. At least it is warm.",
+      "flavor": "Zittern und Schwitzen zugleich.",
+      "flavor_en": "Shivering and sweating at once.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "weather",
+              "args": {
+                "kind": "blizzard",
+                "hours": 1,
+                "text": "Eiskalt!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "fire_ring",
+              "args": {
+                "radius": 6,
+                "seconds": 90,
+                "text": "... und jetzt heiß!"
+              }
+            },
+            "waitMs": 5000
+          }
+        ],
+        "durationMs": 95000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "weather",
+              "args": {
+                "kind": "blizzard",
+                "hours": 1,
+                "text": "Freezing!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "fire_ring",
+              "args": {
+                "radius": 6,
+                "seconds": 90,
+                "text": "... and now hot!"
+              }
+            },
+            "waitMs": 5000
+          }
+        ],
+        "durationMs": 95000
+      }
+    },
+    {
+      "id": "pz_bits_phoenix",
+      "title": "Phönix",
+      "title_en": "Phoenix",
+      "cost": 3100,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Der Feldchirurg flickt dich zusammen, dann musst du 90 Sekunden im Feuerring überstehen.",
+      "prompt_en": "The field surgeon patches you up, then you must last 90 seconds in a ring of fire.",
+      "flavor": "Aus der Asche.",
+      "flavor_en": "From the ashes.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "surgery",
+              "args": {
+                "health": 10,
+                "text": "Steh auf!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "fire_ring",
+              "args": {
+                "radius": 5,
+                "seconds": 90,
+                "text": "Jetzt beweis es!"
+              }
+            },
+            "waitMs": 4000
+          }
+        ],
+        "durationMs": 95000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "surgery",
+              "args": {
+                "health": 10,
+                "text": "Get up!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "fire_ring",
+              "args": {
+                "radius": 5,
+                "seconds": 90,
+                "text": "Now prove it!"
+              }
+            },
+            "waitMs": 4000
+          }
+        ],
+        "durationMs": 95000
+      }
+    },
+    {
+      "id": "pz_bits_hellheat",
+      "title": "Höllenhitze",
+      "title_en": "Hell heat",
+      "cost": 3600,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "42 °C und ein Feuerring für 2 Minuten.",
+      "prompt_en": "42 °C and a ring of fire for 2 minutes.",
+      "flavor": "Durst ist das kleinste Problem.",
+      "flavor_en": "Thirst is the least of your problems.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "weather",
+              "args": {
+                "kind": "heat",
+                "temp": 42,
+                "seconds": 180,
+                "text": "Hitzewelle!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "fire_ring",
+              "args": {
+                "radius": 7,
+                "seconds": 120
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 125000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "weather",
+              "args": {
+                "kind": "heat",
+                "temp": 42,
+                "seconds": 180,
+                "text": "Heat wave!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "fire_ring",
+              "args": {
+                "radius": 7,
+                "seconds": 120
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 125000
+      }
+    },
+    {
+      "id": "pz_bits_bounty",
+      "title": "Kopfgeld",
+      "title_en": "Bounty",
+      "cost": 450,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Mutprobe: 5 Zombies in 60 s. Geschafft: Verbände und Tabletten. Sonst lockt Lärm Zombies an.",
+      "prompt_en": "Dare: 5 zombies in 60 s. Success: bandages and pills. Failure: a noise draws zombies.",
+      "flavor": "Der Chat zahlt pro Kopf.",
+      "flavor_en": "Chat pays per head.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "game": {
+          "cmd": "challenge",
+          "args": {
+            "kind": "kills",
+            "goal": 5,
+            "seconds": 60,
+            "items": [
+              [
+                "Base.Bandage"
+              ],
+              [
+                "Base.Pills"
+              ]
+            ],
+            "penalty": "noise",
+            "name": "{user}s Kopfgeld"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "challenge",
+          "args": {
+            "kind": "kills",
+            "goal": 5,
+            "seconds": 60,
+            "items": [
+              [
+                "Base.Bandage"
+              ],
+              [
+                "Base.Pills"
+              ]
+            ],
+            "penalty": "noise",
+            "name": "{user}'s bounty"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_bits_bloodbath",
+      "title": "Blutbad-Wette",
+      "title_en": "Bloodbath bet",
+      "cost": 900,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Mutprobe: 15 Zombies in 3 Minuten. Geschafft: Munition und Erste-Hilfe-Set. Sonst Lärm.",
+      "prompt_en": "Dare: 15 zombies in 3 minutes. Success: ammo and a first aid kit. Failure: noise.",
+      "flavor": "Der Chat hat gewettet.",
+      "flavor_en": "Chat placed bets.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "game": {
+          "cmd": "challenge",
+          "args": {
+            "kind": "kills",
+            "goal": 15,
+            "seconds": 180,
+            "items": [
+              [
+                "Base.Bullets9mmBox",
+                "Base.ShotgunShellsBox"
+              ],
+              [
+                "Base.FirstAidKit",
+                "Base.Bandage"
+              ]
+            ],
+            "penalty": "noise",
+            "name": "{user}s Wettgewinn"
+          }
+        },
+        "durationMs": 180000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "challenge",
+          "args": {
+            "kind": "kills",
+            "goal": 15,
+            "seconds": 180,
+            "items": [
+              [
+                "Base.Bullets9mmBox",
+                "Base.ShotgunShellsBox"
+              ],
+              [
+                "Base.FirstAidKit",
+                "Base.Bandage"
+              ]
+            ],
+            "penalty": "noise",
+            "name": "{user}'s winnings"
+          }
+        },
+        "durationMs": 180000
+      }
+    },
+    {
+      "id": "pz_bits_pacifist",
+      "title": "Pazifist",
+      "title_en": "Pacifist",
+      "cost": 375,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Mutprobe: 60 s lang keinen Schlag. Geschafft: +20 Gesundheit und Wasser. Sonst Panik.",
+      "prompt_en": "Dare: no hits for 60 s. Success: +20 health and water. Failure: panic.",
+      "flavor": "Gewalt ist keine Lösung. Meistens.",
+      "flavor_en": "Violence is not the answer. Usually.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "game": {
+          "cmd": "challenge",
+          "args": {
+            "kind": "pacifist",
+            "seconds": 60,
+            "rewardHeal": 20,
+            "items": [
+              [
+                "Base.WaterBottleFull",
+                "Base.WaterBottle"
+              ]
+            ],
+            "penalty": "panic",
+            "name": "{user}s Friedenspreis"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "challenge",
+          "args": {
+            "kind": "pacifist",
+            "seconds": 60,
+            "rewardHeal": 20,
+            "items": [
+              [
+                "Base.WaterBottleFull",
+                "Base.WaterBottle"
+              ]
+            ],
+            "penalty": "panic",
+            "name": "{user}'s peace prize"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_bits_sneakmission",
+      "title": "Schleichmission",
+      "title_en": "Stealth mission",
+      "cost": 390,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Mutprobe: 90 s nicht rennen. Geschafft: Schokolade und Chips. Sonst Lärm.",
+      "prompt_en": "Dare: no running for 90 s. Success: chocolate and crisps. Failure: noise.",
+      "flavor": "Psst.",
+      "flavor_en": "Shh.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "game": {
+          "cmd": "challenge",
+          "args": {
+            "kind": "quiet",
+            "seconds": 90,
+            "items": [
+              [
+                "Base.Chocolate"
+              ],
+              [
+                "Base.Crisps",
+                "Base.Crisps2"
+              ]
+            ],
+            "penalty": "noise",
+            "name": "{user}s Schleich-Snack"
+          }
+        },
+        "durationMs": 90000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "challenge",
+          "args": {
+            "kind": "quiet",
+            "seconds": 90,
+            "items": [
+              [
+                "Base.Chocolate"
+              ],
+              [
+                "Base.Crisps",
+                "Base.Crisps2"
+              ]
+            ],
+            "penalty": "noise",
+            "name": "{user}'s sneaky snack"
+          }
+        },
+        "durationMs": 90000
+      }
+    },
+    {
+      "id": "pz_bits_gauntlet",
+      "title": "Spießrutenlauf",
+      "title_en": "Gauntlet",
+      "cost": 1450,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "6 Zombies kommen von allen Seiten, dann die Mutprobe: 6 erledigen in 90 s. Geschafft: Erste-Hilfe-Set.",
+      "prompt_en": "6 zombies come from all sides, then the dare: kill 6 in 90 s. Success: first aid kit.",
+      "flavor": "Durch die Mitte!",
+      "flavor_en": "Straight through!",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 6,
+                "form": "around",
+                "hunt": true,
+                "text": "Spießrutenlauf!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "challenge",
+              "args": {
+                "kind": "kills",
+                "goal": 6,
+                "seconds": 90,
+                "items": [
+                  [
+                    "Base.FirstAidKit",
+                    "Base.Bandage"
+                  ]
+                ],
+                "penalty": "panic",
+                "name": "{user}s Siegerpreis"
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 95000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 6,
+                "form": "around",
+                "hunt": true,
+                "text": "Run the gauntlet!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "challenge",
+              "args": {
+                "kind": "kills",
+                "goal": 6,
+                "seconds": 90,
+                "items": [
+                  [
+                    "Base.FirstAidKit",
+                    "Base.Bandage"
+                  ]
+                ],
+                "penalty": "panic",
+                "name": "{user}'s prize"
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 95000
+      }
+    },
+    {
+      "id": "pz_bits_bootcamp",
+      "title": "Trainingslager",
+      "title_en": "Boot camp",
+      "cost": 1150,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Unendliche Ausdauer, 5 Zombies, Mutprobe: alle in 75 s. Geschafft: Lehrstunde Fitness obendrauf.",
+      "prompt_en": "Infinite endurance, 5 zombies, dare: all of them in 75 s. Success: plus a fitness lesson.",
+      "flavor": "Hopp, hopp, hopp!",
+      "flavor_en": "Move, move, move!",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "player_mod",
+              "args": {
+                "kind": "endurance",
+                "seconds": 75,
+                "text": "Aufwärmen!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 5,
+                "form": "around",
+                "hunt": true
+              }
+            },
+            "waitMs": 2000
+          },
+          {
+            "game": {
+              "cmd": "challenge",
+              "args": {
+                "kind": "kills",
+                "goal": 5,
+                "seconds": 75,
+                "rewardHeal": 10,
+                "penalty": "none"
+              }
+            },
+            "waitMs": 1000
+          },
+          {
+            "game": {
+              "cmd": "xp",
+              "args": {
+                "perk": "Fitness",
+                "amount": 75
+              }
+            },
+            "waitMs": 80000
+          }
+        ],
+        "durationMs": 85000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "player_mod",
+              "args": {
+                "kind": "endurance",
+                "seconds": 75,
+                "text": "Warm up!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 5,
+                "form": "around",
+                "hunt": true
+              }
+            },
+            "waitMs": 2000
+          },
+          {
+            "game": {
+              "cmd": "challenge",
+              "args": {
+                "kind": "kills",
+                "goal": 5,
+                "seconds": 75,
+                "rewardHeal": 10,
+                "penalty": "none"
+              }
+            },
+            "waitMs": 1000
+          },
+          {
+            "game": {
+              "cmd": "xp",
+              "args": {
+                "perk": "Fitness",
+                "amount": 75
+              }
+            },
+            "waitMs": 80000
+          }
+        ],
+        "durationMs": 85000
+      }
+    },
+    {
+      "id": "pz_bits_silentnight",
+      "title": "Stille Nacht",
+      "title_en": "Silent night",
+      "cost": 950,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Es wird 23 Uhr, alle Lampen gehen aus, dann 90 s nicht rennen. Geschafft: Taschenlampe und Batterien.",
+      "prompt_en": "It turns 11 pm, all lights go out, then no running for 90 s. Success: flashlight and batteries.",
+      "flavor": "Alles schläft. Fast alles.",
+      "flavor_en": "All is calm. Almost.",
+      "requires": [],
+      "group": "trial",
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 23,
+                "text": "Gute Nacht ..."
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "lights_off",
+                "radius": 20
+              }
+            },
+            "waitMs": 2000
+          },
+          {
+            "game": {
+              "cmd": "challenge",
+              "args": {
+                "kind": "quiet",
+                "seconds": 90,
+                "items": [
+                  [
+                    "Base.HandTorch",
+                    "Base.Torch"
+                  ],
+                  [
+                    "Base.Battery"
+                  ]
+                ],
+                "penalty": "noise",
+                "name": "{user}s Nachtlicht"
+              }
+            },
+            "waitMs": 2000
+          }
+        ],
+        "durationMs": 95000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 23,
+                "text": "Good night ..."
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "lights_off",
+                "radius": 20
+              }
+            },
+            "waitMs": 2000
+          },
+          {
+            "game": {
+              "cmd": "challenge",
+              "args": {
+                "kind": "quiet",
+                "seconds": 90,
+                "items": [
+                  [
+                    "Base.HandTorch",
+                    "Base.Torch"
+                  ],
+                  [
+                    "Base.Battery"
+                  ]
+                ],
+                "penalty": "noise",
+                "name": "{user}'s night light"
+              }
+            },
+            "waitMs": 2000
+          }
+        ],
+        "durationMs": 95000
+      }
+    },
+    {
+      "id": "pz_bits_teleport",
+      "title": "Teleport-Unfall",
+      "title_en": "Teleport mishap",
+      "cost": 575,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Figur springt 6–15 Felder weit an einen freien Platz. Nie in ein fremdes Haus (Gnadenregel).",
+      "prompt_en": "The character jumps 6–15 tiles to a free spot. Never into a strange house (mercy rule).",
+      "flavor": "Beam me up – aber falsch.",
+      "flavor_en": "Beam me up – wrongly.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "warp",
+          "args": {
+            "kind": "hop",
+            "minDist": 6,
+            "maxDist": 15,
+            "text": "Huch?!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "warp",
+          "args": {
+            "kind": "hop",
+            "minDist": 6,
+            "maxDist": 15,
+            "text": "Whoa?!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_rewind",
+      "title": "Zurückspulen",
+      "title_en": "Rewind",
+      "cost": 340,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Merkt sich deinen Platz. In 30 Sekunden wirst du dorthin zurückgezogen, egal wo du bist.",
+      "prompt_en": "Remembers your spot. In 30 seconds you get pulled back there, wherever you are.",
+      "flavor": "Déjà-vu.",
+      "flavor_en": "Déjà vu.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "warp",
+          "args": {
+            "kind": "rewind",
+            "seconds": 30,
+            "text": "In 30 s geht es hierher zurück ..."
+          }
+        },
+        "durationMs": 30000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "warp",
+          "args": {
+            "kind": "rewind",
+            "seconds": 30,
+            "text": "In 30 s you come back here ..."
+          }
+        },
+        "durationMs": 30000
+      }
+    },
+    {
+      "id": "pz_bits_bouncy",
+      "title": "Flummi",
+      "title_en": "Bouncy ball",
+      "cost": 875,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Drei Teleport-Sprünge hintereinander, alle 4 Sekunden.",
+      "prompt_en": "Three teleport jumps in a row, every 4 seconds.",
+      "flavor": "Boing. Boing. Boing.",
+      "flavor_en": "Boing. Boing. Boing.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 5,
+                "maxDist": 10,
+                "text": "Boing!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 5,
+                "maxDist": 10,
+                "text": "Boing!"
+              }
+            },
+            "waitMs": 4000
+          },
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 5,
+                "maxDist": 10,
+                "text": "Boing!"
+              }
+            },
+            "waitMs": 4000
+          }
+        ],
+        "durationMs": 9000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 5,
+                "maxDist": 10,
+                "text": "Boing!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 5,
+                "maxDist": 10,
+                "text": "Boing!"
+              }
+            },
+            "waitMs": 4000
+          },
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 5,
+                "maxDist": 10,
+                "text": "Boing!"
+              }
+            },
+            "waitMs": 4000
+          }
+        ],
+        "durationMs": 9000
+      }
+    },
+    {
+      "id": "pz_bits_escape",
+      "title": "Notausgang",
+      "title_en": "Emergency exit",
+      "cost": 975,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "Die Figur springt 12–25 Felder weit an einen Platz ohne Zombies. Funktioniert auch, wenn es eng ist.",
+      "prompt_en": "The character jumps 12–25 tiles to a spot without zombies. Works even when things are tight.",
+      "flavor": "Hier entlang!",
+      "flavor_en": "This way!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "warp",
+          "args": {
+            "kind": "hop",
+            "minDist": 12,
+            "maxDist": 25,
+            "escape": true,
+            "text": "Weg hier!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "warp",
+          "args": {
+            "kind": "hop",
+            "minDist": 12,
+            "maxDist": 25,
+            "escape": true,
+            "text": "Get out!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_magician",
+      "title": "Zaubertrick",
+      "title_en": "Magic trick",
+      "cost": 690,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Ta-da! Die Figur verschwindet und taucht woanders auf, die Zombies drumherum sind plötzlich Skelette.",
+      "prompt_en": "Ta-da! The character vanishes and reappears elsewhere, and the zombies around are suddenly skeletons.",
+      "flavor": "Und jetzt das Kaninchen.",
+      "flavor_en": "And now the rabbit.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 6,
+                "maxDist": 12,
+                "text": "Simsalabim!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombie_mod",
+              "args": {
+                "kind": "outfit",
+                "look": "skeleton",
+                "radius": 25,
+                "text": "Ta-da!"
+              }
+            },
+            "waitMs": 1500
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 6,
+                "maxDist": 12,
+                "text": "Abracadabra!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombie_mod",
+              "args": {
+                "kind": "outfit",
+                "look": "skeleton",
+                "radius": 25,
+                "text": "Ta-da!"
+              }
+            },
+            "waitMs": 1500
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_timetravel",
+      "title": "Zeitreise",
+      "title_en": "Time travel",
+      "cost": 610,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Uhr springt auf 3 Uhr nachts, und in 25 Sekunden zieht es dich an diesen Platz zurück.",
+      "prompt_en": "The clock jumps to 3 am, and in 25 seconds you get pulled back to this spot.",
+      "flavor": "Wann bin ich?",
+      "flavor_en": "When am I?",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "rewind",
+                "seconds": 25,
+                "text": "Die Zeit verbiegt sich ..."
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 3,
+                "text": "3 Uhr nachts?!"
+              }
+            },
+            "waitMs": 1000
+          }
+        ],
+        "durationMs": 27000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "rewind",
+                "seconds": 25,
+                "text": "Time is bending ..."
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 3,
+                "text": "3 am?!"
+              }
+            },
+            "waitMs": 1000
+          }
+        ],
+        "durationMs": 27000
+      }
+    },
+    {
+      "id": "pz_bits_canrain",
+      "title": "Dosenregen",
+      "title_en": "Can rain",
+      "cost": 260,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "12 Konservendosen regnen um dich herum.",
+      "prompt_en": "12 tins rain down around you.",
+      "flavor": "Heute bleibt die Küche kalt.",
+      "flavor_en": "No cooking today.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.TinnedBeans"
+              ],
+              [
+                "Base.TinnedSoup"
+              ],
+              [
+                "Base.CannedCorn",
+                "Base.TinnedBeans"
+              ]
+            ],
+            "count": 12,
+            "radius": 5,
+            "seconds": 8,
+            "text": "Es regnet Dosen!",
+            "name": "{user}s Dose"
+          }
+        },
+        "durationMs": 9000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.TinnedBeans"
+              ],
+              [
+                "Base.TinnedSoup"
+              ],
+              [
+                "Base.CannedCorn",
+                "Base.TinnedBeans"
+              ]
+            ],
+            "count": 12,
+            "radius": 5,
+            "seconds": 8,
+            "text": "It is raining cans!",
+            "name": "{user}'s can"
+          }
+        },
+        "durationMs": 9000
+      }
+    },
+    {
+      "id": "pz_bits_panrain",
+      "title": "Es regnet Bratpfannen",
+      "title_en": "Raining frying pans",
+      "cost": 170,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "8 Bratpfannen fallen vom Himmel. Warum? Darum.",
+      "prompt_en": "8 frying pans fall from the sky. Why? Because.",
+      "flavor": "Klong. Klong. Klong.",
+      "flavor_en": "Clang. Clang. Clang.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.Pan"
+              ]
+            ],
+            "count": 8,
+            "radius": 4,
+            "seconds": 6,
+            "text": "Bratpfannen?!",
+            "name": "{user}s Pfanne"
+          }
+        },
+        "durationMs": 7000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.Pan"
+              ]
+            ],
+            "count": 8,
+            "radius": 4,
+            "seconds": 6,
+            "text": "Frying pans?!",
+            "name": "{user}'s pan"
+          }
+        },
+        "durationMs": 7000
+      }
+    },
+    {
+      "id": "pz_bits_tprain",
+      "title": "Klopapier-Regen",
+      "title_en": "Toilet paper rain",
+      "cost": 115,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "15 Rollen Klopapier. Der wahre Schatz der Apokalypse.",
+      "prompt_en": "15 rolls of toilet paper. The real treasure of the apocalypse.",
+      "flavor": "Hamsterkauf vom Chat.",
+      "flavor_en": "Panic buying by chat.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.ToiletPaper"
+              ]
+            ],
+            "count": 15,
+            "radius": 5,
+            "seconds": 8,
+            "text": "Klopapier!"
+          }
+        },
+        "durationMs": 9000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.ToiletPaper"
+              ]
+            ],
+            "count": 15,
+            "radius": 5,
+            "seconds": 8,
+            "text": "Toilet paper!"
+          }
+        },
+        "durationMs": 9000
+      }
+    },
+    {
+      "id": "pz_bits_moneyrain",
+      "title": "Geldregen",
+      "title_en": "Money rain",
+      "cost": 130,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "20 Geldbündel regnen herab. Wertlos, aber man fühlt sich reich.",
+      "prompt_en": "20 bundles of cash rain down. Worthless, but you feel rich.",
+      "flavor": "Make it rain.",
+      "flavor_en": "Make it rain.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.Money"
+              ]
+            ],
+            "count": 20,
+            "radius": 5,
+            "seconds": 8,
+            "text": "Reich!",
+            "name": "{user}s Spende"
+          }
+        },
+        "durationMs": 9000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.Money"
+              ]
+            ],
+            "count": 20,
+            "radius": 5,
+            "seconds": 8,
+            "text": "Rich!",
+            "name": "{user}'s donation"
+          }
+        },
+        "durationMs": 9000
+      }
+    },
+    {
+      "id": "pz_bits_ammorain",
+      "title": "Munitionsregen",
+      "title_en": "Ammo rain",
+      "cost": 1125,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "6 Schachteln Munition fallen um dich herum.",
+      "prompt_en": "6 boxes of ammo fall around you.",
+      "flavor": "Weihnachten für Waffennarren.",
+      "flavor_en": "Christmas for gun nuts.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.Bullets9mmBox"
+              ],
+              [
+                "Base.ShotgunShellsBox"
+              ]
+            ],
+            "count": 6,
+            "radius": 4,
+            "seconds": 6,
+            "text": "Munition!",
+            "name": "{user}s Munition"
+          }
+        },
+        "durationMs": 7000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.Bullets9mmBox"
+              ],
+              [
+                "Base.ShotgunShellsBox"
+              ]
+            ],
+            "count": 6,
+            "radius": 4,
+            "seconds": 6,
+            "text": "Ammo!",
+            "name": "{user}'s ammo"
+          }
+        },
+        "durationMs": 7000
+      }
+    },
+    {
+      "id": "pz_bits_fruitrain",
+      "title": "Obstregen",
+      "title_en": "Fruit rain",
+      "cost": 160,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "10 Äpfel und Bananen regnen herab. Vitamine vom Chat.",
+      "prompt_en": "10 apples and bananas rain down. Vitamins from chat.",
+      "flavor": "Ein Apfel am Tag ...",
+      "flavor_en": "An apple a day ...",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.Apple"
+              ],
+              [
+                "Base.Banana",
+                "Base.Apple"
+              ]
+            ],
+            "count": 10,
+            "radius": 4,
+            "seconds": 6,
+            "text": "Obst!"
+          }
+        },
+        "durationMs": 7000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "item_rain",
+          "args": {
+            "items": [
+              [
+                "Base.Apple"
+              ],
+              [
+                "Base.Banana",
+                "Base.Apple"
+              ]
+            ],
+            "count": 10,
+            "radius": 4,
+            "seconds": 6,
+            "text": "Fruit!"
+          }
+        },
+        "durationMs": 7000
+      }
+    },
+    {
+      "id": "pz_bits_partyrain",
+      "title": "Party-Regen",
+      "title_en": "Party rain",
+      "cost": 410,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Bier regnet vom Himmel, und alle Fernseher und Radios gehen laut an.",
+      "prompt_en": "Beer rains from the sky, and every TV and radio turns on loudly.",
+      "flavor": "Party bis die Zombies kommen.",
+      "flavor_en": "Party until the zombies come.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "item_rain",
+              "args": {
+                "items": [
+                  [
+                    "Base.BeerCanPack",
+                    "Base.BeerCan"
+                  ]
+                ],
+                "count": 6,
+                "radius": 4,
+                "seconds": 5,
+                "text": "PARTY!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "tvs",
+                "radius": 20,
+                "max": 6
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 8000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "item_rain",
+              "args": {
+                "items": [
+                  [
+                    "Base.BeerCanPack",
+                    "Base.BeerCan"
+                  ]
+                ],
+                "count": 6,
+                "radius": 4,
+                "seconds": 5,
+                "text": "PARTY!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "tvs",
+                "radius": 20,
+                "max": 6
+              }
+            },
+            "waitMs": 3000
+          }
+        ],
+        "durationMs": 8000
+      }
+    },
+    {
+      "id": "pz_bits_invisible",
+      "title": "Tarnkappe",
+      "title_en": "Invisibility cloak",
+      "cost": 1225,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "30 Sekunden sehen Zombies die Figur nicht.",
+      "prompt_en": "For 30 seconds zombies cannot see the character.",
+      "flavor": "Wer? Ich? Hier ist niemand.",
+      "flavor_en": "Who? Me? Nobody here.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "invisible",
+            "seconds": 30,
+            "text": "Unsichtbar!"
+          }
+        },
+        "durationMs": 30000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "invisible",
+            "seconds": 30,
+            "text": "Invisible!"
+          }
+        },
+        "durationMs": 30000
+      }
+    },
+    {
+      "id": "pz_bits_godmode",
+      "title": "Unverwundbar",
+      "title_en": "Invincible",
+      "cost": 1650,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "20 Sekunden lang kann der Figur nichts passieren.",
+      "prompt_en": "For 20 seconds nothing can hurt the character.",
+      "flavor": "Kurz unsterblich.",
+      "flavor_en": "Briefly immortal.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "invincible",
+            "seconds": 20,
+            "text": "Unverwundbar!"
+          }
+        },
+        "durationMs": 20000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "invincible",
+            "seconds": 20,
+            "text": "Invincible!"
+          }
+        },
+        "durationMs": 20000
+      }
+    },
+    {
+      "id": "pz_bits_panduel",
+      "title": "Bratpfannen-Duell",
+      "title_en": "Frying pan duel",
+      "cost": 480,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "45 Sekunden nur mit Bratpfanne. Danach ist die eigene Waffe zurück (Gnadenregel).",
+      "prompt_en": "45 seconds with nothing but a frying pan. Then your own weapon is back (mercy rule).",
+      "flavor": "Klong!",
+      "flavor_en": "Clang!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "weapon_swap",
+            "seconds": 45,
+            "items": [
+              [
+                "Base.Pan"
+              ]
+            ],
+            "text": "Bratpfanne!",
+            "name": "Bratpfanne vom Chat"
+          }
+        },
+        "durationMs": 45000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "weapon_swap",
+            "seconds": 45,
+            "items": [
+              [
+                "Base.Pan"
+              ]
+            ],
+            "text": "Frying pan!",
+            "name": "Frying pan from chat"
+          }
+        },
+        "durationMs": 45000
+      }
+    },
+    {
+      "id": "pz_bits_spoononly",
+      "title": "Nur mit Löffel",
+      "title_en": "Spoon only",
+      "cost": 640,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "30 Sekunden nur mit einem Löffel bewaffnet (Gnadenregel).",
+      "prompt_en": "30 seconds armed with nothing but a spoon (mercy rule).",
+      "flavor": "Das wird ein langer Kampf.",
+      "flavor_en": "This will be a long fight.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "weapon_swap",
+            "seconds": 30,
+            "items": [
+              [
+                "Base.Spoon"
+              ]
+            ],
+            "text": "Ein ... Löffel?",
+            "name": "Löffel des Schicksals"
+          }
+        },
+        "durationMs": 30000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "weapon_swap",
+            "seconds": 30,
+            "items": [
+              [
+                "Base.Spoon"
+              ]
+            ],
+            "text": "A ... spoon?",
+            "name": "Spoon of destiny"
+          }
+        },
+        "durationMs": 30000
+      }
+    },
+    {
+      "id": "pz_bits_plunger",
+      "title": "Pümpel-Ritter",
+      "title_en": "Plunger knight",
+      "cost": 420,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "40 Sekunden nur mit Pümpel oder Nudelholz (Gnadenregel).",
+      "prompt_en": "40 seconds with only a plunger or rolling pin (mercy rule).",
+      "flavor": "Ritter der Kanalisation.",
+      "flavor_en": "Knight of the sewers.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "weapon_swap",
+            "seconds": 40,
+            "items": [
+              [
+                "Base.Plunger",
+                "Base.RollingPin",
+                "Base.Pan"
+              ]
+            ],
+            "text": "Für Ehre und Abfluss!",
+            "name": "Pümpel vom Chat"
+          }
+        },
+        "durationMs": 40000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "weapon_swap",
+            "seconds": 40,
+            "items": [
+              [
+                "Base.Plunger",
+                "Base.RollingPin",
+                "Base.Pan"
+              ]
+            ],
+            "text": "For honour and drains!",
+            "name": "Plunger from chat"
+          }
+        },
+        "durationMs": 40000
+      }
+    },
+    {
+      "id": "pz_bits_butterfingers",
+      "title": "Butterfinger-Fluch",
+      "title_en": "Butterfingers curse",
+      "cost": 330,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "60 Sekunden lang rutscht die Waffe immer wieder aus der Hand (Gnadenregel).",
+      "prompt_en": "For 60 seconds the weapon keeps slipping out of your hand (mercy rule).",
+      "flavor": "Wer hat da Öl verschüttet?",
+      "flavor_en": "Who spilled the oil?",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "butterfingers",
+            "seconds": 60,
+            "every": 8,
+            "text": "Glitschige Finger ..."
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "butterfingers",
+            "seconds": 60,
+            "every": 8,
+            "text": "Slippery fingers ..."
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_bits_stomp",
+      "title": "Elefantenschritte",
+      "title_en": "Elephant steps",
+      "cost": 520,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "60 Sekunden lang ist jeder Schritt laut und lockt Zombies (Gnadenregel).",
+      "prompt_en": "For 60 seconds every step is loud and draws zombies (mercy rule).",
+      "flavor": "Törööö.",
+      "flavor_en": "Toot toot.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "stomp",
+            "seconds": 60,
+            "text": "STAMPF!"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "stomp",
+            "seconds": 60,
+            "text": "STOMP!"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_bits_hiccup",
+      "title": "Schluckauf",
+      "title_en": "Hiccups",
+      "cost": 185,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "45 Sekunden Schluckauf. Laut. Die Zombies hören mit.",
+      "prompt_en": "45 seconds of hiccups. Loud. The zombies are listening.",
+      "flavor": "*hicks*",
+      "flavor_en": "*hic*",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "shout_loop",
+            "seconds": 45,
+            "every": 6,
+            "lines": [
+              "*HICKS*",
+              "*hicks*",
+              "HICK!"
+            ]
+          }
+        },
+        "durationMs": 45000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "player_mod",
+          "args": {
+            "kind": "shout_loop",
+            "seconds": 45,
+            "every": 6,
+            "lines": [
+              "*HIC*",
+              "*hic*",
+              "HIC!"
+            ]
+          }
+        },
+        "durationMs": 45000
+      }
+    },
+    {
+      "id": "pz_bits_pinata",
+      "title": "Piñata-Zombies",
+      "title_en": "Piñata zombies",
+      "cost": 560,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "60 Sekunden lang lassen erledigte Zombies Süßes, Verbände oder Munition fallen.",
+      "prompt_en": "For 60 seconds killed zombies drop sweets, bandages or ammo.",
+      "flavor": "Hau drauf, da ist was drin!",
+      "flavor_en": "Hit it, there is something inside!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "pinata",
+            "seconds": 60,
+            "items": [
+              [
+                "Base.Chocolate"
+              ],
+              [
+                "Base.Crisps",
+                "Base.Crisps2"
+              ],
+              [
+                "Base.Bandage"
+              ],
+              [
+                "Base.Bullets9mmBox"
+              ],
+              [
+                "Base.Pop",
+                "Base.Apple"
+              ]
+            ],
+            "text": "Piñata!"
+          }
+        },
+        "durationMs": 60000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "pinata",
+            "seconds": 60,
+            "items": [
+              [
+                "Base.Chocolate"
+              ],
+              [
+                "Base.Crisps",
+                "Base.Crisps2"
+              ],
+              [
+                "Base.Bandage"
+              ],
+              [
+                "Base.Bullets9mmBox"
+              ],
+              [
+                "Base.Pop",
+                "Base.Apple"
+              ]
+            ],
+            "text": "Piñata!"
+          }
+        },
+        "durationMs": 60000
+      }
+    },
+    {
+      "id": "pz_bits_slowmo",
+      "title": "Zeitlupen-Zombies",
+      "title_en": "Slow-motion zombies",
+      "cost": 790,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "45 Sekunden lang schlurfen alle Zombies im Umkreis von 30 Feldern ganz langsam.",
+      "prompt_en": "For 45 seconds every zombie within 30 tiles shambles very slowly.",
+      "flavor": "Matrix, aber für Zombies.",
+      "flavor_en": "Matrix, but for zombies.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "slowmo",
+            "seconds": 45,
+            "radius": 30,
+            "text": "Zeitlupe!"
+          }
+        },
+        "durationMs": 45000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "slowmo",
+            "seconds": 45,
+            "radius": 30,
+            "text": "Slow motion!"
+          }
+        },
+        "durationMs": 45000
+      }
+    },
+    {
+      "id": "pz_bits_strike",
+      "title": "Strike!",
+      "title_en": "Strike!",
+      "cost": 590,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "Alle Zombies im Umkreis von 10 Feldern fallen um.",
+      "prompt_en": "Every zombie within 10 tiles falls over.",
+      "flavor": "Alle zehn!",
+      "flavor_en": "All ten pins!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "knockdown",
+            "radius": 10,
+            "text": "STRIKE!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "knockdown",
+            "radius": 10,
+            "text": "STRIKE!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_turbo",
+      "title": "Turbo-Zombies",
+      "title_en": "Turbo zombies",
+      "cost": 1550,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "30 Sekunden lang rennen alle Zombies im Umkreis von 25 Feldern (Gnadenregel).",
+      "prompt_en": "For 30 seconds every zombie within 25 tiles sprints (mercy rule).",
+      "flavor": "Wer hat denen Kaffee gegeben?",
+      "flavor_en": "Who gave them coffee?",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "sprint",
+            "seconds": 30,
+            "radius": 25,
+            "text": "Sie RENNEN!"
+          }
+        },
+        "durationMs": 30000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "zombie_mod",
+          "args": {
+            "kind": "sprint",
+            "seconds": 30,
+            "radius": 25,
+            "text": "They are RUNNING!"
+          }
+        },
+        "durationMs": 30000
+      }
+    },
+    {
+      "id": "pz_bits_disco",
+      "title": "Zombie-Disco",
+      "title_en": "Zombie disco",
+      "cost": 1020,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Licht aus, Fernseher und Radios an, die Zombies drumherum tragen Clownskostüme.",
+      "prompt_en": "Lights out, TVs and radios on, and the zombies around wear clown outfits.",
+      "flavor": "Saturday Night Dead.",
+      "flavor_en": "Saturday Night Dead.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "lights_off",
+                "radius": 20,
+                "text": "Disco!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "tvs",
+                "radius": 20,
+                "max": 6
+              }
+            },
+            "waitMs": 1500
+          },
+          {
+            "game": {
+              "cmd": "zombie_mod",
+              "args": {
+                "kind": "outfit",
+                "look": "Clown",
+                "radius": 25
+              }
+            },
+            "waitMs": 1500
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "lights_off",
+                "radius": 20,
+                "text": "Disco!"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "world_mod",
+              "args": {
+                "kind": "tvs",
+                "radius": 20,
+                "max": 6
+              }
+            },
+            "waitMs": 1500
+          },
+          {
+            "game": {
+              "cmd": "zombie_mod",
+              "args": {
+                "kind": "outfit",
+                "look": "Clown",
+                "radius": 25
+              }
+            },
+            "waitMs": 1500
+          }
+        ],
+        "durationMs": 5000
+      }
+    },
+    {
+      "id": "pz_bits_fireworks",
+      "title": "Feuerwerk",
+      "title_en": "Fireworks",
+      "cost": 440,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "6 Raketen knallen 20 Felder entfernt. Die Zombies schauen hin und gehen weg von dir.",
+      "prompt_en": "6 rockets go off 20 tiles away. The zombies look and walk away from you.",
+      "flavor": "Ooooh! Aaaah!",
+      "flavor_en": "Ooooh! Aaaah!",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "fireworks",
+            "max": 6,
+            "radius": 20,
+            "text": "Feuerwerk!"
+          }
+        },
+        "durationMs": 10000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "fireworks",
+            "max": 6,
+            "radius": 20,
+            "text": "Fireworks!"
+          }
+        },
+        "durationMs": 10000
+      }
+    },
+    {
+      "id": "pz_bits_glass",
+      "title": "Scherbenmeer",
+      "title_en": "Sea of glass",
+      "cost": 235,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Bis zu 12 Felder um dich liegen voller Glasscherben (Gnadenregel). Schuhe an?",
+      "prompt_en": "Up to 12 tiles around you are covered in broken glass (mercy rule). Wearing shoes?",
+      "flavor": "Knirsch.",
+      "flavor_en": "Crunch.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "glass",
+            "radius": 4,
+            "max": 12,
+            "text": "Vorsicht, Scherben!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "world_mod",
+          "args": {
+            "kind": "glass",
+            "radius": 4,
+            "max": 12,
+            "text": "Careful, glass!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_caralarm",
+      "title": "Autoalarm",
+      "title_en": "Car alarm",
+      "cost": 365,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Die Alarmanlage deines Autos (oder des nächsten) geht los (Gnadenregel).",
+      "prompt_en": "The alarm of your car (or the nearest) goes off (mercy rule).",
+      "flavor": "Wiu wiu wiu.",
+      "flavor_en": "Weeoo weeoo.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "alarm",
+            "text": "Nicht der Alarm!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "alarm",
+            "text": "Not the alarm!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_pitstop",
+      "title": "Boxenstopp",
+      "title_en": "Pit stop",
+      "cost": 760,
+      "category": "bits_help",
+      "enabled": true,
+      "direction": "help",
+      "prompt": "Alle Teile deines Autos (oder des nächsten in 15 Feldern) sind wieder heil.",
+      "prompt_en": "Every part of your car (or the nearest within 15 tiles) is fixed.",
+      "flavor": "Wie neu.",
+      "flavor_en": "Good as new.",
+      "requires": [],
+      "effect": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "repair",
+            "text": "Boxenstopp!"
+          }
+        },
+        "durationMs": 3000
+      },
+      "effect_en": {
+        "game": {
+          "cmd": "vehicle_mod",
+          "args": {
+            "kind": "repair",
+            "text": "Pit stop!"
+          }
+        },
+        "durationMs": 3000
+      }
+    },
+    {
+      "id": "pz_bits_doomsday",
+      "title": "Weltuntergang",
+      "title_en": "Doomsday",
+      "cost": 3900,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Mitternacht, Gewitter, und dann tauchen nach und nach 6 Zombies um dich auf (Gnadenregel).",
+      "prompt_en": "Midnight, a thunderstorm, and then 6 zombies show up around you one by one (mercy rule).",
+      "flavor": "Das Ende ist nah. Schon wieder.",
+      "flavor_en": "The end is near. Again.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 0,
+                "text": "Mitternacht ..."
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "weather",
+              "args": {
+                "kind": "storm",
+                "hours": 2
+              }
+            },
+            "waitMs": 2000
+          },
+          {
+            "game": {
+              "cmd": "zombie_mod",
+              "args": {
+                "kind": "rain",
+                "count": 6,
+                "seconds": 30,
+                "text": "Das Ende ist nah!"
+              }
+            },
+            "waitMs": 4000
+          }
+        ],
+        "durationMs": 40000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "time",
+              "args": {
+                "hour": 0,
+                "text": "Midnight ..."
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "weather",
+              "args": {
+                "kind": "storm",
+                "hours": 2
+              }
+            },
+            "waitMs": 2000
+          },
+          {
+            "game": {
+              "cmd": "zombie_mod",
+              "args": {
+                "kind": "rain",
+                "count": 6,
+                "seconds": 30,
+                "text": "The end is near!"
+              }
+            },
+            "waitMs": 4000
+          }
+        ],
+        "durationMs": 40000
+      }
+    },
+    {
+      "id": "pz_bits_devilsdeal",
+      "title": "Teufelspakt",
+      "title_en": "Deal with the devil",
+      "cost": 2100,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Erst 20 Sekunden unverwundbar, dann kommt 60 Sekunden lang jeder erledigte Zombie als Klon zurück.",
+      "prompt_en": "First 20 seconds invincible, then for 60 seconds every killed zombie comes back as a clone.",
+      "flavor": "Alles hat seinen Preis.",
+      "flavor_en": "Everything has a price.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "player_mod",
+              "args": {
+                "kind": "invincible",
+                "seconds": 20,
+                "text": "Unverwundbar ... vorerst."
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombie_mod",
+              "args": {
+                "kind": "hydra",
+                "seconds": 60,
+                "max": 8,
+                "text": "Der Preis!"
+              }
+            },
+            "waitMs": 20000
+          }
+        ],
+        "durationMs": 80000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "player_mod",
+              "args": {
+                "kind": "invincible",
+                "seconds": 20,
+                "text": "Invincible ... for now."
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombie_mod",
+              "args": {
+                "kind": "hydra",
+                "seconds": 60,
+                "max": 8,
+                "text": "The price!"
+              }
+            },
+            "waitMs": 20000
+          }
+        ],
+        "durationMs": 80000
+      }
+    },
+    {
+      "id": "pz_bits_fakeescape",
+      "title": "Falscher Notausgang",
+      "title_en": "Fake exit",
+      "cost": 820,
+      "category": "bits",
+      "enabled": true,
+      "direction": "harm",
+      "prompt": "Teleport an einen freien Platz – und dort warten schon 4 Zombies (Gnadenregel).",
+      "prompt_en": "Teleport to a free spot – and 4 zombies are already waiting (mercy rule).",
+      "flavor": "Das war nicht der Ausgang.",
+      "flavor_en": "That was not the exit.",
+      "requires": [],
+      "effect": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 8,
+                "maxDist": 15,
+                "text": "Gerettet?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 4,
+                "form": "around",
+                "minDist": 6,
+                "maxDist": 10,
+                "hunt": true,
+                "text": "Nein."
+              }
+            },
+            "waitMs": 2000
+          }
+        ],
+        "durationMs": 5000
+      },
+      "effect_en": {
+        "combo": [
+          {
+            "game": {
+              "cmd": "warp",
+              "args": {
+                "kind": "hop",
+                "minDist": 8,
+                "maxDist": 15,
+                "text": "Saved?"
+              }
+            }
+          },
+          {
+            "game": {
+              "cmd": "zombies",
+              "args": {
+                "count": 4,
+                "form": "around",
+                "minDist": 6,
+                "maxDist": 10,
+                "hunt": true,
+                "text": "Nope."
+              }
+            },
+            "waitMs": 2000
           }
         ],
         "durationMs": 5000

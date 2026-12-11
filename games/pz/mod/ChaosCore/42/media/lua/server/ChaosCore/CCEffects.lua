@@ -357,8 +357,13 @@ end
 C.cleanup = C.cleanup or {}  -- name -> function: setzt zeitlich begrenzte Effekte zurück (Ende oder Not-Aus)
 
 -- Zeitlich begrenzter Effekt: nach sec Sekunden (Spiel läuft) undo() ausführen
+-- Läuft gerade ein Stream-Check, merkt sich der Schutz jeden so gestarteten Effekt und beendet ihn am Ende (ab 1.7.0)
+function C.trackTimer(name)
+    if C.protect then C.protect.timers = C.protect.timers or {}; C.protect.timers[name] = true end
+end
 local function timed(name, sec, undo)
     if C.cleanup[name] then pcall(C.cleanup[name]) end
+    C.trackTimer(name)
     local untilT = C.now() + sec
     C.cleanup[name] = undo
     C.ticks[name] = function(now)
@@ -728,7 +733,8 @@ local WOUND_FLAGS = {
     { get = function(bp) return bp:bitten() end, clear = function(bp) bp:SetBitten(false) end },
 }
 -- Was protectOff nicht zurücksetzen kann (Spiegel zu NO_UNDO in src/games/pz-effects.js)
-local NO_UNDO = { xp = true, world_mod = true, vehicle_mod = true,
+local NO_UNDO = { xp = true, vehicle_mod = true,
+    world_mod = { unlock_doors = true, campfire = true, tvs = true, windows_break = true, open_doors = true, lights_off = true, alarm = true, glass = true },
     player_mod = { haircut = true, drop_shoes = true, drop_pants = true, drop_gloves = true, drop_watch = true, drop_hat = true }, zombie_mod = { outfit = true } }
 C.noUndo = function(cmd, args)
     local n = NO_UNDO[cmd]
@@ -754,7 +760,15 @@ local function protectOff(p)
     if not pr then return {} end
     C.protect = nil
     C.ticks.protect = nil
-    local info = { zombies = clearZeds(pr), items = 0, cars = 0, fires = 0 }
+    -- zeitlich begrenzte Effekte aus dem Check beenden (Feuerring, Tarnkappe, Zurückspulen ...), bevor aufgeräumt wird
+    local ended = 0
+    for name, _ in pairs(pr.timers or {}) do
+        if C.cleanup[name] then pcall(C.cleanup[name]); C.cleanup[name] = nil end
+        if C.ticks[name] then C.ticks[name] = nil; ended = ended + 1 end
+    end
+    local info = { zombies = clearZeds(pr), items = 0, cars = 0, fires = 0, ended = ended }
+    -- versetzt (Sprung): zurück an den Platz vom Anfang des Checks
+    if pr.pos and C.moveTo then pcall(C.moveTo, p, pr.pos.x, pr.pos.y, pr.pos.z); info.moved = true end
     pcall(function() p:getStats():set(CharacterStat.PANIC, 0) end)
     for _, it in ipairs(pr.items) do
         if pcall(function() local c = it:getContainer(); if c then c:Remove(it) end end) then info.items = info.items + 1 end

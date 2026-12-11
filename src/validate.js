@@ -31,7 +31,7 @@ const ACTION_FIELDS = new Set([
   'sound', // Klang im Overlay (EFFECT_SOUNDS), leer = Standard
   'group', // Wirkungsart von Hand (überschreibt die automatische Einordnung, siehe library.js: KINDS)
 ]);
-export const EFFECT_GROUPS = ['heal', 'gifts', 'zombies', 'body', 'world', 'show'];
+export const EFFECT_GROUPS = ['heal', 'trial', 'gifts', 'zombies', 'body', 'world', 'show'];
 export const EFFECT_SOUNDS = ['none', 'alarm', 'heal', 'horde', 'chime', 'thunder', 'gift', 'drum'];
 const EFFECT_FIELDS = new Set(['steps', 'variants', 'dynamic', 'overlay', 'displayMs', 'options', 'game', 'durationMs', 'combo', 'pool', 'shield', 'strength', 'when']); // game/durationMs: Spiele mit Mod (Project Zomboid)
 export const MAX_VARIANTS = 8;

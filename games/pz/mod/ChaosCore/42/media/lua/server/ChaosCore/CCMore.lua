@@ -47,6 +47,7 @@ end
 -- Zeitlich begrenzt mit Takt: fn(p, now) alle interval Sekunden, undo() am Ende oder beim Not-Aus
 local function every(name, sec, interval, fn, undo)
     if C.cleanup[name] then pcall(C.cleanup[name]); C.cleanup[name] = nil end
+    C.trackTimer(name)
     local untilT = C.now() + sec
     local nextT = 0
     C.cleanup[name] = undo or function() end
@@ -72,10 +73,19 @@ local function hook(name, sec, ev, fn)
     every(name, sec, 3600, function() end, function() Events[ev].Remove(fn) end)
 end
 
+C.every = every; C.hook = hook; C.forObjects = forObjects
+
 local function isPlayer(x) return x ~= nil and x == C.player() end
 local function isZombie(x) return x ~= nil and instanceof(x, "IsoZombie") end
 
 ---------------------------------------------------------------- zombie_mod: Zombies in der Nähe beeinflussen
+-- Zombie-Tempo laut Spieleinstellung (1 Sprinter, 2 schnelle Schlurfer, 3 Schlurfer; 4 = gemischt -> 2)
+function C.sandboxSpeed()
+    local ok, v = pcall(function() return SandboxVars.ZombieLore.Speed end)
+    v = ok and tonumber(v) or 2
+    if v ~= 1 and v ~= 2 and v ~= 3 then v = 2 end
+    return v
+end
 local FOOD = { { "Base.TinnedBeans" }, { "Base.Crisps" }, { "Base.Apple" }, { "Base.CannedCornedBeef", "Base.TinnedSoup" }, { "Base.Chocolate" } }
 B.zombie_mod = function(a, ctx)
     local p = ctx.player
@@ -126,6 +136,31 @@ B.zombie_mod = function(a, ctx)
         end)
         say(p, a, true)
         return { kind = kind, seconds = sec }
+    elseif kind == "pinata" then -- ab 1.7.0, Hilfe: erledigte Zombies lassen einen Gegenstand aus der Liste fallen
+        local list = (type(a.items) == "table" and #a.items > 0) and a.items or FOOD
+        hook("zm_pinata", sec, "OnZombieDead", function(z)
+            local full = C.findItem(list[C.rnd(#list) + 1])
+            if full then pcall(function() z:getInventory():AddItem(full) end) end
+        end)
+        say(p, a, true)
+        return { kind = kind, seconds = sec }
+    elseif kind == "slowmo" then -- ab 1.7.0, Hilfe: Zombies im Umkreis schlurfen langsam, danach wieder Tempo laut Spieleinstellung
+        local seen = {}
+        every("zm_speed", sec, 1, function(pl)
+            forZombies(pl, r, function(z) if not seen[z] then seen[z] = true; z:doZombieSpeed(3) end end)
+        end, function()
+            local v = C.sandboxSpeed()
+            for z, _ in pairs(seen) do pcall(function() if not z:isDead() then z:doZombieSpeed(v) end end) end
+        end)
+        say(p, a, true)
+        return { kind = kind, seconds = sec, radius = r }
+    elseif kind == "knockdown" then -- ab 1.7.0, Hilfe: alle Zombies im Umkreis fallen um ("Strike!")
+        local n = forZombies(p, r, function(z)
+            z:setKnockedDown(true)
+            pcall(function() z:setStaggerBack(true) end)
+        end)
+        say(p, a, true)
+        return { kind = kind, zombies = n }
     elseif kind == "outfit" then -- Spaß: Polizei, Skelette, nackt
         local look = str(a.look, 20)
         local n = forZombies(p, r, function(z)
@@ -178,6 +213,16 @@ B.zombie_mod = function(a, ctx)
         end)
         say(p, a, false)
         return { kind = kind, seconds = sec, max = cap }
+    elseif kind == "sprint" then -- ab 1.7.0: Zombies im Umkreis rennen eine Weile, danach Tempo laut Spieleinstellung
+        local seen = {}
+        every("zm_speed", sec, 1, function(pl)
+            forZombies(pl, r, function(z) if not seen[z] then seen[z] = true; z:doZombieSpeed(1) end end)
+        end, function()
+            local v = C.sandboxSpeed()
+            for z, _ in pairs(seen) do pcall(function() if not z:isDead() then z:doZombieSpeed(v) end end) end
+        end)
+        say(p, a, false)
+        return { kind = kind, seconds = sec, radius = r }
     elseif kind == "rain" then -- Zombies tauchen nach und nach rund um dich auf
         local total = math.floor(num(a.count, 8, 1, 15))
         local made = 0
@@ -279,6 +324,29 @@ B.player_mod = function(a, ctx)
         end
         say(p, a, true)
         return { kind = kind, bandaged = n }
+    elseif kind == "invisible" then -- ab 1.7.0, Hilfe: Zombies sehen die Figur nicht (Tarnkappe)
+        if not p.setGhostMode then error("error: Tarnkappe gibt es in dieser Spielversion nicht", 0) end
+        pcall(function() p:getModData().ChaosCoreGhost = true end)
+        forZombies(p, 40, function(z) if z:getTarget() == p then z:setTarget(nil); z:clearAggroList() end end)
+        every("pm_ghost", sec, 1, function(pl) pl:setGhostMode(true) end, function()
+            local pl = C.player()
+            if pl then pcall(function() pl:setGhostMode(false); pl:getModData().ChaosCoreGhost = nil end) end
+        end)
+        p:setGhostMode(true)
+        say(p, a, true)
+        return { kind = kind, seconds = sec }
+    elseif kind == "invincible" then -- ab 1.7.0, Hilfe: kurz unverwundbar (der Stream-Check-Schutz bleibt unberührt)
+        pcall(function() p:getModData().ChaosCoreGod = true end)
+        every("pm_god", sec, 1, function(pl) pcall(function() pl:setGodMod(true) end); pcall(function() pl:setInvincible(true) end) end, function()
+            local pl = C.player()
+            if not pl then return end
+            pcall(function() pl:getModData().ChaosCoreGod = nil end)
+            if C.protect then return end -- Schutz läuft: der schaltet am Ende selbst ab
+            pcall(function() pl:setGodMod(false) end); pcall(function() pl:setInvincible(false) end)
+        end)
+        pcall(function() p:setGodMod(true) end); pcall(function() p:setInvincible(true) end)
+        say(p, a, true)
+        return { kind = kind, seconds = sec }
     elseif kind == "haircut" then -- Spaß: neue Frisur
         local hv = p:getHumanVisual()
         pcall(function() local l = getAllHairStyles(p:isFemale()); if l:size() > 1 then hv:setHairModel(l:get(C.rnd(l:size()))) end end)
@@ -348,6 +416,59 @@ B.player_mod = function(a, ctx)
         end)
         say(p, a, false)
         return { kind = kind, seconds = sec }
+    elseif kind == "weapon_swap" then -- ab 1.7.0: eine Weile nur mit Leihwaffe (Bratpfanne ...), danach zurück
+        local alts = (type(a.items) == "table" and a.items[1]) or { "Base.Pan" }
+        local full = C.findItem(alts)
+        if not full then error("item: Leihwaffe gibt es in dieser Spielversion nicht", 0) end
+        local inv = p:getInventory()
+        local orig = p:getPrimaryHandItem()
+        local temp = inv:AddItem(full)
+        if not temp then error("item: Leihwaffe nicht hinzugefügt", 0) end
+        pcall(function() temp:setName(str(a.name or "Leihwaffe", 60)); temp:setCustomName(true) end)
+        pcall(function() sendAddItemToContainer(inv, temp) end)
+        if C.protect then C.protect.items[#C.protect.items + 1] = temp end
+        pcall(function() if p:getSecondaryHandItem() == orig then p:setSecondaryHandItem(nil) end end)
+        p:setPrimaryHandItem(temp)
+        every("pm_swap", sec, 3600, function() end, function()
+            local pl = C.player()
+            if not pl then return end
+            pcall(function() if pl:getPrimaryHandItem() == temp then pl:setPrimaryHandItem(nil) end end)
+            -- Leihwaffe weg (auch aus einer Tasche); liegt sie auf dem Boden, bleibt sie dort liegen
+            local okC, c = pcall(function() return temp:getContainer() end)
+            if okC and c then pcall(function() c:Remove(temp) end) else pcall(function() pl:getInventory():Remove(temp) end) end
+            pcall(function()
+                if orig and pl:getInventory():contains(orig) and not pl:getPrimaryHandItem() then
+                    pl:setPrimaryHandItem(orig)
+                    if orig:isTwoHandWeapon() then pl:setSecondaryHandItem(orig) end
+                end
+            end)
+            C.say(pl, "Die eigene Waffe ist zurück", true)
+        end)
+        say(p, a, false)
+        return { kind = kind, seconds = sec, weapon = full }
+    elseif kind == "butterfingers" then -- ab 1.7.0: die Waffe rutscht immer wieder aus der Hand
+        local n = 0
+        every("pm_butter", sec, num(a.every, 8, 2, 20), function(pl)
+            local held = pl:getPrimaryHandItem()
+            if held and C.rnd(3) == 0 then
+                if C.protect then C.protect.dropped[#C.protect.dropped + 1] = held end
+                pl:dropHandItems(); n = n + 1
+                C.say(pl, "Rutschig!", false)
+            end
+        end)
+        say(p, a, false)
+        return { kind = kind, seconds = sec }
+    elseif kind == "stomp" then -- ab 1.7.0: jeder Schritt ist laut (lockt Zombies)
+        local lx, ly = p:getX(), p:getY()
+        every("pm_stomp", sec, 2, function(pl)
+            local dx, dy = pl:getX() - lx, pl:getY() - ly
+            lx, ly = pl:getX(), pl:getY()
+            if dx * dx + dy * dy < 0.09 then return end
+            if C.protect then C.protect.lured = (C.protect.lured or 0) + 1; return end
+            addSound(pl, math.floor(pl:getX()), math.floor(pl:getY()), math.floor(pl:getZ()), 14, 50)
+        end)
+        say(p, a, false)
+        return { kind = kind, seconds = sec }
     elseif kind == "drop_shoes" then -- Schuhe auf den Boden, Scherben daneben
         local loc = dropWorn(p, { "Shoes" })
         if not loc then error("busy: die Figur trägt keine Schuhe", 0) end
@@ -411,9 +532,39 @@ B.world_mod = function(a, ctx)
         end
         error("busy: kein freier Platz für ein Lagerfeuer (nur draußen)", 0)
     end
+    if kind == "fireworks" then -- ab 1.7.0: Feuerwerk weit weg - Blitze und Knall locken Zombies von dir weg
+        local count = math.floor(num(a.max, 6, 1, 15))
+        local d = math.floor(num(a.radius, 20, 3, 25))
+        local done = 0
+        local cx, cy = math.floor(p:getX()), math.floor(p:getY())
+        local x0, y0 = C.around(cx, cy, d)
+        every("wm_fireworks", count * 1.5 + 1, 1.5, function(pl)
+            if done >= count then return end
+            done = done + 1
+            local x, y = x0 + C.rnd(7) - 3, y0 + C.rnd(7) - 3
+            local z = math.floor(pl:getZ())
+            pcall(function() getClimateManager():transmitServerTriggerLightning(x, y, false, true, false) end)
+            C.playSoundAt(x, y, z, a.sound or { "Thunder", "thunder", "ExplosionSmall" })
+            if C.protect then C.protect.lured = (C.protect.lured or 0) + 1 else addSound(nil, x, y, z, 30, 80) end
+        end)
+        say(p, a, true)
+        return { kind = kind, rockets = count, x = x0, y = y0 }
+    end
     -- ab hier Chaos (laut, öffnet die Basis): Gnadenregel gilt
     C.mercy(p, a)
     local max = math.floor(num(a.max, 8, 1, 30))
+    if kind == "glass" then -- ab 1.7.0: Glasscherben auf freien Feldern um dich (nicht unter dir)
+        local n, pz = 0, math.floor(p:getZ())
+        for _ = 1, max * 4 do
+            if n >= max then break end
+            local x, y = C.around(math.floor(p:getX()), math.floor(p:getY()), 1 + C.rnd(r))
+            local sq = getCell():getGridSquare(x, y, pz)
+            if sq and sq ~= p:getCurrentSquare() and sq:isSolidFloor() and pcall(function() sq:addBrokenGlass() end) then n = n + 1 end
+        end
+        if n == 0 then error("busy: kein Platz für Scherben", 0) end
+        say(p, a, false)
+        return { kind = kind, tiles = n }
+    end
     if kind == "tvs" then -- Fernseher und Radios laut an
         local n = 0
         forObjects(p, r, function(o)
@@ -520,6 +671,24 @@ B.vehicle_mod = function(a, ctx)
     end
     local v = nearVehicle(p, 15)
     if not v then error("busy: kein Auto in der Nähe", 0) end
+    if kind == "repair" then -- ab 1.7.0, Hilfe: Boxenstopp - alle Teile wieder heil
+        local how = "repair"
+        if not pcall(function() v:repair() end) then
+            how = "parts"
+            for i = 0, v:getPartCount() - 1 do pcall(function() local pt = v:getPartByIndex(i); pt:setCondition(100); v:transmitPartModData(pt) end) end
+        end
+        pcall(function() v:updatePartStats() end)
+        say(p, a, true)
+        return { kind = kind, how = how }
+    elseif kind == "alarm" then -- ab 1.7.0: die Alarmanlage des Autos geht los (lockt Zombies, Gnadenregel)
+        C.mercy(p, a)
+        local x, y, z = math.floor(v:getX()), math.floor(v:getY()), math.floor(v:getZ())
+        local fired = pcall(function() v:setAlarmed(true); v:triggerAlarm() end)
+        if not fired then fired = C.playSoundAt(x, y, z, { "VehicleAlarm", "CarAlarm" }) ~= nil end
+        if C.protect then C.protect.lured = (C.protect.lured or 0) + 1 else addSound(v, x, y, z, 50, 100) end
+        say(p, a, false)
+        return { kind = kind, alarm = fired }
+    end
     if kind == "flat_tire" then
         local wheels = { "TireFrontLeft", "TireFrontRight", "TireRearLeft", "TireRearRight" }
         local part = v:getPartById(wheels[C.rnd(4) + 1])

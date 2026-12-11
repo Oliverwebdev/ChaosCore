@@ -957,7 +957,7 @@ body.cockpit .lv-title { font-size: 2.2em; }
 .slot-grid .slot.s-off, .slot-grid .slot.s-wait { opacity: .55; }
 .slot-grid .slot.over { outline: 2px solid #B3261E; outline-offset: -2px; }
 .wk-heal { --wk: #3BA55D; } .wk-gifts { --wk: #D4A72C; } .wk-zombies { --wk: #B3261E; }
-.wk-body { --wk: #8E5BD6; } .wk-world { --wk: #2F80C8; } .wk-show { --wk: #C8508F; }
+.wk-trial { --wk: #E2662B; } .wk-body { --wk: #8E5BD6; } .wk-world { --wk: #2F80C8; } .wk-show { --wk: #C8508F; }
 .slot-grid .slot[class*="wk-"] { background: var(--wk); border-color: var(--wk); }
 .slot-catalog { display: grid; gap: 6px; font-size: 13px; }
 .slot-catalog .warn { color: #ff8a80; }

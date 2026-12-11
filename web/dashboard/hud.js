@@ -34,7 +34,7 @@ function paintHudConfig(d) {
 // Woher die Werte kommen: Spielstand, Simulator oder noch nichts. Im Simulator springen Knöpfe zu Szenen,
 // damit man das HUD in der Studio-Bühne in jeder Lage prüfen kann.
 function paintHudLive(d) {
-  const t = !d.hud ? tr('dash.hudNoData', 'Noch keine Werte: Spiel starten (Mod 1.6.0) oder unter Effekte → Ausprobieren den Simulator einschalten.')
+  const t = !d.hud ? tr('dash.hudNoData', 'Noch keine Werte: Spiel starten (Mod 1.7.0) oder unter Effekte → Ausprobieren den Simulator einschalten.')
     : d.sim ? tr('dash.hudFromSim', 'Werte kommen gerade aus dem Simulator (erfunden). Spring zu einer Lage und schau auf die Bühne:')
       : tr('dash.hudFromSave', 'Werte kommen live aus deinem Spielstand „{save}“.').replace('{save}', d.save || '–');
   if ($('hudLive').textContent !== t) $('hudLive').textContent = t;

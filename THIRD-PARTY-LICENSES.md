@@ -54,6 +54,9 @@ Prüfung durch jemanden mit IT-Rechts-Hintergrund.
 - Für die zweite Runde (23 Effekte, z. B. Sanitäts- und Militärabwurf, Katana, Löffel, Mütze weg) wurde die
   vollständige Effektliste der Chaos Mod gelesen (Copyright 2026 zoidxf, MIT). Übernommen wurden nur Ideen und
   Gegenstands-IDs des Spiels, kein Code; ChaosCore führt kein fremdes Lua aus.
+- Ab Mod 1.7.0 (`CCWild.lua`, neue Arten in `CCMore.lua`) sind Teleport, Zurückspulen, Gegenstandsregen,
+  Unverwundbarkeit, Unsichtbarkeit und schnelle bzw. langsame Zombies Ideen, wie sie auch in der Chaos Mod
+  vorkommen; neu geschrieben, kein Code übernommen. Feuerring und Mutproben sind eigene Erfindungen.
 
 ## Eigener Code
 

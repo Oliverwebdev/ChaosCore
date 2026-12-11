@@ -128,6 +128,29 @@ Trockener Mund, Mütze weg, Langer Tag, Nachtjagd (23 Uhr → drei suchende Zomb
 ablegen“. Bewusst nicht nachgebaut: NPCs und Tiere, Teleports, Explosionen, Bildfilter, Eigenschaften
 (Traits), Gegenstände wegnehmen, Fähigkeitsstufen verlieren und alles, was dauerhaft den Spielstand umbaut.
 
+**Ab Mod 1.7.0: die verrückte Runde (49 Effekte).** Wieder für Kanalpunkte ab Werk aus und für Bits an
+(Zufallseffekte nur Kanalpunkte). Neu in der Mod sind vier Bausteine und 13 Arten:
+
+| Baustein | Was er kann |
+| --- | --- |
+| Feuerring (eigene Idee) | Ein Kreis aus Feuer um die Figur für einstellbar 30 s bis 10 Min., Radius 4–12. Nur draußen, nie näher als 2 Felder an einem Gebäude (sonst Erstattung). Innen bleibt es sicher: Feuer, das nach innen oder über den Ring hinaus springt, wird jede Sekunde gelöscht. Optional schrumpft der Ring bis auf 3 Felder, optional kommen Zombies von außen durchs Feuer. Am Ende (und beim Not-Aus) geht alles aus, wer durchhält, bekommt „Feuerring überlebt!“. |
+| Mutprobe (eigene Idee) | Ziel in der Zeit: X Zombies erledigen, die ganze Zeit keinen Schlag (Pazifist) oder nicht rennen (Schleichmission). Geschafft: Belohnung mit Spendernamen und/oder Gesundheit. Nicht geschafft: Lärm (mit Gnadenregel zum Zeitpunkt der Strafe), Panik oder nichts. Fortschritt steht alle 15 s an der Figur. |
+| Versetzen | Sprung 5–40 Felder an einen freien Platz (gleiche Etage, drinnen nur im selben Haus, draußen nur draußen), „Notausgang“ an einen Platz ohne Zombies, oder Zurückspulen: nach X Sekunden zurück an den gemerkten Platz. Nie im Auto. |
+| Gegenstandsregen | 1–30 Gegenstände fallen nach und nach um die Figur (Dosen, Bratpfannen, Klopapier, Geld, Munition …). |
+| Neue Arten | Figur: Tarnkappe, Unverwundbar, Leihwaffe (Bratpfanne, Löffel, Pümpel – danach ist die eigene Waffe zurück), Butterfinger-Fluch, Elefantenschritte. Zombies: Piñata, Zeitlupe, Strike (alle fallen um), Turbo (Tempo danach wieder laut Spieleinstellung). Umgebung: Feuerwerk (lockt Zombies weg), Scherbenmeer. Fahrzeug: Boxenstopp, Autoalarm. |
+
+Die Effekte: Ring of Fire, Der Ring schrumpft, Feuer-Arena, Feuer und Eis, Phönix, Höllenhitze, Kopfgeld,
+Blutbad-Wette, Pazifist, Schleichmission, Spießrutenlauf, Trainingslager, Stille Nacht, Teleport-Unfall,
+Zurückspulen, Flummi, Notausgang, Zaubertrick, Zeitreise, Dosenregen, Es regnet Bratpfannen, Klopapier-Regen,
+Geldregen, Munitionsregen, Obstregen, Party-Regen, Tarnkappe, Unverwundbar, Bratpfannen-Duell, Nur mit Löffel,
+Pümpel-Ritter, Butterfinger-Fluch, Elefantenschritte, Schluckauf, Piñata-Zombies, Zeitlupen-Zombies, Strike!,
+Turbo-Zombies, Zombie-Disco, Feuerwerk, Scherbenmeer, Autoalarm, Boxenstopp, Weltuntergang, Teufelspakt,
+Chaos-Roulette, Glückstüte, Gottesurteil, Falscher Notausgang. Feuerring und Mutproben stehen in der Bibliothek
+in einer eigenen Reihe „Mutproben“. Radius, Dauer, Ziel, Belohnung und Strafe stellst du im Effekt-Editor ein.
+Teleport, Zurückspulen und Gegenstandsregen sind Ideen nach der Chaos Mod; Feuerring und Mutprobe sind eigene
+Erfindungen. Der Stream-Check räumt alles davon wieder ab (Feuer, Gegenstände, Platz vor dem Sprung, laufende
+Zeiteffekte); nur Scherben bleiben liegen und laufen darum im echten Spielstand nicht mit.
+
 Außerhalb von Hardcore tötet nichts direkt und nichts infiziert wirklich. Gnadenregel und Zombie-Obergrenze
 gelten für alle Chaos-Bausteine.
 

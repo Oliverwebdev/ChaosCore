@@ -85,7 +85,7 @@ checked by ChaosCore itself, checksum and signature. Details in [SECURITY.md](SE
 |---|---|---|
 | **How effects reach the game** | Simulated keyboard/mouse input via AutoHotkey, only into the focused game window | A small local mod installed by ChaosCore (no Workshop) that runs vetted building blocks |
 | **Reading the game** | Valve's official Game State Integration | The mod's heartbeat: health, nearby zombies, time survived, kills … |
-| **Effects** | 23 ready-made effects (WASD inverted, Knife Time, Huge Crosshair, Buy Lock …) | 135 channel point effects and 135 Bits tiers (plus 2 opt-in Hardcore) — every effect either **♥ helps** or **☠ causes chaos** |
+| **Effects** | 23 ready-made effects (WASD inverted, Knife Time, Huge Crosshair, Buy Lock …) | 184 channel point effects and 181 Bits tiers (plus 2 opt-in Hardcore) — every effect either **♥ helps** or **☠ causes chaos** |
 | **Statistics** | Session stats with deaths *by chaos* and a torture leaderboard | Help vs. chaos, helpers and troublemakers, what your character went through, an obituary per character |
 
 You pick your games once; each has its own channel point rewards and Bits tiers. Switching is one click —
@@ -105,7 +105,7 @@ ChaosCore removes the old game's rewards on Twitch and creates the new game's.
   exact effect by naming it in their message (*Cheer500 Helicopter*).
 - **Built for Twitch's limits.** Twitch allows 50 rewards per channel, so presets switch on 20 **core**
   effects for channel points; the **Twitch slots** card shows what's used and what's free.
-- **Over 130 effects** (mod 1.6.0), many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
+- **Over 180 effects** (mod 1.7.0), including our own inventions such as *Ring of Fire* (survive the circle of fire) and *Dares*, many inspired by the MIT-licensed Chaos Mod: *Hivemind*, *Zombie Hydra*,
   *Zombie Rain*, sprinters, mirror damage, *Move or Bleed*, house alarm, flat tire — and on the helpful side
   *Freeze!*, *Second Wind*, a key ring or a campfire.
 - **Effect builder without code.** Single blocks, **combos** (noise, then zombies 10 s later), **random pools**

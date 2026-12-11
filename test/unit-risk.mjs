@@ -28,6 +28,26 @@ assert.equal(isPressureStep({ cmd: 'world_mod', args: { kind: 'alarm' } }), true
 assert.equal(isPressureStep({ cmd: 'player_mod', args: { kind: 'drop_pants' } }), false);
 assert.equal(isPressureStep({ cmd: 'world_mod', args: { kind: 'lights_off' } }), false);
 assert.equal(isPressureStep({ cmd: 'stat', args: {} }), false);
+// ab Mod 1.7.0: Feuerring kritisch, Feuerwerk rücksetzbar (lockt nur weg), Scherben bleiben, Mutprobe kann Lärm machen
+assert.deepEqual(effectRisk(g('fire_ring', { radius: 6 })), { risk: 'critical', undo: true });
+assert.deepEqual(effectRisk(g('world_mod', { kind: 'fireworks' })), { risk: 'expires', undo: true });
+assert.deepEqual(effectRisk(g('world_mod', { kind: 'glass' })), { risk: 'lasting', undo: false });
+assert.deepEqual(effectRisk(g('player_mod', { kind: 'invisible' })), { risk: 'harmless', undo: true });
+assert.deepEqual(effectRisk(g('zombie_mod', { kind: 'sprint' })), { risk: 'critical', undo: true });
+assert.deepEqual(effectRisk(g('item_rain', { items: [['Base.Pan']] })), { risk: 'harmless', undo: true });
+assert.equal(isPressureStep({ cmd: 'challenge', args: { kind: 'kills' } }), true);
+assert.equal(isPressureStep({ cmd: 'warp', args: { kind: 'hop' } }), true);
+assert.equal(isPressureStep({ cmd: 'warp', args: { kind: 'rewind' } }), false);
+assert.equal(isPressureStep({ cmd: 'player_mod', args: { kind: 'stomp' } }), true);
+// Mod-Spiegel: NO_UNDO in der Lua-Datei passt zu pz-effects.js
+{
+  const fs = await import('node:fs');
+  const lua = fs.readFileSync(new URL('../games/pz/mod/ChaosCore/42/media/lua/server/ChaosCore/CCEffects.lua', import.meta.url), 'utf8');
+  for (const [cmd, v] of Object.entries(RISK_TABLES.noUndo)) {
+    if (v === true) assert.match(lua, new RegExp(`NO_UNDO = \\{[^]*?${cmd} = true`), `Lua NO_UNDO ${cmd}`);
+    else for (const k of Object.keys(v)) assert.match(lua, new RegExp(`${cmd} = \\{[^}]*${k} = true`), `Lua NO_UNDO ${cmd}.${k}`);
+  }
+}
 
 // Stream-Check: im bestehenden Spielstand werden nicht rücksetzbare Effekte nicht geschickt
 const calls = [];
