@@ -15,6 +15,7 @@ ist nicht festgehalten. Ablauf: [INGAME-TESTPLAN.md](INGAME-TESTPLAN.md).
 | 2.4.0-beta.1 / 1.5.0 | nicht eingetragen | nicht eingetragen | nicht eingetragen | nicht eingetragen | – |
 | 2.5.0-beta.1 / 1.5.0 | nicht eingetragen | nicht eingetragen | nicht eingetragen | nicht eingetragen | – |
 | 2.6.0-beta.1 / 1.6.0 | offen | offen (Testplan Abschnitte 7–11) | offen | offen | – |
+| 2.7.0-beta.1 / 1.7.0 | offen | offen (Testplan Abschnitte 7–12) | offen | offen | – |
 
 ## Automatische Tests (Verlauf)
 

@@ -60,7 +60,7 @@ Kein Git, keine Befehle — einfach oben auf den großen Download-Knopf klicken.
 
 Lieber ohne Installer? `portable.zip` entpacken und die `.exe` starten.
 
-> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.6 Beta**). CS2 ist live in CS2 und OBS
+> **Early Access:** ChaosCore wird aktiv entwickelt (aktuell: **2.7 Beta**). CS2 ist live in CS2 und OBS
 > unter Windows getestet. Für Project Zomboid läuft der echte Mod-Code in automatischen Tests gegen ein nachgebautes
 > Spiel; die Abnahme im echten Spiel steht in [TEST_STATUS](docs/dev/TEST_STATUS.md). Die neuesten Funktionen (Lagebild, Zuschauer-Legenden,
 > Rettungsruf, Gegenstände mit Geschichte, Overlay-Studio, Spieler-HUD, Effekt-Tests, Rückblick) sind bisher nur gegen ein simuliertes Spiel und ein nachgebautes Twitch getestet. Rechne mit Ecken und Kanten —
@@ -246,6 +246,7 @@ Anleitungen: Schnellstart in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md), alle Funk
 - [x] 2.4 (Beta, Test-Release, Mod 1.5.0): Spieler-HUD und Simulator, Effekt-Tests je Effekt, Bibliothek mit Aufstellungen und Rotation, Regeln mit Rückgängig, Live-Cockpit, Info-Banner und Chat im Overlay, Chat- und Moderatoren-Befehle, Auto-Pause, neue Community-Ziel-Arten — gegen ein simuliertes Spiel getestet, der Ingame-Test steht noch aus
 - [x] 2.5 (Beta, Test-Release, Mod 1.5.0): Overlay-Studio, Effekt-Banner mit Beschreibung, eingebaute Twitch-App, Ansicht Einfach und Suche, Rückblick nach dem Stream, Stream-Rezepte, Zuschauer-Seite, Leistungsanzeige, Sprachwahl, Bits-Effekte per Name, bessere Werte für neue Installationen — gegen nachgebautes Twitch und Spiel getestet, der Ingame-Test steht noch aus
 - [x] 2.6 (Beta, Test-Release, Mod 1.6.0): sichererer Stream-Check im echten Spielstand (Risikoklasse je Effekt), Lagebild (ruhig, angespannt, kritisch), Zuschauer-Legenden, Rettungsruf, Gegenstände mit Geschichte, Sound je Effekt, Effekt-Arten und Platzplan, Baukasten mit „wenn … dann … sonst“, Meine Layouts, Signieren per Klick, 40 neue Zomboid-Effekte — gegen Lua-Nachbau, simuliertes Spiel und nachgebautes Twitch getestet, der Ingame-Test steht noch aus
+- [x] 2.7 (Beta, Test-Release, Mod 1.7.0): verrückte Effekte-Bibliothek mit 49 neuen Effekten — Ring of Fire (überlebe den Feuerkreis), Mutproben, Teleport und Zurückspulen, Tarnkappe, Turbo-Zombies, Gegenstandsregen, neue Reihe „Mutproben“ — gegen Lua-Nachbau und nachgebautes Twitch getestet, der Ingame-Test steht noch aus
 - [ ] Weitere Spiele
 - [ ] Signierter Installer
 

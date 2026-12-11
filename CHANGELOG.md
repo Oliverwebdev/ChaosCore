@@ -3,9 +3,9 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
-## Unreleased
+## 2.7.0 (beta)
 
-Zomboid mod 1.7.0. Tested against the Lua stand-in and mocked Twitch only; in-game acceptance:
+Published as a test release with Zomboid mod 1.7.0. Tested against the Lua stand-in and mocked Twitch only; in-game acceptance:
 `docs/dev/INGAME-TESTPLAN.md`, section 12. The new effects are off for channel points (50 Twitch slots) and on for
 Bits (random effects are channel points only).
 

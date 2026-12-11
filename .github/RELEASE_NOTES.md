@@ -1,22 +1,22 @@
-**ChaosCore 2.6 beta — the world remembers: a situation view, viewer legends, a rescue call and 40 new Zomboid effects.**
+**ChaosCore 2.7 beta — the crazy effect library: Ring of Fire, dares, teleports and 49 new Zomboid effects.**
 *Deutsch weiter unten.*
 
-> **Test release (beta):** everything new in 2.6 is tested against a stand-in for the game's Lua, a simulated game and mocked Twitch, not yet in the real game. Please report anything odd. Windows SmartScreen may warn because the installer isn't code-signed yet ("More info" → "Run anyway"). The Zomboid mod moves to **1.6.0**: ChaosCore marks the old mod under Settings → Games → Project Zomboid, one click installs the new one (with Zomboid closed). Existing installs keep their settings.
+> **Test release (beta):** everything new in 2.7 is tested against a stand-in for the game's Lua and mocked Twitch, not yet in the real game. Please report anything odd. Windows SmartScreen may warn because the installer isn't code-signed yet ("More info" → "Run anyway"). The Zomboid mod moves to **1.7.0**: ChaosCore marks the old mod under Settings → Games → Project Zomboid, one click installs the new one (with Zomboid closed). Existing installs keep their settings; the new effects are off for channel points (50 Twitch slots) and on for Bits.
 
-### New in 2.6
-- **Safer on your real save:** the stream check on an existing save skips effects it cannot undo; every effect carries a risk class, shown in the library and the editor. The fake bite never cures a real infection, the mercy rule stays on when health or nearby zombies cannot be read, and a crash never refunds an effect the game already confirmed.
-- **Situation view:** calm, tense or critical, decided by fixed rules and never "calm" with missing values. In a critical moment the effect banner shows only help; optional as an overlay window and a chat line.
-- **Viewer legends:** lifesaver, nemesis, regular, guardian, troublemaker and patron, with `!legend` in chat.
-- **Rescue call** (off by default): when it turns critical, viewers get a countdown to redeem help together; success queues a rescue effect.
-- **Items with a story:** a dedicated item counts the zombies it kills; milestones and the moment it breaks show in the overlay and chat.
-- **Sound per effect** with built-in tones and an overlay volume slider.
-- **Overview and builder:** effect kinds as filter chips, a slot plan for the 50 Twitch rewards, a rotation that mixes kinds, and combo steps with "if … then … else".
-- **40 new Zomboid effects** (ideas from the MIT-licensed Chaos Mod), from batteries, a katana and supply drops to wobbly legs, engine trouble and a night blackout. Off for channel points (50 Twitch slots), on for Bits.
-- **My layouts:** save the overlay look under a name and switch between up to 12.
-- **Adjustable thresholds** for legend titles, item milestones and situation levels.
-- **Experimental, off by default:** AI phrases the situation line from facts only, with a fallback to the template.
+### New in 2.7
+- **Ring of Fire:** a circle of fire around your character for 30 s to 10 minutes — survive it. Variants that shrink like a battle royale, with zombies coming through the flames, or with a blizzard or a heat wave. Outdoors only, never next to buildings, the inside is kept safe, every flame goes out at the end and on the emergency stop.
+- **Dares:** a goal against the clock — kill X zombies, no hits at all, or no running. Success brings a reward with the viewer's name, failure a penalty (noise with the mercy rule, or panic).
+- **Teleport, rewind and emergency exit**, never into a strange house and never in a car.
+- **Invisibility cloak, invincible, borrowed weapons** (frying pan, spoon, plunger — your own weapon comes back), butterfingers, elephant steps.
+- **Zombies:** turbo and slow motion (speed goes back to your sandbox setting), piñata zombies, strike (all fall over).
+- **Item rain:** cans, frying pans, toilet paper, money, ammo, fruit.
+- **Crazy combos and gambles:** Doomsday, Deal with the devil, Chaos roulette, Lucky bag, Trial by fate, Fake exit, Zombie disco, Phoenix.
+- **Library:** a new "Dares" shelf. The stream check cleans up after every new effect (fire, items, position, running timers).
 
-### Also new since 2.0
+### Also new in 2.6
+- **Safer on your real save:** the stream check on an existing save skips effects it cannot undo; every effect carries a risk class. **Situation view** (calm, tense, critical), **viewer legends**, **rescue call**, **items with a story**, **sound per effect**, effect kinds and a slot plan for the 50 Twitch rewards, combo steps with "if … then … else", **my layouts** and 40 new Zomboid effects.
+
+### Also new since 2.0 (up to 2.5)
 #### 2.5
 - **Overlay studio:** blocks on the left, the real overlay with sample data on a 16:9 stage, every setting of the selected block next to it. The effect banner now shows descriptions, the HUD comes in layers.
 - **Built-in Twitch app:** setup no longer asks you to register your own Twitch app; sign in and go. Switching apps moves your existing rewards along.
@@ -68,24 +68,24 @@ All changes: [CHANGELOG.md](https://github.com/Oliverwebdev/ChaosCore/blob/main/
 
 ---
 
-**ChaosCore 2.6 Beta — Die Welt erinnert sich: Lagebild, Zuschauer-Legenden, Rettungsruf und 40 neue Zomboid-Effekte.**
+**ChaosCore 2.7 Beta — die verrückte Effekte-Bibliothek: Ring of Fire, Mutproben, Teleports und 49 neue Zomboid-Effekte.**
 
-> **Test-Release (Beta):** Alles Neue in 2.6 ist gegen einen Nachbau der Spiel-Lua, ein simuliertes Spiel und ein nachgebautes Twitch getestet, noch nicht im echten Spiel. Bitte alles Merkwürdige melden. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Die Zomboid-Mod springt auf **1.6.0**: ChaosCore markiert die alte Mod unter Einstellungen → Spiele → Project Zomboid, ein Klick installiert die neue (bei geschlossenem Zomboid). Bestehende Installationen behalten ihre Einstellungen.
+> **Test-Release (Beta):** Alles Neue in 2.7 ist gegen einen Nachbau der Spiel-Lua und ein nachgebautes Twitch getestet, noch nicht im echten Spiel. Bitte alles Merkwürdige melden. Windows SmartScreen kann warnen, weil der Installer noch nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Die Zomboid-Mod springt auf **1.7.0**: ChaosCore markiert die alte Mod unter Einstellungen → Spiele → Project Zomboid, ein Klick installiert die neue (bei geschlossenem Zomboid). Bestehende Installationen behalten ihre Einstellungen; die neuen Effekte sind für Kanalpunkte ab Werk aus (50 Twitch-Plätze) und für Bits an.
 
-### Neu in 2.6
-- **Sicherer im echten Spielstand:** Der Stream-Check in einem bestehenden Spielstand überspringt Effekte, die er nicht rückgängig machen kann; jeder Effekt hat eine Risikoklasse, sichtbar in Bibliothek und Editor. Der Fake-Biss heilt nie eine echte Infektion, die Gnadenregel bleibt an, wenn Gesundheit oder Zombies in der Nähe nicht lesbar sind, und nach einem Absturz wird kein Effekt erstattet, den das Spiel schon bestätigt hat.
-- **Lagebild:** ruhig, angespannt oder kritisch nach festen Regeln, nie „ruhig“ bei fehlenden Werten. In kritischen Momenten zeigt das Effekt-Banner nur Hilfe; wahlweise als Overlay-Fenster und Chatzeile.
-- **Zuschauer-Legenden:** Lebensretter, Nemesis, Stammgast, Schutzengel, Chaosstifter und Gönner, mit `!legende` im Chat.
-- **Rettungsruf** (ab Werk aus): Wird es kritisch, haben Zuschauer einen Countdown, um gemeinsam Hilfe einzulösen; klappt es, folgt ein Rettungseffekt.
-- **Gegenstände mit Geschichte:** Ein gewidmeter Gegenstand zählt die Zombies, die er erledigt; Meilensteine und sein Zerbrechen erscheinen in Overlay und Chat.
-- **Sound je Effekt** mit eingebauten Tönen und einem Lautstärkeregler im Overlay.
-- **Übersicht und Baukasten:** Effekt-Arten als Filter, ein Platzplan für die 50 Twitch-Belohnungen, eine Rotation, die Arten mischt, und Kombi-Schritte mit „wenn … dann … sonst“.
-- **40 neue Zomboid-Effekte** (Ideen aus der MIT-lizenzierten Chaos Mod), von Batterien, Katana und Versorgungsabwürfen bis zu Wackelbeinen, Motorschaden und nächtlichem Stromausfall. Für Kanalpunkte ab Werk aus (50 Twitch-Plätze), für Bits an.
-- **Meine Layouts:** den Overlay-Look unter einem Namen speichern und zwischen bis zu 12 wechseln.
-- **Einstellbare Schwellen** für Legenden-Titel, Meilensteine und Lagestufen.
-- **Experimentell, ab Werk aus:** KI formuliert die Lagezeile nur aus Fakten, mit Rückfall auf die Vorlage.
+### Neu in 2.7
+- **Ring of Fire:** ein Feuerkreis um deine Figur für 30 s bis 10 Minuten — überleb ihn. Varianten, die wie ein Battle Royale schrumpfen, mit Zombies, die durch die Flammen kommen, oder mit Blizzard bzw. Hitzewelle. Nur draußen, nie an Gebäuden, innen bleibt es sicher, jede Flamme geht am Ende und beim Not-Aus aus.
+- **Mutproben:** ein Ziel gegen die Uhr — X Zombies erledigen, gar nicht zuschlagen oder nicht rennen. Geschafft gibt es eine Belohnung mit Zuschauernamen, sonst eine Strafe (Lärm mit Gnadenregel oder Panik).
+- **Teleport, Zurückspulen und Notausgang**, nie in ein fremdes Haus und nie im Auto.
+- **Tarnkappe, Unverwundbar, Leihwaffen** (Bratpfanne, Löffel, Pümpel — die eigene Waffe kommt zurück), Butterfinger, Elefantenschritte.
+- **Zombies:** Turbo und Zeitlupe (Tempo danach wieder laut Spieleinstellung), Piñata-Zombies, Strike (alle fallen um).
+- **Gegenstandsregen:** Dosen, Bratpfannen, Klopapier, Geld, Munition, Obst.
+- **Verrückte Kombis und Glücksspiele:** Weltuntergang, Teufelspakt, Chaos-Roulette, Glückstüte, Gottesurteil, Falscher Notausgang, Zombie-Disco, Phönix.
+- **Bibliothek:** neue Reihe „Mutproben“. Der Stream-Check räumt nach jedem neuen Effekt auf (Feuer, Gegenstände, Platz, laufende Zeiteffekte).
 
-### Außerdem neu seit 2.0
+### Außerdem neu in 2.6
+- **Sicherer im echten Spielstand:** Der Stream-Check in einem bestehenden Spielstand überspringt Effekte, die er nicht rückgängig machen kann; jeder Effekt hat eine Risikoklasse. **Lagebild** (ruhig, angespannt, kritisch), **Zuschauer-Legenden**, **Rettungsruf**, **Gegenstände mit Geschichte**, **Sound je Effekt**, Effekt-Arten und Platzplan für die 50 Twitch-Belohnungen, Kombi-Schritte mit „wenn … dann … sonst“, **Meine Layouts** und 40 neue Zomboid-Effekte.
+
+### Außerdem neu seit 2.0 (bis 2.5)
 #### 2.5
 - **Overlay-Studio:** Bausteine links, das echte Overlay mit Beispieldaten auf einer 16:9-Bühne, alle Einstellungen des gewählten Bausteins daneben. Das Effekt-Banner zeigt jetzt Beschreibungen, das HUD kommt in Ebenen.
 - **Eingebaute Twitch-App:** Die Einrichtung verlangt keine eigene Twitch-App mehr, anmelden und los. Beim Wechsel ziehen deine Belohnungen mit um.
