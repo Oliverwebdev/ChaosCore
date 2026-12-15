@@ -6,7 +6,7 @@ automatischen Tests nicht können: echtes Project Zomboid (Build 42), echtes CS2
 Ergebnis je Zeile in die Spalte **Ergebnis** eintragen (`ok`, `Fehler: …`, `nicht geprüft`) und am Ende in
 `TEST_STATUS.md` die Abnahmezeile der Version ausfüllen (eine Zeile je Version, oben in der Datei).
 
-Für die nächste Version reichen die Abschnitte 7 bis 10; 1 bis 6 sind Regression aus älteren Versionen und
+Für die aktuelle Version (2.7) reichen die Abschnitte 7 bis 12; 1 bis 6 sind Regression aus älteren Versionen und
 nur nötig, wenn dort etwas auffällt.
 
 Vorher festhalten: ChaosCore-Build ____, Windows ____, Zomboid-Build ____ (42.21 oder 42.22?), CS2-Stand ____.
