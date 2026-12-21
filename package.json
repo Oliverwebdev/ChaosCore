@@ -27,6 +27,7 @@
     "test": "node --disable-warning=ExperimentalWarning test/run-test.js",
     "test:unit": "node --disable-warning=ExperimentalWarning test/run-unit.mjs",
     "lint": "eslint .",
+    "docs:effects": "node scripts/effects-catalog.mjs",
     "test:windows": "node --disable-warning=ExperimentalWarning test/windows-test.js",
     "dashboard": "node --disable-warning=ExperimentalWarning scripts/dashboard.js",
     "build:win": "node --disable-warning=ExperimentalWarning build/build-win.mjs",

@@ -21,8 +21,8 @@ Especially interesting:
   program list are local only as well.
 
 ## Signed releases
-Every release contains `SHA256SUMS.txt` (checksums of all files) and `SHA256SUMS.txt.sig`, an
-Ed25519 signature over that file. The signing key never leaves the maintainer's own machine – it is
+Every release contains `SHA256SUMS.txt` (checksums of all files). Once the maintainer has signed a release, it also
+contains `SHA256SUMS.txt.sig`, an Ed25519 signature over that file. In-app updates check that signature. The signing key never leaves the maintainer's own machine – it is
 not stored on GitHub. The matching public key is listed in [`product.json`](product.json)
 (`releaseKeys`) and built into every installation.
 

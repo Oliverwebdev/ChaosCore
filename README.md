@@ -20,6 +20,8 @@
 
 <p align="center">
   <b>English</b> · <a href="README.de.md">Deutsch</a>
+  <br>
+  <a href="docs/EFFECTS.md">All effects</a> · <a href="docs/FAQ.md">FAQ</a> · <a href="docs/README.md">Documentation</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="SUPPORT.md">Get help</a>
 </p>
 
 ---
@@ -64,7 +66,7 @@ Runs entirely on your PC. No cloud, no account with us, no stream key, no memory
 | | |
 |---|---|
 | **Two games** | Project Zomboid (Build 42, single player) through its own small mod, Counter-Strike 2 through simulated input and Valve's Game State Integration. |
-| **Over 200 effects** | 184 channel point effects and 181 Bits tiers for Zomboid (plus 2 opt-in Hardcore tiers), 23 effects and 10 Bits moments for CS2. Every Zomboid effect either **♥ helps** or **☠ causes chaos**. |
+| **Over 200 effects** | 184 channel point effects and 181 Bits tiers for Zomboid (plus 2 opt-in Hardcore tiers), 23 effects and 10 Bits moments for CS2. Every Zomboid effect either **♥ helps** or **☠ causes chaos**. All of them in the [effect catalog](docs/EFFECTS.md). |
 | **Channel points *and* Bits** | For every channel, since Twitch opened [monetization for all](https://blog.twitch.tv/en/2026/05/13/monetization-for-all/) in May 2026. Bits always get exactly what the tier says, no randomness. |
 | **Effects without code** | A builder with combos, conditions, "if … then … else" and random pools, optionally with AI help from vetted blocks. |
 | **Overlay studio** | Arrange the effect banner, player HUD, situation view, chat, info banner, community goal and more on a 16:9 stage, with sample data and saved layouts. |
@@ -101,20 +103,20 @@ the dashboard are checked by ChaosCore itself, checksum and signature. Details i
 
 ## Test status
 
-ChaosCore is in **early access**, currently **2.7 beta** (Zomboid mod 1.7.0). Every release stays a pre-release
-until it has passed acceptance in the real game. Honestly broken down:
+ChaosCore is in **early access**, currently **2.7 beta** (Zomboid mod 1.7.0; `main` already carries mod 1.7.1 with
+fixes). Every release stays a pre-release until all conditions for 3.0 are met. Honestly broken down:
 
 | Area | How it is tested | In the real game |
 |---|---|---|
-| CS2, OBS, dashboard basics | Automated tests, plus live in CS2 and OBS on Windows | ✅ tested (before 2.3) |
-| Project Zomboid, mod up to 1.7.0 | The real Lua mod runs in automated tests against stand-ins for the game's functions (Lua 5.1), game runs in the simulator | ⏳ acceptance pending |
-| Newer features (2.4 to 2.7): overlay studio, player HUD, effect tests, post-stream review, situation view, legends, rescue call, items with a story, ring of fire, dares | Against a simulated game and a mocked Twitch | ⏳ acceptance pending |
-| Installer, update, uninstall | Build automated, handling by hand | ⏳ open for 2.4 to 2.7 |
-| Real services (YouTube, TikTok, AI providers, real Bits) | Against mocks | ⏳ open |
+| CS2: all effects and chat commands | Automated tests and live in CS2 and OBS on Windows | ✅ passed (2.7) |
+| Project Zomboid: all effects, stream check and test tools | The real Lua mod in automated tests against stand-ins for the game's functions, plus the real game (Build 42) | ✅ working (2.7); open: teleport shows a Lua message, the ring-of-fire fix in mod 1.7.1 still needs confirming |
+| Overlay studio, player HUD, post-stream review, situation view, legends, rescue call | Against a simulated game and a mocked Twitch | ⏳ not yet accepted point by point along the test plan |
+| Installer, update, uninstall | Build automated, handling by hand | ⏳ a real run on Windows is pending |
+| Real services (YouTube, TikTok, AI providers) | Against mocks | ⏳ open |
 
-What is checked is listed in the [in-game test plan](docs/dev/INGAME-TESTPLAN.md) (German), the result per
-version in [TEST_STATUS](docs/dev/TEST_STATUS.md). Expect rough edges,
-[bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) are very welcome.
+Status per version, known bugs and the way to 3.0 are in [TEST_STATUS](docs/dev/TEST_STATUS.md) (German), the test
+steps in the [in-game test plan](docs/dev/INGAME-TESTPLAN.md). Found a bug?
+[Bug reports](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) are very welcome.
 
 ## Project Zomboid
 
@@ -310,17 +312,20 @@ view and statistics. More in [`docs/dev/ARCHITECTURE.md`](docs/dev/ARCHITECTURE.
 
 ## Documentation
 
-The guides are in German.
+The FAQ and the effect catalog are in English; the detailed guides are in German.
 
 | Document | Content |
 |---|---|
-| [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md) | Quick start |
+| [`docs/FAQ.md`](docs/FAQ.md) | Costs, requirements, Twitch limits, safety, privacy |
+| [`docs/EFFECTS.md`](docs/EFFECTS.md) | Every built-in effect with price, type and default |
+| [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md) | Quick start (German) |
 | [`docs/HANDBUCH.md`](docs/HANDBUCH.md) | All features and settings |
 | [`docs/ZOMBOID.md`](docs/ZOMBOID.md) | Project Zomboid: mod, effects, stream check, Hardcore |
 | [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md) | Overlay layout through the local interface |
 | [`docs/UPLOADS-EINRICHTEN.md`](docs/UPLOADS-EINRICHTEN.md) | Uploads to YouTube Shorts and TikTok |
 | [`CHANGELOG.md`](CHANGELOG.md) | All changes per version (English) |
-| [`docs/dev/`](docs/dev/) | Architecture, decisions, test plan and test status |
+| [`docs/README.md`](docs/README.md) | Index of all documents, also for contributors |
+| [`SUPPORT.md`](SUPPORT.md) · [`SECURITY.md`](SECURITY.md) | Getting help, reporting vulnerabilities |
 
 ## Build it yourself
 
@@ -353,8 +358,11 @@ The Windows installer is built on Linux/WSL with `npm run build:win`
 | 2.6 beta | Save-game safety, situation view, legends, rescue call, items with a story, builder 2.0, my layouts, 40 new effects |
 | **2.7 beta** | Crazy effect library: ring of fire, dares, warp, item rain, 49 new effects |
 
-**Next:** acceptance of 2.4 to 2.7 in the real Project Zomboid, then the first stable version. Later: more games
-and a signed installer. All changes in [`CHANGELOG.md`](CHANGELOG.md), downloads under
+**Next: 3.0, the first version without the beta label.** Until then there is a feature freeze: no new effects, no
+new game. 3.0 is done when the known bugs are fixed and confirmed in the game, a randomized queue test shows that
+every paid redemption ends exactly once (done, refunded or credit), and install, update and uninstall have been
+checked for real on Windows. 3.0 also brings moderator controls within limits and English as a fully checked second language.
+Later: more games. All changes in [`CHANGELOG.md`](CHANGELOG.md), downloads under
 [Releases](https://github.com/Oliverwebdev/ChaosCore/releases).
 
 ## Why I built this

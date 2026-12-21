@@ -2,6 +2,8 @@
 
 Thanks for wanting to help! *Deutsch weiter unten.*
 
+Please follow our [Code of Conduct](CODE_OF_CONDUCT.md). Questions? See [SUPPORT.md](SUPPORT.md) and the [FAQ](docs/FAQ.md).
+
 ## Ways to help
 - **Report bugs** with the bug template. The dashboard's *"Create error report"* button bundles
   everything useful without secrets.
@@ -31,6 +33,8 @@ Thanks for wanting to help! *Deutsch weiter unten.*
 - Input-related changes (AutoHotkey runner, focus handling) can only be verified on Windows —
   please say in the PR what you tested there.
 - User-facing text goes into `locale/de.json` **and** `locale/en.json`.
+- Changed a built-in effect list (`config/actions*.default.json`)? Run `npm run docs:effects` to regenerate the
+  effect catalog (`docs/EFFECTS.md`, `docs/EFFEKTE.md`); a unit test fails while it is out of date.
 - Safety first: no feature may send input outside the game window, run chat text as commands, or
   weaken the preset-import checks.
 
@@ -46,4 +50,6 @@ By contributing you agree that your work is licensed under the GNU GPL v3.0 or l
 - **Pull Requests** gern; bei größeren Änderungen bitte vorher ein Issue öffnen.
 - Einstieg in den Code: [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md).
 - `npm test` muss grün bleiben (schnell zwischendurch: `npm run test:unit`), Texte immer in `locale/de.json` und `locale/en.json`.
+- Effektlisten geändert? `npm run docs:effects` erzeugt den Effektkatalog neu.
+- Es gilt der [Verhaltenskodex](CODE_OF_CONDUCT.md).
 - Mit einem Beitrag stimmst du zu, dass er unter der GPL v3.0 oder neuer steht.

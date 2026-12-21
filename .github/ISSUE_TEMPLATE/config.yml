@@ -1,5 +1,14 @@
 blank_issues_enabled: false
 contact_links:
+  - name: ❓ Questions / Fragen
+    url: https://github.com/Oliverwebdev/ChaosCore/blob/main/docs/FAQ.md
+    about: Most questions are answered in the FAQ. / Die meisten Fragen beantworten die häufigen Fragen (docs/FAQ.de.md).
+  - name: 📚 Documentation / Dokumentation
+    url: https://github.com/Oliverwebdev/ChaosCore/blob/main/docs/README.md
+    about: Guides, effect catalog, architecture. / Anleitungen, Effektkatalog, Architektur.
+  - name: 🔒 Security issue / Sicherheitslücke
+    url: https://github.com/Oliverwebdev/ChaosCore/security/advisories/new
+    about: Please report vulnerabilities privately. / Sicherheitslücken bitte vertraulich melden.
   - name: 📺 Watch ChaosCore live / Live ansehen
     url: https://twitch.tv/mr_unknown_ger
     about: See the chaos in action on Twitch. / ChaosCore live auf Twitch erleben.

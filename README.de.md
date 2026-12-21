@@ -20,6 +20,8 @@
 
 <p align="center">
   <a href="README.md">English</a> · <b>Deutsch</b>
+  <br>
+  <a href="docs/EFFEKTE.md">Alle Effekte</a> · <a href="docs/FAQ.de.md">Häufige Fragen</a> · <a href="docs/README.md">Dokumentation</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="SUPPORT.md">Hilfe</a>
 </p>
 
 ---
@@ -65,7 +67,7 @@ Läuft komplett auf deinem PC. Keine Cloud, kein Konto bei uns, kein Stream-Key,
 | | |
 |---|---|
 | **Zwei Spiele** | Project Zomboid (Build 42, Einzelspieler) über eine eigene kleine Mod, Counter-Strike 2 über simulierte Eingaben und Valves Game State Integration. |
-| **Über 200 Effekte** | 184 Kanalpunkte-Effekte und 181 Bits-Stufen für Zomboid (dazu 2 Hardcore-Stufen auf Wunsch), 23 Effekte und 10 Bits-Momente für CS2. Jeder Zomboid-Effekt **♥ hilft** oder **☠ macht Chaos**. |
+| **Über 200 Effekte** | 184 Kanalpunkte-Effekte und 181 Bits-Stufen für Zomboid (dazu 2 Hardcore-Stufen auf Wunsch), 23 Effekte und 10 Bits-Momente für CS2. Jeder Zomboid-Effekt **♥ hilft** oder **☠ macht Chaos**. Alle im [Effektkatalog](docs/EFFEKTE.md). |
 | **Kanalpunkte *und* Bits** | Für jeden Kanal, seit Twitch im Mai 2026 die [Monetarisierung für alle](https://blog.twitch.tv/en/2026/05/13/monetization-for-all/) geöffnet hat. Bits bringen immer genau das, was auf der Stufe steht, ohne Zufall. |
 | **Effekte ohne Code** | Baukasten mit Kombis, Bedingungen, „wenn … dann … sonst“ und Zufallstöpfen, auf Wunsch mit KI-Hilfe aus geprüften Bausteinen. |
 | **Overlay-Studio** | Effekt-Banner, Spieler-HUD, Lagebild, Chat, Info-Banner, Community-Ziel und mehr auf einer 16:9-Bühne anordnen, mit Beispieldaten und gespeicherten Layouts. |
@@ -104,19 +106,20 @@ Signatur. Details in [SECURITY.md](SECURITY.md).
 
 ## Teststand
 
-ChaosCore ist **Early Access**, aktuell **2.7 Beta** (Zomboid-Mod 1.7.0). Jedes Release bleibt eine
-Vorabversion, bis es im echten Spiel abgenommen ist. Ehrlich aufgeschlüsselt:
+ChaosCore ist **Early Access**, aktuell **2.7 Beta** (Zomboid-Mod 1.7.0; auf `main` liegt schon Mod 1.7.1 mit
+Fehlerkorrekturen). Jedes Release bleibt eine Vorabversion, bis alle Bedingungen für 3.0 erfüllt sind. Ehrlich
+aufgeschlüsselt:
 
 | Bereich | Wie geprüft | Im echten Spiel |
 |---|---|---|
-| CS2, OBS, Dashboard-Grundlagen | Automatische Tests, dazu live in CS2 und OBS unter Windows | ✅ getestet (vor 2.3) |
-| Project Zomboid, Mod bis 1.7.0 | Die echte Lua-Mod läuft in automatischen Tests gegen nachgebaute Spielfunktionen (Lua 5.1), Spielverlauf im Simulator | ⏳ Abnahme steht aus |
-| Neuere Funktionen (2.4 bis 2.7): Overlay-Studio, Spieler-HUD, Effekt-Tests, Rückblick, Lagebild, Legenden, Rettungsruf, Gegenstände mit Geschichte, Ring of Fire, Mutproben | Gegen simuliertes Spiel und nachgebautes Twitch | ⏳ Abnahme steht aus |
-| Installer, Update, Deinstallation | Build automatisch, Bedienung von Hand | ⏳ für 2.4 bis 2.7 offen |
-| Echte Dienste (YouTube, TikTok, KI-Anbieter, echte Bits) | Gegen Attrappen | ⏳ offen |
+| CS2: alle Effekte und Chat-Befehle | Automatische Tests und live in CS2 und OBS unter Windows | ✅ bestanden (2.7) |
+| Project Zomboid: alle Effekte, Stream-Check und Testfunktionen | Die echte Lua-Mod in automatischen Tests gegen nachgebaute Spielfunktionen, dazu im echten Spiel (Build 42) | ✅ laufen (2.7); offen: Teleport wirft eine Lua-Meldung, Feuerring-Korrektur aus Mod 1.7.1 noch zu bestätigen |
+| Overlay-Studio, Spieler-HUD, Rückblick, Lagebild, Legenden, Rettungsruf | Gegen simuliertes Spiel und nachgebautes Twitch | ⏳ noch nicht Punkt für Punkt nach Testplan abgenommen |
+| Installer, Update, Deinstallation | Build automatisch, Bedienung von Hand | ⏳ echter Durchlauf unter Windows steht aus |
+| Echte Dienste (YouTube, TikTok, KI-Anbieter) | Gegen Attrappen | ⏳ offen |
 
-Was genau geprüft wird, steht im [Ingame-Testplan](docs/dev/INGAME-TESTPLAN.md), das Ergebnis je Version in
-[TEST_STATUS](docs/dev/TEST_STATUS.md). Rechne mit Ecken und Kanten,
+Stand je Version, bekannte Fehler und der Weg zu 3.0 stehen in [TEST_STATUS](docs/dev/TEST_STATUS.md), die
+Prüfschritte im [Ingame-Testplan](docs/dev/INGAME-TESTPLAN.md). Fehler gefunden?
 [Fehlermeldungen](https://github.com/Oliverwebdev/ChaosCore/issues/new/choose) sind sehr willkommen.
 
 ## Project Zomboid
@@ -323,13 +326,16 @@ mehr für HUD, Lagebild und Statistik. Mehr in [`docs/dev/ARCHITECTURE.md`](docs
 
 | Dokument | Inhalt |
 |---|---|
+| [`docs/FAQ.de.md`](docs/FAQ.de.md) | Häufige Fragen: Kosten, Voraussetzungen, Twitch-Grenzen, Sicherheit, Datenschutz |
+| [`docs/EFFEKTE.md`](docs/EFFEKTE.md) | Alle mitgelieferten Effekte mit Preis, Art und Vorgabe |
 | [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md) | Schnellstart |
 | [`docs/HANDBUCH.md`](docs/HANDBUCH.md) | Alle Funktionen und Einstellungen |
 | [`docs/ZOMBOID.md`](docs/ZOMBOID.md) | Project Zomboid: Mod, Effekte, Stream-Check, Hardcore |
 | [`docs/OBS-LAYOUT.md`](docs/OBS-LAYOUT.md) | Overlay-Layout über die lokale Schnittstelle |
 | [`docs/UPLOADS-EINRICHTEN.md`](docs/UPLOADS-EINRICHTEN.md) | Uploads zu YouTube Shorts und TikTok |
 | [`CHANGELOG.md`](CHANGELOG.md) | Alle Änderungen je Version |
-| [`docs/dev/`](docs/dev/) | Architektur, Entscheidungen, Testplan und Teststand |
+| [`docs/README.md`](docs/README.md) | Übersicht aller Dokumente, auch für Mitwirkende |
+| [`SUPPORT.md`](SUPPORT.md) · [`SECURITY.md`](SECURITY.md) | Hilfe bekommen, Sicherheitslücken melden |
 
 ## Selbst bauen
 
@@ -362,8 +368,11 @@ Der Windows-Installer wird unter Linux/WSL mit `npm run build:win` gebaut
 | 2.6 Beta | Spielstand-Sicherheit, Lagebild, Legenden, Rettungsruf, Gegenstände mit Geschichte, Baukasten 2.0, Meine Layouts, 40 neue Effekte |
 | **2.7 Beta** | Verrückte Effekte-Bibliothek: Ring of Fire, Mutproben, Teleport, Gegenstandsregen, 49 neue Effekte |
 
-**Als Nächstes:** Abnahme von 2.4 bis 2.7 im echten Project Zomboid, danach die erste stabile Version.
-Später: weitere Spiele und ein signierter Installer. Alle Änderungen im [`CHANGELOG.md`](CHANGELOG.md),
+**Als Nächstes: 3.0, die erste Version ohne Beta.** Bis dahin gilt ein Funktionsstopp: keine neuen Effekte, kein
+weiteres Spiel. 3.0 ist fertig, wenn die bekannten Fehler behoben und im Spiel bestätigt sind, ein Zufallstest der
+Warteschlange zeigt, dass jede bezahlte Einlösung genau einmal endet (erledigt, erstattet oder Guthaben), und
+Installieren, Updaten und Deinstallieren einmal echt unter Windows geprüft sind. 3.0 bringt außerdem
+Moderatoren-Steuerung in Grenzen und Englisch als durchgehend geprüfte zweite Sprache. Später: weitere Spiele. Alle Änderungen im [`CHANGELOG.md`](CHANGELOG.md),
 Downloads unter [Releases](https://github.com/Oliverwebdev/ChaosCore/releases).
 
 ## Warum es ChaosCore gibt
