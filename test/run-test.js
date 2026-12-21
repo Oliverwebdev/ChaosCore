@@ -28,10 +28,25 @@ const failures = [];
 // Gedacht zum Nachstellen einzelner Fehler (z. B. wackelige Zeittests), nicht als Ersatz für den vollen Lauf.
 const GREP = process.env.UCC_TEST_GREP ? new RegExp(process.env.UCC_TEST_GREP) : null;
 let skipped = 0;
+// Fehlt ein Werkzeug (Playwright, ffmpeg, lupa), darf ein Test nicht als bestanden (✔) erscheinen:
+// skip() markiert den ganzen Test als nicht gelaufen (↷), partly() einen nicht geprüften Teil (◐).
+class SkipTest extends Error {}
+const skip = (why) => { throw new SkipTest(why); };
+let notRun = [];
+let partial = [];
+let parts = null;
+const partly = (why) => { parts?.push(why); };
 async function t(name, fn) {
   if (GREP && !GREP.test(name) && !/^(Erstes Setup|Start: Server läuft)/.test(name)) { skipped++; return; } // Einrichtung und Serverstart laufen immer
-  try { await fn(); passed++; console.log(`  ✔ ${name}`); }
-  catch (e) { failed++; failures.push(name); console.log(`  ✖ ${name}\n      ${e.message}`); }
+  parts = [];
+  try {
+    await fn(); passed++;
+    if (parts.length) { partial.push(name); console.log(`  ◐ ${name}\n      nicht geprüft: ${parts.join('; ')}`); }
+    else console.log(`  ✔ ${name}`);
+  } catch (e) {
+    if (e instanceof SkipTest) { notRun.push(name); console.log(`  ↷ ${name}\n      übersprungen: ${e.message}`); }
+    else { failed++; failures.push(name); console.log(`  ✖ ${name}\n      ${e.message}`); }
+  } finally { parts = null; }
 }
 const eq = (a, b, msg) => { if (a !== b) throw new Error(`${msg || 'ungleich'}: erwartet ${JSON.stringify(b)}, erhalten ${JSON.stringify(a)}`); };
 const yes = (v, msg) => { if (!v) throw new Error(msg || 'erwartet true'); };
@@ -3166,7 +3181,7 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       eq(JSON.stringify(errs), '[]', 'keine Skriptfehler im Overlay');
     } finally { await browser.close(); }
   } else {
-    console.log('    (Browser-Teil übersprungen: kein Playwright)');
+    partly('Browser-Teil, kein Playwright');
     // Dieselben Fenster-Einstellungen wie im Browser-Teil setzen, damit die Prüfung unten auch ohne
     // Playwright (z. B. in der CI) denselben Ausgangszustand hat.
     eq((await api('overlay/window', { id: 'banner', set: { design: 'card', anim: 'slide' } })).status, 200);
@@ -4049,7 +4064,7 @@ await t('Lokale Clips: OBS speichert den Puffer, Datei bekommt den Highlight-Tit
 await t('Hochkant-Version: 1080x1920 mit Titel und Logo (nur wenn ffmpeg vorhanden ist)', async () => {
   const { LocalClips, normalizeLocalClips, findFfmpeg } = await import('../src/local-clips.js');
   const ff = findFfmpeg('');
-  if (!ff) { console.log('    (übersprungen: kein ffmpeg)'); return; }
+  if (!ff) skip('kein ffmpeg');
   const dir = path.join(tmp, 'shorts');
   fs.mkdirSync(dir, { recursive: true });
   spawnSync(ff, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=30', '-t', '1', '-c:v', 'libx264', '-preset', 'ultrafast', path.join(dir, 'clip.mp4')]);
@@ -4107,7 +4122,7 @@ await t('Ende zu Ende: Stream läuft, 4 schnelle Kills aus GSI -> Marker + Twitc
     await waitFor(() => !!edb.highlightList(5)[0]?.videoFile, 5000, 'lokaler Clip');
     yes(fs.existsSync(edb.highlightList(5)[0].videoFile), 'Datei liegt im Ordner');
     if (ff) await waitFor(() => { const r = edb.highlightList(5)[0]; return !!r.shortFile && fs.existsSync(r.shortFile); }, 30000, 'Hochkant-Version');
-    else console.log('    (Hochkant übersprungen: kein ffmpeg)');
+    else partly('Hochkant-Version, kein ffmpeg');
     h.close();
   } finally { stats.close?.(); obs.stop(); edb.close(); om.close(); }
 });
@@ -4140,7 +4155,7 @@ await t('Uploads: YouTube und TikTok verbinden (PKCE), auf Knopfdruck, automatis
   // Ein zweiter Rückruf mit altem state wird abgelehnt
   eq((await fetch(a.params.get('redirect_uri') + '?code=x&state=alt').catch(() => ({ status: 0 }))).status !== 200, true, 'Loopback-Adresse ist danach zu');
 
-  if (!ff) { console.log('    (Upload-Teil übersprungen: kein ffmpeg)'); return; }
+  if (!ff) { partly('Upload-Teil, kein ffmpeg'); return; }
   const src = path.join(tmp, 'up-src.mkv');
   spawnSync(ff, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=30', '-t', '2', '-c:v', 'libx264', '-preset', 'ultrafast', src]);
   const om = await startObsMock({ password: '', dir: path.join(tmp, 'obs-up'), videoSource: src });
@@ -4267,7 +4282,7 @@ await t('KI-Assistent: Gemini/OpenAI/Claude/Andere mit Schlüssel, Modellwahl, w
     yes(x.title === 'Vier auf einen Streich' && x.ai.applied, 'direkt eingetragen');
     await api('ai/dismiss', { id: row.id });
     await api('ai', { apply: 'suggest' });
-  } else console.log('    (Clip-Analyse übersprungen: kein ffmpeg/Clip)');
+  } else partly('Clip-Analyse, kein ffmpeg/Clip');
 
   // OpenAI: Standbilder, Modell aus der Liste, Schlüssel geprüft
   r = await api('ai/connect', { provider: 'openai', key: 'sk-falsch-000000000000000000' });
@@ -4470,9 +4485,9 @@ await t('Funktions-Inventar: kein Bedienelement des Dashboards geht beim Umbau v
 
 await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (aus Teil-Dateien zusammengesetzt)', async () => {
   let chromium;
-  try { ({ chromium } = (await import('node:module')).createRequire(import.meta.url)('playwright')); } catch { console.log('    (übersprungen: kein Playwright)'); return; }
+  try { ({ chromium } = (await import('node:module')).createRequire(import.meta.url)('playwright')); } catch { skip('kein Playwright'); }
   let browser;
-  try { browser = await chromium.launch(); } catch { console.log('    (übersprungen: kein Browser)'); return; }
+  try { browser = await chromium.launch(); } catch { skip('kein Browser'); }
   try {
     const page = await browser.newPage();
     const errs = [];
@@ -4822,7 +4837,7 @@ await t('Project-Zomboid-Mod (echtes Lua) gegen nachgebaute Spiel-Funktionen: Pr
     // In der CI (GitHub setzt CI=true) oder mit UCC_REQUIRE_LUA=1 ist ein übersprungener Lua-Test ein Fehler:
     // die Zomboid-Mod ist ein Kernteil und darf nicht unbemerkt ungeprüft bleiben.
     if (process.env.CI === 'true' || process.env.UCC_REQUIRE_LUA === '1') throw new Error('Lua-Test der Zomboid-Mod nicht gelaufen: Python mit "lupa" fehlt (pip install lupa)');
-    console.log('    (übersprungen: Python mit "lupa" fehlt - pip install lupa)'); return;
+    skip('Python mit "lupa" fehlt - pip install lupa');
   }
   yes(py.status === 0 && /PZ-LUA-OK/.test(out), out.slice(-1500));
   // Katalog: jede Zomboid-Aktion nutzt einen Baustein, den die Mod kennt
@@ -5490,7 +5505,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await api('features', { set: { autoPause: true } }); await api('autopause', { graceSec: 30 });
     // Mod installieren (nur lokal)
     const ins = (await api('pz/install', {})).json;
-    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.7.0' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
+    yes(ins.ok && ins.mod.installed && ins.mod.version === '1.7.1' && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', '42', 'media', 'lua', 'server', 'ChaosCore', 'CCBridge.lua')) && fs.existsSync(path.join(A.home, 'Zomboid', 'mods', 'ChaosCore', 'common')), JSON.stringify(ins).slice(0, 400));
     eq((await api('pz/test', {})).status, 200, 'Verbindungstest');
     // <- zurück zu CS2
     r = (await api('game/profile', { id: 'cs2' })).json;
@@ -5518,6 +5533,12 @@ await t('Datenbank-Migrationen: alte Datenbanken werden genau einmal nachgerüst
   const dir = fs.mkdtempSync(path.join(tmp, 'db-'));
   const r = await run('test/unit-db.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
   yes(r.out.includes('DB-OK'), r.out.slice(-1500));
+});
+
+await t('Warteliste: Pause hält auch einen wartenden Effekt an, „Queue leeren“ erstattet auch den ersten wartenden Eintrag', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'queue-'));
+  const r = await run('test/unit-queue.mjs', [], { ...process.env, UCC_DATA_DIR: path.join(dir, 'data'), NO_COLOR: '1' });
+  yes(r.out.includes('QUEUE-OK'), r.out.slice(-1500));
 });
 
 await t('Überlebens-Chronik: Kopf, beide Seiten, höchstens 80 Zeichen, keine Steuerzeichen', async () => {
@@ -5590,7 +5611,7 @@ await t('Eingebaute Twitch-App: voreingestellt, Anmelden ohne eigene App, Wechse
 
 await t('Einrichtung im Browser mit eingebauter Twitch-App: Schritt 1 (Spiel, Zustimmung) nie übersprungen, Start klappt', async () => {
   const r = await run('test/e2e-setup.mjs', [], { ...process.env, NO_COLOR: '1' }, '', 90000);
-  if (r.out.includes('SETUP-E2E-SKIP')) { console.log('    (übersprungen: kein Playwright/Browser)'); return; }
+  if (r.out.includes('SETUP-E2E-SKIP')) skip('kein Playwright/Browser');
   yes(r.out.includes('SETUP-E2E-OK'), r.out.slice(-1500));
 });
 
@@ -5752,6 +5773,12 @@ const mockStopped = await Promise.race([mock.stop().then(() => true), sleep(3000
 if (!mockStopped) console.log('  (Hinweis: der simulierte Twitch-Server hat sich nicht innerhalb von 3 s geschlossen - Aufräumen übersprungen)');
 fs.rmSync(tmp, { recursive: true, force: true });
 globalThis.__runDone = true;
-console.log(`\n${failed ? '✖' : '✔'} ${passed} bestanden, ${failed} fehlgeschlagen${skipped ? `, ${skipped} übersprungen (UCC_TEST_GREP)` : ''}${failed ? `: ${failures.join(' | ')}` : ''}\n`);
+const full = passed - partial.length;
+console.log(`\n${failed ? '✖' : notRun.length || partial.length ? '◐' : '✔'} ${full} bestanden, ${failed} fehlgeschlagen`
+  + `${partial.length ? `, ${partial.length} nur teilweise geprüft` : ''}${notRun.length ? `, ${notRun.length} nicht gelaufen (Werkzeug fehlt)` : ''}`
+  + `${skipped ? `, ${skipped} abgewählt (UCC_TEST_GREP)` : ''}${failed ? `: ${failures.join(' | ')}` : ''}`);
+if (notRun.length) console.log(`  Nicht gelaufen: ${notRun.join(' | ')}`);
+if (partial.length) console.log(`  Nur teilweise: ${partial.join(' | ')}`);
+console.log('');
 if (failed) console.log(srvOut.split('\n').slice(-40).join('\n'));
 process.exit(failed ? 1 : 0);

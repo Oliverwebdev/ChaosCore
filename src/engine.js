@@ -679,12 +679,14 @@ export class Engine extends EventEmitter {
 
   async waitReady(item) {
     // Bits-Menü: bezahlte Zeit wartet bis zu 10 Minuten auf die nächste laufende Runde.
-    const deadline = Date.now() + real(item.bitsMenu ? 600000 : this.cfg.engine.holdTimeoutSec * 1000);
+    let deadline = Date.now() + real(item.bitsMenu ? 600000 : this.cfg.engine.holdTimeoutSec * 1000);
     for (;;) {
       this.arrange();
       if (this.queue[0] !== item || this.closed) return 'removed';
+      // Pause gilt auch für einen Effekt, der schon auf seinen Spielmoment wartet: Er startet erst
+      // nach dem Fortsetzen. Die Pause zählt nicht gegen seine Wartezeit (sonst Erstattung nur wegen der Pause).
+      if (this.paused) { const t = Date.now(); await sleep(300); deadline += Date.now() - t; continue; }
       let r = item.test || item.simDry ? 'ok' : this.evaluate(item.action);
-      if (item.bitsMenu?.id === 'challenge' && r === 'needs_gsi') r = 'needs_gsi';
       if (r === 'ok' && item.bitsMenu && Date.now() < (this.cool.get(`bm:${item.bitsMenu.key}`) || 0)) r = 'wait'; // Cooldown des Menüpunkts
       if (r === 'ok' || r === 'needs_gsi' || r === 'blocked') return r;
       if (Date.now() > deadline) return 'timeout';
@@ -1083,7 +1085,10 @@ export class Engine extends EventEmitter {
   }
 
   async clearQueue() {
-    const waiting = this.queue.splice(this.current ? 0 : 1, this.queue.length);
+    // Alles, was noch wartet. Der laufende Effekt steht schon nicht mehr in der Warteliste (loop()
+    // nimmt ihn vor execute() heraus); wartet loop() gerade in waitReady() auf queue[0], merkt es
+    // dort, dass der Eintrag weg ist ('removed'), und führt ihn nicht aus.
+    const waiting = this.queue.splice(0, this.queue.length);
     for (const it of waiting) await this.reject(it, 'Queue geleert', 'refunded', { manual: true });
     this.emitState();
   }

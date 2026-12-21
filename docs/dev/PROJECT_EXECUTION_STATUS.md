@@ -4,10 +4,13 @@ Diese Datei ist der Einstieg für jede neue Arbeitssitzung. Zuerst diese Datei, 
 `IMPLEMENTATION_CHECKLIST.md`, `TEST_STATUS.md`, `DECISIONS_AND_NOTES.md` lesen und gegen
 `git log` / `git status` prüfen.
 
+> **Veraltet ab „Meilensteine“:** Der Teil darunter beschreibt den Stand von 2.2 (Dezember 2026, Anfang). Aktueller
+> Stand: Version laut `package.json`, Ingame-Abnahme und offene Fehler in [`TEST_STATUS.md`](TEST_STATUS.md),
+> Änderungen in [`CHANGELOG.md`](../../CHANGELOG.md).
+
 ## Rahmen
 
-- Branch: `feature/2.2-produkt-basis` (von `main` @ 429b3dd), Version 2.2.0
-- Merge nach `main` erst nach Olivers Test.
+- Arbeit direkt auf `main` (Olivers Festlegung vom 11.12.2026). Version 2.7.0 (Beta), Zomboid-Mod 1.7.1.
 - Commits als `WebDevOli`, englische Commit-Texte, keine Tool-/KI-Hinweise im Repo.
 - Kein Release, keine Signatur ohne Olivers ausdrückliche Freigabe.
 - Tests: `npm test` (~5 min, enthält den Lua-Test, wenn `lupa` installiert ist; in der CI Pflicht), `npm run test:windows`, `npm run lint` (ESLint vorher mit `npm i --no-save eslint@9 @eslint/js@9 globals@17` holen). Nach jedem Lauf `rm -rf data`.

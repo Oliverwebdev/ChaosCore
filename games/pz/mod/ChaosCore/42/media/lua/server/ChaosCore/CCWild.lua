@@ -112,14 +112,20 @@ B.fire_ring = function(a, ctx)
         if want > 0 then n = C.spawnGroup(p, want, { minDist = math.min(40, r + 6), maxDist = math.min(50, r + 12), behind = false }) end
     end
     say(p, a, false, "Überlebe den Feuerring!")
-    local startT, endT, lastAnnounce = C.now(), C.now() + sec, C.now()
-    C.every("fire_ring", sec, 1, function(pl, now)
-        local rad = r
-        if shrink then rad = math.max(minR, r - floor((r - minR) * (now - startT) / sec + 0.0001)) end
-        if rad ~= cur then build(rad); C.say(pl, "Der Ring wird enger!", false) end
+    local startT, endT, lastAnnounce, nextFull = C.now(), C.now() + sec, C.now(), 0
+    -- Erloschene Ringfelder alle 0,2 s neu entzünden: Feuer im Spiel brennt nur eine Weile und geht dann aus.
+    -- Mit nur einer Prüfung pro Sekunde fehlte ein Feld bis zu 1 s lang (sichtbares Flackern im Stream).
+    -- Schrumpfen, Löschen übergesprungener Feuer und Ansagen bleiben bei einmal pro Sekunde (größerer Suchbereich).
+    C.every("fire_ring", sec, 0.2, function(pl, now)
+        if now >= nextFull then
+            nextFull = now + 1
+            local rad = r
+            if shrink then rad = math.max(minR, r - floor((r - minR) * (now - startT) / sec + 0.0001)) end
+            if rad ~= cur then build(rad); C.say(pl, "Der Ring wird enger!", false) end
+            contain(cur)
+            if now - lastAnnounce >= 30 and endT - now > 5 then lastAnnounce = now; C.say(pl, "Noch " .. floor(endT - now) .. " s", false) end
+        end
         for _, sq in pairs(lit) do if not burning(sq) then pcall(function() IsoFireManager.StartFire(getCell(), sq, true, 100, C.protect and 60 or 400) end) end end
-        contain(cur)
-        if now - lastAnnounce >= 30 and endT - now > 5 then lastAnnounce = now; C.say(pl, "Noch " .. floor(endT - now) .. " s", false) end
     end, function()
         for _, sq in pairs(lit) do pcall(function() sq:stopFire() end) end
         pcall(contain, math.max(cur, r))

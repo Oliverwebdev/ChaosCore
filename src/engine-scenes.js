@@ -45,7 +45,7 @@ export class EngineScenes {
     // 1. Vorwarnung: Overlay, Chat und (bei Mod-Spielen) eine Nachricht im Spiel. Abbrechen = Punkte zurück.
     if (sc.warnSec > 0) {
       const secs = dry ? Math.min(sc.warnSec, 1) : sc.warnSec;
-      const text = clean(sc.warnText, 80) || (loc === 'en' ? `${action.title} in ${sc.warnSec} s` : `${action.title} in ${sc.warnSec} s`);
+      const text = clean(sc.warnText, 80) || (loc === 'en' ? `${action.title} in ${sc.warnSec} s` : `${action.title} in ${sc.warnSec} Sek.`);
       this.fx('scene_warn', { user: item.user, title: action.title, text, seconds: secs, dir: action.direction || null });
       event('scene_warn', `${secs} s · ${text}`);
       if (!item.test && !item.sim) this.sendChat(`⚠️ ${text} (${item.user})`);

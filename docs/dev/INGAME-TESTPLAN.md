@@ -247,12 +247,12 @@ einer eigenen Testwelt, die Effekte über Effekte → Ausprobieren oder die Bits
 
 | # | Prüfung | Erwartung | Ergebnis |
 | --- | --- | --- | --- |
-| 12.1 | Ring of Fire draußen auf freiem Feld | Geschlossener Feuerkreis Radius ~6; innen kein Feuer, auch nicht nach 2 Min.; nach Ablauf alles aus und „Feuerring überlebt!“ | |
+| 12.1 | Ring of Fire draußen auf freiem Feld | Geschlossener Feuerkreis Radius ~6; innen kein Feuer, auch nicht nach 2 Min.; nach Ablauf alles aus und „Feuerring überlebt!“; **kein Feld geht kurz aus** (ab Mod 1.7.1) | 2.7.0/1.7.0 (Oliver, vor 21.12.2026): funktioniert gut, aber Kreis verschwindet gelegentlich ~1 s. Mod 1.7.1 zündet alle 0,2 s nach statt jede Sekunde: bitte erneut prüfen |
 | 12.2 | Ring of Fire neben einem Haus (1–3 Felder) und in einem Haus | Neben dem Haus: entweder Ring mit Lücke zum Haus hin oder Erstattung „zu nah an Gebäuden“; im Haus: Erstattung „nur draußen“; **das Haus fängt nie Feuer** | |
 | 12.3 | Feuer-Arena (6 Zombies von außen) | Zombies laufen durchs Feuer und brennen; brennende Zombies zünden innen nichts dauerhaft an (wird jede Sekunde gelöscht); FPS notieren | |
 | 12.4 | Der Ring schrumpft | Ring wird alle paar Sekunden um ein Feld enger, „Der Ring wird enger!“, endet bei Radius 3 | |
 | 12.5 | Während Ring of Fire: Not-Aus in ChaosCore | Alle Feuer aus, keine Überlebt-Meldung; Gras darf verbrannt aussehen | |
-| 12.6 | Teleport-Unfall drinnen und draußen, Flummi | Drinnen landet die Figur im selben Haus, draußen nie in einem Haus; keine Figur in Wänden; Kamera folgt sofort | |
+| 12.6 | Teleport-Unfall drinnen und draußen, Flummi | Drinnen landet die Figur im selben Haus, draußen nie in einem Haus; keine Figur in Wänden; Kamera folgt sofort; **keine roten Lua-Fehler** | Fehler (2.7.0/1.7.0, Oliver): Figur wird versetzt, aber Lua-Fehlermeldungen unten rechts. Bitte direkt danach `console.txt` schicken |
 | 12.7 | Zurückspulen (30 s), dabei weglaufen; einmal im Auto sitzen, wenn die Zeit um ist | Nach 30 s zurück am Platz; im Auto: „Zurückspulen fällt aus“ | |
 | 12.8 | Notausgang mitten in einer Gruppe Zombies | Sprung an einen Platz ohne Zombies in der Nähe, auch bei wenig Leben | |
 | 12.9 | Mutprobe Kopfgeld: 5 Zombies in 60 s schaffen, einmal nicht schaffen | Fortschritt alle 15 s; geschafft: Verband/Tabletten mit Namen im Inventar; nicht geschafft: Lärm (bei wenig Leben fällt die Strafe aus) | |

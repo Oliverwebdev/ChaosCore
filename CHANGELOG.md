@@ -3,6 +3,21 @@
 All notable changes to ChaosCore. Versions follow [semantic versioning](https://semver.org);
 beta builds carry a suffix such as `-beta.1`. German guides: [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
 
+## Unreleased
+
+Zomboid mod 1.7.1 (reinstall the mod from the app after updating).
+
+### Fixed
+- Pause now also holds an effect that is already waiting for its game moment (for example the next live round);
+  it starts only after resuming, and the pause does not count against its waiting time.
+- "Clear queue" refunds every waiting effect, including the first one when nothing is running. Before, that effect
+  stayed in the queue and could even run after a game switch.
+- Ring of fire: burnt-out tiles are relit every 0.2 s instead of once per second, so the circle no longer
+  disappears briefly.
+- Test run: tests that could not run because a tool is missing (Playwright, ffmpeg, Python with lupa) are shown as
+  skipped (↷) or partly checked (◐) instead of passed (✔).
+- German scene warning text says "Sek." instead of the English "s".
+
 ## 2.7.0 (beta)
 
 Published as a test release with Zomboid mod 1.7.0. Tested against the Lua stand-in and mocked Twitch only; in-game acceptance:
