@@ -41,8 +41,8 @@ immer wieder ins Chaos stürzt.
 Läuft komplett auf deinem PC. Keine Cloud, kein Konto bei uns, kein Stream-Key, kein Speicherzugriff aufs Spiel.
 
 <p align="center">
-  <img src="docs/images/overlay.png" alt="ChaosCore-OBS-Overlay in CS2: Effekt-Banner, Warteschlange, letzte Effekte, Chaos-Level, Season-Rangliste, Bits-Moment und Session Stats" width="100%">
-  <br><sub>Das OBS-Overlay in CS2: Effekt-Banner mit dem, was Zuschauer gerade einlösen können, Warteschlange, letzte Effekte, Chaos-Level, Season-Rangliste, Bits-Moment und Session Stats (Beispieldaten).</sub>
+  <img src="docs/images/demo.gif" alt="Animierte Demo: Zuschauer lösen in Project Zomboid Hilfe und Chaos aus, das Overlay zeigt Alerts, Spieler-HUD mit Wunden, Bits-Moment, kritische Lage und Rettung" width="100%">
+  <br><sub>So sieht es im Stream aus: Lena schickt einen Verband, Tom drei Zombies von hinten, Mia cheert 3.000 Bits für einen Hubschrauber, die Lage wird kritisch, und Kai schickt den Feldchirurgen. Aufgenommen mit dem eingebauten Simulator und Beispieldaten; der Hintergrund ist nachgestellt, kein Spielmaterial.</sub>
 </p>
 
 ## Inhalt
@@ -188,6 +188,11 @@ jeder Befehl läuft höchstens einmal, und solange das Spiel pausiert ist, warte
 Ausführlich: [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 
 ## Counter-Strike 2
+
+<p align="center">
+  <img src="docs/images/overlay.png" alt="ChaosCore-OBS-Overlay in CS2: Effekt-Banner, Warteschlange, letzte Effekte, Chaos-Level, Season-Rangliste, Bits-Moment und Session Stats" width="100%">
+  <br><sub>Das OBS-Overlay in CS2: Effekt-Banner mit dem, was Zuschauer gerade einlösen können, Warteschlange, letzte Effekte, Chaos-Level, Season-Rangliste, Bits-Moment und Session Stats (Beispieldaten).</sub>
+</p>
 
 - **23 Effekte:** WASD invertiert, Maus invertiert, *Knife Time*, nur Pistole, Fadenkreuz riesig oder weg,
   Kauf-Sperre, Bewegungssperre, Flash auf dich selbst, Duck- und Sprung-Spam, *ChaosCore-Fluch* und mehr, dazu

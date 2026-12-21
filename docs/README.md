@@ -28,3 +28,6 @@ Start with the [README](../README.md) ([Deutsch](../README.de.md)) for what Chao
 
 The effect catalog is generated from `config/actions*.default.json` with `npm run docs:effects`; a unit test fails
 when it is out of date.
+
+The demo GIF at the top of the README (`docs/images/demo.gif`) is recorded with `node scripts/readme-demo.mjs` against the
+Twitch mock and the Zomboid simulator (needs Playwright and ffmpeg).

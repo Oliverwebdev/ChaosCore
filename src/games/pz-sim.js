@@ -140,7 +140,7 @@ export class PzSim extends EventEmitter {
     const was = this.s.hp;
     this.s.hp = clamp(hp, 0, 100);
     if (this.s.hp < was) this.s.track.hpLost += was - this.s.hp;
-    if (this.s.hp < 25 && was >= 25) this.event('lowhp', { hp: this.s.hp });
+    if (this.s.hp < 25 && was >= 25) this.event('lowhp', { hp: Math.round(this.s.hp) });
   }
 
   story(e) {

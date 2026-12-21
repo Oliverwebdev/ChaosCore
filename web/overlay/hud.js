@@ -161,7 +161,7 @@
         const why = zn > 0 ? (en() ? `${zn} zombies nearby` : `${zn} Zombies in der Nähe`) : '';
         moment(L(WOUND[e.w]) || e.w, partName(e.part), e.w === 'b' || e.w === 'd', { part: e.part, w: e.w, why });
       } else if (e.k === 'infected' && cfg?.fields.infection !== 'off') moment(en() ? 'Zombie virus' : 'Zombie-Virus', en() ? 'Infected' : 'Infiziert', true, { why: en() ? 'no cure in this game' : 'dagegen gibt es kein Mittel' });
-      else if (e.k === 'lowhp') moment(en() ? 'Health' : 'Leben', (en() ? 'critical · ' : 'kritisch · ') + e.hp, true);
+      else if (e.k === 'lowhp') moment(en() ? 'Health' : 'Leben', (en() ? 'critical · ' : 'kritisch · ') + Math.round(Number(e.hp) || 0), true);
       else if (e.k === 'moodle' && e.lvl >= 3 && cfg?.fields.moodles !== 'off' && MOOD[e.id]) moment(en() ? 'Condition' : 'Zustand', L(MOOD[e.id]), !GOOD.has(e.id));
     }
 

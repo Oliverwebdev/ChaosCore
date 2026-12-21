@@ -40,8 +40,8 @@ And the world remembers: who saved you, which axe has killed 200 zombies, who ke
 Runs entirely on your PC. No cloud, no account with us, no stream key, no memory hacking.
 
 <p align="center">
-  <img src="docs/images/overlay.png" alt="ChaosCore OBS overlay in CS2: effect banner, queue, recent effects, chaos meter, season ranking, Bits moment and session stats" width="100%">
-  <br><sub>The OBS overlay in CS2: effect banner with what viewers can redeem right now, queue, recent effects, chaos meter, season ranking, Bits moment and live session stats (example data).</sub>
+  <img src="docs/images/demo.gif" alt="Animated demo: viewers trigger help and chaos in Project Zomboid, the overlay shows alerts, the player HUD with wounds, a Bits moment, a critical situation and the rescue" width="100%">
+  <br><sub>What it looks like on stream: Lena sends a bandage, Tom three zombies from behind, Mia cheers 3,000 Bits for a helicopter, things turn critical, and Kai sends the field surgeon. Recorded with the built-in simulator and sample data; the background is a mock-up, not game footage.</sub>
 </p>
 
 ## Contents
@@ -181,6 +181,11 @@ at most once, and effects wait while the game is paused.
 Full guide (German): [`docs/ZOMBOID.md`](docs/ZOMBOID.md).
 
 ## Counter-Strike 2
+
+<p align="center">
+  <img src="docs/images/overlay.png" alt="ChaosCore OBS overlay in CS2: effect banner, queue, recent effects, chaos meter, season ranking, Bits moment and session stats" width="100%">
+  <br><sub>The OBS overlay in CS2: effect banner with what viewers can redeem right now, queue, recent effects, chaos meter, season ranking, Bits moment and live session stats (example data).</sub>
+</p>
 
 - **23 effects:** inverted WASD, inverted mouse, *Knife Time*, pistols only, huge or hidden crosshair, buy lock,
   movement lock, a flash on yourself, crouch and jump spam, *ChaosCore's Curse* and more, plus "Clip that!" as a reward.
