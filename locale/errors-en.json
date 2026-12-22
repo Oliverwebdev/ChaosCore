@@ -982,5 +982,77 @@
  {
   "de": "Installation läuft gerade",
   "en": "Installation is running"
+ },
+ {
+  "de": "Diesen Code gibt es nicht",
+  "en": "This code does not exist"
+ },
+ {
+  "de": "„{1}“ ist gerade ausgeschaltet",
+  "en": "“{1}” is switched off right now"
+ },
+ {
+  "de": "„{1}“ ist gerade pausiert",
+  "en": "“{1}” is paused right now"
+ },
+ {
+  "de": "„{1}“ kostet {2} Bits, nicht {3}",
+  "en": "“{1}” costs {2} Bits, not {3}"
+ },
+ {
+  "de": "Effekt gehört nicht mehr zum aktiven Spiel oder wurde gelöscht",
+  "en": "The effect no longer belongs to the active game or was deleted"
+ },
+ {
+  "de": "Effekt wurde seit der Einlösung ausgeschaltet",
+  "en": "The effect was switched off after it was redeemed"
+ },
+ {
+  "de": "Effekt wurde seit der Einlösung pausiert",
+  "en": "The effect was paused after it was redeemed"
+ },
+ {
+  "de": "Bitte einen Effekt für diesen Cheer auswählen.",
+  "en": "Please pick an effect for this cheer."
+ },
+ {
+  "de": "„{1}“ kostet {2} Bits, bezahlt sind {3}.",
+  "en": "“{1}” costs {2} Bits, but {3} were paid."
+ },
+ {
+  "de": "Das Spiel hat nicht bestätigt – Ausgang unklar",
+  "en": "The game did not confirm – outcome unclear"
+ },
+ {
+  "de": "Neustart mitten im Effekt – Ausgang unklar",
+  "en": "Restarted in the middle of the effect – outcome unclear"
+ },
+ {
+  "de": "Neustart von ChaosCore",
+  "en": "ChaosCore was restarted"
+ },
+ {
+  "de": "Geklärt: lief im Spiel",
+  "en": "Cleared up: it ran in the game"
+ },
+ {
+  "de": "Geklärt: lief nicht",
+  "en": "Cleared up: it did not run"
+ },
+ {
+  "de": "Diesen Klärungsfall gibt es nicht (mehr).",
+  "en": "This open case does not exist (any more)."
+ },
+ {
+  "de": "Bitte „lief“ oder „lief nicht“ wählen.",
+  "en": "Please choose “it ran” or “it did not”."
+ },
+ {
+  "de": "{1} Bits gehen in den Gemeinschaftstopf",
+  "en": "{1} Bits go into the community pot"
+ },
+ {
+  "de": "Kein Stichwort aus dem Bits-Menü",
+  "en": "No keyword from the Bits menu"
  }
 ]

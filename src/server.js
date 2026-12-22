@@ -341,6 +341,7 @@ async function main() {
       bitsMenu: { ...cfg.bitsMenu, templates: Object.fromEntries(Object.entries(BITS_MENU_TEMPLATES).map(([id, t]) => [id, { title: t.title, title_en: t.title_en, units: t.units, challenge: !!t.challenge }])),
         actionChoices: choiceList(rt).filter(([a]) => hasGameEffect(a) && !a.effect?.variants).map(choiceOf) },
       bitsCredit: cfg.bitsCredit,
+      reviews: rt.engine.reviews.map((r) => (cfg.server.locale === 'en' ? { ...r, reason: translateError(r.reason, 'en') } : r)), // Klärungsfälle: Ausgang im Spiel unklar oder widersprüchlich
       modeLock: { ...cfg.modeLock, modes: CS2_MODES },
       bitsTemplates: rt.bitsActions.list.filter(hasGameEffect).map((a) => ({ id: a.id, title: a.title })),
       version: pkgVersion, build: buildInfo,
@@ -520,7 +521,7 @@ async function main() {
       engine.replyChat(rescueChatLine('success', a, cfg.server.locale));
     });
     engine.on('game_result', (r) => {
-      if (r?.ok && !r.sim && !r.test && !r.system && !r.stepIndex && r.action?.direction === 'help' && r.user && r.user !== 'Stream-Check') rt.rescue.contribute(r.user);
+      if (r?.ok && !r.sim && !r.test && !r.system && !r.stepIndex && r.part === 'main' && r.action?.direction === 'help' && r.user && r.user !== 'Stream-Check') rt.rescue.contribute(r.user);
     });
     // Experimentell: KI formuliert den Lage-Satz (ab Werk aus). Fakten rein, Prüfung, 3 s, sonst Vorlage.
     let aiLineAt = 0, aiLines = 0;
@@ -557,7 +558,10 @@ async function main() {
         rt.gameLink.on('hud', onHud);
         rt.gameLink.on('hudEvent', (e) => engine.fx('pz_event', { ev: e, sim: !!rt.gameLink?.sim }));
         rt.gameLink.on('story', onItemStory);
-        rt.gameLink.on('late', (l) => logger.warn(`Project Zomboid: verspätete Quittung für "${l.meta?.title || l.cmd}" (${l.meta?.user || '?'}) - ${l.ok ? 'der Effekt lief doch noch im Spiel, wurde aber schon erstattet' : `abgelehnt (${l.err})`}.`));
+        rt.gameLink.on('late', (l) => {
+          logger.warn(`Project Zomboid: verspätete Quittung für "${l.meta?.title || l.cmd}" (${l.meta?.user || '?'}): ${l.ok ? 'lief im Spiel' : `abgelehnt (${l.err})`}.`);
+          engine.lateReceipt(l).catch((e) => logger.error(`Späte Quittung: ${e.message}`)); // mit der ursprünglichen Einlösung verbinden, nie neu ausführen
+        });
         rt.gameLink.start(); }
       if (!want && rt.gameLink) { rt.gameLink.close(); rt.gameLink = null; }
       if (rt.gameLink) rt.gameLink.writeItems(itemsOfActions(rt.actions?.list, rt.bitsActions?.list));

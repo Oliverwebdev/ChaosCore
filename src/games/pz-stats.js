@@ -85,15 +85,16 @@ export class PzStats extends EventEmitter {
       return;
     }
     const info = r.info || {};
+    // Eine Einlösung zählt einmal als Hilfe oder Chaos - weitere Kombi-Schritte und Szenen-Teile nur mit ihrer Wirkung
+    const main = !r.stepIndex && (!r.part || r.part === 'main');
     this.both((b) => {
-      b[dir]++;
-      addUser(b, r.user, dir);
+      if (main) { b[dir]++; addUser(b, r.user, dir); }
       if (cmd === 'give') { const n = Array.isArray(info.given) ? info.given.length : 1; b.gifts += n; addUser(b, r.user, 'gifts', n); }
       if (cmd === 'heal') addUser(b, r.user, 'saved');
       if (cmd === 'zombies') { const n = Number(info.spawned) || 0; b.zombiesSent += n; addUser(b, r.user, 'zombies', n); }
       if (cmd === 'last_chance') { const n = (Number(info.waves) || 0) * (Number(info.perWave) || 0); b.zombiesSent += n; addUser(b, r.user, 'zombies', n); }
     });
-    if (r.user) { // Chronik der Figur
+    if (r.user && main) { // Chronik der Figur
       const fu = this.figure.users || (this.figure.users = {});
       const u = fu[r.user] || (fu[r.user] = { help: 0, harm: 0 });
       u[dir]++;

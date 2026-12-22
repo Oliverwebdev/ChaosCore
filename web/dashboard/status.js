@@ -512,11 +512,23 @@ function tlRow() {
     : el('p', { class: 'muted' }, tr('dash.tl.none', 'Keine Schritte gespeichert.'));
   return el('tr', { class: 'tl-row' }, el('td', { colspan: '5' }, el('small', { class: 'muted' }, `${tr('dash.tl.title', 'Zeitleiste')} #${tlOpen} · ${src}`), body));
 }
+// Ein Status, zwei Fragen: Was geschah im Spiel, und weiß Twitch davon?
+const stWord = (st) => tr('dash.st.' + st, st);
+function recentStatus(r) {
+  const more = [];
+  if (r.review === 'unclear' || r.game === 'unknown') more.push(tr('dash.stGameUnknown', 'Spiel: unklar'));
+  else if (r.game === 'partial') more.push(tr('dash.stGamePartial', 'Spiel: teilweise'));
+  else if (r.game === 'ok') more.push(tr('dash.stGameOk', 'Spiel: angekommen'));
+  if (r.twitch === 'retry') more.push(tr('dash.stTwRetry', 'Twitch: wird nachgemeldet'));
+  else if (r.twitch === 'failed') more.push(tr('dash.stTwFailed', 'Twitch: nicht bestätigt'));
+  else if (r.twitch === 'ok') more.push(r.twitchWant === 'CANCELED' ? tr('dash.stTwRefund', 'Twitch: Punkte zurück') : tr('dash.stTwOk', 'Twitch: erledigt'));
+  return el('td', { class: 'st-' + r.status, title: r.status }, stWord(r.status), more.length ? el('small', { class: 'muted', style: 'display:block' }, more.join(' · ')) : '');
+}
 function renderRecent() {
   const rows = [];
   for (const r of recentRows) {
     rows.push(el('tr', { class: 'tl-click' + (tlOpen === r.id ? ' open' : ''), title: tr('dash.tl.hint', 'Zeile anklicken: alle Schritte dieser Einlösung'), onclick: () => toggleTimeline(r.id) },
-      el('td', {}, fmtTime(r.ts)), el('td', {}, r.user_name || ''), el('td', {}, r.action_id), el('td', { class: 'st-' + r.status }, r.status), el('td', { class: 'muted' }, r.reason || '')));
+      el('td', {}, fmtTime(r.ts)), el('td', {}, r.user_name || ''), el('td', {}, r.action_id), recentStatus(r), el('td', { class: 'muted' }, [r.note !== r.reason ? r.note : '', r.reason].filter(Boolean).join(' · '))));
     if (tlOpen === r.id && tlData) rows.push(tlRow());
   }
   $('recent').replaceChildren(...rows);

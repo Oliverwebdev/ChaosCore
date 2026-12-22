@@ -158,7 +158,7 @@ export function wireWorldEvents(world, { engine, pzStats }) {
   engine.on('game_result', (r) => {
     if (!r || !r.ok || r.sim || r.test || r.dry || r.system || !r.user || r.user === 'Stream-Check') return;
     const a = r.action || {}, cmd = r.step?.cmd || a.effect?.game?.cmd || '';
-    const first = !r.stepIndex; // Kombi: ein Effekt, nicht je Schritt
+    const first = !r.stepIndex && (!r.part || r.part === 'main'); // Szene: nur der Hauptteil zählt; Kombi: ein Effekt, nicht je Schritt
     if (first) world.record('effect', { user: r.user, direction: a.direction || '', title: a.title, cmd });
     // Hilfe, während das Lagebild "kritisch" zeigt, zählt als Rettung (einmal je Einlösung, nicht je Kombi-Schritt)
     if (a.direction === 'help' && engine.situationState?.()?.level === 'critical' && first) world.record('save', { user: r.user, title: a.title });

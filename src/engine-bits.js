@@ -41,7 +41,7 @@ export class EngineBits {
     });
     if (dbId === null) return; // doppelt zugestellt
     item.dbId = dbId;
-    item.creditId = this.db.creditAdd({ userId, userName: item.user, kind: 'tier', effectId: action.id, bits });
+    item.creditId = this.db.creditAdd({ userId, userName: item.user, kind: 'tier', effectId: action.id, bits, redId: dbId });
     if (this.isBlocked(userId)) return this.reject(item, 'Zuschauer ist gesperrt', 'refunded', { manual: true, silent: true });
 
     if (this.paused) return this.reject(item, 'ChaosCore ist gerade pausiert');
@@ -77,6 +77,8 @@ export class EngineBits {
       if (!waitSec || !(await this.waitForQueueSlot(real(waitSec * 1000)))) {
         return this.reject(item, waitSec ? 'Warteschlange war zu lange voll' : 'Warteschlange ist voll');
       }
+      if (this.closed) return;
+      if (this.paused) return this.reject(item, 'ChaosCore ist gerade pausiert');
     }
 
     this.db.set(dbId, 'queued');
@@ -211,7 +213,7 @@ export class EngineBits {
       if (dbId === null) return;
       item.dbId = dbId;
       item.creditId = this.db.creditAdd({ userId, userName: user, kind: 'menu', effectId: block.key, minutes: units, unit: block.unit,
-        remainingMs: block.unit === 'minute' ? units * 60000 : units, bits: i === 0 ? bits : 0 });
+        remainingMs: block.unit === 'minute' ? units * 60000 : units, bits: i === 0 ? bits : 0, redId: dbId });
       if (this.isBlocked(userId)) { await this.reject(item, 'Zuschauer ist gesperrt', 'refunded', { manual: true, silent: true }); continue; }
       if (this.paused) { await this.reject(item, 'ChaosCore ist gerade pausiert'); continue; }
       this.db.set(dbId, 'queued');
@@ -274,7 +276,7 @@ export class EngineBits {
       const item = this.makeMenuItem({ userId: null, user: 'Community', key: cfg.effect, units: cfg.minutes, unit: 'minute' });
       item.dbId = this.db.record({ redemptionId: `pot_${Date.now()}_${Math.random()}`, userId: 'anon', userName: 'Community', rewardId: null, actionId: item.action.id, category: 'bits', cost: 0 });
       this.db.set(item.dbId, 'queued');
-      item.creditId = this.db.creditAdd({ userId: null, userName: 'Community', kind: 'menu', effectId: cfg.effect, minutes: cfg.minutes, unit: 'minute', remainingMs: cfg.minutes * 60000 });
+      item.creditId = this.db.creditAdd({ userId: null, userName: 'Community', kind: 'menu', effectId: cfg.effect, minutes: cfg.minutes, unit: 'minute', remainingMs: cfg.minutes * 60000, redId: item.dbId });
       this.queue.push(item);
       const who = names.slice(0, 5).join(', ');
       this.sendChat(loc === 'en' ? `🎉 Community pot is full! Thanks ${who} - ${cfg.minutes} min ${templateTitle(cfg.effect, loc)}!` : `🎉 Der Gemeinschaftstopf ist voll! Danke ${who} - ${cfg.minutes} Min. ${templateTitle(cfg.effect, loc)}!`);
@@ -388,11 +390,15 @@ export class EngineBits {
       if (!action || !action.enabled) return 'Diese Bits-Stufe gibt es nicht mehr oder sie ist ausgeschaltet.';
       cat = withOverrides(action, this.bitsActions.categories[action.category]);
     }
-    const item = { userId: c.userId, user: c.user || 'Unbekannt', action, cat, queuedAt: Date.now(), test: null, bits: 0, bitsMenu, creditId: c.id };
+    const item = { userId: c.userId, user: c.user || 'Unbekannt', action, cat, queuedAt: Date.now(), test: null, bits: 0, paidBits: c.bits, bitsMenu, creditId: c.id };
     item.dbId = this.db.record({ redemptionId: `credit_${c.id}_${Date.now()}`, userId: c.userId || 'anon', userName: item.user, rewardId: null,
       actionId: action.id, category: c.kind === 'menu' ? 'bits' : action.category, cost: 0 });
     this.db.set(item.dbId, 'queued');
+    // Das Guthaben gehört jetzt zu dieser neuen Einlösung; ein offener Klärungsfall der alten ist damit entschieden
+    if (c.redId) { this.db.event(c.redId, 'credit_resumed', `#${item.dbId}`); if (this.db.ledger(c.redId)?.review === 'unclear') this.db.review(c.redId, 'settled'); }
+    this.db.creditLink(c.id, item.dbId);
     this.db.creditToPending(c.id);
+    this.refreshReviews();
     this.queue.push(item);
     logger.info(`Bits-Guthaben: ${item.user} - "${this.creditTitle(c)}" wieder in der Warteliste.`);
     this.refreshCredits();
@@ -404,6 +410,7 @@ export class EngineBits {
     const c = this.db.creditGet(Number(id));
     if (!c || c.state !== 'credit') return false;
     this.db.creditDelete(c.id);
+    if (c.redId) { this.db.event(c.redId, 'credit_dropped'); if (this.db.ledger(c.redId)?.review === 'unclear') this.db.review(c.redId, 'settled'); this.refreshReviews(); }
     logger.info(`Bits-Guthaben von ${c.user} ("${this.creditTitle(c)}") vom Streamer verworfen.`);
     this.refreshCredits();
     return true;

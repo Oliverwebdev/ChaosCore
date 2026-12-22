@@ -1233,7 +1233,7 @@
     "lvReady": "Bereit",
     "lvPausedTitle": "ChaosCore ist pausiert",
     "lvIdleTitle": "Gerade läuft nichts",
-    "lvPausedText": "Neue Einlösungen warten, bis du fortsetzt.",
+    "lvPausedText": "Die Warteschlange bleibt stehen. Neue Punkteaktionen werden abgelehnt, Bits bleiben als Guthaben.",
     "lvQueued": "{n} warten - der nächste Effekt startet gleich.",
     "lvIdleText": "Deine Zuschauer können jederzeit einlösen.",
     "lvReloginText": "Ohne Anmeldung kommen keine Einlösungen an.",
@@ -2204,7 +2204,12 @@
       "scene_after_failed": "Nachwirkung lief nicht",
       "scene_cleanup": "Aufräumen",
       "scene_cleanup_failed": "Aufräumen lief nicht",
-      "softened": "Von den Helfern abgeschwächt"
+      "softened": "Von den Helfern abgeschwächt",
+      "game_late": "Späte Quittung aus dem Spiel",
+      "review": "Vom Streamer geklärt",
+      "credit_resumed": "Guthaben eingereiht",
+      "credit_dropped": "Guthaben verworfen",
+      "panic": "Not-Aus"
     },
     "fxScene": "Szene: Vorwarnung, Nachwirkung, Aufräumen",
     "fxSceneNote": "Aus dem Effekt wird ein Moment: erst eine Warnung mit Countdown (Overlay, Chat, bei Zomboid im Spiel), dann der Effekt, danach eine Nachwirkung. Das Aufräumen läuft immer – auch nach Überspringen, Tod oder Fehler, nur nicht nach dem Not-Aus. Überspringst du in der Warnung, bekommt der Zuschauer seine Punkte zurück.",
@@ -2853,6 +2858,30 @@
     "simBlocked": "{why}. Es liefe kein anderer Effekt, die Bits würden als offener Fall notiert.",
     "simPot": "{n} Bits gehen in den Gemeinschaftstopf.",
     "simNoKeyword": "Kein Stichwort aus dem Bits-Menü – es passiert nichts.",
-    "simExact": "Genaue Eingabe:"
+    "simExact": "Genaue Eingabe:",
+    "rvContraTitle": "„{title}“ von {user}: lief doch noch",
+    "rvContraText": "Die Bestätigung aus dem Spiel kam erst nach dem Abschluss ({status}). Es wird nichts erneut ausgeführt.",
+    "rvSeen": "Verstanden",
+    "rvTitle": "Lief „{title}“ von {user}?",
+    "rvText": "Das Spiel hat nicht bestätigt. Bei Twitch ist die Einlösung noch offen.",
+    "rvTextBits": "Das Spiel hat nicht bestätigt. „Lief nicht“ lässt die Bits als Guthaben stehen.",
+    "rvDone": "Lief",
+    "rvNot": "Lief nicht, Punkte zurück",
+    "rvNotBits": "Lief nicht",
+    "stGameUnknown": "Spiel: unklar",
+    "stGamePartial": "Spiel: teilweise",
+    "stGameOk": "Spiel: angekommen",
+    "stTwRetry": "Twitch: wird nachgemeldet",
+    "stTwFailed": "Twitch: nicht bestätigt",
+    "stTwRefund": "Twitch: Punkte zurück",
+    "stTwOk": "Twitch: erledigt",
+    "st": {
+      "received": "eingegangen",
+      "queued": "wartet",
+      "running": "läuft",
+      "done": "erledigt",
+      "refunded": "nicht gelaufen",
+      "failed": "fehlgeschlagen"
+    }
   }
 }

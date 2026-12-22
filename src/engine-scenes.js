@@ -22,6 +22,12 @@ export class EngineScenes {
     return t;
   }
 
+  // Ausgefallener Szenen-Teil steht mit seinem Titel im Teilerfolg (statt des einzelnen Bausteins)
+  sceneMissed(item, part) {
+    item.arrived = item.arrived?.length ? item.arrived : [item.action.title];
+    (item.missed ||= []).push(part.title);
+  }
+
   // Wartet ms (Spielzeit), bis der Streamer überspringt/abbricht. true = regulär abgelaufen.
   async sceneWait(ms) {
     const cur = this.current;
@@ -69,20 +75,21 @@ export class EngineScenes {
         if (!sc.afterDelaySec || await this.sceneWait(sc.afterDelaySec * 1000)) {
           event('scene_after', after.title);
           this.fx('scene_after', { user: item.user, title: action.title, part: after.title });
-          const r = await this.runBody(item, after).catch((e) => ({ ok: false, reason: e.message }));
+          const r = await this.runBody(item, after, 'after').catch((e) => ({ ok: false, reason: e.message }));
           // Die Nachwirkung ist Zugabe: scheitert sie, bleibt der Hauptteil gelaufen (keine Erstattung).
-          if (!r.ok) { event('scene_after_failed', r.reason || null); logger.warn(`Szene "${action.title}": Nachwirkung "${after.title}" lief nicht (${r.reason || '?'}).`); }
+          if (!r.ok) { event('scene_after_failed', r.reason || null); this.sceneMissed(item, after); logger.warn(`Szene "${action.title}": Nachwirkung "${after.title}" lief nicht (${r.reason || '?'}).`); }
         }
       }
     } finally {
+      // Nach dem Not-Aus laufen keine weiteren Schritte; laufende Wellen beendet der Not-Aus selbst (panic -> 'stop')
       const cleanup = cur.panicked ? null : this.scenePart(action, sc.cleanup);
       if (cleanup) {
         // Ein Abbruch (Überspringen, Tod, Rundenende) beendet den Hauptteil - das Aufräumen soll trotzdem laufen.
         const { aborted, stopReason } = cur;
         cur.aborted = false;
         event('scene_cleanup', cleanup.title);
-        const r = await this.runBody(item, cleanup).catch((e) => ({ ok: false, reason: e.message }));
-        if (!r.ok) { event('scene_cleanup_failed', r.reason || null); logger.warn(`Szene "${action.title}": Aufräumen "${cleanup.title}" lief nicht (${r.reason || '?'}).`); }
+        const r = await this.runBody(item, cleanup, 'cleanup').catch((e) => ({ ok: false, reason: e.message }));
+        if (!r.ok) { event('scene_cleanup_failed', r.reason || null); this.sceneMissed(item, cleanup); logger.warn(`Szene "${action.title}": Aufräumen "${cleanup.title}" lief nicht (${r.reason || '?'}).`); }
         cur.aborted = cur.aborted || aborted;
         cur.stopReason = cur.stopReason || stopReason;
       }

@@ -42,7 +42,7 @@ function paintLive(s) {
   } else {
     $('lvState').textContent = st.paused ? tr('dash.paused', 'Pausiert') : tr('dash.lvReady', 'Bereit');
     $('lvTitle').textContent = st.paused ? tr('dash.lvPausedTitle', 'ChaosCore ist pausiert') : tr('dash.lvIdleTitle', 'Gerade läuft nichts');
-    $('lvWho').textContent = st.paused ? tr('dash.lvPausedText', 'Neue Einlösungen warten, bis du fortsetzt.')
+    $('lvWho').textContent = st.paused ? tr('dash.lvPausedText', 'Die Warteschlange bleibt stehen. Neue Punkteaktionen werden abgelehnt, Bits bleiben als Guthaben.')
       : st.queue.length ? tr('dash.lvQueued', '{n} warten - der nächste Effekt startet gleich.').replace('{n}', st.queue.length)
         : tr('dash.lvIdleText', 'Deine Zuschauer können jederzeit einlösen.');
     $('lvFlavor').textContent = '';
@@ -61,6 +61,15 @@ function paintLive(s) {
   if (s.twitch.status === 'auth_failed') item(tr('dash.reloginTitle', 'Twitch-Login abgelaufen'), tr('dash.lvReloginText', 'Ohne Anmeldung kommen keine Einlösungen an.'), tr('dash.reloginBtn', 'Jetzt neu anmelden'), () => $('reloginBtn').click());
   const credits = st.bitsCredit || [];
   if (credits.length) item(tr('dash.lvCreditTitle', 'Bezahltes Chaos wartet'), tr('dash.lvCreditText', '{n}× Bits-Guthaben ist noch offen - einreihen oder verwerfen.').replace('{n}', credits.length), tr('dash.lvOpenBits', 'Ansehen'), () => reveal('creditList'));
+  // Klärungsfälle: Ausgang im Spiel unbekannt (keine Quittung, Absturz) oder später widerlegt
+  for (const r of (s.reviews || []).slice(0, 5)) {
+    const decide = (decision) => () => api('redemption/review', { id: r.id, decision }).then(refresh).catch((e) => banner(e.message, true));
+    if (r.review === 'contradiction') { item(tr('dash.rvContraTitle', '„{title}“ von {user}: lief doch noch').replace('{title}', r.title).replace('{user}', r.user), tr('dash.rvContraText', 'Die Bestätigung aus dem Spiel kam erst nach dem Abschluss ({status}). Es wird nichts erneut ausgeführt.').replace('{status}', stWord(r.status)), tr('dash.rvSeen', 'Verstanden'), decide('seen')); continue; }
+    item(tr('dash.rvTitle', 'Lief „{title}“ von {user}?').replace('{title}', r.title).replace('{user}', r.user), r.bits ? tr('dash.rvTextBits', 'Das Spiel hat nicht bestätigt. „Lief nicht“ lässt die Bits als Guthaben stehen.') : tr('dash.rvText', 'Das Spiel hat nicht bestätigt. Bei Twitch ist die Einlösung noch offen.'), tr('dash.rvDone', 'Lief'), decide('done'));
+    const no = el('button', { type: 'button' }, r.bits ? tr('dash.rvNotBits', 'Lief nicht') : tr('dash.rvNot', 'Lief nicht, Punkte zurück'));
+    no.onclick = decide('refund');
+    items[items.length - 1].querySelector('.acts').append(no);
+  }
   const pz = s.game?.profile === 'pz';
   const lk = s.game?.link;
   if (pz && lk && !lk.connected) item(tr('dash.lvPzTitle', 'Project Zomboid meldet sich nicht'), tr('dash.lvPzText', 'Effekte warten, bis das Spiel mit der ChaosCore-Mod läuft. Mod installiert und im Spielstand aktiviert? ChaosCore läuft nur im Einzelspieler – auf einem Mehrspieler-Server (auch selbst gehostet) meldet sich die Mod nie.'), tr('dash.lvPzBtn', 'Mod prüfen'), () => reveal('gamesCard'));

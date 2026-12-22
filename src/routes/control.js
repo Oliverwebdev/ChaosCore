@@ -30,6 +30,11 @@ export const post = {
     const err = engine.resumeCredit(body.id, body.effectId == null ? null : String(body.effectId).slice(0, 80));
     return json(res, err ? 409 : 200, err ? { error: err } : { ok: true });
   },
+  // Klärungsfall entscheiden: done = lief im Spiel, refund = lief nicht (Punkte zurück; Bits bleiben Guthaben)
+  '/api/redemption/review': async ({ body, res, json, rt }) => {
+    const err = await rt.engine.resolveReview(body.id, body.decision);
+    return json(res, err ? 409 : 200, err ? { error: err } : { ok: true });
+  },
   '/api/bits/credit/drop': async ({ body, res, json, rt }) => {
     const { engine } = rt;
     const ok = engine.dropCredit(body.id);
