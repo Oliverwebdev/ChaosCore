@@ -3145,7 +3145,7 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       yes(bn.d === 'card' && bn.a === 'slide' && bn.n === 1 && /1\/\d+/.test(bn.k) && bn.price.length > 3, `Karte: ${JSON.stringify(bn)}`);
       eq((await api('overlay/window', { id: 'banner', set: { design: 'strip', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
       await page.waitForTimeout(700);
-      bn = await page.evaluate(() => ({ track: !!document.querySelector('#bnSwap .bn-track'), items: document.querySelectorAll('#bnSwap .bn-i').length, k: document.querySelector('#bnSwap .bn-k')?.textContent, cheer: [...document.querySelectorAll('#bnSwap .bn-i.bits em')].some((e) => /^Cheer\d+$/.test(e.textContent)) }));
+      bn = await page.evaluate(() => ({ track: !!document.querySelector('#bnSwap .bn-track'), items: document.querySelectorAll('#bnSwap .bn-i').length, k: document.querySelector('#bnSwap .bn-k')?.textContent, cheer: [...document.querySelectorAll('#bnSwap .bn-i.bits em')].some((e) => /^Cheer\d+ \S+$/.test(e.textContent)) }));
       yes(bn.track && bn.items >= 6 && bn.k === 'JETZT EINLÖSEN' && bn.cheer, `Leiste: ${JSON.stringify(bn)}`);
       if (process.env.UCC_SHOTS) {
         fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true });

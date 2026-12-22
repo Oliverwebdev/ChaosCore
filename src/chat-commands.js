@@ -90,7 +90,7 @@ export function effectsText(groups, args, loc, names = {}) {
   const pages = [];
   let cur = [];
   for (const a of list) {
-    const item = `${a.title} ${fmt(a.cost, loc)}`;
+    const item = a.input ? `${a.title}: ${a.input}` : `${a.title} ${fmt(a.cost, loc)}`; // Bits: gleich die genaue Eingabe
     if ([...cur, item].join(' · ').length > MAX - 60) { pages.push(cur); cur = []; }
     cur.push(item);
   }
@@ -113,7 +113,7 @@ export function effectText(a, { loc, bits = false, coolLeftMs = 0 } = {}) {
   const desc = (loc === 'en' ? a.prompt_en || a.prompt : a.prompt) || '';
   const price = `${fmt(a.cost, loc)} ${bits ? 'Bits' : (loc === 'en' ? 'points' : 'Punkte')}`;
   const cool = coolLeftMs > 0 ? ` ${loc === 'en' ? 'Cooling down, still' : 'Gerade in Abklingzeit, noch'} ${Math.floor(coolLeftMs / 60000)}:${String(Math.floor((coolLeftMs % 60000) / 1000)).padStart(2, '0')}.` : '';
-  const how = bits ? (loc === 'en' ? ` Cheer ${a.cost} with "${a.title}" in the message.` : ` Cheer ${a.cost} mit „${a.title}“ in der Nachricht.`) : '';
+  const how = bits ? (loc === 'en' ? ` Type in chat: ${a.input}` : ` In den Chat: ${a.input}`) : '';
   const head = `${a.title}, ${price}`, tail = `${cool}${how}`;
   const room = MAX - head.length - tail.length - 3; // die Anleitung soll nicht abgeschnitten werden, eher die Beschreibung
   const d = desc && room > 10 ? `: ${desc.length > room ? desc.slice(0, room - 1) + '…' : desc}` : '.';

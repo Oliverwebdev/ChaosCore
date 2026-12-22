@@ -22,7 +22,8 @@ const d = viewerData({ actions, bitsActions: bits, categories: { small: { cooldo
   moments: [{ title: 'Horde', user: null }], describe: (a) => `auto ${a.id}` });
 assert.deepEqual(d.help, [{ title: 'Verband', cost: 300, desc: 'Heilt eine Wunde.', cooldownMin: 2 }], 'Abklingzeit der Gruppe');
 assert.deepEqual(d.harm, [{ title: 'Horde <b>', cost: 1000, desc: 'auto horde', cooldownMin: 10 }], 'aus und Hardcore fehlen, Beschreibung als Ersatz');
-assert.deepEqual(d.menu, { perMinute: 100, items: [{ keyword: 'maus', title: 'Maus invertiert' }] });
+assert.deepEqual(d.menu.items.map((i) => [i.title, i.input]), [['Maus invertiert', 'Cheer100 maus']]);
+assert.equal(d.bits.length, 0, 'Bits-Menü an: die Leiter gilt nicht und steht nicht auf der Seite');
 // ohne Richtungen (CS2): eine gemeinsame Liste
 const cs = viewerData({ actions: [{ id: 'a', title: 'A', cost: 200, enabled: true }, { id: 'b', title: 'B', cost: 50, enabled: true }] });
 assert.deepEqual(cs.all.map((a) => a.title), ['B', 'A']); assert.equal(cs.help.length, 0);
@@ -36,7 +37,7 @@ assert.ok(html.includes('Horde &lt;b&gt;') && !html.includes('Horde <b>'), 'Tite
 assert.ok(html.includes('kai&quot;&lt;x&gt;') && !html.includes('kai"<x>'), 'Kanalname maskiert');
 assert.ok(html.includes('--a:#8b5cf6') && !html.includes('red;}'), 'unsichere Farbe ersetzt');
 assert.equal((html.match(/<script>/g) || []).length, 1, 'nur das eigene Such-Skript');
-assert.ok(html.includes('Cheer300 maus') && html.includes('Momente aus dem letzten Stream') && !html.includes('von null'));
+assert.ok(html.includes('Cheer100 maus') && html.includes('Momente aus dem letzten Stream') && !html.includes('von null'));
 assert.ok(!html.includes('Chatbefehle'), 'Chatbefehle nur mit eingeschalteten Chat-Antworten');
 assert.ok(buildViewerPage(d, { chatCommands: true }).includes('!effekte'));
 assert.ok(buildViewerPage(viewerData({}), {}).includes('Gerade sind keine Effekte aktiv.'));

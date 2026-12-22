@@ -179,6 +179,12 @@ export const post = {
     rt.db.kvSet('valve_test', results);
     return json(res, 200, { ok: true, results });
   },
+  // Was würde dieser Cheer auslösen? Gleiche Auswahl wie bei der Ausführung, ohne etwas auszulösen.
+  '/api/bits/preview': async ({ body, res, json, cfg, rt }) => {
+    const r = rt.engine.previewCheer(body.bits, String(body.message || '').slice(0, 200));
+    const a = r.id && r.mode === 'ladder' ? rt.bitsActions.byId.get(r.id) : null;
+    return json(res, 200, { ok: true, ...r, describe: a ? describeAction(a, cfg.server.locale) : '' });
+  },
   '/api/simulate': async ({ body, res, json, rt }) => {
     const { engine } = rt;
     // Zuschauer simulieren: Kanalpunkte (id) oder Bits (bits) - wie echt, ohne Statistik und Twitch

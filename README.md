@@ -143,7 +143,7 @@ at most once, and effects wait while the game is paused.
 - **Effect kinds** (heal, gifts, zombies, body, world, show, dares) as filters in the library. Many ideas are
   inspired by the MIT-licensed Chaos Mod.
 - **One choice decides** who may do what: *both for everyone* by default, or channel points help and Bits hurt,
-  or the other way round. Cheerers pick an exact effect by naming it (*Cheer500 Helicopter*).
+  or the other way round. Cheerers pick an exact effect by adding its short code or name (*Cheer3000 #helicopter*).
 - **Built for Twitch's limits:** Twitch allows 50 rewards per channel. By default 20 **core** effects are on for
   channel points, and the **slot plan** shows what's used and free. Bits have no such limit.
 

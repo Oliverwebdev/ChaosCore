@@ -354,7 +354,7 @@ function paint(s) {
       // Sprosse der Bits-Leiter: links der Preis, in der Mitte was passiert, rechts Schalter und Werkzeuge
       return el('div', { class: 'rung' + (a.enabled ? '' : ' off') + (a.direction ? ` dir-${a.direction}` : ''), 'data-grp': String(grp(a)) },
         el('label', { class: 'rung-cost' }, el('span', { class: 'gem', 'aria-hidden': 'true' }, '◆'), costInput, el('small', {}, tr('dash.thBits', 'Bits'))),
-        el('div', { class: 'rung-main' }, el('b', {}, a.title, a.direction ? ' ' : '', a.direction ? dirTag(a.direction) : ''), el('small', {}, a.describe || ''), ...invalidNote(a)),
+        el('div', { class: 'rung-main' }, el('b', {}, a.title, a.direction ? ' ' : '', a.direction ? dirTag(a.direction) : ''), el('small', {}, a.describe || ''), el('small', { class: 'rung-say' }, tr('dash.bitsSay', 'Zuschauer schreiben:'), ' ', el('code', {}, a.input || `Cheer${a.cost}`), a.held ? ` · ${tr('dash.bitsHeld', 'gerade pausiert')}` : ''), ...invalidNote(a)),
         el('div', { class: 'rung-tools' }, sw, accessSelect(a, 'bits/action/access', bitsTbody, refresh).firstChild || el('span'), ...tests.childNodes, ...tools.firstChild.childNodes));
     });
     if (bDir) {

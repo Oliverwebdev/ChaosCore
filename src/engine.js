@@ -10,8 +10,9 @@ import { PZ_BLOCKS, PZ_REASONS, modSupports, withBalance } from './games/pz-bloc
 import { versionBlocks } from './games/pz-compat.js';
 import { applyStrength, isModEffect, pickPool, whenProblem, stepIfMet, describeStepIf } from './games/pz-effects.js';
 import { getProfile } from './games/index.js';
-import { CHUNK_MS, menuAction, menuChatText, templateTitle } from './bits-menu.js';
-import { ACCESS_CACHE_MS, CHAT_TEXT, FAIL_TRIGGER, GOLDEN, VOTE_RE, accessDeniedReason, chatLocale, chatText, coolKey, isBitsItem, isDry, isGolden, isOverlayOnly, pickBitsTier, real, withOverrides } from './engine-shared.js';
+import { CHUNK_MS, menuAction, menuChatText, planCheer, templateTitle } from './bits-menu.js';
+import { ACCESS_CACHE_MS, CHAT_TEXT, FAIL_TRIGGER, GOLDEN, VOTE_RE, accessDeniedReason, chatLocale, chatText, coolKey, isBitsItem, isDry, isGolden, isOverlayOnly, real, withOverrides } from './engine-shared.js';
+import { bitsBlockText } from './bits-select.js';
 import { EngineBits } from './engine-bits.js';
 import { EngineGoals } from './engine-goals.js';
 import { EngineSpecials } from './engine-specials.js';
@@ -106,11 +107,11 @@ export class Engine extends EventEmitter {
       const fit = hud ? fitsNow(a, hud, link, loc) : null;
       const desc = bannerDesc(a, loc);
       const flavor = String((loc === 'en' && a.flavor_en) || a.flavor || '').slice(0, 60);
-      const cool = this.cool.get(coolKey(a)) || 0;
-      return { title: a.title, cost: a.cost, kind, dir: a.direction || null, ...(fit ? { fit: fit.w, fitK: fit.k } : {}), ...(desc ? { desc } : {}), ...(flavor ? { flavor } : {}), ...(cool > now ? { cool } : {}) };
+      const cool = this.cool.get(a.coolKey || coolKey(a)) || 0;
+      return { ...(a.input ? { input: a.input } : {}), title: a.title, cost: a.cost, kind, dir: a.direction || null, ...(fit ? { fit: fit.w, fitK: fit.k } : {}), ...(desc ? { desc } : {}), ...(flavor ? { flavor } : {}), ...(cool > now ? { cool } : {}) };
     };
-    const points = mode === 'bits' ? [] : (this.actions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.system).map((a) => row(a, 'points'));
-    const bits = mode === 'points' ? [] : (this.bitsActions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.hardcore).map((a) => row(a, 'bits'));
+    const points = mode === 'bits' ? [] : (this.actions?.list || []).filter((a) => a.enabled !== false && a.cost > 0 && !a.system && !this.held?.has(`points:${a.id}`)).map((a) => row(a, 'points'));
+    const bits = mode === 'points' ? [] : this.viewerBits().map((a) => row(a, 'bits'));
     const byFit = (x, y) => (!!y.fit - !!x.fit) || x.cost - y.cost;
     // Lagebild kritisch: nur Hilfe zeigen (lädt nicht zum Draufhauen ein). Einlösen bleibt möglich, die Gnadenregel greift weiter.
     const helpOnly = this.situationState()?.level === 'critical' && this.cfg.pz?.situation?.helpOnlyCritical !== false;
@@ -169,7 +170,7 @@ export class Engine extends EventEmitter {
       features: this.cfg.features || {}, sim: !!this.gameLink?.sim,
       bitsCredit: this.credits.map((c) => ({ ...c, title: this.creditTitle(c) })),
       milestones: this.milestones || [],
-      bitsPot: this.cfg.bitsMenu?.enabled && this.cfg.bitsMenu.pot?.enabled ? { have: this.pot.bits, goal: this.cfg.bitsMenu.pot.goal, top: Object.entries(this.pot.top).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, bits]) => ({ name, bits })) } : null,
+      bitsPot: this.bitsMenuOn() && this.cfg.bitsMenu.pot?.enabled ? { have: this.pot.bits, goal: this.cfg.bitsMenu.pot.goal, top: Object.entries(this.pot.top).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, bits]) => ({ name, bits })) } : null,
       challenge: this.challenge || null,
       golden: { pending: this.golden.map((g) => ({ kind: g.kind, user: g.user })), round: this.roundName },
       vote: this.vote ? { titles: this.vote.titles, counts: this.voteCounts(), until: this.vote.until } : null,
@@ -390,7 +391,7 @@ export class Engine extends EventEmitter {
       if (this.chatCooldownOk(trigger)) this.sendChat(this.statsReply(userId, userName));
       return;
     }
-    if (trigger === '!bits' && this.cfg.bitsMenu?.enabled) {
+    if (trigger === '!bits' && this.bitsMenuOn()) {
       if (this.chatCooldownOk(trigger)) this.sendChat(menuChatText(this.cfg.bitsMenu, chatLocale(this.cfg), this.allActionsById()));
       return;
     }
@@ -489,8 +490,18 @@ export class Engine extends EventEmitter {
   // check: Stream-Check - nach der Quittung nicht die volle Effektdauer abwarten
   async simulate({ kind = 'points', actionId = '', bits = 0, user = '', dry = false, ignoreCooldown = false, message = '', check = false } = {}) {
     const name = clean(user, 40) || 'Testzuschauer';
-    let action, cat;
-    if (kind === 'bits' && actionId) {
+    let action, cat, menuItem = null;
+    if (kind === 'bits' && !actionId && this.bitsMenuOn()) {
+      // Bits-Menü an: auch die Simulation läuft über das Menü, wie ein echter Cheer
+      bits = Math.floor(Number(bits));
+      if (!(bits > 0) || bits > 1000000) throw new Error('Bitte einen Bits-Betrag angeben');
+      const plan = planCheer(this.cfg.bitsMenu, bits, message, Math.random, this.allActionsById());
+      const b = plan.blocks[0];
+      if (plan.blocked) throw new Error(bitsBlockText({ blocked: plan.blocked, wanted: this.menuWanted(plan.wanted) }, bits, this.cfg.server?.locale));
+      if (!b) throw new Error(plan.pot ? `${bits} Bits gehen in den Gemeinschaftstopf` : 'Kein Stichwort aus dem Bits-Menü');
+      menuItem = this.makeMenuItem({ userId: null, user: name, key: b.key, units: b.units, unit: b.unit, seq: b.seq, bits });
+      ({ action, cat } = menuItem);
+    } else if (kind === 'bits' && actionId) {
       action = this.bitsActions?.byId.get(String(actionId));
       if (!action) throw new Error('Unbekannte Bits-Stufe');
       bits = action.cost;
@@ -499,7 +510,9 @@ export class Engine extends EventEmitter {
       bits = Math.floor(Number(bits));
       if (!(bits > 0) || bits > 1000000) throw new Error('Bitte einen Bits-Betrag angeben');
       const list = (this.bitsActions?.list || []).filter((a) => a.enabled && !this.held?.has(`bits:${a.id}`));
-      action = pickBitsTier(list, bits, message, this.cfg.pz?.directionMode);
+      const picked = this.resolveCheer(bits, message);
+      if (picked.blocked) throw new Error(bitsBlockText(picked, bits, this.cfg.server?.locale));
+      action = picked.action;
       if (!action) throw new Error(list.length ? `${bits} Bits erreichen keine Stufe (kleinste: ${Math.min(...list.map((a) => a.cost))} Bits)` : 'Keine Bits-Stufe eingeschaltet');
       cat = withOverrides(action, this.bitsActions.categories[action.category]);
     } else {
@@ -510,7 +523,7 @@ export class Engine extends EventEmitter {
       bits = 0;
     }
     if (action.effect?.dynamic === 'clip') throw new Error('"Clip das!" lässt sich nicht simulieren (braucht einen echten Twitch-Clip)');
-    const item = { userId: null, user: name, action, cat, queuedAt: Date.now(), test: null, sim: true, simDry: !!dry, bits, check: !!check };
+    const item = { userId: null, user: name, action, cat, queuedAt: Date.now(), test: null, sim: true, simDry: !!dry, bits, check: !!check, ...(menuItem ? { bitsMenu: menuItem.bitsMenu } : {}) };
     const out = { title: action.title, bits, plan: this.planFor(action) };
     logger.info(`Simulation${dry ? ' (ohne Spiel)' : ''}: ${name} ${bits ? `cheert ${bits} Bits ->` : 'löst'} "${action.title}"${bits ? '' : ' aus'}.`);
     const no = async (reason) => { await this.reject(item, reason); this.emitState(); return { ...out, queued: false, reason }; };
@@ -672,9 +685,25 @@ export class Engine extends EventEmitter {
           this.emitState();
           continue;
         }
+        const changed = this.changedReason(item);
+        if (changed) { await this.reject(item, changed, 'refunded', { manual: true }); this.emitState(); continue; }
         await this.execute(item);
       }
     } finally { this.looping = false; }
+  }
+
+  // Kurz vor der Ausführung noch einmal prüfen: Hat sich seit der Einlösung etwas geändert, läuft der Effekt nicht
+  // (und nie ein anderer dafür). Der Grund steht im Verlauf; Punkte gehen zurück, Bits bleiben als Guthaben.
+  changedReason(item) {
+    if (item.system || item.test || item.sim || item.bitsMenu) return null;
+    const bits = isBitsItem(item);
+    const list = bits ? this.bitsActions : this.actions;
+    if (!list?.byId) return null;
+    const a = list.byId.get(item.action.id);
+    if (!a) return 'Effekt gehört nicht mehr zum aktiven Spiel oder wurde gelöscht';
+    if (!a.enabled) return 'Effekt wurde seit der Einlösung ausgeschaltet';
+    if (this.held?.has(`${bits ? 'bits' : 'points'}:${a.id}`)) return 'Effekt wurde seit der Einlösung pausiert';
+    return null;
   }
 
   async waitReady(item) {

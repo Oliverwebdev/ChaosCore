@@ -51,6 +51,10 @@ export const CHAT_TEXT = {
     de: (u, what) => `💜 @${u}: ${what} bleiben dir gutgeschrieben und laufen später weiter.`,
     en: (u, what) => `💜 @${u}: ${what} stay credited to you and will run later.`,
   },
+  openCheer: {
+    de: (u, bits, why) => `💜 @${u}: ${why}. Es lief kein anderer Effekt; deine ${bits} Bits sind notiert, der Streamer ordnet sie zu.`,
+    en: (u, bits, why) => `💜 @${u}: ${why}. No other effect was triggered; your ${bits} Bits are noted and the streamer will assign them.`,
+  },
   failCounted: { de: (n) => `🤦 Fail gezählt (${n} in diesem Stream).`, en: (n) => `🤦 Fail counted (${n} this stream).` },
 };
 export const FAIL_TRIGGER = '!fail';
@@ -83,38 +87,8 @@ export function amountText(unit, remaining, loc) {
 // Trocken = nichts im Spiel auslösen: Dashboard-Testlauf "Trocken" oder Simulation "ohne Spiel".
 export const isDry = (item) => !!(item.test?.dry || item.simDry);
 
-// Bits-Stufe für einen Betrag, ohne Zufall:
-// 1. Nennt die Cheer-Nachricht einen Effekt beim Namen ("Cheer500 Hubschrauber") und reicht der Betrag, kommt genau der.
-// 2. Sonst die höchste erreichte Stufe in der gewünschten Richtung: "hilfe"/"help" bzw. "chaos" in der Nachricht,
-//    ohne Wort die Richtung, die Bits laut Vorgabe haben (Chaos, bei "Kanalpunkte schaden" Hilfe).
-//    Gibt es in dieser Richtung nichts Erreichbares, die höchste Stufe überhaupt.
-const bitsNorm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/\b[a-z]+\d+\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); // Cheermotes wie "Cheer100" fallen weg
-export function bitsWish(message, mode = 'all') {
-  const msg = bitsNorm(message);
-  const kw = /\b(hilfe|help|hilf|heal|rette?|rettung)\b/.test(msg) ? 'help' : /\b(chaos|harm|schaden|zombies?)\b/.test(msg) ? 'harm' : null;
-  return { msg, direction: kw || (mode === 'points-harm' ? 'help' : 'harm'), keyword: !!kw };
-}
-export function pickBitsTier(list, bits, message = '', mode = 'all') {
-  const cands = list.filter((a) => a.enabled && a.cost <= bits);
-  if (!cands.length) return null;
-  const wish = bitsWish(message, mode);
-  if (wish.msg) {
-    const padded = ` ${wish.msg} `;
-    let named = null, len = 0;
-    for (const a of cands) {
-      const t = bitsNorm(a.title);
-      if (t.length < 4 || !padded.includes(` ${t} `)) continue;
-      if (t.length > len || (t.length === len && a.cost > named.cost)) { named = a; len = t.length; }
-    }
-    if (named) return named;
-  }
-  const fits = cands.filter((a) => !a.direction || a.direction === wish.direction);
-  const pool = fits.length ? fits : cands;
-  const top = Math.max(...pool.map((a) => a.cost));
-  const atTop = pool.filter((a) => a.cost === top);
-  return atTop.find((a) => a.direction === wish.direction) || atTop[0];
-}
+// Bits-Stufe für einen Betrag oder eine Nennung: eine Regel für Anzeige und Ausführung (bits-select.js)
+export { bitsWish, pickBitsTier } from './bits-select.js';
 
 export function isOverlayOnly(action) {
   const eff = action.effect || {};

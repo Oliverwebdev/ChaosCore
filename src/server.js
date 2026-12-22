@@ -12,6 +12,7 @@ import { SystemActions, describe as describeSystem } from './system-actions.js';
 import { LocalClips, findFfmpeg, useFfmpegTool } from './local-clips.js';
 import { FfmpegInstaller, ffmpegToolPath } from './ffmpeg-install.js';
 import { BITS_MENU_TEMPLATES } from './bits-menu.js';
+import { bitsInput } from './bits-select.js';
 import { getProfile, profileIds } from './games/index.js';
 import { CRITICAL_KEY_NAMES } from './keys.js';
 import { createGsiRecorder } from './gsi-recorder.js';
@@ -335,7 +336,7 @@ async function main() {
       chat: cfg.chat,
       gsiRecording: gsiRecorder.status(),
       input: { criticalKeys: cfg.input.criticalKeys, criticalChoices: CRITICAL_KEY_NAMES, pending: pendingCriticalKeys(cfg) },
-      bitsActions: rt.bitsActions.list.map((a) => editInfo(a)),
+      bitsActions: rt.bitsActions.list.map((a) => ({ ...editInfo(a), input: bitsInput(a, rt.bitsActions.list), held: !!rt.engine?.held?.has(`bits:${a.id}`) })), // input: genaue Eingabe für Zuschauer
       accessLevels: ACCESS_LEVELS,
       bitsMenu: { ...cfg.bitsMenu, templates: Object.fromEntries(Object.entries(BITS_MENU_TEMPLATES).map(([id, t]) => [id, { title: t.title, title_en: t.title_en, units: t.units, challenge: !!t.challenge }])),
         actionChoices: choiceList(rt).filter(([a]) => hasGameEffect(a) && !a.effect?.variants).map(choiceOf) },

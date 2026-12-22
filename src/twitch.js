@@ -381,7 +381,7 @@ export class Twitch extends EventEmitter {
       } else if (type === 'notification') {
         const ev2 = msg.payload?.event;
         if (msg.metadata.subscription_type === 'channel.channel_points_custom_reward_redemption.add' && ev2) this.emit('redemption', ev2);
-        else if (msg.metadata.subscription_type === 'channel.cheer' && ev2) this.emit('cheer', ev2);
+        else if (msg.metadata.subscription_type === 'channel.cheer' && ev2) this.emit('cheer', { ...ev2, messageId: msg.metadata.message_id || null });
         else if (msg.metadata.subscription_type === 'channel.chat.message' && ev2) this.emit('chatMessage', ev2);
         else if (msg.metadata.subscription_type === 'channel.chat.message_delete' && ev2) this.emit('chatDelete', ev2);
         else if (msg.metadata.subscription_type === 'channel.chat.clear_user_messages' && ev2) this.emit('chatClearUser', ev2);

@@ -1698,8 +1698,6 @@
     "simNoCool": "Ignore cooldown",
     "simSends": "sent to the game",
     "simNoTier": "This amount doesn't reach any enabled Bits tier.",
-    "simTier": "Tier",
-    "simMenuNote": "(The Bits menu is on – the simulation still uses the Bits ladder.)",
     "simQueued": "“{title}” is running – position {n} in the queue. See the result in the overlay and the log.",
     "simRejected": "“{title}” rejected: {reason} (a viewer would see the same).",
     "gmTwitchSwitch": "Switch Twitch rewards when changing games",
@@ -1730,7 +1728,7 @@
     "dirPX": "Channel points harm, Bits help",
     "dirPXd": "Chaos for everyone, rescue costs Bits.",
     "dirAll": "Both for everyone (recommended)",
-    "dirAlld": "Channel points and Bits can both help or hurt you. Cheerers choose in their message: an effect name (“Cheer500 Helicopter”) or “help”, otherwise it's chaos.",
+    "dirAlld": "Channel points and Bits can both help or hurt you. Cheerers pick an effect by its short code (“Cheer3000 #helicopter”) or its name. An amount alone triggers the highest matching chaos tier, with “help” the highest help tier.",
     "dirCustom": "Own selection",
     "dirCustomd": "You switched effects individually. A preset above sets everything again.",
     "dirCustomHint": "Switch the effects below on or off individually.",
@@ -1840,7 +1838,7 @@
     "tierBitsHelp": "Bits help",
     "spRow1": "KNIFE TIME",
     "spRow2": "MOUSE INVERTED",
-    "simMsgPh": "Cheer message (optional, e.g. help)",
+    "simMsgPh": "Cheer message (e.g. #bandage or help)",
     "fxGStat2": "second stat (optional)",
     "fxGDelta2": "change of second stat",
     "fxGAway": "noise away from you (tiles, 0 = at you)",
@@ -2846,6 +2844,15 @@
     "lgAngel": "Guardian (help)",
     "lgChaos": "Troublemaker (chaos)",
     "lgPatron": "Patron (gifts)",
-    "itemsMs": "Announce at this many zombies"
+    "itemsMs": "Announce at this many zombies",
+    "bitsSay": "Viewers type:",
+    "bitsHeld": "paused right now",
+    "creditPick": "Assign an effect",
+    "simModeMenu": "Bits menu (keyword)",
+    "simModeLadder": "Bits ladder",
+    "simBlocked": "{why}. No other effect would run; the Bits would be noted as an open case.",
+    "simPot": "{n} Bits go into the community pot.",
+    "simNoKeyword": "No keyword from the Bits menu – nothing happens.",
+    "simExact": "Exact input:"
   }
 }

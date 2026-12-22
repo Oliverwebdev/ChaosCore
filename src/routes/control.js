@@ -27,7 +27,7 @@ export const post = {
   },
   '/api/bits/credit/resume': async ({ body, res, json, rt }) => {
     const { engine } = rt;
-    const err = engine.resumeCredit(body.id);
+    const err = engine.resumeCredit(body.id, body.effectId == null ? null : String(body.effectId).slice(0, 80));
     return json(res, err ? 409 : 200, err ? { error: err } : { ok: true });
   },
   '/api/bits/credit/drop': async ({ body, res, json, rt }) => {

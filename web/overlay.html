@@ -261,7 +261,7 @@
   #banner .bn-dir.harm { background: #5a1f1a; color: #f6c2ba; }
   #banner .bn-price { flex: none; text-align: right; line-height: 1.05; }
   #banner .bn-price b { display: block; font-size: 26px; font-weight: 800; color: var(--accent); white-space: nowrap; }
-  #banner .bn-price.bits b { color: #F4B400; }
+  #banner .bn-price.bits b { color: #F4B400; font-size: 19px; white-space: normal; max-width: 190px; overflow-wrap: anywhere; }
   #banner .bn-price small { display: block; font-size: 13px; color: var(--dim); white-space: nowrap; }
   #banner .bn-price.cool b { opacity: .45; }
   #banner .bn-price.cool small { color: var(--ink); }
@@ -636,7 +636,7 @@
   }
 
   // ---------- Effekt-Banner: Karte, Leiste, Moment ----------
-  // Karte: ein Effekt groß mit Beschreibung, Preis und Einlöseweg (Kanalpunkte oder CheerXXX), Abklingzeit sichtbar.
+  // Karte: ein Effekt groß mit Beschreibung, Preis und Einlöseweg (Kanalpunkte oder „Cheer300 #code“), Abklingzeit sichtbar.
   // Leiste: alle Effekte als Laufzeile. Moment: passt ein Effekt gerade zur Lage der Figur, erscheint er kurz
   // mit einem Satz für Zuschauer ("Kate blutet"); ab Werk nur Hilfe-Effekte.
   let bnTimer = null, bnSig = '', bnPage = 0, bnItems = [], bnOpt = {}, bnShuffle = null, bnCoolTimer = null;
@@ -661,7 +661,7 @@
   function bnPriceHtml(it) {
     const left = bnCoolLeft(it);
     const bits = it.kind === 'bits';
-    const big = bits ? `Cheer${it.cost}` : String(it.cost);
+    const big = bits ? it.input || `Cheer${it.cost}` : String(it.cost); // input: genaue Eingabe vom Server (bits-select.js)
     const sub = left ? tr('overlay.bnAgainIn', 'wieder in {t}').replace('{t}', bnClock(left)) : bits ? tr('overlay.bnBits', 'Bits im Chat') : tr('overlay.bannerPoints', 'Kanalpunkte');
     return `<div class="bn-price${bits ? ' bits' : ''}${left ? ' cool' : ''}" data-cool="${it.cool || 0}"><b>${bnEsc(big)}</b><small>${bnEsc(sub)}</small></div>`;
   }
@@ -674,7 +674,7 @@
   }
   function bnStripItem(it) {
     const bits = it.kind === 'bits';
-    return `<span class="bn-i${bits ? ' bits' : ''}${bnCoolLeft(it) ? ' cool' : ''}">${bnDirHtml(it.dir, 'd')}<em>${bnEsc(bits ? `Cheer${it.cost}` : it.cost)}</em>${bnEsc(it.title)}</span>`;
+    return `<span class="bn-i${bits ? ' bits' : ''}${bnCoolLeft(it) ? ' cool' : ''}">${bnDirHtml(it.dir, 'd')}<em>${bnEsc(bits ? it.input || `Cheer${it.cost}` : it.cost)}</em>${bnEsc(it.title)}</span>`;
   }
   function bnSwap(html, animate) {
     const el = $('bnSwap');

@@ -1698,8 +1698,6 @@
     "simNoCool": "Cooldown ignorieren",
     "simSends": "an das Spiel geht",
     "simNoTier": "Dieser Betrag erreicht keine eingeschaltete Bits-Stufe.",
-    "simTier": "Stufe",
-    "simMenuNote": "(Das Bits-Menü ist an – die Simulation nutzt trotzdem die Bits-Leiter.)",
     "simQueued": "„{title}“ läuft – Platz {n} in der Warteschlange. Ergebnis siehst du im Overlay und im Protokoll.",
     "simRejected": "„{title}“ abgelehnt: {reason} (so sähe es auch ein Zuschauer).",
     "gmTwitchSwitch": "Beim Wechsel Twitch-Belohnungen umstellen",
@@ -1730,7 +1728,7 @@
     "dirPX": "Kanalpunkte schaden, Bits helfen",
     "dirPXd": "Chaos für alle, Rettung kostet Bits.",
     "dirAll": "Beides für alle (empfohlen)",
-    "dirAlld": "Mit Kanalpunkten und mit Bits kann man dir helfen oder schaden. Wer cheert, wählt per Nachricht: Effektname („Cheer500 Hubschrauber“) oder „hilfe“, sonst kommt Chaos.",
+    "dirAlld": "Mit Kanalpunkten und mit Bits kann man dir helfen oder schaden. Wer cheert, wählt den Effekt mit seinem Kurzcode („Cheer3000 #helicopter“) oder Namen. Nur ein Betrag löst die höchste passende Chaos-Stufe aus, mit „hilfe“ die höchste Hilfe-Stufe.",
     "dirCustom": "Eigene Auswahl",
     "dirCustomd": "Du hast Effekte einzeln umgeschaltet. Eine Vorgabe oben setzt alles wieder passend.",
     "dirCustomHint": "Schalte die Effekte unten einzeln an oder aus.",
@@ -1840,7 +1838,7 @@
     "tierBitsHelp": "Bits-Hilfe",
     "spRow1": "KNIFE TIME",
     "spRow2": "MAUS INVERTIERT",
-    "simMsgPh": "Cheer-Nachricht (optional, z. B. hilfe)",
+    "simMsgPh": "Cheer-Nachricht (z. B. #bandage oder hilfe)",
     "fxGStat2": "zweiter Wert (optional)",
     "fxGDelta2": "Änderung zweiter Wert",
     "fxGAway": "Lärm entfernt von dir (Felder, 0 = bei dir)",
@@ -2846,6 +2844,15 @@
     "lgAngel": "Schutzengel (Hilfe)",
     "lgChaos": "Chaosstifter (Chaos)",
     "lgPatron": "Gönner (Geschenke)",
-    "itemsMs": "Melden bei so vielen Zombies"
+    "itemsMs": "Melden bei so vielen Zombies",
+    "bitsSay": "Zuschauer schreiben:",
+    "bitsHeld": "gerade pausiert",
+    "creditPick": "Effekt zuordnen",
+    "simModeMenu": "Bits-Menü (Stichwort)",
+    "simModeLadder": "Bits-Leiter",
+    "simBlocked": "{why}. Es liefe kein anderer Effekt, die Bits würden als offener Fall notiert.",
+    "simPot": "{n} Bits gehen in den Gemeinschaftstopf.",
+    "simNoKeyword": "Kein Stichwort aus dem Bits-Menü – es passiert nichts.",
+    "simExact": "Genaue Eingabe:"
   }
 }

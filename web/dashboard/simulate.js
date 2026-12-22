@@ -8,26 +8,23 @@ const simPlanText = (a) => {
   if (a.plan) t += ` → ${tr('dash.simSends', 'an das Spiel geht')}: ${a.plan.label} ${JSON.stringify(a.plan.args)}`;
   return t;
 };
-// wie pickBitsTier (src/engine-shared.js): Effektname in der Nachricht, sonst höchste Stufe der gewünschten Richtung
-const simNorm = (x) => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/\b[a-z]+\d+\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
-function simTier(bits, message = '') {
-  const list = (simData?.bitsActions || []).filter((a) => a.enabled && a.cost <= bits);
-  if (!list.length) return null;
-  const msg = simNorm(message);
-  let named = null, len = 0;
-  for (const a of list) {
-    const t = simNorm(a.title);
-    if (t.length < 4 || !` ${msg} `.includes(` ${t} `)) continue;
-    if (t.length > len || (t.length === len && a.cost > named.cost)) { named = a; len = t.length; }
-  }
-  if (named) return named;
-  const want = /\b(hilfe|help|hilf|heal|rette?|rettung)\b/.test(msg) ? 'help' : /\b(chaos|harm|schaden|zombies?)\b/.test(msg) ? 'harm' : (simData?.game?.directionMode === 'points-harm' ? 'help' : 'harm');
-  const fits = list.filter((a) => !a.direction || a.direction === want);
-  const pool = fits.length ? fits : list;
-  const top = Math.max(...pool.map((a) => a.cost));
-  const at = pool.filter((a) => a.cost === top);
-  return at.find((a) => a.direction === want) || at[0];
+// Bits: dieselbe Auswahl wie bei der Ausführung - der Server entscheidet (POST /api/bits/preview), hier wird nur angezeigt
+let simAsk = 0;
+async function simBitsPreview(card) {
+  const pre = card.querySelector('.sim-preview');
+  const bits = Number(card.querySelector('.sim-amount').value) || 0;
+  const n = ++simAsk;
+  card.dataset.ask = n;
+  let r;
+  try { r = await api('bits/preview', { bits, message: card.querySelector('.sim-msg').value }); } catch (e) { r = { reason: e.message, blocked: 'error' }; }
+  if (card.dataset.kind !== 'bits' || Number(card.dataset.ask) !== n) return; // inzwischen weitergetippt
+  const mode = r.mode === 'menu' ? tr('dash.simModeMenu', 'Bits-Menü (Stichwort)') : tr('dash.simModeLadder', 'Bits-Leiter');
+  let t;
+  if (r.blocked) t = tr('dash.simBlocked', '{why}. Es liefe kein anderer Effekt, die Bits würden als offener Fall notiert.').replace('{why}', r.reason);
+  else if (r.pot && !r.id) t = tr('dash.simPot', '{n} Bits gehen in den Gemeinschaftstopf.').replace('{n}', r.pot);
+  else if (!r.id) t = r.mode === 'menu' ? tr('dash.simNoKeyword', 'Kein Stichwort aus dem Bits-Menü – es passiert nichts.') : tr('dash.simNoTier', 'Dieser Betrag erreicht keine eingeschaltete Bits-Stufe.');
+  else t = `${r.title} (${r.cost} Bits) · ${tr('dash.simExact', 'Genaue Eingabe:')} ${r.input} · ${simPlanText(r)}`;
+  pre.textContent = `${mode}: ${t}`;
 }
 function simPaint(card) {
   const kind = card.dataset.kind;
@@ -36,13 +33,10 @@ function simPaint(card) {
   const amount = card.querySelector('.sim-amount');
   const msgIn = card.querySelector('.sim-msg');
   sel.hidden = kind !== 'points'; amount.hidden = kind !== 'bits'; msgIn.hidden = kind !== 'bits';
-  let a = null;
-  if (kind === 'points') a = (simData?.actions || []).find((x) => x.id === sel.value);
-  else a = simTier(Number(amount.value) || 0, msgIn.value);
+  if (kind === 'bits') return void simBitsPreview(card);
+  const a = (simData?.actions || []).find((x) => x.id === sel.value);
   const pre = card.querySelector('.sim-preview');
-  if (kind === 'bits' && !a) pre.textContent = tr('dash.simNoTier', 'Dieser Betrag erreicht keine eingeschaltete Bits-Stufe.');
-  else pre.textContent = a ? `${kind === 'bits' ? `${tr('dash.simTier', 'Stufe')}: ${a.title} (${a.cost} Bits) · ` : ''}${simPlanText(a)}` : '';
-  if (kind === 'bits' && simData?.bitsMenu?.enabled) pre.textContent += ' ' + tr('dash.simMenuNote', '(Das Bits-Menü ist an – die Simulation nutzt trotzdem die Bits-Leiter.)');
+  pre.textContent = simPlanText(a);
 }
 function simLoad(s) {
   simData = s;
@@ -54,13 +48,17 @@ function simLoad(s) {
   }
   for (const card of simCards()) {
     const sel = card.querySelector('.sim-action');
-    const sig = JSON.stringify(s.actions.map((a) => [a.id, a.enabled, a.title]));
+    const sig = JSON.stringify(s.actions.map((a) => [a.id, a.enabled, a.title, a.cost]));
     if (sel.dataset.sig !== sig) {
       const keep = sel.value;
       sel.dataset.sig = sig;
       sel.replaceChildren(...s.actions.filter((a) => a.enabled).map((a) => el('option', { value: a.id }, `${a.title} (${a.cost})`)));
       if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
     }
+    // Bits-Vorschau nur neu fragen, wenn sich an der Auswahl etwas geändert hat (sonst bei jedem Zustand eine Anfrage)
+    const psig = JSON.stringify([(s.bitsActions || []).map((a) => [a.id, a.enabled, a.held, a.input, a.title]), s.bitsMenu, s.game?.directionMode, s.game?.profile]);
+    if (card.dataset.kind === 'bits' && card.dataset.psig === psig) continue;
+    card.dataset.psig = psig;
     if (document.activeElement?.closest?.('.sim-card') !== card) simPaint(card);
   }
 }

@@ -27,6 +27,9 @@ export class EngineCommands {
     return Object.fromEntries(Object.entries(AUTO_COMMANDS).map(([k, d]) => [k, c.names?.[k] || d[loc === 'en' ? 'en' : 'de']]));
   }
 
+  // Effekte für Chat-Antworten: nur, was gerade wirklich geht, Bits mit der genauen Eingabe (viewerBits)
+  viewerGroups() { return effectGroups((this.actions?.list || []).filter((a) => !this.held?.has(`points:${a.id}`)), this.viewerBits()); }
+
   // true = Nachricht wurde als automatischer Befehl oder Mod-Befehl behandelt
   handleAutoCommand(ev, text) {
     const parts = text.split(/\s+/);
@@ -57,19 +60,19 @@ export class EngineCommands {
     }
     if (kind === 'how') this.replyChat(howText(loc, { game: getProfile(this.cfg.game.profile).name, names }));
     else if (kind === 'effects') {
-      const text = effectsText(effectGroups(this.actions?.list, this.bitsActions?.list), parts.slice(1), loc, names);
+      const text = effectsText(this.viewerGroups(), parts.slice(1), loc, names);
       const url = parts.length < 2 ? this.cfg.viewerPage?.url : ''; // Übersicht: Link zur Zuschauer-Seite anhängen
       this.replyChat(url ? `${text} · ${loc === 'en' ? 'All' : 'Alle'}: ${url}`.slice(0, MAX) : text);
     }
     else if (kind === 'effect') {
-      const g = effectGroups(this.actions?.list, this.bitsActions?.list);
+      const g = this.viewerGroups();
       const q = parts.slice(1).join(' ');
       const pts = findEffect([...g.help, ...g.harm], q);
       const bits = pts ? null : findEffect(g.bits, q);
       const a = pts || bits;
       if (!q) this.replyChat(loc === 'en' ? `Which one? Example: ${names.effect} ${g.help[0]?.title || 'name'}` : `Welcher? Beispiel: ${names.effect} ${g.help[0]?.title || 'Name'}`);
       else if (!a) this.replyChat(loc === 'en' ? `No effect called "${q.slice(0, 40)}". List: ${names.effects}` : `Keinen Effekt „${q.slice(0, 40)}“ gefunden. Liste: ${names.effects}`);
-      else this.replyChat(effectText(a, { loc, bits: !!bits, coolLeftMs: Math.max(0, (this.cool.get(coolKey(a)) || 0) - Date.now()) }));
+      else this.replyChat(effectText(a, { loc, bits: !!bits, coolLeftMs: Math.max(0, (this.cool.get(a.coolKey || coolKey(a)) || 0) - Date.now()) }));
     }
     return true;
   }

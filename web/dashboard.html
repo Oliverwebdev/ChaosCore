@@ -1058,7 +1058,7 @@
         <h2 data-i18n="dash.dirHeading">Hilfe und Chaos</h2>
         <div class="muted" data-i18n="dash.dirExplain">Jeder Zomboid-Effekt hilft dir (♥) oder macht dir das Leben schwer (☠) – und es gibt ihn für Kanalpunkte und für Bits. Wähle eine Vorgabe; danach kannst du jeden Effekt einzeln an- und ausschalten.</div>
         <div class="dir-modes" role="radiogroup">
-          <label class="dir-mode"><input type="radio" name="dirMode" value="all"> <span><b data-i18n="dash.dirAll">Beides für alle (empfohlen)</b><small data-i18n="dash.dirAlld">Mit Kanalpunkten und mit Bits kann man dir helfen oder schaden. Wer cheert, wählt per Nachricht: Effektname („Cheer500 Hubschrauber“) oder „hilfe“, sonst kommt Chaos.</small></span></label>
+          <label class="dir-mode"><input type="radio" name="dirMode" value="all"> <span><b data-i18n="dash.dirAll">Beides für alle (empfohlen)</b><small data-i18n="dash.dirAlld">Mit Kanalpunkten und mit Bits kann man dir helfen oder schaden. Wer cheert, wählt den Effekt mit seinem Kurzcode („Cheer3000 #helicopter“) oder Namen. Nur ein Betrag löst die höchste passende Chaos-Stufe aus, mit „hilfe“ die höchste Hilfe-Stufe.</small></span></label>
           <label class="dir-mode"><input type="radio" name="dirMode" value="points-help"> <span><b data-i18n="dash.dirPH">Kanalpunkte helfen, Bits schaden</b><small data-i18n="dash.dirPHd">Zuschauer retten dich mit Punkten, wer cheert, schickt Zombies.</small></span></label>
           <label class="dir-mode"><input type="radio" name="dirMode" value="points-harm"> <span><b data-i18n="dash.dirPX">Kanalpunkte schaden, Bits helfen</b><small data-i18n="dash.dirPXd">Chaos für alle, Rettung kostet Bits.</small></span></label>
           <label class="dir-mode" id="dirCustomOpt"><input type="radio" name="dirMode" value="custom"> <span><b data-i18n="dash.dirCustom">Eigene Auswahl</b><small data-i18n="dash.dirCustomd">Du hast Effekte einzeln umgeschaltet. Eine Vorgabe oben setzt alles wieder passend.</small></span></label>
@@ -1144,7 +1144,7 @@
           <div class="sim-kind" role="group"><button type="button" class="opt" data-k="points" data-i18n="dash.simPoints">Kanalpunkte</button><button type="button" class="opt" data-k="bits" data-i18n="dash.simBits">Bits</button></div>
           <select class="ss-input sim-action" aria-label="Belohnung"></select>
           <input class="ss-input sim-amount" type="number" min="1" max="1000000" value="100" aria-label="Bits">
-          <input class="ss-input sim-msg" maxlength="200" data-i18n-ph="dash.simMsgPh" placeholder="Cheer-Nachricht (optional, z. B. hilfe)" aria-label="Cheer-Nachricht">
+          <input class="ss-input sim-msg" maxlength="200" data-i18n-ph="dash.simMsgPh" placeholder="Cheer-Nachricht (z. B. #bandage oder hilfe)" aria-label="Cheer-Nachricht">
           <input class="ss-input sim-user" maxlength="25" value="Testzuschauer" aria-label="Name">
           <button type="button" class="primary sim-go" data-i18n="dash.simGo">Simulieren</button>
         </div>
@@ -1213,7 +1213,7 @@
           <div class="sim-kind" role="group"><button type="button" class="opt" data-k="points" data-i18n="dash.simPoints">Kanalpunkte</button><button type="button" class="opt" data-k="bits" data-i18n="dash.simBits">Bits</button></div>
           <select class="ss-input sim-action" aria-label="Belohnung"></select>
           <input class="ss-input sim-amount" type="number" min="1" max="1000000" value="100" aria-label="Bits">
-          <input class="ss-input sim-msg" maxlength="200" data-i18n-ph="dash.simMsgPh" placeholder="Cheer-Nachricht (optional, z. B. hilfe)" aria-label="Cheer-Nachricht">
+          <input class="ss-input sim-msg" maxlength="200" data-i18n-ph="dash.simMsgPh" placeholder="Cheer-Nachricht (z. B. #bandage oder hilfe)" aria-label="Cheer-Nachricht">
           <input class="ss-input sim-user" maxlength="25" value="Testzuschauer" aria-label="Name">
           <button type="button" class="primary sim-go" data-i18n="dash.simGo">Simulieren</button>
         </div>

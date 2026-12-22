@@ -147,7 +147,7 @@ jeder Befehl läuft höchstens einmal, und solange das Spiel pausiert ist, warte
 - **Effekt-Arten** (Heilen, Geschenke, Zombies, Körper, Welt, Show, Mutproben) als Filter in der Bibliothek.
   Viele Ideen sind an die MIT-lizenzierte Chaos Mod angelehnt.
 - **Eine Vorgabe entscheidet**, wer was darf: ab Werk *Beides für alle*, oder Kanalpunkte helfen und Bits
-  schaden, oder umgekehrt. Wer cheert, wählt einen Effekt genau, indem er ihn nennt (*Cheer500 Hubschrauber*).
+  schaden, oder umgekehrt. Wer cheert, wählt einen Effekt genau, indem er Kurzcode oder Namen dazuschreibt (*Cheer3000 #helicopter*).
 - **Passt zu Twitchs Grenzen:** Twitch erlaubt 50 Belohnungen pro Kanal. Ab Werk sind 20 **Kern**-Effekte für
   Kanalpunkte an, der **Platzplan** zeigt, was belegt und frei ist. Bits haben keine solche Grenze.
 

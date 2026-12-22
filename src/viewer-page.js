@@ -5,6 +5,7 @@
 // !effekte. Die Seite enthält nur, was Zuschauer auf Twitch ohnehin sehen (Titel, Preis, Beschreibung),
 // Zuschauernamen nur, wenn der Streamer es ausdrücklich einschaltet. Kein Skript lädt etwas nach.
 import { effectGroups } from './chat-commands.js';
+import { bitsOffers } from './bits-select.js';
 
 export const VIEWER_PAGE_DEFAULT = Object.freeze({ url: '', moments: true, names: false });
 
@@ -28,17 +29,17 @@ const fmt = (n, en) => Number(n || 0).toLocaleString(en ? 'en-US' : 'de-DE');
 const T = {
   de: {
     title: (ch) => (ch ? `Mitspielen bei ${ch}` : 'Mitspielen im Stream'), lead: (g) => `Hier greifst du direkt ins Spiel ein: Löse Kanalpunkte ein oder cheere Bits, und der Effekt passiert sofort in ${g}.`,
-    all: 'Effekte', allD: 'Löse sie mit Kanalpunkten aus.', help: 'Hilfe', helpD: 'Damit hilfst du beim Überleben.', harm: 'Chaos', harmD: 'Damit machst du es schwerer.', bits: 'Bits', bitsD: 'Cheer genau diesen Betrag.',
-    menu: 'Bits-Menü', menuD: (k) => `Schreib das Stichwort in deine Cheer-Nachricht, z. B. „Cheer300 ${k}“. Der Betrag bestimmt, wie lange es wirkt.`,
-    perMin: (n) => `${n} Bits pro Minute`, points: 'Punkte', cool: (m) => `danach ${m} min Pause`, cmds: 'Chatbefehle', moments: 'Momente aus dem letzten Stream', by: (u) => `von ${u}`,
+    all: 'Effekte', allD: 'Löse sie mit Kanalpunkten aus.', help: 'Hilfe', helpD: 'Damit hilfst du beim Überleben.', harm: 'Chaos', harmD: 'Damit machst du es schwerer.', bits: 'Bits', bitsD: 'Schreib die Zeile genau so in den Chat. Der Kurzcode hinter # wählt den Effekt.',
+    menu: 'Bits-Menü', menuD: (x) => `Schreib das Stichwort in deine Cheer-Nachricht, z. B. „${x}“. Mehr Bits heißt länger.`,
+    unit: { minute: 'pro Minute', round: 'pro Runde', once: 'einmalig' }, points: 'Punkte', cool: (m) => `danach ${m} min Pause`, cmds: 'Chatbefehle', moments: 'Momente aus dem letzten Stream', by: (u) => `von ${u}`,
     search: 'Effekt suchen …', none: 'Gerade sind keine Effekte aktiv.', stand: (d) => `Stand: ${d}. Was gerade verfügbar ist und welche Abklingzeiten laufen, siehst du direkt auf Twitch.`, made: 'Gemacht mit ChaosCore',
     cmdHow: 'Kurz erklärt, wie man mitspielt', cmdList: 'Liste der Effekte im Chat', cmdOne: 'Details zu einem Effekt',
   },
   en: {
     title: (ch) => (ch ? `Play along with ${ch}` : 'Play along with the stream'), lead: (g) => `You step right into the game here: redeem channel points or cheer Bits and the effect happens right away in ${g}.`,
-    all: 'Effects', allD: 'Redeem them with channel points.', help: 'Help', helpD: 'These help to survive.', harm: 'Chaos', harmD: 'These make it harder.', bits: 'Bits', bitsD: 'Cheer exactly this amount.',
-    menu: 'Bits menu', menuD: (k) => `Put the keyword in your cheer message, e.g. "Cheer300 ${k}". The amount decides how long it lasts.`,
-    perMin: (n) => `${n} Bits per minute`, points: 'points', cool: (m) => `then ${m} min cooldown`, cmds: 'Chat commands', moments: 'Moments from the last stream', by: (u) => `by ${u}`,
+    all: 'Effects', allD: 'Redeem them with channel points.', help: 'Help', helpD: 'These help to survive.', harm: 'Chaos', harmD: 'These make it harder.', bits: 'Bits', bitsD: 'Type the line into chat exactly like this. The short code after # picks the effect.',
+    menu: 'Bits menu', menuD: (x) => `Put the keyword in your cheer message, e.g. "${x}". More Bits last longer.`,
+    unit: { minute: 'per minute', round: 'per round', once: 'once' }, points: 'points', cool: (m) => `then ${m} min cooldown`, cmds: 'Chat commands', moments: 'Moments from the last stream', by: (u) => `by ${u}`,
     search: 'Search effects …', none: 'No effects are active right now.', stand: (d) => `As of ${d}. What is available right now and which cooldowns are running, you see directly on Twitch.`, made: 'Made with ChaosCore',
     cmdHow: 'Short explanation of how to play along', cmdList: 'List of effects in chat', cmdOne: 'Details about one effect',
   },
@@ -46,19 +47,22 @@ const T = {
 
 // Daten für Seite und Panel-Text (rein aus den Listen, ohne Zugriff auf Dateien)
 // menu: cfg.bitsMenu (normalisiert) + Vorlagen-Titel; commands: { how, effects, effect } (Befehlsnamen)
-export function viewerData({ actions = [], bitsActions = [], menu = null, menuTitles = {}, commands = {}, moments = [], locale = 'de', describe = null, categories = {} }) {
+export function viewerData({ actions = [], bitsActions = [], menu = null, menuTitles = {}, commands = {}, moments = [], locale = 'de', describe = null, categories = {}, held = null, bits = null }) {
   const en = locale === 'en';
-  const g = effectGroups(actions, bitsActions);
+  // Bits kommen aus derselben Regel wie die Ausführung (bits-select.js); bits: schon fertig von der Engine (viewerBits)
+  const byId = new Map([...actions, ...bitsActions].map((a) => [a.id, a]));
+  const offers = bits || bitsOffers({ list: bitsActions, held, menu, actionsById: byId, menuTitle: (id) => menuTitles[id] || id }).map((o) => ({ ...(o.action || {}), ...o, enabled: true }));
+  const g = effectGroups(actions.filter((a) => !held?.has(`points:${a.id}`)), offers.filter((o) => !o.menu));
   const desc = (a) => String((en ? a.prompt_en || a.prompt : a.prompt) || describe?.(a) || '').slice(0, 200);
   const cool = (a) => Number(a.cooldownSec ?? categories?.[a.category]?.cooldownSec ?? 0); // eigener Wert vor dem der Gruppe (engine-shared.js)
-  const item = (a) => ({ title: a.title, cost: a.cost, desc: desc(a), cooldownMin: cool(a) >= 60 ? Math.round(cool(a) / 60) : 0 });
-  const menuItems = menu?.enabled ? (menu.items || []).filter((i) => i.enabled && i.keyword).map((i) => ({ keyword: i.keyword, title: menuTitles[i.id] || i.id })) : [];
+  const item = (a) => ({ title: a.title, cost: a.cost, ...(a.input ? { input: a.input } : {}), desc: desc(a), cooldownMin: cool(a) >= 60 ? Math.round(cool(a) / 60) : 0 });
+  const menuItems = offers.filter((o) => o.menu).map((o) => ({ keyword: o.keyword, title: o.title, cost: o.cost, unit: o.unit, input: o.input }));
   // Spiele ohne Hilfe/Chaos-Richtung (CS2): eine gemeinsame Liste statt einer falschen "Hilfe"-Gruppe
   const neutral = !actions.some((a) => a.direction);
   return {
     all: neutral ? [...g.help, ...g.harm].sort((a, b) => a.cost - b.cost).map(item) : [],
     help: neutral ? [] : g.help.map(item), harm: neutral ? [] : g.harm.map(item), bits: g.bits.map(item),
-    menu: menuItems.length ? { perMinute: menu.bitsPerMinute, items: menuItems } : null,
+    menu: menuItems.length ? { items: menuItems } : null,
     commands: { how: commands.how || (en ? '!how' : '!wie'), effects: commands.effects || (en ? '!effects' : '!effekte'), effect: commands.effect || (en ? '!effect' : '!effekt') },
     moments,
   };
@@ -68,7 +72,7 @@ export function buildViewerPage(data, { channel = '', game = 'Project Zomboid', 
   const en = locale === 'en';
   const t = T[en ? 'en' : 'de'];
   const color = /^#[0-9a-f]{3,8}$/i.test(accent) ? accent : '#8b5cf6';
-  const card = (a, unit) => `<li class="fx" data-q="${esc(`${a.title} ${a.desc}`.toLowerCase())}"><div class="top"><b>${esc(a.title)}</b><span class="price">${fmt(a.cost, en)} ${esc(unit)}</span></div>${a.desc ? `<p>${esc(a.desc)}</p>` : ''}${a.cooldownMin ? `<small>${esc(t.cool(a.cooldownMin))}</small>` : ''}</li>`;
+  const card = (a, unit) => `<li class="fx" data-q="${esc(`${a.title} ${a.desc}`.toLowerCase())}"><div class="top"><b>${esc(a.title)}</b><span class="price">${fmt(a.cost, en)} ${esc(unit)}</span></div>${a.input ? `<p class="say"><code>${esc(a.input)}</code></p>` : ''}${a.desc ? `<p>${esc(a.desc)}</p>` : ''}${a.cooldownMin ? `<small>${esc(t.cool(a.cooldownMin))}</small>` : ''}</li>`;
   const section = (id, title, sub, list, unit) => (list.length ? `<section id="${id}"><h2>${esc(title)} <span>${list.length}</span></h2><p class="sub">${esc(sub)}</p><ul class="grid">${list.map((a) => card(a, unit)).join('')}</ul></section>` : '');
   const date = new Date(generatedAt).toLocaleString(en ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const parts = [
@@ -77,10 +81,10 @@ export function buildViewerPage(data, { channel = '', game = 'Project Zomboid', 
     section('chaos', t.harm, t.harmD, data.harm, t.points),
     section('bits', t.bits, t.bitsD, data.bits, 'Bits'),
   ];
-  if (data.menu) parts.push(`<section id="menu"><h2>${esc(t.menu)}</h2><p class="sub">${esc(t.menuD(data.menu.items[0].keyword))} ${esc(t.perMin(data.menu.perMinute))}.</p><ul class="kw">${data.menu.items.map((i) => `<li><code>${esc(i.keyword)}</code> ${esc(i.title)}</li>`).join('')}</ul></section>`);
+  if (data.menu) parts.push(`<section id="menu"><h2>${esc(t.menu)}</h2><p class="sub">${esc(t.menuD(data.menu.items[0].input))}</p><ul class="kw">${data.menu.items.map((i) => `<li><code>${esc(i.input)}</code> ${esc(i.title)} · ${esc(t.unit[i.unit] || '')}</li>`).join('')}</ul></section>`);
   if (chatCommands) parts.push(`<section id="cmds"><h2>${esc(t.cmds)}</h2><ul class="kw"><li><code>${esc(data.commands.how)}</code> ${esc(t.cmdHow)}</li><li><code>${esc(data.commands.effects)}</code> ${esc(t.cmdList)}</li><li><code>${esc(data.commands.effect)} Name</code> ${esc(t.cmdOne)}</li></ul></section>`);
   if (data.moments?.length) parts.push(`<section id="moments"><h2>${esc(t.moments)}</h2><ol class="mo">${data.moments.map((m) => `<li><b>${esc(m.title)}</b>${m.user ? ` <span>${esc(t.by(m.user))}</span>` : ''}</li>`).join('')}</ol></section>`);
-  const empty = !data.all?.length && !data.help.length && !data.harm.length && !data.bits.length;
+  const empty = !data.all?.length && !data.help.length && !data.harm.length && !data.bits.length && !data.menu;
   return `<!DOCTYPE html>
 <html lang="${en ? 'en' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(t.title(channel))}</title>
@@ -93,7 +97,7 @@ h1{margin:0 0 6px;font-size:28px}h1::before{content:"";display:inline-block;widt
 input{width:100%;max-width:360px;padding:10px 12px;border-radius:10px;border:1px solid var(--l);background:var(--p);color:var(--t);font:inherit;margin-bottom:8px}
 h2{font-size:19px;margin:28px 0 2px}h2 span{color:var(--m);font-weight:500;font-size:14px}.sub{color:var(--m);margin:0 0 12px}
 ul,ol{padding:0;margin:0}.grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.fx{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:12px 14px}.fx p{margin:6px 0 0;color:var(--m);font-size:14px}.fx small{color:var(--m)}
+.fx{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:12px 14px}.fx p{margin:6px 0 0;color:var(--m);font-size:14px}.fx small{color:var(--m)}.fx .say{color:var(--t)}.fx code{word-break:break-all;user-select:all}
 .top{display:flex;gap:10px;justify-content:space-between;align-items:baseline}.price{white-space:nowrap;color:var(--a);font-weight:700}
 #chaos .price{color:#ff6b7a}.kw{list-style:none;display:grid;gap:6px}code{background:var(--p);border:1px solid var(--l);border-radius:6px;padding:1px 7px;color:var(--a)}
 .mo{padding-left:20px}.mo span{color:var(--m)}footer{margin-top:36px;color:var(--m);font-size:13px}
@@ -122,8 +126,8 @@ export function panelText(data, { game = 'Project Zomboid', url = '', locale = '
   if (data.all?.length) lines.push(`- **${en ? 'Effects' : 'Effekte'}**: ${data.all.length} ${fx(data.all.length)} ${from(data.all, en ? 'points' : 'Punkten')}`);
   if (data.help.length) lines.push(`- **${en ? 'Help' : 'Hilfe'}**: ${data.help.length} ${fx(data.help.length)} ${from(data.help, en ? 'points' : 'Punkten')}`);
   if (data.harm.length) lines.push(`- **Chaos**: ${data.harm.length} ${fx(data.harm.length)} ${from(data.harm, en ? 'points' : 'Punkten')}`);
-  if (data.bits.length) lines.push(`- **Bits**: ${data.bits.length} ${tiers(data.bits.length)} ${from(data.bits, 'Bits')}`);
-  if (data.menu) lines.push(`- **${en ? 'Bits menu' : 'Bits-Menü'}**: ${data.menu.items.map((i) => i.keyword).join(', ')}`);
+  if (data.bits.length) lines.push(`- **Bits**: ${data.bits.length} ${tiers(data.bits.length)} ${from(data.bits, 'Bits')}, ${en ? 'e.g.' : 'z. B.'} ${data.bits[0].input}`);
+  if (data.menu) lines.push(`- **${en ? 'Bits menu' : 'Bits-Menü'}**: ${data.menu.items.map((i) => i.input).join(', ')}`);
   lines.push('', `${en ? 'In chat' : 'Im Chat'}: ${data.commands.effects}`);
   if (url) lines.push('', `${en ? 'All effects with descriptions' : 'Alle Effekte mit Beschreibung'}: ${url}`);
   return lines.join('\n').slice(0, 1000);
