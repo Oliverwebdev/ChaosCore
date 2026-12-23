@@ -112,7 +112,7 @@ release stays a pre-release until all conditions for 3.0 are met. Honestly broke
 | CS2: all effects and chat commands | Automated tests and live in CS2 and OBS on Windows | ✅ passed (2.7) |
 | Project Zomboid: all effects, stream check and test tools | The real Lua mod in automated tests against stand-ins for the game's functions, plus the real game (Build 42) | ✅ working (2.7); open: teleport shows a Lua message, the ring-of-fire fix in mod 1.7.1 still needs confirming |
 | Overlay studio, player HUD, post-stream review, situation view, legends, rescue call | Against a simulated game and a mocked Twitch | ⏳ not yet accepted point by point along the test plan |
-| Reliability work for 3.0 (on `main`, not released) | 216 automated tests including browser and Lua, plus a randomized queue test, all against stand-ins | ⏳ in-game test plan, section 13 |
+| Reliability work for 3.0 (on `main`, not released) | Over 200 automated tests including browser and Lua, plus a randomized queue test, all against stand-ins | ⏳ in-game test plan, section 13 |
 | Installer, update, uninstall | Build automated, handling by hand | ⏳ a real run on Windows is pending |
 | Real services (YouTube, TikTok, AI providers) | Against mocks | ⏳ open |
 

@@ -101,6 +101,7 @@ Zusätzlich von Hand (der Stream-Check prüft nur, dass die Mod quittiert, nicht
 | --- | --- | --- | --- |
 | 5.1 | Workflow „release“ mit `replace` an, ohne `confirm_replace` | Lauf bricht vor dem Bauen ab, nichts wird gelöscht | |
 | 5.2 | Mit `replace` und richtig ausgeschriebenem Tag | Release wird ersetzt | |
+| 5.3 | Release starten, während eine README noch die alte Version oder Mod nennt | Lauf bricht vor dem Bauen ab und nennt Datei und Stelle; Prüfung vorab: `node scripts/check-readme.mjs` | |
 
 ## 6. Overlay- und Bedienungs-Umbau (Mod 1.5.0)
 

@@ -30,6 +30,7 @@ Zomboid mod 1.7.1 (reinstall the mod from the app after updating).
 - **Auto-alive** works in Project Zomboid without a CS2 signal, says why it waits, and gives way to viewers.
 - **Review:** uses play time, never suggests a price because of missing chat data, separates a full queue and shared
   cooldowns from real demand, and rates overlapping effects as one scene.
+- Release workflow stops before building while README.md or README.de.md still describe an older version.
 
 ### Upgrade notes
 - The database moves to schema 5. A copy of the old one stays as `ucc.db.schema4.bak`; version 2.7.0 refuses the new

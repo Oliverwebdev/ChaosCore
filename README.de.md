@@ -116,7 +116,7 @@ aufgeschlüsselt:
 | CS2: alle Effekte und Chat-Befehle | Automatische Tests und live in CS2 und OBS unter Windows | ✅ bestanden (2.7) |
 | Project Zomboid: alle Effekte, Stream-Check und Testfunktionen | Die echte Lua-Mod in automatischen Tests gegen nachgebaute Spielfunktionen, dazu im echten Spiel (Build 42) | ✅ laufen (2.7); offen: Teleport wirft eine Lua-Meldung, Feuerring-Korrektur aus Mod 1.7.1 noch zu bestätigen |
 | Overlay-Studio, Spieler-HUD, Rückblick, Lagebild, Legenden, Rettungsruf | Gegen simuliertes Spiel und nachgebautes Twitch | ⏳ noch nicht Punkt für Punkt nach Testplan abgenommen |
-| Verlässlichkeits-Arbeit für 3.0 (auf `main`, nicht veröffentlicht) | 216 automatische Tests mit Browser und Lua, dazu ein Zufallstest der Warteschlange, alles gegen Attrappen | ⏳ Ingame-Testplan, Abschnitt 13 |
+| Verlässlichkeits-Arbeit für 3.0 (auf `main`, nicht veröffentlicht) | Über 200 automatische Tests mit Browser und Lua, dazu ein Zufallstest der Warteschlange, alles gegen Attrappen | ⏳ Ingame-Testplan, Abschnitt 13 |
 | Installer, Update, Deinstallation | Build automatisch, Bedienung von Hand | ⏳ echter Durchlauf unter Windows steht aus |
 | Echte Dienste (YouTube, TikTok, KI-Anbieter) | Gegen Attrappen | ⏳ offen |
 

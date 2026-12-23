@@ -5705,6 +5705,11 @@ await t('Moment-Wertung und Rückblick: Chat-Reaktion je Effekt, Rückblick mit 
   yes(['id="reviewCard"', 'id="rvBody"', 'id="rvSession"'].every((x) => html.includes(x)), 'Rückblick-Karte fehlt');
 });
 
+await t('README-Prüfung: Release stoppt, solange die Texte eine ältere Version beschreiben', async () => {
+  const r = await run('test/unit-readme-check.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('README-CHECK-OK'), r.out.slice(-1500));
+});
+
 await t('Stream-Rezepte: Vorschau, Anwenden über die geprüften Setter, ein Schritt zurück, eigene Rezepte', async () => {
   const r = await run('test/unit-recipes.mjs', [], { ...process.env, NO_COLOR: '1' });
   yes(r.out.includes('RECIPES-OK'), r.out.slice(-1500));
