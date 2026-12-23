@@ -17,6 +17,25 @@ Zomboid mod 1.7.1 (reinstall the mod from the app after updating).
 - Test run: tests that could not run because a tool is missing (Playwright, ffmpeg, Python with lupa) are shown as
   skipped (↷) or partly checked (◐) instead of passed (✔).
 - German scene warning text says "Sek." instead of the English "s".
+- **Bits:** every published input (viewer page, overlay, chat, simulator) hits exactly the promised effect. Tiers with a
+  shared price show a short code (`Cheer100 #code`). An unknown or blocked code never triggers something else; the Bits
+  stay visible as an open case. Bits above the per-stream cap no longer lapse when the pot is off.
+- **Redemptions:** the outcome in the game and the confirmation on Twitch are tracked separately. A missing Twitch
+  answer only repeats the status message, never the game action. Late receipts are matched to their redemption, unclear
+  outcomes ask the streamer ("Needs you"), partial success is explained in one sentence.
+- **Rescue:** one free help is enough by default, a call only starts when help can really be redeemed, and a due rescue
+  runs before Bits. It ends with the character. A crisis counts once per person, and only when survived.
+- **Simulator:** the default is a preview without any consequence. "Overlay only", "simulated world" and "real game" are
+  explicit choices; accepted, sent and confirmed are shown per test.
+- **Auto-alive** works in Project Zomboid without a CS2 signal, says why it waits, and gives way to viewers.
+- **Review:** uses play time, never suggests a price because of missing chat data, separates a full queue and shared
+  cooldowns from real demand, and rates overlapping effects as one scene.
+- Release workflow stops before building while README.md or README.de.md still describe an older version.
+
+### Upgrade notes
+- The database moves to schema 5. A copy of the old one stays as `ucc.db.schema4.bak`; version 2.7.0 refuses the new
+  database, so rename the copy back if you return to it. Prices, layouts, credits and the chronicle are kept.
+- API: `POST /api/simulate` without `target` is now a preview. Use `target: "game"` to run in the game.
 
 ## 2.7.0 (beta)
 

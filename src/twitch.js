@@ -256,9 +256,23 @@ export class Twitch extends EventEmitter {
   }
 
   async listRedemptions(rewardId, status = 'UNFULFILLED') {
+    const out = [];
+    let after = '';
+    for (let page = 0; page < 10; page++) { // Twitch liefert höchstens 50 je Seite - nach einer langen Pause können es mehr sein
+      const d = await this.helix('GET',
+        `/channel_points/custom_rewards/redemptions?broadcaster_id=${this.cfg.twitch.userId}&reward_id=${encodeURIComponent(rewardId)}&status=${status}&first=50${after ? `&after=${encodeURIComponent(after)}` : ''}`);
+      out.push(...(d.data || []));
+      after = d.pagination?.cursor || '';
+      if (!after || !d.data?.length) break;
+    }
+    return out;
+  }
+
+  // Stand einer einzelnen Einlösung: UNFULFILLED | FULFILLED | CANCELED oder null
+  async redemptionStatus(redemptionId, rewardId) {
     const d = await this.helix('GET',
-      `/channel_points/custom_rewards/redemptions?broadcaster_id=${this.cfg.twitch.userId}&reward_id=${encodeURIComponent(rewardId)}&status=${status}&first=50`);
-    return d.data || [];
+      `/channel_points/custom_rewards/redemptions?broadcaster_id=${this.cfg.twitch.userId}&reward_id=${encodeURIComponent(rewardId)}&id=${encodeURIComponent(redemptionId)}`);
+    return (d.data || []).find((r) => r.id === redemptionId)?.status || null;
   }
 
   // status: FULFILLED (erledigt) oder CANCELED (Punkte zurück)
@@ -381,7 +395,7 @@ export class Twitch extends EventEmitter {
       } else if (type === 'notification') {
         const ev2 = msg.payload?.event;
         if (msg.metadata.subscription_type === 'channel.channel_points_custom_reward_redemption.add' && ev2) this.emit('redemption', ev2);
-        else if (msg.metadata.subscription_type === 'channel.cheer' && ev2) this.emit('cheer', ev2);
+        else if (msg.metadata.subscription_type === 'channel.cheer' && ev2) this.emit('cheer', { ...ev2, messageId: msg.metadata.message_id || null });
         else if (msg.metadata.subscription_type === 'channel.chat.message' && ev2) this.emit('chatMessage', ev2);
         else if (msg.metadata.subscription_type === 'channel.chat.message_delete' && ev2) this.emit('chatDelete', ev2);
         else if (msg.metadata.subscription_type === 'channel.chat.clear_user_messages' && ev2) this.emit('chatClearUser', ev2);

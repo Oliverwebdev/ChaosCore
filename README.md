@@ -104,13 +104,15 @@ the dashboard are checked by ChaosCore itself, checksum and signature. Details i
 ## Test status
 
 ChaosCore is in **early access**, currently **2.7 beta** (Zomboid mod 1.7.0; `main` already carries mod 1.7.1 with
-fixes). Every release stays a pre-release until all conditions for 3.0 are met. Honestly broken down:
+fixes and the [reliability work for 3.0](#whats-already-in-main-for-30), which is not in the download yet). Every
+release stays a pre-release until all conditions for 3.0 are met. Honestly broken down:
 
 | Area | How it is tested | In the real game |
 |---|---|---|
 | CS2: all effects and chat commands | Automated tests and live in CS2 and OBS on Windows | ✅ passed (2.7) |
 | Project Zomboid: all effects, stream check and test tools | The real Lua mod in automated tests against stand-ins for the game's functions, plus the real game (Build 42) | ✅ working (2.7); open: teleport shows a Lua message, the ring-of-fire fix in mod 1.7.1 still needs confirming |
 | Overlay studio, player HUD, post-stream review, situation view, legends, rescue call | Against a simulated game and a mocked Twitch | ⏳ not yet accepted point by point along the test plan |
+| Reliability work for 3.0 (on `main`, not released) | Over 200 automated tests including browser and Lua, plus a randomized queue test, all against stand-ins | ⏳ in-game test plan, section 13 |
 | Installer, update, uninstall | Build automated, handling by hand | ⏳ a real run on Windows is pending |
 | Real services (YouTube, TikTok, AI providers) | Against mocks | ⏳ open |
 
@@ -143,7 +145,7 @@ at most once, and effects wait while the game is paused.
 - **Effect kinds** (heal, gifts, zombies, body, world, show, dares) as filters in the library. Many ideas are
   inspired by the MIT-licensed Chaos Mod.
 - **One choice decides** who may do what: *both for everyone* by default, or channel points help and Bits hurt,
-  or the other way round. Cheerers pick an exact effect by naming it (*Cheer500 Helicopter*).
+  or the other way round. Cheerers pick an exact effect by adding its short code or name (*Cheer3000 #helicopter*).
 - **Built for Twitch's limits:** Twitch allows 50 rewards per channel. By default 20 **core** effects are on for
   channel points, and the **slot plan** shows what's used and free. Bits have no such limit.
 
@@ -362,6 +364,20 @@ The Windows installer is built on Linux/WSL with `npm run build:win`
 | 2.5 beta | Overlay studio, banner with description, built-in Twitch app, simple view, post-stream review, stream recipes, viewer page |
 | 2.6 beta | Save-game safety, situation view, legends, rescue call, items with a story, builder 2.0, my layouts, 40 new effects |
 | **2.7 beta** | Crazy effect library: ring of fire, dares, warp, item rain, 49 new effects |
+
+### What's already in `main` for 3.0
+
+Not in the 2.7 download yet, and not yet confirmed in the real game:
+
+- **Bits hit exactly what is shown.** Tiers that share a price carry a short code (`Cheer100 #code`). An unknown or
+  blocked code never triggers something else; the Bits stay visible as an open case.
+- **Every redemption has a traceable outcome.** The result in the game and the confirmation on Twitch are tracked
+  separately. After a restart no game command runs twice, and unclear cases show up under "Needs you".
+- **Rescues work with free help.** One free help is enough by default, and a due rescue runs before Bits.
+- **Trying things out is harmless.** "Simulate viewers" only shows a preview by default. Overlay, simulated world and
+  real game are explicit choices.
+- **Auto-alive and the review understand Zomboid.** No CS2 signal needed, the reason for waiting is shown, and missing
+  chat data no longer leads to price suggestions.
 
 **Next: 3.0, the first version without the beta label.** Until then there is a feature freeze: no new effects, no
 new game. 3.0 is done when the known bugs are fixed and confirmed in the game, a randomized queue test shows that

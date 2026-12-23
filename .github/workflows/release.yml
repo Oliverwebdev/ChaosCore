@@ -54,6 +54,12 @@ jobs:
             echo "::error::replace is on, but confirm_replace is '$CONFIRM' instead of '$TAG'. Nothing was deleted."
             exit 1
           fi
+      # Der Ablauf ändert später nur die Download-Links. Den Text der READMEs muss jemand schreiben.
+      - name: Check that both READMEs describe this version
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then node scripts/check-readme.mjs; else node scripts/check-readme.mjs --stable; fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

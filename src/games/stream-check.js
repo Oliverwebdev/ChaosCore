@@ -218,7 +218,7 @@ export class StreamCheck extends EventEmitter {
       const timer = setTimeout(() => finish({ status: 'fail', detail: 'keine Rückmeldung' }), this.stepTimeoutMs);
       timer.unref?.();
       e.on('game_result', onGame); e.on('fx', onFx); e.on('effect_done', onDone);
-      e.simulate({ kind: it.kind, actionId: it.id, user: USER, ignoreCooldown: true, check: true })
+      e.simulate({ kind: it.kind, actionId: it.id, user: USER, target: e.gameLink?.sim ? 'simworld' : 'game', ignoreCooldown: true, check: true })
         .then((r) => { if (!r.queued) finish({ status: GUARD_TEXT.test(r.reason || '') ? 'guard' : 'fail', detail: r.reason || '' }); })
         .catch((err) => finish({ status: 'fail', detail: err.message }));
     });

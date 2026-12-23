@@ -28,7 +28,7 @@ GitHub (Updates) und optional dem KI-/Upload-Anbieter des Streamers.
 | Schicht | Dateien | Aufgabe |
 |---|---|---|
 | Start und HTTP | `server.js`, `routes/*.js`, `web-pages.js` | Prozess, Dashboard-/Overlay-Server, API. Routen nach Thema in `src/routes/`, jede bekommt `{ body, res, json, cfg, rt, logger, p, deps }`. |
-| Kern | `engine.js` + `engine-bits.js`, `engine-goals.js`, `engine-specials.js`, `engine-scenes.js`, `engine-factions.js`, `engine-shared.js` | Einlösungen und Cheers prüfen, Warteschlange, Ausführung, Abschluss, Erstattung, Not-Aus. Die Teildateien sind Methodengruppen derselben Klasse (in `Engine.prototype` eingemischt). |
+| Kern | `engine.js` + `engine-bits.js`, `engine-goals.js`, `engine-specials.js`, `engine-scenes.js`, `engine-factions.js`, `engine-ledger.js`, `engine-track.js`, `engine-idle.js`, `engine-shared.js`, dazu `bits-select.js` | Einlösungen und Cheers prüfen, Warteschlange, Ausführung, Abschluss, Erstattung, Not-Aus. Die Teildateien sind Methodengruppen derselben Klasse (in `Engine.prototype` eingemischt). `bits-select.js`: eine Auswahlregel für Anzeige, Vorschau und Ausführung. `engine-ledger.js`: Verbleib jeder Einlösung (Spiel und Twitch getrennt, Klärungsfälle, Wiederanlauf). `engine-track.js`: Vorgangsnummer je Probe. `engine-idle.js`: Auto-Lebendig mit Wartegrund. |
 | Effekt-Sprache und Prüfung | `steps.js`, `keys.js`, `validate.js`, `effect-builder.js` | Mini-Sprache für Tasten-Effekte mit festen Grenzen (`LIMITS`), Tasten-Erlaubnisliste, die eine zentrale Prüfstelle für jede Aktion, Baukasten. |
 | Ausführung | `bridge.js`, `games/adapters/pz.js` | Tasten-Spiele über AutoHotkey (oder Mock), Mod-Spiele über die Datei-Brücke. |
 | Spiele | `games/index.js`, `games/pz-blocks.js`, `games/pz-effects.js`, `games/adapters/cs2-events.js`, `cs2.js`, `gsi.js` | Spiel-Profile, Zomboid-Bausteine und -Effekte, CS2-Ereignisse für die Statistik. |
@@ -36,7 +36,7 @@ GitHub (Updates) und optional dem KI-/Upload-Anbieter des Streamers.
 | Einstellungen | `config.js` + `config-overlay.js`, `config-settings.js`, `config-actions.js`, `config-profile.js` | Pfade, Standardwerte, Laden/Speichern; Overlay, Streamer-Einstellungen, Aktionen/Bits-Stufen, Profil-Export/-Import. `config.js` exportiert alles weiter – Aufrufer importieren nur `config.js`. |
 | Daten | `db.js`, `atomic-file.js`, `secret-store.js`, `backups.js` | SQLite mit Migrationen, absturzsicheres Schreiben, verschlüsselte Zugangsdaten, Sicherungen. |
 | Diagnose | `health.js`, `checks.js`, `log.js` | Ampel pro Dienst, Systemprüfungen, Protokoll ohne Geheimnisse. |
-| Lage und Erinnerung | `situation.js`, `rescue.js`, `world-events.js`, `item-stories.js`, `ai-texts.js` | Lagebild aus festen Regeln (fail-closed), Rettungsaufruf, Ereignis-Schicht mit Legenden, Gegenstände mit Geschichte, experimentelle KI-Formulierung (nur Text, nie Entscheidungen). Server verdrahtet sie in `server.js` am Herzschlag. |
+| Lage und Erinnerung | `situation.js`, `rescue.js`, `rescue-flow.js`, `crisis.js`, `world-events.js`, `item-stories.js`, `ai-texts.js` | Lagebild aus festen Regeln (fail-closed), Rettungsaufruf, Ausgang je Krise (`crisis.js`), Ereignis-Schicht mit Legenden, Gegenstände mit Geschichte, experimentelle KI-Formulierung (nur Text, nie Entscheidungen). Server verdrahtet sie in `server.js` am Herzschlag. |
 | Übersicht | `library.js` (`effectKind`, `pickRotation`, `slotPlan`) | Wirkungsarten, gemischte Rotation, Platzplan der 50 Twitch-Plätze. |
 
 ## 3. Lebenslauf einer Einlösung
@@ -54,6 +54,9 @@ GitHub (Updates) und optional dem KI-/Upload-Anbieter des Streamers.
    AutoHotkey-Lauf. Mod-Spiele: `runGame()` schickt jeden Baustein über `gameLink.run()` und wartet
    auf die Quittung der Mod.
 5. **Abschluss** – `finish()`: Status `done`, Twitch `FULFILLED`, Statistik, Ziel, Highlights.
+   Spiel-Ausgang (`game_state`) und Twitch-Status (`twitch_state`) stehen getrennt. Antwortet Twitch nicht, wird nur
+   die Meldung nachgeholt, nie die Spielaktion. Fehlt die Quittung des Spiels, entsteht ein Klärungsfall (`review`),
+   den eine späte Quittung oder der Streamer entscheidet (`POST /api/redemption/review`).
    Schlägt etwas fehl: Status `failed`/`refunded`, Kanalpunkte zurück.
 
 **Bits** lassen sich bei Twitch nicht erstatten. Darum geht ein bezahlter Bits-Effekt nie
@@ -154,11 +157,17 @@ Wiederherstellung nach einem Absturz. Alles Spielspezifische bleibt in dieser Da
 - Zugangsdaten (Twitch, OBS, KI, Uploads) unter Windows per DPAPI verschlüsselt; Klartext wird in
   der Diagnose gemeldet.
 - Ereignis-Schicht (`src/world-events.js`, Tabelle `world_events`): feste Ereignisarten (effect, gift,
-  rescue, death, day, save, item) mit festen Feldern, 365 Tage / höchstens 50 000 Einträge, nie aus Simulationen.
+  rescue, crisis, death, day, save, item) mit festen Feldern, 365 Tage / höchstens 50 000 Einträge, nie aus Simulationen.
   Grundlage für Zuschauer-Legenden und Gegenstände mit Geschichte. Eigenständige neue Tabellen wie diese
   entstehen mit `CREATE TABLE IF NOT EXISTS` im Modul, damit ältere Versionen die Datenbank weiter öffnen.
 - SQLite (`node:sqlite`): Änderungen an bestehenden Tabellen nur als neue Migration in `db.js: MIGRATIONS`
   (`PRAGMA user_version`), jede in einer Transaktion. Eine Datenbank einer neueren Version wird abgelehnt.
+- **Migration 5 (nach 2.7.0):** nur neue Spalten (`game_state`, `game_note`, `twitch_want`, `twitch_state`,
+  `twitch_tries`, `review`, `bits_credit.red_id`) und die Tabelle `seen_messages`. Preise, Belegungen, Layouts, Guthaben
+  und Chronik bleiben unverändert. **Rückweg:** Vor jeder Umstellung legt ChaosCore einmal `ucc.db.schema<alt>.bak`
+  an. ChaosCore beenden, `ucc.db` (samt `-wal`/`-shm`) wegsichern, die `.bak` in `ucc.db` umbenennen, alte Version
+  starten. Was nach der Umstellung dazukam, fehlt dann. Einstellungsdateien brauchen keinen Rückweg: Neue Felder
+  (`pz.rescue.bitsFirst`) ignoriert 2.7.0. Die `.bak` enthält Zuschauernamen; nach erfolgreichem Umstieg kann man sie löschen.
 
 ## 7. Tests
 

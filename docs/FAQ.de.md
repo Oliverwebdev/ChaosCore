@@ -90,7 +90,7 @@ Train sowie die Liste der Zuschauer im Chat. Deinen Stream-Key braucht ChaosCore
 Es ist immer nur eine Auswahl an, ab Werk 20 Kern-Effekte für Kanalpunkte. Der Platzplan zeigt, welche Plätze
 belegt sind, gespeicherte Aufstellungen wechseln die Auswahl, und die Rotation tauscht auf Wunsch einen Teil je
 Stream. Bits sind keine Belohnungen, deshalb kann die ganze Bits-Leiter an sein; Zuschauer wählen einen Effekt,
-indem sie ihn im Cheer nennen (`Cheer500 Hubschrauber`).
+indem sie Kurzcode oder Namen in den Cheer schreiben (`Cheer3000 #helicopter`).
 
 **Was passiert, wenn ein Effekt nicht laufen kann?**
 Er wird automatisch erstattet, mit Grund im Verlauf der Einlösung: Spiel pausiert, Warteschlange voll, Cooldown,

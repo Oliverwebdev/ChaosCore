@@ -15,33 +15,41 @@ const simState = (cfg, rt) => ({
 
 // Bereit für den Stream? Kurze Prüfliste aus dem, was ChaosCore ohnehin weiß (keine Twitch-Aufrufe).
 // ok: true = gut, false = bitte ansehen, null = nur zur Info. go: wohin im Dashboard (Bereich/Reiter).
+// must: Pflichtprüfung. "Stream bereit" heißt überall dasselbe: alle Pflichtprüfungen sind erfüllt (streamReady).
 export function readiness(cfg, rt, overlays = 0, gsi = null) {
+  const en = cfg.server?.locale === 'en';
   const out = [];
-  const add = (id, ok, text, go = null) => out.push({ id, ok, text, go });
-  const tw = rt.twitch?.status;
-  add('twitch', tw === 'connected', tw === 'connected' ? 'Twitch verbunden' : 'Twitch nicht verbunden', 'system');
+  const add = (id, ok, de, enText, go = null, must = false) => out.push({ id, ok, text: en ? enText : de, go, must });
+  const tw = rt.twitch?.status === 'connected';
+  add('twitch', tw, tw ? 'Twitch verbunden' : 'Twitch nicht verbunden', tw ? 'Twitch connected' : 'Twitch not connected', 'system', true);
   const kind = getProfile(cfg.game.profile).kind;
   if (kind === 'mod') {
     const st = rt.gameLink?.status?.() || {};
-    if (rt.gameLink?.sim) add('game', false, 'Der Simulator läuft – für den Stream ausschalten', 'effects:try');
-    else add('game', !!(st.connected && st.alive), st.connected ? (st.alive ? 'Project Zomboid verbunden, Figur lebt' : 'Project Zomboid läuft, aber kein Spielstand geladen') : 'Project Zomboid nicht verbunden', 'effects:prep');
-    if (st.missing?.length) add('items', false, `${st.missing.length} Gegenstände fehlen in deiner Spielversion`, 'effects:prep');
+    if (rt.gameLink?.sim) add('game', false, 'Der Simulator läuft – für den Stream ausschalten', 'The simulator is running – switch it off for the stream', 'effects:try', true);
+    else if (!st.connected) add('game', false, 'Project Zomboid nicht verbunden', 'Project Zomboid not connected', 'effects:prep', true);
+    else add('game', !!st.alive, st.alive ? 'Project Zomboid verbunden, Figur lebt' : 'Project Zomboid läuft, aber kein Spielstand geladen', st.alive ? 'Project Zomboid connected, character alive' : 'Project Zomboid is running, but no save is loaded', 'effects:prep', true);
+    if (st.missing?.length) add('items', false, `${st.missing.length} Gegenstände fehlen in deiner Spielversion`, `${st.missing.length} items are missing in your game version`, 'effects:prep');
   } else {
     const g = gsi?.get?.() || {};
-    add('game', !!g.connected, g.connected ? 'Spiel verbunden' : 'Spiel nicht verbunden', 'settings:games');
+    add('game', !!g.connected, g.connected ? 'Spiel verbunden' : 'Spiel nicht verbunden', g.connected ? 'Game connected' : 'Game not connected', 'settings:games', true);
   }
   const on = (rt.actions?.list || []).filter((a) => a.enabled).length;
-  add('effects', on > 0 && on <= 50, on ? `${on} Kanalpunkte-Effekte eingeschaltet` : 'Kein Effekt eingeschaltet', 'effects:library');
+  add('effects', on > 0 && on <= 50, on > 50 ? `${on} Kanalpunkte-Effekte eingeschaltet (Twitch erlaubt höchstens 50)` : on ? `${on} Kanalpunkte-Effekte eingeschaltet` : 'Kein Effekt eingeschaltet',
+    on > 50 ? `${on} channel point effects switched on (Twitch allows at most 50)` : on ? `${on} channel point effects switched on` : 'No effect switched on', 'effects:library', true);
   if (rt.streamCheck && kind === 'mod') {
     const sm = rt.streamCheck.overview().sum;
-    if (sm.fail) add('tests', false, `${sm.fail} Effekte haben den Test nicht bestanden`, 'effects:prep');
-    else add('tests', sm.open === 0 ? true : null, sm.open ? `${sm.open} Effekte noch nicht geprüft` : 'Alle Effekte geprüft', 'effects:prep');
+    if (sm.fail) add('tests', false, `${sm.fail} Effekte haben den Test nicht bestanden`, `${sm.fail} effects did not pass the test`, 'effects:prep');
+    else add('tests', sm.open === 0 ? true : null, sm.open ? `${sm.open} Effekte noch nicht geprüft` : 'Alle Effekte geprüft', sm.open ? `${sm.open} effects not checked yet` : 'All effects checked', 'effects:prep');
   }
-  add('overlay', overlays > 0 ? true : null, overlays > 0 ? `Overlay ist offen (${overlays}×)` : 'Overlay ist nirgends offen – in OBS als Browserquelle hinzufügen', 'overlay:layout');
-  if (kind === 'mod') add('autopause', cfg.features?.autoPause !== false ? true : null, cfg.features?.autoPause !== false ? 'Auto-Pause schützt bei Spielabsturz' : 'Auto-Pause ist aus', 'settings:areas');
-  if (rt.engine?.paused) add('paused', false, 'ChaosCore ist pausiert', 'live');
-  if (rt.resources) { const r = rt.resources.publicState(); add('resources', r.level === 'ok' ? null : false, `ChaosCore braucht ${String(r.cpuPct).replace('.', ',')} % CPU und ${r.rssMb} MB Speicher`, null); }
+  add('overlay', overlays > 0 ? true : null, overlays > 0 ? `Overlay ist offen (${overlays}×)` : 'Overlay ist nirgends offen – in OBS als Browserquelle hinzufügen', overlays > 0 ? `Overlay is open (${overlays}×)` : 'The overlay is not open anywhere – add it in OBS as a browser source', 'overlay:layout');
+  if (kind === 'mod') { const ap = cfg.features?.autoPause !== false; add('autopause', ap ? true : null, ap ? 'Auto-Pause schützt bei Spielabsturz' : 'Auto-Pause ist aus', ap ? 'Auto-pause protects you if the game crashes' : 'Auto-pause is off', 'settings:areas'); }
+  if (rt.engine?.paused) add('paused', false, 'ChaosCore ist pausiert', 'ChaosCore is paused', 'live', true);
+  if (rt.resources) { const r = rt.resources.publicState(); add('resources', r.level === 'ok' ? null : false, `ChaosCore braucht ${String(r.cpuPct).replace('.', ',')} % CPU und ${r.rssMb} MB Speicher`, `ChaosCore uses ${r.cpuPct} % CPU and ${r.rssMb} MB of memory`, null); }
   return out;
+}
+export function streamReady(items) {
+  const must = items.filter((r) => r.must);
+  return { ok: must.every((r) => r.ok === true), game: items.find((r) => r.id === 'game')?.ok === true, open: must.filter((r) => r.ok !== true).map((r) => r.text) };
 }
 
 export const get = {

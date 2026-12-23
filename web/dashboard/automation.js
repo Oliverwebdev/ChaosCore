@@ -22,7 +22,7 @@ async function loadViewers() {
   }) : [tr('dash.viewersNoneBlocked', 'niemand')]));
 }
 // ---- Legenden (Ereignis-Schicht, src/world-events.js) ----
-const LEGEND_TH = [['lifesaver', 'dash.lgLifesaver', 'Lebensretter (Rettungen)'], ['nemesis', 'dash.lgNemesis', 'Nemesis (Figuren auf dem Gewissen)'], ['regular', 'dash.lgRegular', 'Stammgast (Tage dabei)'],
+const LEGEND_TH = [['lifesaver', 'dash.lgLifesaver', 'Lebensretter (Rettungen)'], ['nemesis', 'dash.lgNemesis', 'Nemesis (Tode kurz nach eigenem Chaos)'], ['regular', 'dash.lgRegular', 'Stammgast (Tage dabei)'],
   ['angel', 'dash.lgAngel', 'Schutzengel (Hilfe)'], ['chaos', 'dash.lgChaos', 'Chaosstifter (Chaos)'], ['patron', 'dash.lgPatron', 'Gönner (Geschenke)']];
 function paintLegendTh(th) {
   if (!th || document.activeElement?.closest?.('#legendTh')) return;
@@ -337,21 +337,28 @@ let creditKey = '';
 function paintCredit(s) {
   const list = s.state.bitsCredit || [];
   if (s.bitsCredit) { $('creditAuto').checked = s.bitsCredit.autoResume; $('creditAnnounce').checked = s.bitsCredit.announce; }
-  const key = JSON.stringify(list.map((c) => [c.id, c.remainingMs, c.auto, c.reason]));
+  const choices = (s.bitsActions || []).filter((a) => a.enabled && !a.held);
+  const needsPick = (c) => c.kind === 'open' || (c.kind === 'tier' && !choices.some((a) => a.id === c.effectId));
+  const open = list.some(needsPick);
+  const key = JSON.stringify([list.map((c) => [c.id, c.remainingMs, c.auto, c.reason]), open ? choices.map((a) => [a.id, a.title, a.cost]) : 0]);
+  if ($('creditList').contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return; // Auswahl nicht unter der Hand neu bauen
   if (key === creditKey) return;
   creditKey = key;
   if (!list.length) { $('creditList').replaceChildren(el('div', { class: 'muted' }, tr('dash.creditNone', 'Kein offenes Guthaben - alles bezahlte Chaos ist gelaufen.'))); return; }
   $('creditList').replaceChildren(...list.map((c) => {
     const secs = Math.ceil(c.remainingMs / 1000);
-    const amount = c.kind === 'menu' ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} ${tr('dash.bmMinShort', 'Min.')}` : tr('dash.creditOnce', 'einmal');
+    const amount = c.kind === 'menu' ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} ${tr('dash.bmMinShort', 'Min.')}` : c.kind === 'open' ? `${c.bits} Bits` : tr('dash.creditOnce', 'einmal');
     const go = el('button', {}, tr('dash.creditResume', 'Jetzt einreihen'));
-    go.onclick = () => api('bits/credit/resume', { id: c.id }).then(refresh).catch((e) => banner(e.message, true));
+    // Offener Fall: der genannte Effekt ging nicht - der Streamer ordnet ihn zu (höchstens so teuer wie bezahlt)
+    const pickFx = needsPick(c) ? el('select', { class: 'ss-input', 'aria-label': tr('dash.creditPick', 'Effekt zuordnen') }, el('option', { value: '' }, tr('dash.creditPick', 'Effekt zuordnen')),
+      ...choices.filter((a) => a.cost <= c.bits).sort((a, b) => b.cost - a.cost).map((a) => el('option', { value: a.id, ...(a.id === c.effectId ? { selected: '' } : {}) }, `${a.title} (${a.cost})`))) : '';
+    go.onclick = () => api('bits/credit/resume', { id: c.id, ...(pickFx ? { effectId: pickFx.value } : {}) }).then(refresh).catch((e) => banner(e.message, true));
     const drop = el('button', {}, tr('dash.creditDrop', 'Verwerfen'));
     drop.onclick = () => { if (confirm(tr('dash.creditDropConfirm', 'Guthaben von {user} wirklich verwerfen? Die Bits sind bezahlt und lassen sich nicht erstatten.').replace('{user}', c.user))) api('bits/credit/drop', { id: c.id }).then(refresh).catch((e) => banner(e.message, true)); };
     return el('div', { class: 'credit-row' },
       el('div', {}, el('b', {}, c.user), ' · ', c.title, ' · ', el('b', {}, amount)),
       el('div', { class: 'muted', style: 'font-size:12px' }, `${c.reason || ''} · ${c.auto ? tr('dash.creditAutoBadge', 'läuft von selbst weiter') : tr('dash.creditManualBadge', 'wartet auf dich')}`),
-      el('div', { style: 'display:flex;gap:8px;margin-top:6px' }, go, drop));
+      el('div', { style: 'display:flex;gap:8px;margin-top:6px;flex-wrap:wrap' }, pickFx, go, drop));
   }));
 }
 for (const id of ['creditAuto', 'creditAnnounce']) {

@@ -46,6 +46,17 @@ ist nicht festgehalten. Ablauf: [INGAME-TESTPLAN.md](INGAME-TESTPLAN.md).
 | 2026-12-01 | Übersicht + Figur-Statistik | `npm test` + `python3 test/pz-mod-lua.py` | BESTANDEN 185/185, Lua OK (16 Prüfungen) | neu: Unterreiter in allen Bereichen, Bereiche OBS und ChaosCore & PC, Sprung zu Karte öffnet Reiter, Schublade für ausgeschaltete Effekte, Bits-Leiter zweispaltig mit Richtungswahl; Mod 1.3.0 zählt Strecke, Schüsse, Treffer, Wunden, Schaden, Erfahrung, Schlaf (eigene Chat-Wunden ausgenommen), Nachruf der Figur. Im echten Spiel noch ungeprüft: Ereignisnamen OnWeaponSwing/OnWeaponHitCharacter/AddXP/LevelPerk in Build 42 |
 | 2026-12-01 | Dashboard für Zomboid | `python3 test/pz-mod-lua.py` | BESTANDEN | Mod 1.1.0: Zähler im Herzschlag, Letzte Chance überlebt/nicht überlebt, Not-Aus beendet Wellen |
 | 2026-12-01 | Dashboard für Zomboid | Bildschirmfotos Zomboid (Live, Effekte, Statistik, Overlay, Bits; 390/1440 px; Overlay 1920) | BESTANDEN (Sichtprüfung) | |
+| 2026-12-23 | Entwicklungsauftrag 3.0, Pakete 1–6 | `CI=true npm test` (mit Browser und Lua) | BESTANDEN 216/216 | keine übersprungenen oder teilweisen Tests. Die drei Fehler aus der Analyse (A7) sind geklärt: Auto-Lebendig und die Folgefehler (Fokusverlust, Bits-Menü) kamen vom veralteten CS2-Spielstand und einer liegen gebliebenen Automatik; der Test setzt seinen Zustand jetzt selbst und räumt in `finally` auf |
+| 2026-12-23 | Entwicklungsauftrag 3.0 | Zufallstest Warteschlange, 3 × 60 Startwerte | BESTANDEN | 4.397 Einlösungen, 1.937 Spielbefehle, 173 sichtbare Klärungsfälle, keine Doppelausführung, keine Doppelabrechnung |
+| 2026-12-23 | Entwicklungsauftrag 3.0 | `npm run lint`, `npm run test:windows` | BESTANDEN (6), 4 nur unter Windows | |
+| 2026-12-23 | Entwicklungsauftrag 3.0 | Bildschirmfotos 1440 px und Dock 400 px | BESTANDEN (Sichtprüfung) | gegen Attrappen |
+
+### Offen im Freigabeprotokoll (Stand 23.12.2026)
+
+Nur gegen Attrappen geprüft, im echten Einsatz **nicht**: Build 42 mit Rettung, Waffenwechsel, Mod-Neustart, Not-Aus
+(Testplan 11 und 13), Feuerring (12.1), Teleport (12.6), echter Twitch-Stream mit Bits, echte OBS-Sitzung,
+Windows-Eingabe, Installation, Update und Deinstallation (4, 13.1, 13.13), Moderationsgrenzen und Sprachprüfung
+durch eine zweite Person.
 
 ## Weg zu 3.0 (ohne Beta) – mit Oliver festgelegt am 21.12.2026
 
@@ -56,7 +67,7 @@ Bis P0 und P1 erledigt sind: **Funktionsstopp** (keine neuen Effekte, kein dritt
 | --- | --- | --- |
 | 1 | Fehler aus dem Briefing behoben (Pause bei wartendem Effekt, „Queue leeren“, Feuerring, Teleport, Testanzeige) | Queue, Feuerring, Testanzeige behoben; Teleport wartet auf `console.txt` |
 | 2 | Teleport und Feuerring von Oliver ingame bestätigt (Testwelt, Mod 1.7.1) | offen |
-| 3 | Zufallstest der Warteschlange grün (Pause, Skip, Not-Aus, Tod, Spielwechsel gemischt; jede bezahlte Einlösung endet genau einmal als erledigt, erstattet oder Guthaben) | offen |
+| 3 | Zufallstest der Warteschlange grün (Pause, Skip, Not-Aus, Tod, Spielwechsel gemischt; jede bezahlte Einlösung endet genau einmal als erledigt, erstattet, Guthaben oder sichtbarer Klärungsfall) | erfüllt gegen Attrappen: `test/unit-queue-random.mjs` mit protokolliertem Startwert (`UCC_SEED`, `UCC_RUNS`) |
 | 4 | Installieren, Updaten, Deinstallieren einmal echt unter Windows geprüft | offen |
 | 5 | Eine ehrliche Statusdatei (diese hier): Version, Ingame-Stand, bekannte Fehler, nächste Aufgabe | begonnen |
 

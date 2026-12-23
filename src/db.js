@@ -1,4 +1,5 @@
 // SQLite-Protokoll (eingebautes node:sqlite, keine Installation nötig).
+import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DATA, ensureData } from './config.js';
@@ -44,6 +45,20 @@ const MIGRATIONS = [
   (db) => db.exec(`CREATE TABLE IF NOT EXISTS redemption_events (id INTEGER PRIMARY KEY AUTOINCREMENT,
     red_id INTEGER NOT NULL, ts INTEGER NOT NULL, step TEXT NOT NULL, detail TEXT);
     CREATE INDEX IF NOT EXISTS idx_red_events ON redemption_events(red_id, id);`),
+  // 5: Verlässliche Einlösungen - Ergebnis im Spiel und Status bei Twitch getrennt, Klärungsfälle, schon gesehene Cheers.
+  // Nur neue Spalten/Tabellen, vorhandene Zeilen bleiben unverändert. Rückweg: docs/dev/ARCHITECTURE.md, Abschnitt 6.
+  (db) => {
+    addColumn(db, 'redemptions', 'game_state', 'TEXT'); // sent | ok | partial | failed | unknown
+    addColumn(db, 'redemptions', 'game_note', 'TEXT');
+    addColumn(db, 'redemptions', 'twitch_want', 'TEXT'); // FULFILLED | CANCELED
+    addColumn(db, 'redemptions', 'twitch_state', 'TEXT'); // ok | retry | failed
+    addColumn(db, 'redemptions', 'twitch_tries', 'INTEGER DEFAULT 0');
+    addColumn(db, 'redemptions', 'review', 'TEXT'); // unclear | contradiction (offen, bis der Streamer entscheidet), danach settled
+    addColumn(db, 'bits_credit', 'red_id', 'INTEGER'); // Einlösung, zu der dieses Guthaben gehört
+    db.exec(`CREATE TABLE IF NOT EXISTS seen_messages (mid TEXT PRIMARY KEY, ts INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS idx_red_review ON redemptions(review) WHERE review IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_red_twitch ON redemptions(twitch_state) WHERE twitch_state = 'retry';`);
+  },
 ];
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
@@ -52,11 +67,24 @@ function addColumn(db, table, column, type) {
   if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
 
-function migrate(db) {
+// Rückweg: Eine ältere Version lehnt eine umgestellte Datenbank ab. Darum bleibt der Stand vor der Umstellung einmal
+// als eigene Datei liegen. Klappt die Kopie nicht (Platte voll), wird nicht umgestellt und die Daten bleiben, wie sie sind.
+function keepOldSchema(db, file, version) {
+  const copy = `${file}.schema${version}.bak`;
+  if (fs.existsSync(copy)) return;
+  try { db.exec(`VACUUM INTO '${copy.replaceAll("'", "''")}'`); }
+  catch (e) {
+    try { fs.rmSync(copy, { force: true }); } catch { /* nichts zu räumen */ }
+    throw new Error(`Die Datenbank konnte vor der Umstellung nicht gesichert werden (${e.message}). Bitte Speicherplatz prüfen und neu starten.`);
+  }
+}
+
+function migrate(db, file) {
   const current = Number(db.prepare('PRAGMA user_version').get().user_version) || 0;
   if (current > MIGRATIONS.length) {
     throw new Error(`Die Datenbank stammt aus einer neueren ChaosCore-Version (Schema ${current}, diese Version kennt ${MIGRATIONS.length}). Bitte die neuere Version verwenden oder eine Sicherung wiederherstellen.`);
   }
+  if (current > 0 && current < MIGRATIONS.length) keepOldSchema(db, file, current);
   for (let v = current; v < MIGRATIONS.length; v++) {
     transaction(db, () => {
       MIGRATIONS.at(v)(db);
@@ -67,7 +95,8 @@ function migrate(db) {
 
 export function openDb(file) {
   ensureData();
-  const db = new DatabaseSync(file || path.join(DATA, 'ucc.db'));
+  const dbFile = file || path.join(DATA, 'ucc.db');
+  const db = new DatabaseSync(dbFile);
   db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, last_seen INTEGER NOT NULL);
@@ -90,7 +119,7 @@ export function openDb(file) {
   // Highlights (Marker/Clips) - für die Liste nach dem Stream und den Videoschnitt.
   db.exec(`CREATE TABLE IF NOT EXISTS highlights (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, offset_sec REAL, type TEXT, score INTEGER, title TEXT,
     users TEXT, status TEXT, marker_id TEXT, clip_id TEXT, clip_url TEXT, edit_url TEXT, video_file TEXT)`);
-  migrate(db);
+  migrate(db, dbFile);
   const q = {
     lastSession: db.prepare('SELECT id, last_seen FROM sessions ORDER BY id DESC LIMIT 1'),
     newSession: db.prepare('INSERT INTO sessions (started_at, last_seen) VALUES (?, ?)'),
@@ -111,18 +140,18 @@ export function openDb(file) {
     perAction: db.prepare(`SELECT action_id, COUNT(*) AS n, SUM(status = 'done') AS done, SUM(status = 'refunded') AS refunded,
       SUM(status = 'failed') AS failed, MAX(ts) AS last FROM redemptions GROUP BY action_id`),
     waits: db.prepare(`SELECT AVG(started_at - queued_at) AS avg FROM redemptions WHERE status = 'done' AND started_at IS NOT NULL AND queued_at IS NOT NULL AND ts > ?`),
-    recent: db.prepare('SELECT id, ts, user_name, action_id, cost, status, reason FROM redemptions ORDER BY id DESC LIMIT ?'),
+    recent: db.prepare('SELECT id, ts, user_name, action_id, cost, status, reason, game_state AS game, game_note AS note, twitch_want AS twitchWant, twitch_state AS twitch, review FROM redemptions ORDER BY id DESC LIMIT ?'),
     // Rückblick (stream-review.js): Sitzungen mit Einlösungen und alle Zeilen einer Sitzung
     sessionList: db.prepare(`SELECT s.id, s.started_at, s.last_seen, COUNT(r.id) AS n FROM sessions s JOIN redemptions r ON r.session_id = s.id
       GROUP BY s.id ORDER BY s.id DESC LIMIT ?`),
-    sessionRows: db.prepare(`SELECT id, ts, user_id, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at
+    sessionRows: db.prepare(`SELECT id, ts, user_id, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at, game_state, game_note
       FROM redemptions WHERE session_id = ? ORDER BY id ASC LIMIT 5000`),
     evAdd: db.prepare('INSERT INTO redemption_events (red_id, ts, step, detail) VALUES (?, ?, ?, ?)'),
     evList: db.prepare('SELECT ts, step, detail FROM redemption_events WHERE red_id = ? ORDER BY id ASC LIMIT 200'),
     evPrune: db.prepare('DELETE FROM redemption_events WHERE ts < ?'),
     gameRan: db.prepare(`SELECT 1 AS ran FROM redemptions r JOIN redemption_events e ON e.red_id = r.id
       WHERE r.redemption_id = ? AND e.step = 'game_ok' LIMIT 1`),
-    redById: db.prepare(`SELECT id, redemption_id, ts, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at
+    redById: db.prepare(`SELECT id, redemption_id, ts, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at, game_state, game_note, twitch_want, twitch_state, review
       FROM redemptions WHERE id = ?`),
     // Zuschauer-Statistik für den eingebauten Chat-Befehl - Daten, die
     // ChaosCore ohnehin schon sammelt (kein anderer Chatbot kann das wissen).
@@ -146,8 +175,21 @@ export function openDb(file) {
     hlList: db.prepare('SELECT * FROM highlights ORDER BY id DESC LIMIT ?'),
     hlGet: db.prepare('SELECT * FROM highlights WHERE id = ?'),
     doneCount: db.prepare("SELECT COUNT(*) AS n FROM redemptions WHERE action_id = ? AND status = 'done'"),
-    creditAdd: db.prepare(`INSERT INTO bits_credit (user_id, user_name, kind, effect_id, minutes, remaining_ms, bits, state, auto, reason, created_at, updated_at, unit)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    creditAdd: db.prepare(`INSERT INTO bits_credit (user_id, user_name, kind, effect_id, minutes, remaining_ms, bits, state, auto, reason, created_at, updated_at, unit, red_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    creditPending: db.prepare("SELECT * FROM bits_credit WHERE state = 'pending' ORDER BY id ASC"),
+    creditByRed: db.prepare('SELECT * FROM bits_credit WHERE red_id = ? ORDER BY id DESC LIMIT 1'),
+    creditLink: db.prepare('UPDATE bits_credit SET red_id = ?, updated_at = ? WHERE id = ?'),
+    seenAdd: db.prepare('INSERT OR IGNORE INTO seen_messages (mid, ts) VALUES (?, ?)'),
+    seenPrune: db.prepare('DELETE FROM seen_messages WHERE ts < ?'),
+    gameSet: db.prepare('UPDATE redemptions SET game_state = ?, game_note = COALESCE(?, game_note) WHERE id = ?'),
+    twitchSet: db.prepare('UPDATE redemptions SET twitch_want = ?, twitch_state = ?, twitch_tries = ? WHERE id = ?'),
+    reviewSet: db.prepare('UPDATE redemptions SET review = ? WHERE id = ?'),
+    ledger: db.prepare('SELECT * FROM redemptions WHERE id = ?'),
+    ledgerByRid: db.prepare('SELECT * FROM redemptions WHERE redemption_id = ?'),
+    unfinished: db.prepare("SELECT * FROM redemptions WHERE status IN ('received','queued','running') ORDER BY id ASC"),
+    twitchRetry: db.prepare("SELECT * FROM redemptions WHERE twitch_state = 'retry' ORDER BY id ASC LIMIT 100"),
+    reviews: db.prepare("SELECT * FROM redemptions WHERE review IN ('unclear','contradiction') ORDER BY id DESC LIMIT 50"),
     creditSet: db.prepare('UPDATE bits_credit SET state = ?, remaining_ms = ?, auto = ?, reason = ?, updated_at = ? WHERE id = ?'),
     creditRemaining: db.prepare('UPDATE bits_credit SET remaining_ms = ?, updated_at = ? WHERE id = ?'),
     creditDel: db.prepare('DELETE FROM bits_credit WHERE id = ?'),
@@ -160,6 +202,7 @@ export function openDb(file) {
   let seasonId = null;
   // Zeitleisten älter als 30 Tage braucht niemand mehr zur Fehlersuche - die Einlösung selbst bleibt.
   q.evPrune.run(Date.now() - EVENT_KEEP_MS);
+  q.seenPrune.run(Date.now() - EVENT_KEEP_MS);
   const event = (id, step, detail = null) => {
     if (!id) return;
     try { q.evAdd.run(id, Date.now(), String(step).slice(0, 40), detail == null ? null : String(detail).slice(0, 300)); } catch { /* Zeitleiste ist nur Zusatz */ }
@@ -196,6 +239,19 @@ export function openDb(file) {
     event,
     // Hat die Spiel-Mod für diese Twitch-Einlösung schon eine Wirkung quittiert? (Neustart nach Absturz)
     gameRan(redemptionId) { return !!q.gameRan.get(String(redemptionId)); },
+
+    // ----- Verlässliche Einlösungen: Spiel und Twitch getrennt -----
+    // true = diese Twitch-Nachricht war schon da (Zustellung doppelt oder nach einem Neustart)
+    seenMessage(mid) { return !Number(q.seenAdd.run(String(mid), Date.now()).changes); },
+    game(id, state, note = null) { if (id) q.gameSet.run(state, note == null ? null : String(note).slice(0, 300), id); },
+    twitch(id, want, state, tries = 0) { if (id) q.twitchSet.run(want, state, tries, id); },
+    // review: 'unclear' (Ergebnis unbekannt) | 'contradiction' (Quittung kam zu spät) | 'settled' (vom Streamer geklärt)
+    review(id, state) { if (id) q.reviewSet.run(state, id); },
+    ledger(id) { const r = q.ledger.get(Number(id)); return r ? ledgerRow(r) : null; },
+    ledgerByRid(rid) { const r = q.ledgerByRid.get(String(rid)); return r ? ledgerRow(r) : null; },
+    unfinished: () => q.unfinished.all().map(ledgerRow),
+    twitchRetry: () => q.twitchRetry.all().map(ledgerRow),
+    reviews: () => q.reviews.all().map(ledgerRow),
     // Eine Einlösung mit allen Schritten, für die Fehlersuche im Dashboard
     timeline(id) {
       const r = q.redById.get(Number(id));
@@ -205,6 +261,7 @@ export function openDb(file) {
         id: Number(r.id), redemptionId: r.redemption_id, source: redemptionSource(r.redemption_id), ts: num(r.ts), user: r.user_name,
         actionId: r.action_id, category: r.category, cost: num(r.cost), status: r.status, reason: r.reason,
         queuedAt: num(r.queued_at), startedAt: num(r.started_at), finishedAt: num(r.finished_at),
+        game: r.game_state || null, note: r.game_note || null, twitchWant: r.twitch_want || null, twitch: r.twitch_state || null, review: r.review || null,
         events: q.evList.all(Number(id)).map((e) => ({ ts: Number(e.ts), step: e.step, detail: e.detail })),
       };
     },
@@ -220,7 +277,7 @@ export function openDb(file) {
     sessionList: (n = 10) => q.sessionList.all(n).map((r) => ({ id: Number(r.id), startedAt: Number(r.started_at), lastSeen: Number(r.last_seen), n: Number(r.n) })),
     sessionRows: (sid) => q.sessionRows.all(sid).map((r) => ({
       id: Number(r.id), ts: Number(r.ts), userId: r.user_id, user: r.user_name, actionId: r.action_id, category: r.category, cost: Number(r.cost) || 0,
-      status: r.status, reason: r.reason, queuedAt: Number(r.queued_at) || null, startedAt: Number(r.started_at) || null, finishedAt: Number(r.finished_at) || null,
+      status: r.status, reason: r.reason, queuedAt: Number(r.queued_at) || null, startedAt: Number(r.started_at) || null, finishedAt: Number(r.finished_at) || null, game: r.game_state || null, note: r.game_note || null,
     })),
     recent: (n = 15) => q.recent.all(n).map((r) => ({ ...r, ts: Number(r.ts), cost: Number(r.cost) })),
     kvGet(k, d = null) { const r = q.kvGet.get(k); return r ? JSON.parse(r.v) : d; },
@@ -304,12 +361,15 @@ export function openDb(file) {
     creditAdd(c) {
       const now = Date.now();
       return Number(q.creditAdd.run(c.userId || null, c.userName || '', c.kind, c.effectId, c.minutes || 0, Math.round(c.remainingMs || 0),
-        c.bits || 0, c.state || 'pending', c.auto === false ? 0 : 1, c.reason || null, now, now, c.unit || 'minute').lastInsertRowid);
+        c.bits || 0, c.state || 'pending', c.auto === false ? 0 : 1, c.reason || null, now, now, c.unit || 'minute', c.redId || null).lastInsertRowid);
     },
     creditToCredit(id, { remainingMs, auto, reason }) { q.creditSet.run('credit', Math.round(remainingMs || 0), auto ? 1 : 0, reason || null, Date.now(), id); },
     creditToPending(id) { const r = q.creditGet.get(id); if (r) q.creditSet.run('pending', Number(r.remaining_ms), Number(r.auto), r.reason, Date.now(), id); },
     creditRemaining(id, ms) { q.creditRemaining.run(Math.round(ms), Date.now(), id); },
     creditDelete(id) { q.creditDel.run(id); },
+    creditPending: () => q.creditPending.all().map(creditRow),
+    creditByRed(redId) { const r = q.creditByRed.get(redId); return r ? creditRow(r) : null; },
+    creditLink(id, redId) { q.creditLink.run(redId, Date.now(), id); },
     creditGet(id) { const r = q.creditGet.get(id); return r ? creditRow(r) : null; },
     creditList(n = 50) { return q.creditList.all(n).map(creditRow); },
     // Nach einem Neustart/Absturz: alles, was noch in der Warteliste stand, wird Guthaben.
@@ -325,7 +385,15 @@ export function openDb(file) {
   function creditRow(r) {
     return { id: Number(r.id), userId: r.user_id, user: r.user_name, kind: r.kind, effectId: r.effect_id, minutes: Number(r.minutes),
       remainingMs: Number(r.remaining_ms), bits: Number(r.bits), state: r.state, auto: !!r.auto, reason: r.reason,
-      createdAt: Number(r.created_at), updatedAt: Number(r.updated_at), unit: r.unit || 'minute' };
+      createdAt: Number(r.created_at), updatedAt: Number(r.updated_at), unit: r.unit || 'minute', redId: r.red_id == null ? null : Number(r.red_id) };
+  }
+
+  // Spielausgang (game*) und Bearbeitungsstand bei Twitch (twitch*) stehen bewusst nebeneinander
+  function ledgerRow(r) {
+    const num = (v) => (v == null ? null : Number(v));
+    return { id: Number(r.id), redemptionId: r.redemption_id, rewardId: r.reward_id, ts: num(r.ts), userId: r.user_id, user: r.user_name, actionId: r.action_id, category: r.category,
+      cost: num(r.cost) || 0, status: r.status, reason: r.reason, game: r.game_state || null, note: r.game_note || null,
+      twitchWant: r.twitch_want || null, twitch: r.twitch_state || null, tries: num(r.twitch_tries) || 0, review: r.review || null };
   }
 
   function db_session() {

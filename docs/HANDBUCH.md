@@ -166,7 +166,8 @@ festen Menüpunkt, den du wählst — **nie etwas Zufälliges** (Twitch-Regeln f
 ## Bits-Leiter (ab 2.0)
 Bits sind bei ChaosCore **optional** — Kanalpunkte bleiben das Herz. Die Leiter macht einen Moment
 für wenig Geld golden, ohne Zufall und ohne Wetten: wer cheert, bekommt genau, was auf der Stufe
-steht. Ein Cheer löst die höchste erreichte Stufe aus (Bereich Bits, Preise frei änderbar):
+steht. Am sichersten ist der Kurzcode, den Zuschauer-Seite, Overlay und `!effekt` anzeigen (`Cheer100 #code`): Er trifft
+genau diese Stufe oder gar keine. Ohne Code löst ein Cheer die höchste erreichte Stufe aus (Bereich Bits, Preise frei änderbar):
 | Bits | Stufe | Was passiert |
 |---|---|---|
 | 100 | **Goldener Kill** | Dein nächster Kill wird dem Zuschauer gewidmet — groß und golden im Overlay, dazu im Chat. ChaosCore wartet dafür auf den echten Kill (CS2-Spielzustand), auch über einen Neustart hinweg. |

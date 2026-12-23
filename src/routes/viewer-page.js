@@ -1,7 +1,6 @@
 // Routen - Zuschauer-Seite (viewer-page.js): Vorschau/Export als HTML, Text fürs Twitch-Panel, Einstellungen.
 // GET /api/viewer-page; POST /api/viewer-page/settings { url, moments, names }.
 import { saveConfig } from '../config.js';
-import { BITS_MENU_TEMPLATES } from '../bits-menu.js';
 import { describeAction } from '../effect-builder.js';
 import { getProfile } from '../games/index.js';
 import { buildViewerPage, normalizeViewerPage, panelText, viewerData } from '../viewer-page.js';
@@ -27,7 +26,7 @@ function build(cfg, rt) {
   const c = cfg.commands || {};
   const data = viewerData({
     actions: rt.actions?.list || [], bitsActions: rt.bitsActions?.list || [], categories: rt.actions?.categories || {},
-    menu: cfg.bitsMenu, menuTitles: Object.fromEntries(Object.entries(BITS_MENU_TEMPLATES).map(([id, tpl]) => [id, locale === 'en' ? tpl.title_en || tpl.title : tpl.title])),
+    bits: rt.engine?.viewerBits() || [], held: rt.engine?.held, // dieselbe Auswahl wie bei der Ausführung, auch im Bits-Menü
     commands: { how: c.names?.how, effects: c.names?.effects, effect: c.names?.effect },
     moments: lastMoments(rt, cfg), locale, describe: (a) => describeAction(a, locale),
   });

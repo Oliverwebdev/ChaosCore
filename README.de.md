@@ -107,7 +107,8 @@ Signatur. Details in [SECURITY.md](SECURITY.md).
 ## Teststand
 
 ChaosCore ist **Early Access**, aktuell **2.7 Beta** (Zomboid-Mod 1.7.0; auf `main` liegt schon Mod 1.7.1 mit
-Fehlerkorrekturen). Jedes Release bleibt eine Vorabversion, bis alle Bedingungen für 3.0 erfüllt sind. Ehrlich
+Fehlerkorrekturen und die [Verlässlichkeits-Arbeit für 3.0](#was-für-30-schon-in-main-liegt), die noch nicht im
+Download ist). Jedes Release bleibt eine Vorabversion, bis alle Bedingungen für 3.0 erfüllt sind. Ehrlich
 aufgeschlüsselt:
 
 | Bereich | Wie geprüft | Im echten Spiel |
@@ -115,6 +116,7 @@ aufgeschlüsselt:
 | CS2: alle Effekte und Chat-Befehle | Automatische Tests und live in CS2 und OBS unter Windows | ✅ bestanden (2.7) |
 | Project Zomboid: alle Effekte, Stream-Check und Testfunktionen | Die echte Lua-Mod in automatischen Tests gegen nachgebaute Spielfunktionen, dazu im echten Spiel (Build 42) | ✅ laufen (2.7); offen: Teleport wirft eine Lua-Meldung, Feuerring-Korrektur aus Mod 1.7.1 noch zu bestätigen |
 | Overlay-Studio, Spieler-HUD, Rückblick, Lagebild, Legenden, Rettungsruf | Gegen simuliertes Spiel und nachgebautes Twitch | ⏳ noch nicht Punkt für Punkt nach Testplan abgenommen |
+| Verlässlichkeits-Arbeit für 3.0 (auf `main`, nicht veröffentlicht) | Über 200 automatische Tests mit Browser und Lua, dazu ein Zufallstest der Warteschlange, alles gegen Attrappen | ⏳ Ingame-Testplan, Abschnitt 13 |
 | Installer, Update, Deinstallation | Build automatisch, Bedienung von Hand | ⏳ echter Durchlauf unter Windows steht aus |
 | Echte Dienste (YouTube, TikTok, KI-Anbieter) | Gegen Attrappen | ⏳ offen |
 
@@ -147,7 +149,7 @@ jeder Befehl läuft höchstens einmal, und solange das Spiel pausiert ist, warte
 - **Effekt-Arten** (Heilen, Geschenke, Zombies, Körper, Welt, Show, Mutproben) als Filter in der Bibliothek.
   Viele Ideen sind an die MIT-lizenzierte Chaos Mod angelehnt.
 - **Eine Vorgabe entscheidet**, wer was darf: ab Werk *Beides für alle*, oder Kanalpunkte helfen und Bits
-  schaden, oder umgekehrt. Wer cheert, wählt einen Effekt genau, indem er ihn nennt (*Cheer500 Hubschrauber*).
+  schaden, oder umgekehrt. Wer cheert, wählt einen Effekt genau, indem er Kurzcode oder Namen dazuschreibt (*Cheer3000 #helicopter*).
 - **Passt zu Twitchs Grenzen:** Twitch erlaubt 50 Belohnungen pro Kanal. Ab Werk sind 20 **Kern**-Effekte für
   Kanalpunkte an, der **Platzplan** zeigt, was belegt und frei ist. Bits haben keine solche Grenze.
 
@@ -372,6 +374,21 @@ Der Windows-Installer wird unter Linux/WSL mit `npm run build:win` gebaut
 | 2.5 Beta | Overlay-Studio, Banner mit Beschreibung, eingebaute Twitch-App, Ansicht Einfach, Rückblick, Stream-Rezepte, Zuschauer-Seite |
 | 2.6 Beta | Spielstand-Sicherheit, Lagebild, Legenden, Rettungsruf, Gegenstände mit Geschichte, Baukasten 2.0, Meine Layouts, 40 neue Effekte |
 | **2.7 Beta** | Verrückte Effekte-Bibliothek: Ring of Fire, Mutproben, Teleport, Gegenstandsregen, 49 neue Effekte |
+
+### Was für 3.0 schon in `main` liegt
+
+Noch nicht im Download von 2.7 und noch nicht im echten Spiel bestätigt:
+
+- **Bits treffen genau das, was angezeigt wird.** Stufen mit gleichem Preis haben einen Kurzcode (`Cheer100 #code`).
+  Ein unbekannter oder gesperrter Code löst nie etwas anderes aus, die Bits bleiben als offener Fall sichtbar.
+- **Jede Einlösung hat ein nachvollziehbares Ergebnis.** Ausgang im Spiel und Bestätigung bei Twitch werden getrennt
+  geführt. Nach einem Neustart läuft kein Spielbefehl doppelt, unklare Fälle stehen unter „Braucht dich“.
+- **Rettungen klappen mit kostenloser Hilfe.** Ab Werk reicht eine kostenlose Hilfe, und eine fällige Rettung läuft
+  vor Bits.
+- **Ausprobieren hat keine Folgen.** „Zuschauer simulieren“ zeigt ab Werk nur eine Vorschau. Overlay, simulierte Welt
+  und echtes Spiel wählst du ausdrücklich.
+- **Auto-Lebendig und Rückblick verstehen Zomboid.** Kein CS2-Signal nötig, der Grund fürs Warten wird angezeigt, und
+  fehlende Chatdaten führen nicht mehr zu Preisvorschlägen.
 
 **Als Nächstes: 3.0, die erste Version ohne Beta.** Bis dahin gilt ein Funktionsstopp: keine neuen Effekte, kein
 weiteres Spiel. 3.0 ist fertig, wenn die bekannten Fehler behoben und im Spiel bestätigt sind, ein Zufallstest der

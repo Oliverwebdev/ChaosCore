@@ -147,11 +147,9 @@ const words = (message) => String(message || '').toLowerCase().replace(/\b[a-z]+
 
 // Stichwort aus der Cheer-Nachricht. Cheermotes ("Cheer100", "Kappa50") werden vorher entfernt.
 export function findKeyword(message, entries) {
-  for (const w of words(message)) {
-    const hit = entries.find((i) => i.keyword === w);
-    if (hit) return hit;
-  }
-  return null;
+  const find = (ws) => { for (const w of ws) { const hit = entries.find((i) => i.keyword === w); if (hit) return hit; } return null; };
+  // Stichwörter mit Ziffern ("maus2") sehen aus wie Cheermotes: nur prüfen, wenn sonst keins passt
+  return find(words(message)) || find(String(message || '').toLowerCase().split(/\s+/).filter((w) => /\d/.test(w)));
 }
 
 // Aus einem Cheer: was passiert. Ergebnis:
@@ -165,13 +163,16 @@ export function planCheer(menu, bits, message, rand = Math.random, actionsById =
   let entry = findKeyword(message, entries);
   let chosenBy = 'keyword';
   if (!entry) {
+    // Stichwort eines ausgeschalteten Menüpunkts: ausdrücklich genannt, also nie der Standard-Punkt
+    const off = findKeyword(message, [...menu.items.map((i) => ({ key: i.id, id: i.id, kind: 'template', keyword: i.keyword })), ...(menu.custom || []).map((c) => ({ key: `act:${c.actionId}`, id: c.actionId, kind: 'action', keyword: c.keyword }))]);
+    if (off) return { blocks: [], pot: toPot, ...(toPot ? {} : { blocked: 'off', wanted: off }) }; // mit Topf geht der Cheer dorthin, sonst offener Fall
     if (menu.noKeyword === 'none') return { blocks: [], pot: toPot };
     entry = entries.find((e) => e.key === menu.noKeyword); // fester Standard-Punkt, vorher im Menü sichtbar
     chosenBy = 'default';
   }
   if (!entry) return { blocks: [], pot: toPot };
   const units = Math.floor(Number(bits) / entry.price);
-  if (units < 1) return { blocks: [], pot: toPot }; // zu wenig für diesen Punkt: geht in den Topf
+  if (units < 1) return { blocks: [], pot: toPot, ...(chosenBy === 'keyword' && !toPot ? { blocked: 'cost', wanted: entry } : {}) }; // zu wenig für diesen Punkt: geht in den Topf
   const blocks = [];
   for (let left = units; left > 0; left -= menu.maxMinutes) {
     const n = Math.min(left, menu.maxMinutes);

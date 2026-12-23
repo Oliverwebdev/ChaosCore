@@ -93,4 +93,32 @@ assert.equal(sl.length, 1); assert.equal(sl[0].n, 1);
 const sr = db.sessionRows(sl[0].id);
 assert.equal(sr[0].actionId, 'heal'); assert.equal(sr[0].status, 'received'); assert.equal(sr[0].cost, 300);
 db.close();
+// --- Kleine Kanäle: keine Empfehlung aus fehlenden Messwerten (Befund 23.12.) ---
+const H = 3_600_000;
+const small = [{ id: 'bandage', title: 'Verband', cost: 150, enabled: true, category: 'help' }, { id: 'coffee', title: 'Kaffee', cost: 200, enabled: true, category: 'help' }];
+const at = (i, min, actionId, status = 'done', x = {}) => ({ id: i, ts: T0 + min * 60_000, startedAt: T0 + min * 60_000, finishedAt: T0 + min * 60_000 + 5000, userId: 'u', user: 'Lena', actionId, status, cost: 150, ...x });
+const two = { startedAt: T0, lastSeen: T0 + 2 * H };
+let q = buildReview({ session: two, rows: [at(1, 0, 'bandage'), at(2, 3, 'bandage'), at(3, 6, 'bandage')], moments: {}, actions: small, recent: { coffee: 1 }, recentSessions: 1 });
+assert.deepEqual(q.suggestions, [], 'drei Verbände in zwei Stunden ohne Chatdaten: nichts zu empfehlen');
+assert.equal(q.session.minutes, 120); assert.deepEqual(q.observed, { done: 3, measured: 0 }); assert.equal(q.hasMoments, false);
+// auch oft gelaufen: ohne Messung oder bei ohnehin stillem Chat keine Aussage zur Reaktion
+const lots = Array.from({ length: 20 }, (_, i) => at(i + 1, i * 5, 'bandage'));
+const flat = (b, l) => Object.fromEntries(lots.map((r) => [r.id, { a: 'bandage', n: b ? 1 : 0, b, l }]));
+const types = (m, s = two) => buildReview({ session: s, rows: lots, moments: m, actions: small, recent: { coffee: 1 }, recentSessions: 1 }).suggestions.map((x) => x.type);
+assert.deepEqual(types({}), []); assert.deepEqual(types(flat(0, 0)), []); assert.deepEqual(types(flat(0.4, 0.5)), []);
+assert.deepEqual(types(flat(3, 0.4)), ['raise'], 'mit echten Messwerten bleibt die Empfehlung');
+// aktive Spielzeit zählt statt der Zeit, die nur die App offen war
+assert.equal(buildReview({ session: { ...two, lastSeen: T0 + 9 * H, activeMs: H }, rows: [at(1, 0, 'bandage')], actions: small }).session.minutes, 60);
+// Ursachen trennen: gesperrt durch den Kaffee, volle Warteliste, eigene Abklingzeit
+const no = (i, min, id2, reason) => at(i, min, id2, 'refunded', { reason, startedAt: null, finishedAt: null });
+q = buildReview({ session: two, rows: [at(1, 0, 'bandage'), at(2, 10, 'bandage'), at(3, 20, 'coffee'), no(4, 21, 'bandage', 'Cooldown läuft noch'), no(5, 21, 'bandage', 'Cooldown läuft noch')], actions: small });
+assert.equal(q.suggestions[0].type, 'cooldown'); assert.match(q.suggestions[0].text, /Kaffee/); assert.ok(!q.suggestions.some((x) => x.type === 'raise'));
+q = buildReview({ session: two, rows: [at(1, 0, 'bandage'), at(2, 10, 'bandage'), no(3, 21, 'bandage', 'Warteschlange ist voll'), no(4, 21, 'bandage', 'Warteschlange war zu lange voll')], actions: small, recent: { coffee: 1 }, recentSessions: 1, locale: 'en' });
+assert.deepEqual(q.suggestions.map((x) => x.type), ['queue']); assert.match(q.suggestions[0].text, /5 s on average/);
+q = buildReview({ session: two, rows: [at(1, 0, 'bandage'), at(2, 10, 'bandage'), no(3, 10, 'bandage', 'Cooldown läuft noch'), no(4, 11, 'bandage', 'Cooldown läuft noch')], actions: small });
+assert.equal(q.suggestions[0].type, 'raise');
+// Überlappende Messfenster: eine gemeinsame Szene, kein Wert je Effekt
+q = buildReview({ session: two, rows: [at(1, 0, 'bandage'), at(2, 0.5, 'coffee', 'done', { user: 'Tom', game: 'partial', note: 'Kaffee angekommen, Ton ausgefallen' })], moments: { 1: { n: 9, b: 2, l: 4.5 }, 2: { n: 12, b: 2, l: 6 } }, actions: small });
+assert.equal(q.top.length, 1); assert.deepEqual([q.top[0].title, q.top[0].user, q.top[0].lift, q.top[0].scene], ['Verband + Kaffee', 'Lena, Tom', 6, true]);
+assert.ok(q.effects.every((e) => e.lift === null)); assert.equal(q.partials[0].note, 'Kaffee angekommen, Ton ausgefallen');
 console.log('REVIEW-OK');

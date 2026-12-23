@@ -3,8 +3,10 @@
 import { TIME_SCALE, clean, sleep } from './util.js';
 import { compile } from './steps.js';
 import * as logger from './log.js';
-import { BITS_MENU_TEMPLATES, menuAction, planCheer, rouletteText, templateTitle } from './bits-menu.js';
-import { CHAT_TEXT, accessDeniedReason, amountText, chatLocale, coolKey, isGolden, isOverlayOnly, pickBitsTier, real, withOverrides } from './engine-shared.js';
+import { BITS_MENU_TEMPLATES, menuAction, planCheer, rouletteText, templateTitle, unitPrice } from './bits-menu.js';
+import { CHAT_TEXT, accessDeniedReason, amountText, chatLocale, coolKey, isGolden, isOverlayOnly, real, withOverrides } from './engine-shared.js';
+import { bitsBlockText, bitsInput, bitsOffers, resolveBits } from './bits-select.js';
+import { getProfile } from './games/index.js';
 
 export class EngineBits {
   // ---------- Bits-Cheers ----------
@@ -15,10 +17,16 @@ export class EngineBits {
   async onCheer(ev) {
     const bits = Number(ev.bits) || 0;
     if (bits <= 0) return;
-    if (this.cfg.bitsMenu?.enabled) return this.onCheerMenu(ev, bits);
+    // Twitch stellt "mindestens einmal" zu: dieselbe Nachricht zählt nur einmal, auch über einen Neustart hinweg
+    if (ev.messageId && this.db.seenMessage?.(`cheer:${ev.messageId}`)) return;
+    if (this.bitsMenuOn()) return this.onCheerMenu(ev, bits);
     this.tallyBits(ev.is_anonymous ? 'Anonym' : clean(ev.user_name || ev.user_login, 40), bits);
     if (!this.bitsActions) return; // Bits-Belohnungen noch nicht geladen/aktiviert
-    const action = pickBitsTier(this.held?.size ? this.bitsActions.list.filter((a) => !this.held.has(`bits:${a.id}`)) : this.bitsActions.list, bits, typeof ev.message === 'string' ? ev.message : ev.message?.text, this.cfg.pz?.directionMode);
+    const picked = this.resolveCheer(bits, typeof ev.message === 'string' ? ev.message : ev.message?.text);
+    // Unbekannter #Code bei einem Betrag unter der kleinsten Stufe: gewöhnliches Dankeschön mit Hashtag, kein Kauf
+    const least = Math.min(...this.viewerBits().map((o) => o.cost));
+    if (picked.blocked && !(picked.blocked === 'unknown_code' && bits < least)) return this.openCheer(ev, bits, picked);
+    const { action } = picked;
     if (!action) return; // keine Stufe erreicht, z. B. 50 Bits bei Mindeststufe 100
     const cat = withOverrides(action, this.bitsActions.categories[action.category]);
     const userId = ev.is_anonymous ? null : (ev.user_id || null);
@@ -27,14 +35,15 @@ export class EngineBits {
       action, cat, queuedAt: Date.now(), test: null, bits,
     };
     const dbId = this.db.record({
-      redemptionId: `bits_${userId || 'anon'}_${Date.now()}_${bits}`,
+      redemptionId: ev.messageId ? `bits_${ev.messageId}` : `bits_${userId || 'anon'}_${Date.now()}_${bits}`,
       userId: userId || 'anon', userName: item.user, rewardId: null,
       actionId: action.id, category: action.category, cost: bits,
     });
     if (dbId === null) return; // doppelt zugestellt
     item.dbId = dbId;
-    item.creditId = this.db.creditAdd({ userId, userName: item.user, kind: 'tier', effectId: action.id, bits });
+    item.creditId = this.db.creditAdd({ userId, userName: item.user, kind: 'tier', effectId: action.id, bits, redId: dbId });
     if (this.isBlocked(userId)) return this.reject(item, 'Zuschauer ist gesperrt', 'refunded', { manual: true, silent: true });
+    this.yieldIdle();
 
     if (this.paused) return this.reject(item, 'ChaosCore ist gerade pausiert');
     if (!(await this.checkAccess(action, userId))) return this.reject(item, accessDeniedReason(action.access), 'refunded', { manual: true });
@@ -69,6 +78,8 @@ export class EngineBits {
       if (!waitSec || !(await this.waitForQueueSlot(real(waitSec * 1000)))) {
         return this.reject(item, waitSec ? 'Warteschlange war zu lange voll' : 'Warteschlange ist voll');
       }
+      if (this.closed) return;
+      if (this.paused) return this.reject(item, 'ChaosCore ist gerade pausiert');
     }
 
     this.db.set(dbId, 'queued');
@@ -77,6 +88,65 @@ export class EngineBits {
     logger.info(`${item.user} cheert ${bits} Bits -> "${action.title}" (Queue: ${this.queue.length}).`);
     this.emitState();
     this.kick();
+  }
+
+  // Das Bits-Menü drückt CS2-Tasten: bei Spielen mit eigener Mod gilt immer die Bits-Leiter
+  bitsMenuOn() { return !!this.cfg.bitsMenu?.enabled && getProfile(this.cfg.game?.profile)?.kind !== 'mod'; }
+
+  // Dieselbe Auswahl für echte Cheers, Simulation und Vorschau (bits-select.js)
+  resolveCheer(bits, message = '') { return resolveBits(this.bitsActions?.list || [], bits, message, { mode: this.cfg.pz?.directionMode, held: this.held }); }
+
+  // Was Zuschauer mit Bits gerade auslösen können, mit der genauen Eingabe - für Banner, Chat und Zuschauer-Seite
+  viewerBits() {
+    const loc = chatLocale(this.cfg);
+    return bitsOffers({ list: this.bitsActions?.list || [], held: this.held, menu: this.bitsMenuOn() ? this.cfg.bitsMenu : null, actionsById: this.allActionsById(), menuTitle: (id) => templateTitle(id, loc) })
+      .map((o) => ({ ...(o.action || {}), id: o.id, title: o.title, cost: o.cost, input: o.input, enabled: true, menu: !!o.menu, unit: o.unit || null, keyword: o.keyword || null, coolKey: o.menu ? `bm:${o.id}` : coolKey(o.action) }));
+  }
+
+  // Ausdrücklich genannter Effekt geht nicht (unbekannter Code, aus, pausiert, zu wenig Bits): nichts anderes auslösen.
+  // Die Bits sind bezahlt - der Cheer bleibt als offener Fall im Dashboard, bis der Streamer ihn zuordnet oder verwirft.
+  openCheer(ev, bits, picked) {
+    const loc = chatLocale(this.cfg);
+    const userId = ev.is_anonymous ? null : (ev.user_id || null);
+    const user = clean(ev.is_anonymous ? 'Anonym' : (ev.user_name || ev.user_login), 40) || 'Unbekannt';
+    const reason = bitsBlockText(picked, bits, loc);
+    const effectId = picked.wanted?.id || '';
+    const dbId = this.db.record({
+      redemptionId: ev.messageId ? `bits_${ev.messageId}` : `bits_${userId || 'anon'}_${Date.now()}_${bits}`,
+      userId: userId || 'anon', userName: user, rewardId: null, actionId: effectId || 'bits_open', category: 'bits', cost: bits,
+    });
+    if (dbId === null) return; // doppelt zugestellt
+    const id = this.db.creditAdd({ userId, userName: user, kind: 'open', effectId, bits, state: 'credit', auto: false, reason, redId: dbId });
+    this.db.set(dbId, 'refunded', { reason, finished: Date.now() });
+    logger.warn(`${user} cheert ${bits} Bits: ${reason}. Offener Fall im Dashboard (Bits → Guthaben), kein anderer Effekt ausgelöst.`);
+    this.fx('rejected', { user, title: picked.wanted?.title || `${bits} Bits`, reason, bits: true });
+    if (this.cfg.bitsCredit?.announce !== false && !ev.is_anonymous && !this.isBlocked(userId)) this.sendChat(CHAT_TEXT.openCheer[loc](user, bits, reason));
+    this.refreshCredits();
+    return id;
+  }
+
+  menuWanted(e) {
+    return { id: '', title: e.kind === 'action' ? (this.allActionsById().get(e.id)?.title || e.id) : templateTitle(e.id, chatLocale(this.cfg)), cost: e.price };
+  }
+
+  // Vorschau eines Cheers: gleiche Auswahl wie bei der Ausführung, löst nichts aus und schreibt nichts.
+  // { mode: 'menu'|'ladder', id, title, cost, input, by, blocked, reason, plan }
+  previewCheer(bits, message = '') {
+    const n = Math.floor(Number(bits)) || 0;
+    const loc = this.cfg.server?.locale === 'en' ? 'en' : 'de';
+    const offer = (id) => this.viewerBits().find((o) => o.id === id);
+    if (this.bitsMenuOn()) {
+      const plan = planCheer(this.cfg.bitsMenu, n, message, Math.random, this.allActionsById());
+      const b = plan.blocks[0];
+      const w = b ? null : plan.wanted && this.menuWanted(plan.wanted);
+      return { mode: 'menu', id: b?.key || null, title: b ? this.creditTitle({ kind: 'menu', effectId: b.key }) : w?.title || null, cost: b ? unitPrice(this.cfg.bitsMenu, b.kind === 'action' ? this.cfg.bitsMenu.custom.find((c) => c.actionId === b.id) : this.cfg.bitsMenu.items.find((i) => i.id === b.id)) : null,
+        input: b ? offer(b.key)?.input || null : null, by: b?.chosenBy || null, blocked: plan.blocked || null, reason: plan.blocked ? bitsBlockText({ blocked: plan.blocked, wanted: w }, n, loc) : null,
+        units: plan.blocks.reduce((s, x) => s + x.units, 0), unit: b?.unit || null, pot: plan.pot || 0, plan: null };
+    }
+    const r = this.resolveCheer(n, message);
+    const a = r.action || r.wanted;
+    return { mode: 'ladder', id: a?.id || null, title: a?.title || null, cost: a?.cost ?? null, input: a ? bitsInput(a, this.bitsActions.list) : null, by: a ? r.by : null,
+      blocked: r.blocked, reason: r.blocked ? bitsBlockText(r, n, loc) : null, pot: 0, plan: r.action ? this.planFor(r.action) : null };
   }
 
   // Bits-Menü: Stichwort wählt den Effekt, die Menge die Dauer (bits-menu.js). Bits lassen sich
@@ -112,6 +182,7 @@ export class EngineBits {
     const plan = planCheer(menu, bits, typeof ev.message === 'string' ? ev.message : ev.message?.text, Math.random, actionsById);
     this.tallyBits(user, bits);
     if (plan.pot) { this.addToPot(plan.pot, user); return; }
+    if (plan.blocked) return this.openCheer(ev, bits, { blocked: plan.blocked, wanted: this.menuWanted(plan.wanted) });
     if (!plan.blocks.length) { logger.info(`${user} cheert ${bits} Bits - kein Bits-Menü-Effekt (zu wenig Bits oder kein Stichwort).`); return; }
     const locale = chatLocale(this.cfg);
     // Prüfen, ob der Effekt mit der aktuellen Tastenbelegung überhaupt geht (anderes Spiel-Profil).
@@ -119,8 +190,9 @@ export class EngineBits {
     try {
       if (first.kind === 'template' && !BITS_MENU_TEMPLATES[first.id].challenge) compile(menuAction(first.id, 1000, 1, locale, { unit: first.unit, seq: first.seq }).effect.steps, this.cfg.keys, { critical: this.cfg.input?.criticalKeys || [] });
       if (first.kind === 'action' && !actionsById.get(first.id)) throw new Error('Effekt existiert nicht mehr');
-    } catch (e) { logger.error(`Bits-Menü-Effekt "${first.key}" geht nicht: ${e.message}`); return; }
+    } catch (e) { logger.error(`Bits-Menü-Effekt "${first.key}" geht nicht: ${e.message}`); return this.openCheer(ev, bits, { blocked: 'broken', wanted: this.menuWanted({ kind: first.kind, id: first.id, price: bits }) }); }
     const cap = menu.maxPerStream > 0 ? this.streamUnits() : null;
+    let over = 0; // Bits über der Obergrenze ohne Topf: bezahlt, darum ein offener Fall statt still verfallen
     for (const [i, block] of plan.blocks.entries()) {
       let units = block.units;
       if (cap) {
@@ -129,7 +201,8 @@ export class EngineBits {
           // Obergrenze pro Stream erreicht: der Rest geht in den Gemeinschaftstopf statt verloren.
           const price = Math.max(1, Math.floor(bits / plan.blocks.reduce((n, b) => n + b.units, 0)));
           if (menu.pot.enabled) this.addToPot((units - free) * price, user);
-          logger.info(`Bits-Menü: Obergrenze pro Stream erreicht (${menu.maxPerStream}) - ${units - free} Einheit(en) von ${user} ${menu.pot.enabled ? 'gehen in den Gemeinschaftstopf' : 'verfallen'}.`);
+          else over += (units - free) * price;
+          logger.info(`Bits-Menü: Obergrenze pro Stream erreicht (${menu.maxPerStream}) - ${units - free} Einheit(en) von ${user} ${menu.pot.enabled ? 'gehen in den Gemeinschaftstopf' : 'stehen als offener Fall im Dashboard'}.`);
           units = free;
         }
         cap.units += units;
@@ -137,20 +210,22 @@ export class EngineBits {
       if (units < 1) continue;
       const item = this.makeMenuItem({ userId, user, key: block.key, units, unit: block.unit, seq: block.seq, bits: i === 0 ? bits : 0 });
       const dbId = this.db.record({
-        redemptionId: `bits_${userId || 'anon'}_${Date.now()}_${bits}_${i}`, userId: userId || 'anon', userName: user, rewardId: null,
+        redemptionId: ev.messageId ? `bits_${ev.messageId}_${i}` : `bits_${userId || 'anon'}_${Date.now()}_${bits}_${i}`, userId: userId || 'anon', userName: user, rewardId: null,
         actionId: item.action.id, category: 'bits', cost: i === 0 ? bits : 0,
       });
       if (dbId === null) return;
       item.dbId = dbId;
       item.creditId = this.db.creditAdd({ userId, userName: user, kind: 'menu', effectId: block.key, minutes: units, unit: block.unit,
-        remainingMs: block.unit === 'minute' ? units * 60000 : units, bits: i === 0 ? bits : 0 });
+        remainingMs: block.unit === 'minute' ? units * 60000 : units, bits: i === 0 ? bits : 0, redId: dbId });
       if (this.isBlocked(userId)) { await this.reject(item, 'Zuschauer ist gesperrt', 'refunded', { manual: true, silent: true }); continue; }
       if (this.paused) { await this.reject(item, 'ChaosCore ist gerade pausiert'); continue; }
+      this.yieldIdle();
       this.db.set(dbId, 'queued');
       this.queue.push(item);
       if (block.seq) this.sendChat(locale === 'en' ? `🎰 ${user}'s chaos roulette: ${rouletteText(block.seq, locale)}` : `🎰 Chaos-Roulette von ${user}: ${rouletteText(block.seq, locale)}`);
       logger.info(`${user} cheert ${bits} Bits -> Bits-Menü "${item.action.title}" (${units} ${block.unit})${block.chosenBy === 'random' ? ' (zufällig, kein Stichwort)' : ''}.`);
     }
+    if (over) this.openCheer({ ...ev, messageId: ev.messageId ? `${ev.messageId}_rest` : null }, Math.min(over, bits), { blocked: 'cap' });
     this.lastActivityAt = Date.now();
     this.emitState();
     this.kick();
@@ -206,7 +281,7 @@ export class EngineBits {
       const item = this.makeMenuItem({ userId: null, user: 'Community', key: cfg.effect, units: cfg.minutes, unit: 'minute' });
       item.dbId = this.db.record({ redemptionId: `pot_${Date.now()}_${Math.random()}`, userId: 'anon', userName: 'Community', rewardId: null, actionId: item.action.id, category: 'bits', cost: 0 });
       this.db.set(item.dbId, 'queued');
-      item.creditId = this.db.creditAdd({ userId: null, userName: 'Community', kind: 'menu', effectId: cfg.effect, minutes: cfg.minutes, unit: 'minute', remainingMs: cfg.minutes * 60000 });
+      item.creditId = this.db.creditAdd({ userId: null, userName: 'Community', kind: 'menu', effectId: cfg.effect, minutes: cfg.minutes, unit: 'minute', remainingMs: cfg.minutes * 60000, redId: item.dbId });
       this.queue.push(item);
       const who = names.slice(0, 5).join(', ');
       this.sendChat(loc === 'en' ? `🎉 Community pot is full! Thanks ${who} - ${cfg.minutes} min ${templateTitle(cfg.effect, loc)}!` : `🎉 Der Gemeinschaftstopf ist voll! Danke ${who} - ${cfg.minutes} Min. ${templateTitle(cfg.effect, loc)}!`);
@@ -224,6 +299,7 @@ export class EngineBits {
   async runChallenge(item) {
     const c = this.cfg.bitsMenu.challenge;
     const loc = chatLocale(this.cfg);
+    const say = (t) => { if (!item.test && !item.sim) this.sendChat(t); };
     const g0 = this.gsi.get();
     if (!g0.connected) return { ok: false, reason: 'Braucht die CS2-Verbindung (GSI)' };
     const endsAt = Date.now() + real(c.minutes * 60000);
@@ -244,7 +320,7 @@ export class EngineBits {
     };
     this.gsi.on('change', onChange);
     this.fx('challenge', { ...ch });
-    this.sendChat(loc === 'en' ? `🎯 Dare from ${item.user}: ${c.kills} kills in ${c.minutes} min${want ? ` (${c.weapon} only)` : ''} - go!` : `🎯 Mutprobe von ${item.user}: ${c.kills} Kills in ${c.minutes} Min.${want ? ` (nur ${c.weapon === 'pistol' ? 'Pistole' : 'Messer'})` : ''} - los!`);
+    say(loc === 'en' ? `🎯 Dare from ${item.user}: ${c.kills} kills in ${c.minutes} min${want ? ` (${c.weapon} only)` : ''} - go!` : `🎯 Mutprobe von ${item.user}: ${c.kills} Kills in ${c.minutes} Min.${want ? ` (nur ${c.weapon === 'pistol' ? 'Pistole' : 'Messer'})` : ''} - los!`);
     try {
       while (Date.now() < endsAt && ch.have < ch.goal) {
         if (this.current?.aborted || this.closed) break;
@@ -255,10 +331,10 @@ export class EngineBits {
     ch.result = ch.have >= ch.goal ? 'won' : 'lost';
     if (!aborted) {
       this.fx('challenge', { ...ch });
-      this.sendChat(ch.result === 'won'
+      say(ch.result === 'won'
         ? (loc === 'en' ? `💪 Dare passed: ${ch.have}/${ch.goal} kills!` : `💪 Mutprobe bestanden: ${ch.have}/${ch.goal} Kills!`)
         : (loc === 'en' ? `😅 Dare not passed (${ch.have}/${ch.goal}) - thanks for the challenge, ${item.user}!` : `😅 Mutprobe nicht bestanden (${ch.have}/${ch.goal}) - danke für die Aufgabe, ${item.user}!`));
-      this.emit('moment', { type: 'challenge', user: item.user, result: ch.result, have: ch.have, goal: ch.goal, minutes: c.minutes, weapon: c.weapon, ms: Date.now() - ch.startedAt });
+      if (!item.test && !item.sim) this.emit('moment', { type: 'challenge', user: item.user, result: ch.result, have: ch.have, goal: ch.goal, minutes: c.minutes, weapon: c.weapon, ms: Date.now() - ch.startedAt });
       logger.info(`Mutprobe von ${item.user}: ${ch.result === 'won' ? 'bestanden' : 'nicht bestanden'} (${ch.have}/${ch.goal}).`);
     }
     setTimeout(() => { if (this.challenge === ch) { this.challenge = null; this.emitState(); } }, real(8000)).unref?.();
@@ -266,6 +342,7 @@ export class EngineBits {
   }
 
   creditTitle(c) {
+    if (c.kind === 'open') return this.bitsActions?.byId?.get(c.effectId)?.title || (chatLocale(this.cfg) === 'en' ? 'Open case' : 'Offener Fall');
     if (c.kind === 'menu') return c.effectId.startsWith('act:') ? (this.allActionsById().get(c.effectId.slice(4))?.title || c.effectId.slice(4)) : templateTitle(c.effectId, chatLocale(this.cfg));
     return this.bitsActions?.byId?.get(c.effectId)?.title || c.effectId;
   }
@@ -290,12 +367,19 @@ export class EngineBits {
   }
 
   // Guthaben wieder in die Warteliste stellen. Gibt eine Fehlermeldung zurück oder null.
-  resumeCredit(id) {
+  // effectId: nur bei offenen Fällen (kind 'open') - welchen Effekt der Streamer dafür laufen lässt
+  resumeCredit(id, effectId = null) { // gibt einen Fehlertext zurück oder null
     const c = this.db.creditGet(Number(id));
     if (!c || c.state !== 'credit') return 'Dieses Guthaben gibt es nicht (mehr).';
     if (this.queue.length >= this.cfg.engine.maxQueue) return 'Die Warteliste ist voll.';
     const loc = chatLocale(this.cfg);
     let action, cat, bitsMenu = null;
+    if (c.kind === 'open' || (c.kind === 'tier' && effectId)) { // auch ein Guthaben, dessen Stufe inzwischen aus ist, lässt sich umwidmen
+      const a = this.bitsActions?.byId?.get(String(effectId || c.effectId || ''));
+      if (!a) return 'Bitte einen Effekt für diesen Cheer auswählen.';
+      if (a.cost > c.bits) return `„${a.title}“ kostet ${a.cost} Bits, bezahlt sind ${c.bits}.`;
+      c.effectId = a.id;
+    }
     if (c.kind === 'menu') {
       const made = this.makeMenuItem({ userId: c.userId, user: c.user, key: c.effectId, units: c.minutes || 1, unit: c.unit || 'minute' });
       try {
@@ -312,11 +396,15 @@ export class EngineBits {
       if (!action || !action.enabled) return 'Diese Bits-Stufe gibt es nicht mehr oder sie ist ausgeschaltet.';
       cat = withOverrides(action, this.bitsActions.categories[action.category]);
     }
-    const item = { userId: c.userId, user: c.user || 'Unbekannt', action, cat, queuedAt: Date.now(), test: null, bits: 0, bitsMenu, creditId: c.id };
+    const item = { userId: c.userId, user: c.user || 'Unbekannt', action, cat, queuedAt: Date.now(), test: null, bits: 0, paidBits: c.bits, bitsMenu, creditId: c.id };
     item.dbId = this.db.record({ redemptionId: `credit_${c.id}_${Date.now()}`, userId: c.userId || 'anon', userName: item.user, rewardId: null,
       actionId: action.id, category: c.kind === 'menu' ? 'bits' : action.category, cost: 0 });
     this.db.set(item.dbId, 'queued');
+    // Das Guthaben gehört jetzt zu dieser neuen Einlösung; ein offener Klärungsfall der alten ist damit entschieden
+    if (c.redId) { this.db.event(c.redId, 'credit_resumed', `#${item.dbId}`); if (this.db.ledger(c.redId)?.review === 'unclear') this.db.review(c.redId, 'settled'); }
+    this.db.creditLink(c.id, item.dbId);
     this.db.creditToPending(c.id);
+    this.refreshReviews();
     this.queue.push(item);
     logger.info(`Bits-Guthaben: ${item.user} - "${this.creditTitle(c)}" wieder in der Warteliste.`);
     this.refreshCredits();
@@ -328,6 +416,7 @@ export class EngineBits {
     const c = this.db.creditGet(Number(id));
     if (!c || c.state !== 'credit') return false;
     this.db.creditDelete(c.id);
+    if (c.redId) { this.db.event(c.redId, 'credit_dropped'); if (this.db.ledger(c.redId)?.review === 'unclear') this.db.review(c.redId, 'settled'); this.refreshReviews(); }
     logger.info(`Bits-Guthaben von ${c.user} ("${this.creditTitle(c)}") vom Streamer verworfen.`);
     this.refreshCredits();
     return true;

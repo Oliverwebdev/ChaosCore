@@ -34,6 +34,21 @@ db = openDb(oldFile); assert.equal(ver(db.raw), SCHEMA_VERSION); db.raw.close();
 // 3. Zweites Öffnen ändert nichts
 db = openDb(oldFile); assert.equal(ver(db.raw), SCHEMA_VERSION); db.raw.close();
 
+// 3b. Rückweg: Vor der Umstellung einer 2.7-Datenbank (Schema 4) bleibt eine Kopie liegen, die 2.7 weiter öffnen kann
+const f27 = path.join(DATA, 'v27.db');
+db = openDb(f27); db.record({ redemptionId: 'alt-1', userId: 'u1', userName: 'Anna', rewardId: 'r', actionId: 'a', category: 'c', cost: 1 }); db.raw.close();
+raw = new DatabaseSync(f27);
+raw.exec(`DROP INDEX idx_red_review; DROP INDEX idx_red_twitch; DROP TABLE seen_messages; ALTER TABLE bits_credit DROP COLUMN red_id;
+  ${['game_state', 'game_note', 'twitch_want', 'twitch_state', 'twitch_tries', 'review'].map((c) => `ALTER TABLE redemptions DROP COLUMN ${c};`).join(' ')} PRAGMA user_version = 4;`);
+raw.close();
+db = openDb(f27);
+assert.equal(ver(db.raw), SCHEMA_VERSION); assert.equal(db.raw.prepare("SELECT status FROM redemptions WHERE redemption_id = 'alt-1'").get().status, 'received', 'alte Einlösung unverändert');
+db.raw.close();
+const back = new DatabaseSync(`${f27}.schema4.bak`);
+assert.equal(ver(back), 4); assert.equal(back.prepare('SELECT user_name n FROM redemptions').get().n, 'Anna'); assert.ok(!cols(back, 'redemptions').includes('game_state'));
+back.close();
+assert.ok(!fs.existsSync(path.join(DATA, 'neu.db.schema0.bak')));
+
 // 4. Datenbank einer neueren ChaosCore-Version -> klare Meldung statt stiller Fehler
 raw = new DatabaseSync(oldFile); raw.exec(`PRAGMA user_version = ${SCHEMA_VERSION + 5}`); raw.close();
 assert.throws(() => openDb(oldFile), /neueren ChaosCore-Version/);

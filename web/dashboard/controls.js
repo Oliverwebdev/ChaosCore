@@ -324,6 +324,28 @@ function paintIdleWhitelist() {
     return el('label', { style: 'display:flex;align-items:center;gap:8px' }, box, a.label);
   }));
 }
+// "auto"-Modus: die aktivierten Kanalpunkte-Effekte, höchstens so viele, wie der Server annimmt. Bezahlte Bits-Stufen
+// und Hardcore-Effekte bleiben draußen: Die Automatik soll beleben, nicht verschenken, was andere kaufen.
+const IDLE_MAX = 20;
+const idleAutoIds = () => idleActionPool.filter((a) => a.enabled !== false && !a.bits && !a.hardcore).slice(0, IDLE_MAX).map((a) => a.id);
+// Warum wartet die Automatik? (engine-idle.js, idleGate)
+const IDLE_WHY = {
+  off: 'Ausgeschaltet.', setup: 'Noch einzurichten: Wähle unten aus, welche Effekte ChaosCore selbst auslösen darf, und speichere.',
+  none: 'Noch einzurichten: Von deiner Auswahl ist gerade kein Effekt eingeschaltet.', paused: 'Wartet: ChaosCore ist pausiert.',
+  game: 'Wartet: Das Spiel meldet sich nicht.', sim: 'Wartet: Der Simulator läuft, das echte Spiel ist nicht verbunden.', menu: 'Wartet: Keine Welt geladen.',
+  dead: 'Wartet: Die Figur lebt nicht.', gamePaused: 'Wartet: Das Spiel ist pausiert.', mode: 'Wartet: In diesem Spielmodus laufen keine Effekte.',
+  round: 'Wartet: Es läuft gerade keine Runde.', check: 'Wartet: Der Stream-Check läuft.', rescue: 'Wartet: Eine Rettung läuft.',
+  crisis: 'Wartet: Die Figur ist in kritischer Lage.', busy: 'Wartet: Zuschauer haben Vorrang.', cooldown: 'Wartet: Alle ausgewählten Effekte sind gerade gesperrt.',
+  running: 'Läuft gerade: Diesen Effekt hat ChaosCore ausgelöst.',
+};
+function paintIdleState(a) {
+  const box = $('idleState');
+  if (!box || !a) return;
+  const left = a.why === 'quiet' && a.dueAt ? Math.max(0, Math.round((a.dueAt - Date.now()) / 1000)) : null;
+  box.textContent = left != null ? tr('dash.idleWhy.quiet', 'Bereit. Löst in etwa {n} s etwas aus, wenn bis dahin niemand etwas einlöst.').replace('{n}', left)
+    : tr('dash.idleWhy.' + a.why, IDLE_WHY[a.why] || '');
+  box.dataset.why = a.why || '';
+}
 function syncIdleManualVisibility() { $('idleManualBox').style.display = $('idleModeManual').checked ? '' : 'none'; }
 $('idleModeAuto').onchange = syncIdleManualVisibility;
 $('idleModeManual').onchange = syncIdleManualVisibility;
@@ -341,11 +363,7 @@ $('facReset').onclick = () => saveFactions(true);
 $('idleSave').onclick = async () => {
   $('idleSave').disabled = true;
   try {
-    // "auto"-Modus: Whitelist wird aus allen gerade aktivierten Aktionen berechnet (kein
-    // manuelles Abhaken nötig) - server-seitig unverändert weiterhin einfach eine Whitelist.
-    const whitelist = $('idleModeAuto').checked
-      ? idleActionPool.filter((a) => a.enabled !== false).map((a) => a.id)
-      : idleWhitelistData;
+    const whitelist = $('idleModeAuto').checked ? idleAutoIds() : idleWhitelistData;
     await api('autoidle', { enabled: $('idleEnabled').checked, idleSec: Number($('idleSec').value), whitelist });
     $('idleMsg').textContent = tr('dash.idleSaved', 'Gespeichert.');
     idleLoaded = false; refresh();

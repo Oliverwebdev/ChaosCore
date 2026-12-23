@@ -87,7 +87,7 @@ viewers in chat. ChaosCore never needs your stream key.
 Only a selection is on at a time: by default 20 core effects for channel points. The slot plan shows which slots
 are used, saved line-ups switch between selections, and rotation can change part of the line-up each stream. Bits
 are not rewards, so the whole Bits ladder can be on; viewers pick an effect by naming it in their cheer
-(`Cheer500 helicopter`).
+(`Cheer3000 #helicopter`).
 
 **What happens if an effect cannot run?**
 It is refunded automatically, with a reason in the redemption history. That covers a paused game, a full queue, a

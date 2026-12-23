@@ -16,7 +16,7 @@ export const post = {
     const before = sessions.slice(idx + 1, idx + 1 + RECENT);
     for (const s of before) for (const r of db.sessionRows(s.id)) if (r.status === 'done') recent[r.actionId] = (recent[r.actionId] || 0) + 1;
     const review = buildReview({
-      session: sessions[idx], rows: db.sessionRows(want), moments: db.kvGet(`moments_${want}`, {}),
+      session: { ...sessions[idx], activeMs: db.kvGet(`active_${want}`, 0) }, rows: db.sessionRows(want), moments: db.kvGet(`moments_${want}`, {}),
       actions: rt.actions?.list || [], bitsActions: rt.bitsActions?.list || [], recent, recentSessions: before.length, locale: cfg.server.locale, game: cfg.game?.profile === 'pz' ? 'pz' : 'cs2',
     });
     return json(res, 200, { sessions: sessions.map((s) => ({ id: s.id, startedAt: s.startedAt, n: s.n })), current: db.session?.() === want, review });

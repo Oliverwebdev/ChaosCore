@@ -81,7 +81,8 @@ export class PzLink extends EventEmitter {
     const res = readJson(this.file('chaoscore_res.json'));
     for (const p of prev.list) {
       const r = (res?.results || []).find((x) => x.session === prev.session && x.seq === p.seq);
-      if (r && p.meta?.redemptionId) this.recovered[p.meta.redemptionId] = !!r.ok;
+      // Nur der Hauptteil sagt, ob die Einlösung lief (Nachwirkung, Aufräumen, weitere Schritte nicht)
+      if (r && p.meta?.redemptionId && (p.meta.part || 'main') === 'main' && !p.meta.step) this.recovered[p.meta.redemptionId] = !!r.ok;
       if (r) this.logger.info?.(`Project Zomboid: "${p.meta?.title || p.cmd}" für ${p.meta?.user || '?'} aus der letzten Sitzung ${r.ok ? 'lief im Spiel' : `wurde abgelehnt (${r.err})`}.`);
     }
     this.savePending();

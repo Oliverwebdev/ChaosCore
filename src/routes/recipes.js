@@ -16,7 +16,7 @@ const find = (cfg, rt, id) => all(cfg, rt).find((r) => r.id === String(id || '')
 function notes(cfg, set, locale) {
   const en = locale === 'en';
   const out = [];
-  if (set.autoIdle && !(cfg.autoIdle?.whitelist || []).length) out.push(en ? 'Auto-alive needs effects to pick from: Settings → Automation.' : 'Auto-Lebendig braucht Effekte zur Auswahl: Einstellungen → Automatik.');
+  if (set.autoIdle && !(cfg.autoIdle?.whitelist || []).length) out.push(en ? 'Auto-alive still needs setting up: choose the effects it may trigger under Settings → Automation. Until then it does nothing.' : 'Auto-Lebendig ist noch einzurichten: Wähle unter Einstellungen → Automatik, welche Effekte es auslösen darf. Bis dahin passiert nichts.');
   if (set.goalKind === 'tug' && !cfg.factions?.enabled && set.factions !== true) out.push(en ? 'Tug of war counts help and chaos effects; it works best with helpers on.' : 'Tauziehen zählt Hilfe- und Chaos-Effekte; am besten mit Helfern an.');
   return out;
 }

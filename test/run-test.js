@@ -2109,21 +2109,30 @@ await t('One-Click-Presets: mitgeliefertes Preset wird gelistet und übernimmt T
 });
 await t('Chaos-Overload: ChaosCore löst wirklich einen Spiel-Effekt aus, nicht nur eine Bildschirmmeldung', async () => {
   // Das Overlay verspricht beim Overload "ChaosCore übernimmt kurz die Kontrolle" — das muss auch
-  // etwas im Spiel auslösen. "Waffensteuer" (strong, 22 Chaos) per Trockentest mehrfach hochzählen,
-  // bis Overload bei 100 greift. Trockentests zählen Chaos genauso wie echte Einlösungen, lösen
-  // aber keine echten Tasten/Twitch-Aufrufe aus — ideal, um das deterministisch zu provozieren.
+  // etwas im Spiel auslösen. "Waffensteuer" (strong, 22 Chaos) mehrfach auslösen,
+  // bis Overload greift. Gezählt werden nur Auslösungen im Spiel (Ziel "game", hier mit
+  // gespielter Tastatur); ein Trockentest bleibt folgenlos und füllt den Balken nie.
   // Wichtig: "ausgelöst" anhand des SSE-Streams (ab jetzt, Index n) prüfen, nicht am kumulierten
   // Server-Log — der könnte den Satz schon von früheren Tests im Lauf enthalten.
   const n = events.length;
   const overloaded = () => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'overload');
-  for (let i = 0; i < 8 && !overloaded(); i++) {
-    for (let tries = 0; tries < 10; tries++) {
-      const r = await api('test', { id: 'weapon_tax', dry: true });
-      if (r.json.ok) break;
-      await sleep(150); // Warteschlange noch voll (max. 3) -> kurz warten und erneut versuchen
+  await gsiPost('live'); // der Spielstand gilt nach 25 s ohne Meldung als veraltet
+  await waitFor(async () => { const s = (await st()).state; return !s.current && !s.queue.length; }, 8000, 'Warteschlange leer');
+  const chaosBefore = (await st()).state.chaos;
+  await api('test', { id: 'weapon_tax', dry: true });
+  await waitFor(async () => { const s = (await st()).state; return !s.current && !s.queue.length; }, 8000, 'Trockentest fertig');
+  yes((await st()).state.chaos <= chaosBefore, 'Trockentest füllt das Community-Ziel nicht');
+  // Schwelle 10 statt 100: ein echter Lauf (14) reicht. Mehrere dauern bis zum Rundenende, dazwischen klingt Chaos ab.
+  const goalTo = (value) => api('goal', { name: 'Chaos Overload', basis: 'both', thresholds: [{ id: 'overload', name: 'Chaos Overload', value, actionId: null }] });
+  try {
+    yes((await goalTo(10)).json.ok, 'Schwelle gesetzt');
+    for (let i = 0; i < 4 && !overloaded(); i++) {
+      await gsiPost('live');
+      const r = await api('simulate', { kind: 'points', id: 'weapon_tax', target: 'game', ignoreCooldown: true });
+      yes(r.json.queued, JSON.stringify(r.json));
+      await waitFor(async () => { const s = (await st()).state; return overloaded() || (!s.current && !s.queue.length); }, 10000, 'Waffensteuer fertig');
     }
-    await sleep(250); // dem Trockentest Zeit geben, durchzulaufen (simulierter Rundenablauf), bevor erneut geprüft wird
-  }
+  } finally { await goalTo(100); }
   yes(overloaded(), 'Chaos-Overload wurde nicht ausgelöst');
   await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'ChaosCore'), 6000, 'ChaosCore hat keinen echten Effekt ausgelöst');
   // ChaosCore-Effekte sind keine Zuschauer-Einlösung: kein DB-Eintrag, keine Twitch-Statusänderung.
@@ -2183,7 +2192,7 @@ await t('Community-Ziel: eigener Name/Grundlage/feste Schwellen-Aktion, Grundlag
     eq((await st()).state.chaos, 0, 'Bits-Cheer hätte bei basis "points" nicht zum Community-Ziel beitragen dürfen');
 
     let n = events.length;
-    const r2 = await api('test', { id: 'jump_spam', dry: true });
+    const r2 = await api('simulate', { kind: 'points', id: 'jump_spam', target: 'game', ignoreCooldown: true });
     yes(r2.json.ok, `Trockentest fehlgeschlagen: ${JSON.stringify(r2.json)}`);
     await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'overload' && e.fx.name === 'Nur Punkte'), 6000, 'Community-Ziel "Nur Punkte" wurde nicht bei genau 8 Chaos erreicht');
     await waitFor(() => events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'ChaosCore' && e.fx.title === 'Sprung-Spam'), 6000, 'die fest konfigurierte Aktion "Sprung-Spam" wurde nicht ausgelöst');
@@ -2193,7 +2202,7 @@ await t('Community-Ziel: eigener Name/Grundlage/feste Schwellen-Aktion, Grundlag
     r = await api('goal', { name: 'Nur Bits', basis: 'bits', thresholds: [{ name: 'Nur Bits', value: 10, actionId: 'bits_jump_spam' }] });
     yes(r.json.ok, `Community-Ziel speichern fehlgeschlagen: ${JSON.stringify(r.json)}`);
 
-    const r3 = await api('test', { id: 'jump_spam', dry: true });
+    const r3 = await api('simulate', { kind: 'points', id: 'jump_spam', target: 'game', ignoreCooldown: true });
     yes(r3.json.ok, `Trockentest fehlgeschlagen: ${JSON.stringify(r3.json)}`);
     await sleep(500);
     eq((await st()).state.chaos, 0, 'Punkte-Trockentest hätte bei basis "bits" nicht zum Community-Ziel beitragen dürfen');
@@ -2427,6 +2436,10 @@ await t('Auto-Lebendig: löst nach Ruhezeit selbst eine Aktion aus der Whitelist
 
   // Aktivieren mit kurzer Ruhezeit (30s - durch UCC_TIME_SCALE im Test auf einen Bruchteil einer
   // Sekunde verkürzt, siehe engine.js: real()) und genau einer Whitelist-Aktion.
+  // Eigener Ausgangszustand: frischer Spielstand, und in finally ist die Automatik auf jeden Fall wieder aus -
+  // sonst drückt sie nach einem Fehlschlag in alle folgenden Tests hinein (Befund A7, 23.12.).
+  await gsiPost('live');
+  try {
   const r = await api('autoidle', { enabled: true, idleSec: 30, whitelist: ['jump_spam'] });
   yes(r.json.ok, `Auto-Lebendig speichern fehlgeschlagen: ${JSON.stringify(r.json)}`);
   eq((await st()).autoIdle.enabled, true, 'Auto-Lebendig sollte als aktiviert im Status stehen');
@@ -2461,9 +2474,11 @@ await t('Auto-Lebendig: löst nach Ruhezeit selbst eine Aktion aus der Whitelist
   await sleep(900);
   yes(!events.slice(n).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'ChaosCore'), 'bei ausgeschalteter Funktion hätte nichts automatisch auslösen dürfen');
 
-  // Aufräumen: Standardwerte wiederherstellen, damit spätere Tests (Profil-Wechsel u. a.) unbeeinflusst bleiben.
-  const restore = await api('autoidle', { enabled: false, idleSec: 300, whitelist: [] });
-  yes(restore.json.ok, `Zurücksetzen von Auto-Lebendig fehlgeschlagen: ${JSON.stringify(restore.json)}`);
+  } finally {
+    // Aufräumen: Standardwerte wiederherstellen, damit spätere Tests (Profil-Wechsel u. a.) unbeeinflusst bleiben.
+    const restore = await api('autoidle', { enabled: false, idleSec: 300, whitelist: [] });
+    yes(restore.json.ok, `Zurücksetzen von Auto-Lebendig fehlgeschlagen: ${JSON.stringify(restore.json)}`);
+  }
 });
 await t('Import mit kritischer oder gesperrter Taste wird vollständig abgelehnt; Freigabe gilt nur lokal', async () => {
   const snapshot = async () => { const e = (await api('profile/export', {})).json; delete e.exportedAt; return JSON.stringify(e); };
@@ -3145,7 +3160,7 @@ await t('Overlay für OBS beschreiben und anordnen: Beschreibung, Vorlagen, Bann
       yes(bn.d === 'card' && bn.a === 'slide' && bn.n === 1 && /1\/\d+/.test(bn.k) && bn.price.length > 3, `Karte: ${JSON.stringify(bn)}`);
       eq((await api('overlay/window', { id: 'banner', set: { design: 'strip', speed: 5, headline: 'JETZT EINLÖSEN' } })).status, 200);
       await page.waitForTimeout(700);
-      bn = await page.evaluate(() => ({ track: !!document.querySelector('#bnSwap .bn-track'), items: document.querySelectorAll('#bnSwap .bn-i').length, k: document.querySelector('#bnSwap .bn-k')?.textContent, cheer: [...document.querySelectorAll('#bnSwap .bn-i.bits em')].some((e) => /^Cheer\d+$/.test(e.textContent)) }));
+      bn = await page.evaluate(() => ({ track: !!document.querySelector('#bnSwap .bn-track'), items: document.querySelectorAll('#bnSwap .bn-i').length, k: document.querySelector('#bnSwap .bn-k')?.textContent, cheer: [...document.querySelectorAll('#bnSwap .bn-i.bits em')].some((e) => /^Cheer\d+ \S+$/.test(e.textContent)) }));
       yes(bn.track && bn.items >= 6 && bn.k === 'JETZT EINLÖSEN' && bn.cheer, `Leiste: ${JSON.stringify(bn)}`);
       if (process.env.UCC_SHOTS) {
         fs.mkdirSync(process.env.UCC_SHOTS, { recursive: true });
@@ -3351,6 +3366,30 @@ await t('Bits-Menü erweitert: Abrechnung nach Runden, eigene Effekte, Gemeinsch
   await api('bitsmenu', { enabled: before.enabled, items: before.items, custom: [], maxPerStream: 0, noKeyword: 'none', pot: before.pot, challenge: before.challenge });
   await api('bits/credit/settings', { autoResume: true });
   await gsiPost('live');
+});
+await t('Bits-Code: unbekannt oder gesperrt löst nie etwas anderes aus, die Bits stehen als offener Fall, dieselbe Nachricht zählt einmal', async () => {
+  const bmWas = (await st()).bitsMenu.enabled;
+  const open = async (u) => ((await st()).state.bitsCredit || []).filter((c) => c.user === u && c.kind === 'open');
+  const ran = (u) => events.some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === u);
+  try {
+    await gsiPost('live');
+    await api('bitsmenu', { enabled: false });
+    mock.cheer({ bits: 500, user: 'FalscherCode', message: 'Cheer500 #gibtsnicht', messageId: 'cheer-offen-1' });
+    const c = (await waitFor(async () => (await open('FalscherCode')).length && open('FalscherCode'), 4000, 'offener Fall'))[0];
+    yes(c.bits === 500 && c.auto === false, JSON.stringify(c));
+    mock.cheer({ bits: 500, user: 'FalscherCode', message: 'Cheer500 #gibtsnicht', messageId: 'cheer-offen-1' });
+    // Bits-Menü an, Obergrenze erreicht, kein Topf: der bezahlte Rest verfällt nicht
+    await api('bitsmenu', { enabled: true, maxPerStream: 1, pot: { enabled: false } });
+    mock.cheer({ bits: 300, user: 'UeberGrenze', message: 'Cheer300 wasd', messageId: 'cheer-offen-2' });
+    await waitFor(async () => (await open('UeberGrenze')).length === 1, 4000, 'Rest als offener Fall');
+    await sleep(300);
+    eq((await open('FalscherCode')).length, 1, 'dieselbe Nachricht nur einmal');
+    yes(!ran('FalscherCode'), 'kein anderer Effekt');
+    for (const x of [...await open('FalscherCode'), ...await open('UeberGrenze')]) yes((await api('bits/credit/drop', { id: x.id })).status === 200, 'geklärt');
+  } finally {
+    await api('bitsmenu', { enabled: bmWas, maxPerStream: 0, pot: { enabled: true } });
+    await waitFor(async () => { const s = (await st()).state; return !s.current && !s.queue.length; }, 20000, 'Ruhe');
+  }
 });
 await t('Bits-Guthaben: nichts Bezahltes geht verloren - Pause, Not-Aus und Neustart werden gutgeschrieben, Fortsetzen von Hand und automatisch', async () => {
   const credits = async () => (await st()).state.bitsCredit || [];
@@ -4600,7 +4639,13 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
     const tabsOf = async (nav) => { await page.click(`[data-nav="${nav}"]`); await page.waitForTimeout(250); return page.$$eval('#subtabs .subtab', (bs) => bs.map((b) => b.dataset.tab).join()); };
     // Ansicht "Einfach" (Standard): nur die Alltags-Reiter, der Rest hinter "+N weitere"
     eq(await tabsOf('settings'), 'games,safety,look,', 'Einfach: Spiele, Sicherheit, Aussehen und der Knopf für mehr');
-    yes(/\+2/.test(await page.textContent('#moreTabs')), 'Knopf nennt die Zahl der verborgenen Reiter');
+    yes(/Weitere Reiter/.test(await page.textContent('#moreTabs')), 'Knopf für die übrigen Reiter');
+    await page.click('#moreTabs'); await page.waitForTimeout(150);
+    yes((await page.$$('#subtabs .subtab')).length === 6 && await page.evaluate(() => localStorage.getItem('ucc_level')) !== 'pro', '„Weitere Reiter“ öffnet sie nur hier, die gespeicherte Ansicht bleibt „Einfach“');
+    eq(await tabsOf('obs'), 'conn,', 'andere Bereiche bleiben einfach');
+    await page.click('[data-nav="settings"]'); await page.click('#moreTabs'); await page.waitForTimeout(150);
+    eq(await tabsOf('settings'), 'games,safety,look,', 'wieder weniger Reiter');
+    eq((await page.$$('#subtabs .subtab small')).length, 0, 'keine Kartenzahlen an den Reitern');
     // Suche (Strg+K) findet auch Verborgenes und springt hin
     await page.keyboard.press('Control+k'); await page.waitForTimeout(100);
     yes(await page.isVisible('#searchInput'), 'Suche öffnet mit Strg+K');
@@ -4609,7 +4654,7 @@ await t('Dashboard im echten Browser: alle Bereiche öffnen ohne Skriptfehler (a
     await page.keyboard.press('Enter'); await page.waitForTimeout(300);
     yes(!(await page.isVisible('#searchInput')) && await page.isVisible('#eventsCard') && (await page.getAttribute('#subtabs .subtab.on', 'data-tab')) === 'auto', 'Treffer öffnet den verborgenen Reiter');
     yes((await page.evaluate(() => window.__uccSearch('sicherung'))).some((h) => h.text === 'Sicherungen'), 'Suche findet Kartenüberschriften');
-    await page.click('#moreTabs'); await page.waitForTimeout(150);
+    await page.click('[data-level-btn="pro"]'); await page.waitForTimeout(150);
     yes(await page.evaluate(() => localStorage.getItem('ucc_level')) === 'pro' && (await page.getAttribute('[data-level-btn="pro"]', 'aria-pressed')) === 'true', 'Ansicht "Alles" gemerkt');
     eq(await tabsOf('settings'), 'games,auto,safety,areas,look', 'Einstellungen: Spiele, Automatik, Sicherheit, Bereiche, Aussehen');
     await page.click('#subtabs [data-tab="games"]'); await page.waitForTimeout(150);
@@ -4855,11 +4900,34 @@ await t('Zuschauer simulieren (CS2): Kanalpunkte und Bits nach Betrag, Cooldown 
   const hallBefore = JSON.stringify(before.state.hall);
   const act = before.actions.find((a) => a.enabled && a.id === 'ceasefire') || before.actions.find((a) => a.enabled && !a.special);
   eq((await api('simulate', { kind: 'points', id: 'gibtsnicht' })).status, 400, 'unbekannte Belohnung');
-  let r = (await api('simulate', { kind: 'points', id: act.id, user: 'SimFan', dry: true, ignoreCooldown: true })).json;
-  yes(r.ok && r.queued && r.title === act.title, JSON.stringify(r));
-  await waitFor(async () => (await st()).state.history.some((h) => h.user === 'SimFan' && h.title === act.title), 8000, 'Simulation im Overlay-Verlauf');
+  const idle = () => waitFor(async () => { const x = (await st()).state; return !x.current && !x.queue.length; }, 15000, 'Simulation fertig');
+  // Ohne Angabe nur die Vorschau: nichts läuft, nichts wird eingereiht
+  const n0 = events.length;
+  let r = (await api('simulate', { kind: 'points', id: act.id, user: 'SimFan', ignoreCooldown: true })).json;
+  yes(r.ok && r.preview && !r.queued && r.target === 'preview' && r.title === act.title, JSON.stringify(r));
+  await sleep(200);
+  yes(!events.slice(n0).some((e) => e.type === 'fx' && e.fx.user === 'SimFan'), 'Vorschau erscheint nicht einmal im Overlay');
+  eq((await api('simulate', { kind: 'points', id: act.id, target: 'simworld' })).status, 400, 'simulierte Welt gibt es hier nicht');
+  // Eigene Abklingzeit (12 s im Test): unabhängig davon, was frühere Tests in der Gruppe ausgelöst haben
+  yes((await api('action/update', { id: act.id, cooldownSec: 600 })).json.ok, 'eigene Abklingzeit');
+  // Nur Overlay: zu sehen, aber folgenlos - kein Verlauf, keine Abklingzeit
+  r = (await api('simulate', { kind: 'points', id: act.id, user: 'SimFan', dry: true, ignoreCooldown: true })).json;
+  yes(r.ok && r.queued && r.op && r.title === act.title, JSON.stringify(r));
+  await waitFor(() => events.slice(n0).some((e) => e.type === 'fx' && e.fx.type === 'alert' && e.fx.user === 'SimFan'), 8000, 'im Overlay gezeigt');
+  await idle();
+  const op = (await api('simulate/status', { op: r.op })).json;
+  yes(op.state === 'done' && op.confirmed === false && op.target === 'overlay', JSON.stringify(op));
+  yes(!(await st()).state.history.some((h) => h.user === 'SimFan'), 'kein Eintrag im Verlauf');
   r = (await api('simulate', { kind: 'points', id: act.id, user: 'SimFan', dry: true })).json;
+  yes(r.queued, `die Probe hat keine Abklingzeit gesetzt: ${JSON.stringify(r)}`);
+  await idle();
+  // Im Spiel: wie ein echter Zuschauer, danach gilt der Cooldown
+  r = (await api('simulate', { target: 'game', kind: 'points', id: act.id, user: 'SimFan', ignoreCooldown: true })).json;
+  yes(r.queued, JSON.stringify(r));
+  await waitFor(async () => (await st()).state.history.some((h) => h.user === 'SimFan' && h.title === act.title), 8000, 'Simulation im Overlay-Verlauf');
+  r = (await api('simulate', { target: 'game', kind: 'points', id: act.id, user: 'SimFan' })).json;
   yes(r.ok && !r.queued && /Cooldown/.test(r.reason), `Cooldown wie bei echten Zuschauern: ${JSON.stringify(r)}`);
+  await api('action/update', { id: act.id, cooldownSec: null });
   eq((await api('simulate', { kind: 'bits', bits: 50 })).status, 400, '50 Bits erreichen keine Stufe');
   const bm = (await st()).bitsMenu.enabled;
   if (bm) await api('bitsmenu', { enabled: false });
@@ -4989,7 +5057,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes((await st()).game.pzStats.season.chaosDeaths >= 1, 'Season zählt mit');
     // Simulation über die Mod: Zuschauername und Balance-Werte kommen an, Vorschau zeigt den Baustein
     const nzz = pzm.st.calls.filter((c) => c.cmd === 'zombies').length;
-    let sr = (await api('simulate', { kind: 'points', id: 'pz_horde', user: 'SimFan', ignoreCooldown: true })).json;
+    let sr = (await api('simulate', { target: 'game', kind: 'points', id: 'pz_horde', user: 'SimFan', ignoreCooldown: true })).json;
     yes(sr.ok && sr.queued && sr.plan?.cmd === 'zombies' && sr.plan.args.count === 10 && sr.plan.args.form === 'two_sides' && sr.plan.args.maxActive === 25, JSON.stringify(sr));
     await waitFor(() => pzm.st.calls.filter((c) => c.cmd === 'zombies').length > nzz, 6000, 'Simulation erreicht die Mod');
     const cs = pzm.st.calls.filter((c) => c.cmd === 'zombies').at(-1);
@@ -5080,7 +5148,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     let ca = (await st()).actions.find((a) => a.id === cb.id);
     yes(ca.plan?.cmd === 'combo' && ca.plan.steps.length === 3 && ca.plan.steps[2].args.count === 6 && /Nacheinander/.test(ca.describe), JSON.stringify(ca.plan).slice(0, 300));
     const n0c = pzm.st.calls.length;
-    await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
     await waitFor(() => pzm.st.calls.length >= n0c + 3, 8000, 'Kombi: drei Bausteine nacheinander');
     eq(JSON.stringify(pzm.st.calls.slice(n0c, n0c + 3).map((c) => c.cmd)), '["time","weather","zombies"]');
     // Klang je Effekt (Overlay) und Lautstärke
@@ -5095,36 +5163,36 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     ca = (await st()).actions.find((a) => a.id === cb.id);
     yes(/wenn nachts: .*sonst/.test(ca.describe) && ca.plan.steps[1].if?.night === true && ca.plan.steps[1].else?.cmd === 'message', ca.describe);
     const n0w = pzm.st.calls.length;
-    await api('simulate', { kind: 'points', id: cb.id, user: 'WennFan', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: cb.id, user: 'WennFan', ignoreCooldown: true });
     await waitFor(() => pzm.st.calls.slice(n0w).some((c) => c.args?.text === 'w3'), 8000, 'Wenn-dann gelaufen');
     await sleep(400);
     eq(JSON.stringify(pzm.st.calls.slice(n0w).map((c) => c.args?.text || c.cmd)), '["w1","w2else","w3"]', 'sonst-Zweig, Dann-Zweig, Zombies-Schritt entfällt');
     yes((await api('action/update', { id: cb.id, modEffect: { game: { cmd: 'message', args: { text: 'x' } }, when: { night: true } } })).json.ok, 'Bedingung gespeichert');
-    await api('simulate', { kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: cb.id, user: 'ComboFan', ignoreCooldown: true });
     await waitFor(() => rej('Apokalypse', /nur nachts/), 8000, 'Bedingung "nur nachts" (Spiel meldet 12 Uhr)');
     yes((await api('action/update', { id: cb.id, modEffect: { pool: [{ game: { cmd: 'message', args: { text: 'a' } }, weight: 50, label: 'Glück' }, { game: { cmd: 'message', args: { text: 'b' } }, weight: 50, label: 'Pech' }] } })).json.ok, 'Pool gespeichert');
     const ne1 = events.length;
-    await api('simulate', { kind: 'points', id: cb.id, user: 'PoolFan', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: cb.id, user: 'PoolFan', ignoreCooldown: true });
     await waitFor(() => events.slice(ne1).some((e) => e.type === 'fx' && e.fx.type === 'pool_pick' && ['Glück', 'Pech'].includes(e.fx.pick)), 8000, 'Pool zieht einen');
     eq((await api('bits/action/update', { id: 'pz_bits_bandage', modEffect: { pool: [{ game: { cmd: 'message', args: { text: 'a' } }, weight: 1 }, { game: { cmd: 'message', args: { text: 'b' } }, weight: 1 }] } })).status, 400, 'kein Zufall für Bits');
     yes((await api('action/update', { id: cb.id, direction: 'help', modEffect: { shield: { minutes: 5 } } })).json.ok, 'Schutzengel gespeichert');
-    await api('simulate', { kind: 'points', id: cb.id, user: 'Engel', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: cb.id, user: 'Engel', ignoreCooldown: true });
     await sleep(1200);
-    await api('simulate', { kind: 'points', id: 'pz_behind', user: 'Fiesling', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: 'pz_behind', user: 'Fiesling', ignoreCooldown: true });
     await waitFor(() => rej('Besuch von hinten', /Schutzengel von Engel/), 8000, 'Schutzengel wehrt den nächsten Chaos-Effekt ab');
     await api('action/delete', { id: cb.id });
     // Hardcore: aus ab Werk; an -> Countdown, Streamer bricht einmal ab, danach läuft er (mit Freigabe an die Mod)
-    await api('simulate', { kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
     await waitFor(() => rej('Todesurteil', /ausgeschaltet/), 8000, 'Hardcore aus ab Werk');
     yes((await api('pz', { hardcore: { enabled: true, countdownSec: 5 } })).json.settings.hardcore.enabled, 'Hardcore eingeschaltet');
     const ne2 = events.length;
-    await api('simulate', { kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
     await waitFor(() => events.slice(ne2).some((e) => e.type === 'fx' && e.fx.type === 'hardcore_countdown' && e.fx.user === 'Doom'), 8000, 'Countdown im Overlay');
     eq((await api('pz/hardcore/abort', {})).status, 200, 'Abbruch');
     await waitFor(() => rej('Todesurteil', /abgebrochen/), 8000, 'Todesurteil abgebrochen');
     eq(pzm.st.calls.filter((c) => c.cmd === 'hardcore').length, 0, 'nichts ans Spiel geschickt');
     const ne3 = events.length;
-    await api('simulate', { kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'bits', id: 'pz_bits_death', user: 'Doom', ignoreCooldown: true });
     await waitFor(() => events.slice(ne3).some((e) => e.type === 'fx' && e.fx.type === 'hardcore_countdown'), 8000, 'zweiter Countdown');
     eq((await api('pz/hardcore/abort', {})).status, 409, 'nur einmal pro Stream abbrechen');
     await waitFor(() => pzm.st.calls.some((c) => c.cmd === 'hardcore' && c.args.allow === true && c.args.kind === 'death'), 15000, 'Hardcore mit Freigabe an die Mod');
@@ -5145,8 +5213,19 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
         for (let i = 0; i < n; i++) { const id = `load${round}_${i}`; mock.redeem({ id, rewardId: lt, user: `Last${round}x${i}` }); ids.push(id); }
         for (let i = 0; i < Math.ceil(n / 10); i++) mock.cheer({ bits: 100, user: `Cheer${round}x${i}`, message: 'Cheer100' });
         if (round === 3) { await sleep(300); pzm.restart(11000); }
-        await waitFor(() => ids.every((id) => ['FULFILLED', 'CANCELED'].includes(status(id))), 90000, `Runde ${round}: alle ${n} Einlösungen abgeschlossen`);
         const ran = (u) => pzm.st.calls.filter((c) => c.user === u).length;
+        // Fällt die Mod mitten in einem Befehl aus, ist sein Ausgang unklar: Er steht als Klärungsfall im Dashboard,
+        // höchstens einmal gelaufen. Der Streamer entscheidet, hier nach dem, was im Spiel wirklich ankam.
+        const settled = async () => {
+          for (const c of (await st()).reviews || []) {
+            const i = ids.findIndex((_, k) => c.user === `Last${round}x${k}`);
+            if (i < 0 || c.review !== 'unclear') continue;
+            yes(round === 3 && ran(c.user) <= 1, `unklar nur beim Neustart der Mod: ${JSON.stringify(c)}`);
+            eq((await api('redemption/review', { id: c.id, decision: ran(c.user) ? 'done' : 'refund' })).status, 200, 'Klärungsfall entschieden');
+          }
+          return ids.every((id) => ['FULFILLED', 'CANCELED'].includes(status(id)));
+        };
+        await waitFor(settled, 90000, `Runde ${round}: alle ${n} Einlösungen abgeschlossen`);
         const bad = ids.map((id, i) => ({ id, s: status(id), n: ran(`Last${round}x${i}`) })).filter((x) => (x.s === 'FULFILLED' ? x.n !== 1 : x.n !== 0));
         yes(!bad.length, `Runde ${round}: ${JSON.stringify(bad).slice(0, 400)}`);
         const fulfilled = ids.filter((id) => status(id) === 'FULFILLED').length;
@@ -5183,7 +5262,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     await waitFor(() => pzm.st.calls.filter((c) => c.cmd === 'heal').length > nHeal0, 15000, 'Rettungs-Effekt lief im Spiel');
     yes(!(await st()).state.rescue, 'Aufruf beendet');
     const wl = (await api('world')).json;
-    yes(wl.recent.some((e) => e.type === 'save' && e.user === 'Retterin'), 'Rettung in der Ereignis-Schicht');
+    yes(wl.recent.some((e) => ['crisis', 'effect'].includes(e.type) && e.user === 'Retterin') && !wl.recent.some((e) => e.type === 'save' && e.user === 'Retterin'), 'Beitrag festgehalten, aber noch keine Rettung: Der Ausgang ist offen');
     await api('pz', { rescue: { enabled: false } });
     // Gegenstände mit Geschichte: Meldung der Mod -> Ereignis-Schicht, Overlay, Chat (nur einmal)
     pzm.st.stories = { n: 0, list: [] };
@@ -5318,17 +5397,17 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     yes(gr.ok && gr.communityGoal.kind === 'together' && gr.communityGoal.thresholds[0].reward === 'honor', JSON.stringify(gr));
     const ng = events.length;
     const helpSim = (await st()).actions.find((a) => a.enabled && a.direction === 'help' && !a.special);
-    await api('simulate', { kind: 'points', id: helpSim.id, user: 'Eins', ignoreCooldown: true });
-    await api('simulate', { kind: 'points', id: helpSim.id, user: 'Eins', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: helpSim.id, user: 'Eins', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: helpSim.id, user: 'Eins', ignoreCooldown: true });
     await sleep(2500);
     yes(!events.slice(ng).some((e) => e.type === 'fx' && e.fx.type === 'overload'), 'ein Zuschauer allein reicht nicht');
-    await api('simulate', { kind: 'points', id: helpSim.id, user: 'Zwei', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: helpSim.id, user: 'Zwei', ignoreCooldown: true });
     await waitFor(() => events.slice(ng).some((e) => e.type === 'fx' && e.fx.type === 'goal_honor' && e.fx.users.includes('Eins') && e.fx.users.includes('Zwei')), 10000, 'Gemeinsam erreicht, beide geehrt');
     yes(events.slice(ng).some((e) => e.type === 'fx' && e.fx.type === 'overload' && e.fx.kind === 'together'), 'Overlay: Ziel erreicht');
     gr = (await api('goal', { kind: 'tug', thresholds: [{ id: 't', name: 'Tauziehen', value: 1, reward: 'salvo' }] })).json;
     yes(gr.ok && (await st()).state.communityGoal.kind === 'tug', 'Tauziehen aktiv');
     const nt = events.length;
-    await api('simulate', { kind: 'points', id: helpSim.id, user: 'Drei', ignoreCooldown: true });
+    await api('simulate', { target: 'game', kind: 'points', id: helpSim.id, user: 'Drei', ignoreCooldown: true });
     await waitFor(() => events.slice(nt).some((e) => e.type === 'fx' && e.fx.type === 'overload' && e.fx.side === 'help'), 10000, 'Helfer gewinnen');
     await waitFor(() => events.slice(nt).some((e) => e.type === 'fx' && e.fx.type === 'goal_salvo' && e.fx.direction === 'help' && e.fx.titles.length >= 1), 10000, 'Salve für die Helfer');
     await api('goal', { kind: 'chaos', name: goalBefore.name, basis: goalBefore.basis, thresholds: goalBefore.thresholds });
@@ -5497,7 +5576,7 @@ await t('Spielwechsel CS2 <-> Project Zomboid: Belohnungen auf Twitch umgeschalt
     const simRid = redeem(simAct.title, 'EchterFan');
     await waitFor(() => mock.st.redemptionStatus[simRid] === 'CANCELED', 8000, 'echte Einlösung im Simulator erstattet');
     const simBefore = (await api('sim')).json.calls.length;
-    r = (await api('simulate', { kind: 'points', id: simAct.id, user: 'SimTester', ignoreCooldown: true })).json;
+    r = (await api('simulate', { target: 'simworld', kind: 'points', id: simAct.id, user: 'SimTester', ignoreCooldown: true })).json;
     yes(r.ok && r.queued, JSON.stringify(r));
     await waitFor(async () => (await api('sim')).json.calls.length > simBefore, 8000, 'Probe-Einlösung lief im Simulator');
     sm = (await api('sim', { on: false })).json;
@@ -5624,6 +5703,11 @@ await t('Moment-Wertung und Rückblick: Chat-Reaktion je Effekt, Rückblick mit 
   eq((await api('review', { session: 999999 })).json.review, null, 'unbekannte Sitzung');
   const html = fs.readFileSync(path.join(ROOT, 'web', 'dashboard.html'), 'utf8');
   yes(['id="reviewCard"', 'id="rvBody"', 'id="rvSession"'].every((x) => html.includes(x)), 'Rückblick-Karte fehlt');
+});
+
+await t('README-Prüfung: Release stoppt, solange die Texte eine ältere Version beschreiben', async () => {
+  const r = await run('test/unit-readme-check.mjs', [], { ...process.env, NO_COLOR: '1' });
+  yes(r.out.includes('README-CHECK-OK'), r.out.slice(-1500));
 });
 
 await t('Stream-Rezepte: Vorschau, Anwenden über die geprüften Setter, ein Schritt zurück, eigene Rezepte', async () => {

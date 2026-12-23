@@ -36,7 +36,7 @@ const TABS = {
   system: [['update', 'Aktualisierung'], ['pc', 'Programm & PC'], ['backup', 'Sicherungen & Presets'], ['extra', 'Erweitert']],
 };
 // Einfach oder Alles: "Einfach" zeigt je Bereich nur die Reiter, die man im Alltag braucht; der Rest ist
-// einen Klick entfernt ("+N weitere"). Gemerkt im Fenster-Profil (localStorage). Neue Nutzer starten einfach.
+// einen Klick entfernt ("Weitere Reiter"). Gemerkt im Fenster-Profil (localStorage). Neue Nutzer starten einfach.
 const SIMPLE_TABS = {
   effects: ['list', 'prep', 'try'], highlights: ['list'], stats: ['review', 'survive', 'figure', 'session'], community: ['goal', 'people', 'page'],
   overlay: ['studio'], obs: ['conn'], bits: ['ladder', 'try'], settings: ['games', 'safety', 'look'], system: ['update', 'pc', 'backup'],
@@ -45,9 +45,11 @@ let uiLevel = 'simple';
 try { uiLevel = localStorage.getItem('ucc_level') === 'pro' ? 'pro' : 'simple'; } catch { /* Speicher gesperrt */ }
 // Per Sprung (reveal) geöffnete Reiter bleiben sichtbar, auch wenn sie in "Einfach" sonst fehlen
 const pinnedTab = {};
+const openAll = {}; // „Weitere Reiter“: nur dieser Bereich, nur bis zum Neuladen - die gespeicherte Ansicht bleibt
 function setUiLevel(level) {
   uiLevel = level === 'pro' ? 'pro' : 'simple';
   try { localStorage.setItem('ucc_level', uiLevel); } catch { /* egal */ }
+  for (const k of Object.keys(openAll)) delete openAll[k];
   document.body.dataset.level = uiLevel;
   for (const b of document.querySelectorAll('[data-level-btn]')) b.setAttribute('aria-pressed', String(b.dataset.levelBtn === uiLevel));
   if ($('subtabs')) $('subtabs').dataset.key = '';
@@ -66,9 +68,10 @@ function paintTabs() {
   const cards = sections.filter((s) => s.dataset.area === area).flatMap((s) => Array.from(s.querySelectorAll(':scope > .card[data-tab]')));
   const all = (TABS[area] || []).filter(([k]) => cards.some((c) => c.dataset.tab === k && cardShown(c)));
   const simple = SIMPLE_TABS[area];
-  let tabs = uiLevel === 'pro' || !simple ? all : all.filter(([k]) => simple.includes(k) || pinnedTab[area] === k);
+  let tabs = uiLevel === 'pro' || !simple || openAll[area] ? all : all.filter(([k]) => simple.includes(k) || pinnedTab[area] === k);
   if (!tabs.length) tabs = all;
   const more = all.length - tabs.length;
+  const less = uiLevel !== 'pro' && !!simple && !!openAll[area] && all.some(([k]) => !simple.includes(k));
   if (!bar) return;
   if (tabs.length < 2 && !more) {
     bar.hidden = true;
@@ -78,27 +81,26 @@ function paintTabs() {
   let cur = activeTab[area];
   if (!tabs.some(([k]) => k === cur)) cur = tabs[0][0];
   for (const c of cards) c.classList.toggle('tab-on', c.dataset.tab === cur);
-  const key = area + ':' + tabs.map(([k]) => k).join() + ':' + cur + ':' + more;
+  const key = area + ':' + tabs.map(([k]) => k).join() + ':' + cur + ':' + more + ':' + less;
   if (bar.dataset.key === key && !bar.hidden) return;
   bar.dataset.key = key;
   bar.hidden = false;
   bar.replaceChildren(...tabs.map(([k, label]) => {
-    const n = cards.filter((c) => c.dataset.tab === k && cardShown(c)).length;
     // (el() ist hier noch nicht definiert - dieser Teil läuft schon beim ersten Anzeigen)
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'subtab' + (k === cur ? ' on' : ''); b.dataset.tab = k;
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === cur));
     b.textContent = tr(`dash.tab.${area}.${k}`, label);
-    if (n > 1) { const sm = document.createElement('small'); sm.textContent = String(n); b.append(sm); }
     b.onclick = () => showTab(area, k);
     return b;
   }));
-  if (more) {
+  if (more || less) {
     const m = document.createElement('button');
     m.type = 'button'; m.className = 'subtab more'; m.id = 'moreTabs';
-    m.textContent = tr('dash.level.more', '+{n} weitere').replace('{n}', more);
-    m.title = tr('dash.level.moreTitle', 'Zeigt alle Reiter (Ansicht „Alles“). Zurück zu „Einfach“ oben rechts.');
-    m.onclick = () => setUiLevel('pro');
+    m.textContent = less ? tr('dash.level.less', 'Weniger Reiter') : tr('dash.level.more', 'Weitere Reiter');
+    m.setAttribute('aria-expanded', String(less));
+    m.title = less ? '' : tr('dash.level.moreTitle', 'Zeigt hier alle Reiter. Deine Ansicht „Einfach“ bleibt eingestellt.');
+    m.onclick = () => { openAll[area] = !less; paintTabs(); $('moreTabs')?.focus(); };
     bar.append(m);
   }
 }

@@ -29,7 +29,7 @@
     if (!r) { body.replaceChildren(el('p', { class: 'muted' }, tr('dash.review.empty', 'Noch kein Stream mit Einlösungen. Nach dem ersten Stream steht hier, was gut lief und was sich ändern sollte.'))); return; }
     const t = r.totals, pz = document.body.dataset.game === 'pz';
     const tiles = el('div', { class: 'rv-tiles' },
-      tile(r.session.minutes >= 60 ? `${Math.floor(r.session.minutes / 60)} h ${r.session.minutes % 60} min` : `${r.session.minutes} min`, tr('dash.review.dur', 'Dauer')),
+      tile(r.session.minutes >= 60 ? `${Math.floor(r.session.minutes / 60)} h ${r.session.minutes % 60} min` : `${r.session.minutes} min`, r.session.active ? tr('dash.review.durActive', 'Spielzeit') : tr('dash.review.dur', 'Dauer'), r.observed ? tr('dash.review.observed', 'Chat gemessen bei {m} von {n} Effekten').replace('{m}', r.observed.measured).replace('{n}', r.observed.done) : null),
       tile(t.done, tr('dash.review.done', 'Effekte gelaufen'), t.received ? tr('dash.review.of', 'von {n} Einlösungen').replace('{n}', t.received) : null),
       tile(t.viewers, tr('dash.review.viewers', 'Zuschauer beteiligt')),
       tile(t.refunded + t.failed, tr('dash.review.back', 'erstattet oder fehlgeschlagen')),
@@ -39,11 +39,12 @@
     parts.push(el('h3', { class: 'rv-h' }, tr('dash.review.topH', 'Die stärksten Momente')));
     if (r.top.length) parts.push(el('ol', { class: 'rv-top' }, ...r.top.map((m) => el('li', {},
       liftChip(m.lift, m.lift >= 4 ? 'hot' : m.lift >= 2 ? 'good' : m.lift >= 1 ? 'ok' : 'quiet', m.base, m.msgs), ' ',
-      el('b', {}, m.title), ' ', el('span', { class: 'muted' }, tr('dash.review.by', 'von {user}').replace('{user}', m.user || '?') + ' · ' + new Date(m.at).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }) + ' · ' + tr('dash.review.msgs', '{n} Chat-Nachrichten').replace('{n}', m.msgs))))));
+      el('b', {}, m.title), m.scene ? el('span', { class: 'muted' }, ' ' + tr('dash.review.scene', '(gemeinsame Szene)')) : null, ' ', el('span', { class: 'muted' }, tr('dash.review.by', 'von {user}').replace('{user}', m.user || '?') + ' · ' + new Date(m.at).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }) + ' · ' + tr('dash.review.msgs', '{n} Chat-Nachrichten').replace('{n}', m.msgs))))));
     else parts.push(el('p', { class: 'muted' }, r.hasMoments ? tr('dash.review.noTop', 'Keine gemessenen Momente in diesem Stream.') : tr('dash.review.noChat', 'Für diesen Stream gibt es keine Chat-Messung. Sie läuft, sobald ChaosCore den Chat lesen darf (Twitch-Anmeldung mit Chat-Rechten).')));
+    if (r.partials?.length) parts.push(el('h3', { class: 'rv-h' }, tr('dash.review.partH', 'Nur zum Teil angekommen')), el('ul', { class: 'rv-part' }, ...r.partials.map((p) => el('li', {}, el('b', {}, p.title), ' · ', p.note || '–'))));
     // Vorschläge
     parts.push(el('h3', { class: 'rv-h' }, tr('dash.review.sugH', 'Vorschläge für den nächsten Stream')));
-    if (!r.suggestions.length) parts.push(el('p', { class: 'muted' }, r.early ? tr('dash.review.early', 'Für Vorschläge zu Preisen und Auswahl ist der Stream noch zu kurz (ab 45 Minuten oder mit einem früheren Stream zum Vergleich).') : tr('dash.review.noSug', 'Nichts zu ändern. Preise und Auswahl passen zu dem, was dein Chat wollte.')));
+    if (!r.suggestions.length) parts.push(el('p', { class: 'muted' }, r.early ? tr('dash.review.early', 'Für Vorschläge zu Preisen und Auswahl ist der Stream noch zu kurz (ab 45 Minuten oder mit einem früheren Stream zum Vergleich).') : r.hasMoments ? tr('dash.review.noSug', 'Aus den Zahlen dieses Streams ergibt sich keine Änderung.') : tr('dash.review.noSugBlind', 'Aus den Einlösungen ergibt sich keine Änderung. Wie der Chat reagiert hat, wurde nicht gemessen.')));
     else parts.push(el('ul', { class: 'rv-sug' }, ...r.suggestions.map((s) => {
       const msg = el('span', { class: 'muted rv-msg' });
       let btn = null;
@@ -55,6 +56,8 @@
         } }, tr('dash.review.apply', 'Auf {cost} setzen').replace('{cost}', s.to));
       } else if (s.type === 'unused' && $('libCard') && document.body.dataset.game === 'pz') {
         btn = el('button', { type: 'button', class: 'ghostBtn', onclick: () => reveal('libCard') }, tr('dash.review.toLib', 'Zur Bibliothek'));
+      } else if (s.type === 'queue') {
+        btn = el('button', { type: 'button', class: 'ghostBtn', onclick: () => reveal('queueMax') }, tr('dash.review.toQueue', 'Zur Warteschlange'));
       } else if (s.type === 'fix') {
         btn = el('button', { type: 'button', class: 'ghostBtn', onclick: () => reveal(pzCheckTarget()) }, tr('dash.review.test', 'Zum Testen'));
       }

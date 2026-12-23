@@ -120,10 +120,18 @@ const ONBOARDING_FEATURES = [
 const paintFeatures = () => $('onboardingFeatures').replaceChildren(...ONBOARDING_FEATURES.map(([k, fallback]) => el('li', {}, tr('dash.' + k, fallback))));
 paintFeatures();
 document.addEventListener('i18n-ready', () => { paintFeatures(); ssLastKey = ''; refreshStats(); if (bmData) paintBmItems(); });
+// „Stream bereit“ ist überall dieselbe Pflichtprüfung (Server: streamReady) und ändert sich ohne Neuladen
+let onboardingSetup = null;
+function paintOnboarding(s) {
+  if (s?.ready) paintOnboarding.ready = s.ready;
+  if (!onboardingSetup || !paintOnboarding.ready) return;
+  const open = [...onboardingSetup, ...paintOnboarding.ready.open];
+  $('onboardingChecklist').textContent = open.length ? tr('dash.onboardingMissing', 'Noch offen: {items}').replace('{items}', open.join(' · ')) : tr('dash.onboardingOk', 'Alles bereit.');
+}
 (async () => {
   try {
     const r = await api('checks');
-    const open = r.checks.filter((c) => c.level !== 'ok').map((c) => c.label);
-    $('onboardingChecklist').textContent = open.length ? tr('dash.onboardingMissing', 'Noch offen: {items}').replace('{items}', open.join(' · ')) : tr('dash.onboardingOk', 'Alles bereit.');
+    onboardingSetup = r.checks.filter((c) => c.level === 'fail').map((c) => c.label); // Einrichtung: nur, was wirklich fehlt
+    paintOnboarding();
   } catch (e) { $('onboardingChecklist').textContent = tr('dash.syncFail', 'Fehler: {msg}').replace('{msg}', e.message); }
 })();

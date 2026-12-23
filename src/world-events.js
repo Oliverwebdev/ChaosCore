@@ -8,9 +8,11 @@
 //   death           Figur gestorben (hours, by = letzter Druck-Effekt, afterSec)
 //   day             ein weiterer Spieltag überlebt (days)
 //   item            Gegenstand mit Geschichte: Meilenstein (k=kills) oder zerbrochen (k=fall), user = Spender
-//   save            Hilfe in kritischer Lage (Lagebild "kritisch") oder Beitrag zu einem gelungenen Rettungsaufruf
+//   save            Hilfe in einer Krise, die dieselbe Figur nachweislich überlebt hat (crisis.js), höchstens eine je Person und Krise
+//   crisis          Ausgang einer Krise: survived | died | open (Daten fehlen)
 const TYPES = {
-  save: ['title', 'call'],
+  save: ['title', 'call', 'crisis'],
+  crisis: ['crisis', 'outcome', 'helpers', 'bonus', 'sec'],
   item: ['k', 'name', 'kills'],
   effect: ['direction', 'title', 'cmd'],
   gift: ['item', 'name', 'title'],
@@ -118,7 +120,7 @@ export class WorldEvents {
 // Schwelle selbst ein (cfg.legends, 0 = dieser Titel ist aus).
 export const LEGENDS = [
   ['lifesaver', 'Lebensretter', 'Lifesaver', 'saves', 3, ['{n} Rettungen', '{n} saves']],
-  ['nemesis', 'Nemesis', 'Nemesis', 'deaths', 2, ['{n} Figuren auf dem Gewissen', '{n} characters on their conscience']],
+  ['nemesis', 'Nemesis', 'Nemesis', 'deaths', 2, ['{n}× starb die Figur kurz nach eigenem Chaos', '{n}× the character died shortly after their chaos']],
   ['regular', 'Stammgast', 'Regular', 'days', 5, ['an {n} Tagen dabei', 'here on {n} days']],
   ['angel', 'Schutzengel', 'Guardian', 'help', 25, ['{n}× Hilfe', '{n}× help']],
   ['chaos', 'Chaosstifter', 'Troublemaker', 'harm', 25, ['{n}× Chaos', '{n}× chaos']],
@@ -158,10 +160,8 @@ export function wireWorldEvents(world, { engine, pzStats }) {
   engine.on('game_result', (r) => {
     if (!r || !r.ok || r.sim || r.test || r.dry || r.system || !r.user || r.user === 'Stream-Check') return;
     const a = r.action || {}, cmd = r.step?.cmd || a.effect?.game?.cmd || '';
-    const first = !r.stepIndex; // Kombi: ein Effekt, nicht je Schritt
+    const first = !r.stepIndex && (!r.part || r.part === 'main'); // Szene: nur der Hauptteil zählt; Kombi: ein Effekt, nicht je Schritt
     if (first) world.record('effect', { user: r.user, direction: a.direction || '', title: a.title, cmd });
-    // Hilfe, während das Lagebild "kritisch" zeigt, zählt als Rettung (einmal je Einlösung, nicht je Kombi-Schritt)
-    if (a.direction === 'help' && engine.situationState?.()?.level === 'critical' && first) world.record('save', { user: r.user, title: a.title });
     const name = r.step?.args?.name;
     if ((cmd === 'give' || cmd === 'airdrop') && name) {
       const given = Array.isArray(r.info?.given) ? r.info.given[0] : r.step?.args?.items?.[0];

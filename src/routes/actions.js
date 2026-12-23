@@ -179,13 +179,24 @@ export const post = {
     rt.db.kvSet('valve_test', results);
     return json(res, 200, { ok: true, results });
   },
+  // Was würde dieser Cheer auslösen? Gleiche Auswahl wie bei der Ausführung, ohne etwas auszulösen.
+  '/api/bits/preview': async ({ body, res, json, cfg, rt }) => {
+    const r = rt.engine.previewCheer(body.bits, String(body.message || '').slice(0, 200));
+    const a = r.id && r.mode === 'ladder' ? rt.bitsActions.byId.get(r.id) : null;
+    return json(res, 200, { ok: true, ...r, describe: a ? describeAction(a, cfg.server.locale) : '' });
+  },
   '/api/simulate': async ({ body, res, json, rt }) => {
     const { engine } = rt;
     // Zuschauer simulieren: Kanalpunkte (id) oder Bits (bits) - wie echt, ohne Statistik und Twitch
     try {
-      const r = await engine.simulate({ kind: body.kind === 'bits' ? 'bits' : 'points', actionId: body.id, bits: body.bits, user: body.user, dry: !!body.dry, ignoreCooldown: !!body.ignoreCooldown, message: String(body.message || '').slice(0, 200) });
+      const r = await engine.simulate({ kind: body.kind === 'bits' ? 'bits' : 'points', actionId: body.id, bits: body.bits, user: body.user, target: String(body.target || (body.dry === true ? 'overlay' : 'preview')), ignoreCooldown: !!body.ignoreCooldown, message: String(body.message || '').slice(0, 200) });
       return json(res, 200, { ok: true, ...r });
     } catch (e) { return json(res, 400, { error: e.message }); }
+  },
+  // Stand genau dieser Probe-Auslösung (Vorgangsnummer aus /api/simulate)
+  '/api/simulate/status': async ({ body, res, json, rt }) => {
+    const op = rt.engine.trackView(body.op);
+    return op ? json(res, 200, { ok: true, ...op }) : json(res, 404, { error: 'Diesen Testlauf gibt es nicht mehr.' });
   },
   '/api/test': async ({ body, res, json, rt }) => {
     const { engine } = rt;
