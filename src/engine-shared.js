@@ -86,6 +86,9 @@ export function amountText(unit, remaining, loc) {
 
 // Trocken = nichts im Spiel auslösen: Dashboard-Testlauf "Trocken" oder Simulation "ohne Spiel".
 export const isDry = (item) => !!(item.test?.dry || item.simDry);
+// Folgenlos: Probe nur im Overlay oder in der simulierten Welt. Ändert nichts an Abklingzeiten, Community-Ziel, Schutzengel,
+// Goldenen Momenten, Statistik, Clips, Chat, System-Aktionen, Auto-Lebendig oder der Bits-Reihenfolge.
+export const noTrace = (item) => isDry(item) || item.target === 'simworld';
 
 // Bits-Stufe für einen Betrag oder eine Nennung: eine Regel für Anzeige und Ausführung (bits-select.js)
 export { bitsWish, pickBitsTier } from './bits-select.js';

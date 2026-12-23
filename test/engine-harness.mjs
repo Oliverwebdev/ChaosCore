@@ -19,12 +19,12 @@ export async function until(fn, what = 'Bedingung', ms = 5000) {
 // Das Spiel: merkt sich jeden ausgeführten Befehl. mode bestimmt die Antwort auf den nächsten Befehl:
 // 'ok' | 'fail' | 'silent-ran' (lief, Quittung fehlt) | 'silent-lost' (kam nie an) | 'hang' (Antwort über release())
 export class FakeGame extends EventEmitter {
-  constructor() { super(); this.runs = []; this.sent = []; this.recovered = {}; this.state = { connected: true, alive: true, paused: false, mod: '99.0.0', blocks: null, hp: 80 }; this.mode = () => 'ok'; this.hanging = []; }
+  constructor() { super(); this.runs = []; this.sent = []; this.recovered = {}; this.state = { connected: true, inGame: true, alive: true, paused: false, mod: '99.0.0', blocks: null, hp: 80 }; this.mode = () => 'ok'; this.hanging = []; }
   status() { return this.state; }
   setOpts() {}
   async run(cmd, args, user, { meta = {} } = {}) {
     if (cmd === 'stop' || cmd === 'message') return { ok: true, info: {} };
-    this.sent.push({ cmd, meta });
+    this.sent.push({ cmd, meta, user });
     const mode = this.mode(cmd, meta);
     if (mode === 'ok' || mode === 'silent-ran' || mode === 'hang') this.runs.push({ cmd, redId: meta.redId, title: meta.title });
     if (mode === 'hang') return new Promise((r) => this.hanging.push(r));
@@ -94,6 +94,6 @@ export function world({ maxQueue = 50, configure } = {}) {
   w.row = (rid) => w.db.ledgerByRid(rid);
   w.idle = () => until(() => !w.engine.queue.length && !w.engine.current && !w.engine.looping, 'Warteliste leer');
   w.score = (user) => Number(w.db.raw.prepare('SELECT chaos FROM viewers WHERE user_id = ?').get(`u_${user}`)?.chaos || 0);
-  w.steps = (rid) => w.db.raw.prepare('SELECT step FROM redemption_events WHERE redemption_id = ? ORDER BY id').all(w.row(rid).id).map((r) => r.step);
+  w.steps = (rid) => w.db.raw.prepare('SELECT step FROM redemption_events WHERE red_id = ? ORDER BY id').all(w.row(rid).id).map((r) => r.step);
   return w;
 }

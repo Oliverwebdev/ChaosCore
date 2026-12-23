@@ -1241,6 +1241,8 @@
         if (f.k === 'fall') center(tr('overlay.itemHead', 'Gegenstand mit Geschichte'), tr('overlay.itemFell', 'IN EHREN GEFALLEN'), f.text || '', { ms: 5000, gold: true });
         else toast([f.text || '']);
         break;
+      case 'rescue_resolved': toast([tr('overlay.rescueResolved', 'Ihr habt es bereits geschafft!') + ((f.helpers || []).length ? ' ' + tr('overlay.rescueThanks', 'Danke {names}!').replace('{names}', f.helpers.join(', ')) : '')]); break;
+      case 'rescue_cancelled': break; // Figur tot, Spiel weg oder Not-Aus: keine Meldung, der Countdown verschwindet einfach
       case 'rescue_failed': toast([tr('overlay.rescueFailed', 'Rettungsaufruf vorbei – diesmal ohne Rettung.')]); break;
       case 'pool_pick': toast([{ b: f.user }, ' · ' + f.title + ' → ' + f.pick]); break;
       case 'pz_moment':

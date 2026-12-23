@@ -71,12 +71,17 @@ kurze Zeilen mit Schalter, Preis und Bearbeiten. Suche und die Filter „Aus“ 
 automatisch auf.
 
 **Welcher Bits-Effekt kommt?** Ohne Zufall, in dieser Reihenfolge:
-1. Nennt die Cheer-Nachricht einen Effekt beim Namen und reicht der Betrag, kommt genau der
+1. Steht in der Nachricht ein Kurzcode, kommt genau dieser Effekt (`Cheer100 #verband`). Diese Schreibweise zeigen
+   Zuschauer-Seite, Overlay, `!effekt` und der Simulator, denn viele Effekte kosten gleich viel. Gibt es den Code
+   nicht, ist der Effekt aus oder pausiert oder reicht der Betrag nicht, läuft **kein** anderer Effekt: Die Bits
+   stehen dann als offener Fall unter Bits → Guthaben, und du entscheidest. Eine Rückzahlung von Bits gibt es bei
+   Twitch nicht.
+2. Nennt die Cheer-Nachricht einen Effekt beim Namen und reicht der Betrag, kommt genau der
    (`Cheer2000 Taschenlampe vom Chat` → Taschenlampe, auch wenn 2.000 Bits für mehr reichen würden).
-   `!effekt Name` im Chat zeigt Preis und genau diese Schreibweise.
-2. Sonst die höchste erreichte Stufe der gewünschten Richtung: „hilfe“/„help“/„rettung“ → Hilfe,
+   `!effekt Name` im Chat zeigt Preis und die genaue Eingabe.
+3. Sonst die höchste erreichte Stufe der gewünschten Richtung: „hilfe“/„help“/„rettung“ → Hilfe,
    „chaos“/„zombies“ → Chaos. Ohne Stichwort gilt die Bits-Richtung der Vorgabe (bei „Beides für alle“: Chaos).
-3. Gibt es in dieser Richtung keine erreichbare Stufe, die höchste erreichte überhaupt.
+4. Gibt es in dieser Richtung keine erreichbare Stufe, die höchste erreichte überhaupt.
 
 ## Was die Effekte tun
 
@@ -275,8 +280,14 @@ Nachruf, dieser Stream oder Season), „Alles zurücksetzen“ alle drei. Gezäh
   Abschalten unter Community → Legenden.
 - **Lagebild:** ruhig, angespannt oder kritisch aus festen Regeln (Leben, Zombies in der Nähe, Blutung,
   Infektion, Panik, Schmerz, wie schnell das Leben fällt). In kritischer Lage zeigt das Effekt-Banner nur Hilfe.
-  Optional: eigenes Overlay-Fenster, Chatzeile, **Rettungsaufruf** (Countdown, in dem Zuschauer gemeinsam
-  Hilfe einlösen; ab Werk aus) und ein von der KI formulierter Lage-Satz (experimentell, ab Werk aus).
+  Optional: eigenes Overlay-Fenster, Chatzeile, **Rettungsaufruf** (ab Werk aus) und ein von der KI formulierter Lage-Satz (experimentell, ab Werk aus).
+- **Rettungsaufruf:** In kritischer Lage läuft ein Countdown, in dem Zuschauer Hilfe einlösen. Ab Werk reicht **eine**
+  Hilfe, damit ein einzelner Zuschauer ohne Bits retten kann. ChaosCore ruft nur auf, wenn eine Hilfe gerade
+  wirklich einlösbar ist, und verlangt nie mehr, als erreichbar ist. Die Rettung läuft vor allen wartenden
+  Effekten, auch vor Bits (umstellbar), und gilt nur für diese Figur. Als überstanden zählt eine Krise erst, wenn die
+  Figur nach 30 Sekunden Spielzeit lebt und die Lage 15 Sekunden stabil war; pro Zuschauer zählt sie einmal.
+- **Auto-Lebendig** (Einstellungen → Automatik): Löst nach einer Ruhezeit selbst einen Effekt aus deiner Auswahl aus,
+  immer als „ChaosCore“. Die Karte sagt, worauf es gerade wartet. Zuschauer haben immer Vorrang.
 - **Legenden:** Zuschauer verdienen Titel aus dem, was im Spiel passiert ist (Lebensretter, Nemesis,
   Stammgast, Schutzengel, Chaosstifter, Gönner). Im Chat mit `!legende`.
 

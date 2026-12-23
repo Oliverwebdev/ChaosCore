@@ -30,14 +30,15 @@ const d = w.recent(1, { type: 'death' })[0];
 assert.deepEqual([d.user, d.data.hours, d.data.afterSec], ['Ben', 51.3, 14]);
 stats.emit('moment', { type: 'pz_last_chance', user: 'Dora', effect: 'Letzte Chance' });
 assert.equal(w.recent(1, { type: 'rescue' })[0].user, 'Dora');
-// Rettung: Hilfe in kritischer Lage, Kombi zählt einmal
+// Eine Hilfe in kritischer Lage ist noch keine Rettung (die entscheidet crisis.js); Kombi zählt einmal
 engine.situationState = () => ({ level: 'critical' });
 engine.emit('game_result', { ok: true, user: 'Eva', stepIndex: 0, action: { title: 'Verband', direction: 'help' }, step: { cmd: 'heal' } });
 engine.emit('game_result', { ok: true, user: 'Eva', stepIndex: 1, action: { title: 'Verband', direction: 'help' }, step: { cmd: 'heal' } });
+engine.emit('game_result', { ok: true, user: 'Eva', part: 'after', action: { title: 'Nachwirkung', direction: 'harm' }, step: { cmd: 'noise' } });
 engine.emit('game_result', { ok: true, user: 'Eva', action: { title: 'Horde', direction: 'harm' }, step: { cmd: 'zombies' } });
-engine.situationState = () => ({ level: 'calm' });
 engine.emit('game_result', { ok: true, user: 'Eva', action: { title: 'Verband', direction: 'help' }, step: { cmd: 'heal' } });
-assert.equal(w.recent(50, { type: 'save' }).filter((e) => e.user === 'Eva').length, 1, 'nur kritische Hilfe, einmal je Einlösung');
+assert.equal(w.recent(50, { type: 'save' }).length, 0, 'ohne überstandene Krise keine Rettung');
+w.record('save', { user: 'Eva', title: 'Verband', crisis: 1 });
 assert.equal(w.recent(50, { user: 'Eva' }).filter((e) => e.type === 'effect').length, 3, 'Kombi zählt einmal');
 // Legenden: Titel ab festen Schwellen, Text für den Chat
 const { legendText, legendTitles } = await import('../src/world-events.js');

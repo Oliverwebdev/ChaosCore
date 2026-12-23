@@ -4,7 +4,7 @@ import { pick, sleep } from './util.js';
 import { grenadeBindKey, grenadeKey } from './cs2.js';
 import * as logger from './log.js';
 import { hasGameEffect } from './validate.js';
-import { CHAT_TEXT, PARLIAMENT_DEFAULT, chatLocale, isDry, real } from './engine-shared.js';
+import { CHAT_TEXT, PARLIAMENT_DEFAULT, chatLocale, isDry, noTrace, real } from './engine-shared.js';
 
 export class EngineSpecials {
   // Granate sicher auswählen und erst dann werfen. Es wird nie mit einer falschen Waffe geklickt.
@@ -63,7 +63,7 @@ export class EngineSpecials {
     const kind = item.action.effect.dynamic;
     const loc = chatLocale(this.cfg);
     const user = item.user;
-    const test = !!item.test;
+    const test = !!item.test || !!item.sim; // Probe: nur zeigen, nichts merken
     if (kind === 'goldenFrame') { this.fx('golden', { kind: 'frame', user, ms: test ? 10000 : 60000, test }); return; }
     if (test) { this.fx('golden', { kind: kind === 'goldenKill' ? 'kill' : 'round', user, round: this.gsi.get().round || 1, test }); return; }
     if (kind === 'goldenKill') {
@@ -128,12 +128,13 @@ export class EngineSpecials {
     const ids = (this.cfg.bitsGolden?.parliament || PARLIAMENT_DEFAULT);
     const opts = ids.map((id) => this.actions.byId.get(id)).filter((a) => a && a.enabled && hasGameEffect(a)).slice(0, 3);
     if (!opts.length) return { ok: false, reason: 'Keine Effekte für das Parlament eingeschaltet' };
-    const ms = item.test ? 8000 : 30000;
+    const ms = item.test || noTrace(item) ? 8000 : 30000;
+    const say = (t) => { if (!item.test && !item.sim) this.sendChat(t); };
     const titles = opts.map((a) => a.title);
     this.vote = { options: opts.map((a) => a.id), titles, votes: new Map(), until: Date.now() + real(ms) };
     this.current.endsAt = this.vote.until;
     this.fx('vote', { user: item.user, titles, ms });
-    this.sendChat(CHAT_TEXT.voteOpen[chatLocale(this.cfg)](titles, Math.round(ms / 1000)));
+    say(CHAT_TEXT.voteOpen[chatLocale(this.cfg)](titles, Math.round(ms / 1000)));
     this.emitState();
     await sleep(ms);
     if (!this.vote || this.current?.aborted) { this.vote = null; this.emitState(); return { ok: true }; } // Not-Aus/Abbruch während der Abstimmung
@@ -142,7 +143,7 @@ export class EngineSpecials {
     this.vote = null;
     const win = opts[w];
     this.fx('vote_end', { titles, counts, winner: win.title });
-    this.sendChat(CHAT_TEXT.voteResult[chatLocale(this.cfg)](win.title, counts[w]));
+    say(CHAT_TEXT.voteResult[chatLocale(this.cfg)](win.title, counts[w]));
     Object.assign(this.current, { title: `${item.action.title}: ${win.title}`, flavor: win.flavor });
     this.emitState();
     await sleep(1500);
@@ -151,7 +152,7 @@ export class EngineSpecials {
 
   async runCurse(item) {
     const pool = (this.actions.curse.pool || []).map((id) => this.actions.byId.get(id)).filter((a) => a && a.enabled);
-    const eligible = pool.filter((a) => item.test || this.evaluate(a) === 'ok');
+    const eligible = pool.filter((a) => item.test || isDry(item) || this.evaluate(a) === 'ok');
     if (!eligible.length) return { ok: false, reason: 'Keine passende Challenge verfügbar' };
     // Bits: kein Zufall (Twitch-Regeln) - immer die erste passende Challenge, ohne Glücksrad.
     const paid = !!(item.bits || item.bitsMenu || item.action?.category === 'bits');

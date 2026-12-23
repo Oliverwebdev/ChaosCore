@@ -105,3 +105,22 @@ Bereits getroffene Entscheidungen – nicht erneut diskutieren, ohne dass Oliver
 - **Ein-Klick-Signieren** bleibt lokal (Schlüssel nie bei GitHub). Passwort merken nur freiwillig per DPAPI
   (Abwägung im Skript beschrieben), derselbe DPAPI-Weg wie für den Twitch-Login.
 - **Mod 1.6.0:** Gegenstände mit Geschichte und die Sicherheits-Änderungen aus Etappe A brauchen die neue Mod.
+
+## Ergänzt am 23.12. (Entwicklungsauftrag 3.0, Pakete 1 bis 6)
+
+- **Eine Auswahlregel für Bits** (`bits-select.js`): Anzeige, Vorschau und Ausführung rufen dieselbe Funktion. Der
+  Kurzcode kommt aus der ID, nicht aus dem Titel, und bleibt darum bei Umbenennung und Sprachwechsel gleich. Ein
+  ausdrücklich genannter, gesperrter Effekt wird nie ersetzt; die Bits stehen als offener Fall.
+- **Unklar ist ein eigener Ausgang.** Fehlt die Quittung, wird weder erstattet noch als erledigt gemeldet, bis eine späte
+  Quittung oder der Streamer entscheidet. Lieber ein sichtbarer Fall als eine geratene Abrechnung.
+- **Rettung ohne Chat-Abstimmung.** Die kostenlose Chat-Stimme aus der Analyse ist auf nach 3.0 gelegt (Olivers
+  Entscheidung vom 21.12.). Erreichbar wird die Rettung über eine nötige Hilfe, eine eigene Abklingzeit für den
+  Verband und die Prüfung, ob gerade eine Hilfe einlösbar ist. Eigene gespeicherte Werte bleiben.
+- **Überstanden** heißt: 30 s aktive Spielzeit überlebt und 15 s stabil. Bei Datenlücke bleibt der Ausgang offen.
+- **Proben:** Vorgabe ist „Nur Vorschau“. Ein altes `dry: true` an der API bedeutet weiter „nur Overlay“, ohne Angabe
+  passiert jetzt nichts mehr im Spiel.
+- **Auto-Lebendig** setzt keine Abklingzeit und räumt seinen Platz, sobald ein Mensch etwas einlöst. „Zufällig aus allen“
+  meint die eingeschalteten Kanalpunkte-Effekte: Mit Bits-Stufen lag die Zomboid-Auswahl über der Grenze von 20 und
+  ließ sich nicht speichern.
+- **Rückblick:** Preise steigen nur bei eigener Abklingzeit/Limit oder gemessener schwacher Reaktion. Unter einer
+  Nachricht pro Minute davor gilt der Chat als still, dann gibt es kein Urteil.

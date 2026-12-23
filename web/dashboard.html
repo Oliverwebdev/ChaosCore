@@ -126,10 +126,12 @@
             <div class="rt"><div><b id="lvLeft">–</b><span class="muted" id="lvLeftLbl"></span></div></div>
           </div>
           <div style="min-width:0">
-            <div class="lbl" id="lvState">Bereit</div>
+            <div class="lbl" id="lvState">Kein Effekt aktiv</div>
             <div class="lv-title" id="lvTitle" aria-live="polite">Gerade läuft nichts</div>
             <div class="lv-who" id="lvWho"></div>
             <div class="muted" id="lvFlavor"></div>
+            <div class="muted" id="lvPauseHelp" style="font-size:12px" data-i18n="dash.pauseHelp" hidden>Fortsetzen: Wartende Effekte laufen in ihrer Reihenfolge weiter. Aktuelle beenden: stoppt nur den laufenden Effekt. Not-Aus: stoppt alles und leert die Warteschlange. Punkte werden dabei zurückgegeben, sobald Twitch es bestätigt. Bits bleiben als Guthaben.</div>
+            <div class="chips lv-facts" id="lvFacts" aria-live="polite"></div>
           </div>
           <div class="lv-actions">
             <button type="button" id="lvSkip" data-i18n="dash.skip">Aktuelle beenden</button>
@@ -162,10 +164,13 @@
               <div><label class="muted" for="rcCool" data-i18n="dash.rescueCool">Abstand (Minuten)</label><input id="rcCool" class="ss-input" type="number" min="5" max="120"></div>
               <div><label class="muted" for="rcAction" data-i18n="dash.rescueAction">Rettung</label><select id="rcAction" class="ss-input"></select></div>
             </div>
+            <div class="muted" style="font-size:12px" data-i18n="dash.rescueNeedNote">Das Ziel passt sich an: Reichen die gerade verfügbaren Kanalpunkte-Hilfen nicht, wird es für diesen Aufruf kleiner. Ohne verfügbare Hilfe startet kein Aufruf.</div>
+            <label class="chk"><input type="checkbox" id="rcBits"> <span data-i18n="dash.rescueBits">Bits vor der Rettung (ab Werk kommt die Rettung zuerst)</span></label>
           </div>
           <span class="muted" id="sitMsg" role="status"></span>
         </details>
         <div class="sit-rescue" id="sitRescue" hidden></div>
+        <div class="muted" id="sitCrisis" style="font-size:12px" hidden></div>
       </div>
       <div class="card">
         <h2 style="display:flex;align-items:center;gap:8px"><span data-i18n="dash.lvInbox">Braucht dich</span> <span class="cnt zero" id="lvInboxCount">0</span></h2>
@@ -868,16 +873,17 @@
         <h3 class="q" data-i18n="dash.q.idleHeading">Was passiert, wenn lange niemand einlöst?</h3>
         <h2 data-i18n="dash.idleHeading">Auto-Lebendig</h2>
         <div class="muted" data-i18n="dash.idleExplain">Wenn eine Zeit lang niemand etwas auslöst, löst ChaosCore optional selbst eine harmlose Aktion aus deiner eigenen, begrenzten Auswahl aus - klar als "ChaosCore" gekennzeichnet, nie als Name eines Zuschauers. Eine echte Einlösung setzt den Ruhe-Timer sofort zurück.</div>
+        <div id="idleState" class="idle-state" role="status"></div>
         <div class="row2" style="margin-top:8px">
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="idleEnabled"> <span data-i18n="dash.idleEnabled">Aktiviert</span></label>
           <div><label class="muted" for="idleSec" data-i18n="dash.idleSec">Ruhezeit in Sekunden (30-3600)</label><input id="idleSec" type="number" min="30" max="3600" style="width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></div>
         </div>
         <!-- Rückmeldung aus dem Praxistest: die Whitelist-Liste wird bei vielen Aktionen "eine riesen Liste" -
-             jetzt wählbar zwischen "zufällig aus allen aktivierten Aktionen" (kein Abhaken nötig,
+             jetzt wählbar zwischen "zufällig aus den aktivierten Kanalpunkte-Effekten" (kein Abhaken nötig,
              der neue Standard) und "eigene Auswahl" (die bisherige Checkbox-Liste, jetzt mit
              fester Höhe + Scrollbalken statt beliebig lang, plus Alle/Keine-Schnellauswahl). -->
         <div class="stack" style="margin-top:10px" role="radiogroup" aria-label="Auswahl-Art">
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="radio" name="idleMode" id="idleModeAuto" value="auto"> <span data-i18n="dash.idleModeAuto">Zufällig aus allen aktivierten Aktionen (einfach, kein Abhaken nötig)</span></label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="radio" name="idleMode" id="idleModeAuto" value="auto"> <span data-i18n="dash.idleModeAuto">Zufällig aus deinen aktivierten Kanalpunkte-Effekten (höchstens 20, ohne Hardcore)</span></label>
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="radio" name="idleMode" id="idleModeManual" value="manual"> <span data-i18n="dash.idleModeManual">Eigene Auswahl (nur abgehakte Aktionen kommen infrage)</span></label>
         </div>
         <div id="idleManualBox" style="margin-top:8px">
@@ -1139,19 +1145,26 @@
       <div data-tab="try" class="card full sim-card" id="simCard" data-kind="points">
         <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
         <h2 data-i18n="dash.simHeading">Zuschauer simulieren</h2>
-        <div class="muted" data-i18n="dash.simExplain">Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Stufe nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit Grund und Effekt-Clip. Keine Statistik, kein Twitch, kein Chat.</div>
+        <div class="muted" data-i18n="dash.simExplain">Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Auswahl, Cooldown, Warteschlange und Ablehnung mit Grund. Du entscheidest, wo es läuft. Ab Werk nur als Vorschau. Nie bei Twitch, nie im Chat, nie in der Statistik.</div>
         <div class="sim-row">
           <div class="sim-kind" role="group"><button type="button" class="opt" data-k="points" data-i18n="dash.simPoints">Kanalpunkte</button><button type="button" class="opt" data-k="bits" data-i18n="dash.simBits">Bits</button></div>
           <select class="ss-input sim-action" aria-label="Belohnung"></select>
           <input class="ss-input sim-amount" type="number" min="1" max="1000000" value="100" aria-label="Bits">
           <input class="ss-input sim-msg" maxlength="200" data-i18n-ph="dash.simMsgPh" placeholder="Cheer-Nachricht (z. B. #bandage oder hilfe)" aria-label="Cheer-Nachricht">
           <input class="ss-input sim-user" maxlength="25" value="Testzuschauer" aria-label="Name">
-          <button type="button" class="primary sim-go" data-i18n="dash.simGo">Simulieren</button>
+          <button type="button" class="primary sim-go" data-i18n="dash.simGoPreview">Vorschau zeigen</button>
         </div>
         <div class="sim-row sim-opts">
-          <label class="chk"><input type="checkbox" class="sim-dry"> <span data-i18n="dash.simDry">ohne Spiel (nur Overlay und Ablauf)</span></label>
+          <label class="sim-where"><span class="muted" data-i18n="dash.simWhere">Wo ausführen?</span>
+            <select class="ss-input sim-target">
+              <option value="preview" data-i18n="dash.simTPreview">Nur Vorschau</option>
+              <option value="overlay" data-i18n="dash.simTOverlay">Nur Overlay</option>
+              <option value="simworld" data-only="pz" data-i18n="dash.simTWorld">Simulierte Welt</option>
+              <option value="game" data-i18n="dash.simTGame">Echtes Spiel</option>
+            </select></label>
           <label class="chk"><input type="checkbox" class="sim-nocool"> <span data-i18n="dash.simNoCool">Cooldown ignorieren</span></label>
         </div>
+        <div class="sim-effect" role="note"></div>
         <div class="sim-preview muted"></div>
         <div class="sim-out" aria-live="polite"></div>
         <div class="sim-confirm muted" hidden></div>
@@ -1208,19 +1221,26 @@
       <div data-tab="try" class="card full sim-card" id="simCardBits" data-kind="bits">
         <h3 class="q" data-i18n="dash.q.sim">Ausprobieren, ohne echte Kanalpunkte oder Bits?</h3>
         <h2 data-i18n="dash.simHeading">Zuschauer simulieren</h2>
-        <div class="muted" data-i18n="dash.simExplain">Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Stufe nach Betrag, Cooldown, Warteschlange, Spielzustand, Overlay mit Namen, Ablehnung mit Grund und Effekt-Clip. Keine Statistik, kein Twitch, kein Chat.</div>
+        <div class="muted" data-i18n="dash.simExplain">Ein ausgedachter Zuschauer löst aus – mit denselben Regeln wie echt: Bits-Auswahl, Cooldown, Warteschlange und Ablehnung mit Grund. Du entscheidest, wo es läuft. Ab Werk nur als Vorschau. Nie bei Twitch, nie im Chat, nie in der Statistik.</div>
         <div class="sim-row">
           <div class="sim-kind" role="group"><button type="button" class="opt" data-k="points" data-i18n="dash.simPoints">Kanalpunkte</button><button type="button" class="opt" data-k="bits" data-i18n="dash.simBits">Bits</button></div>
           <select class="ss-input sim-action" aria-label="Belohnung"></select>
           <input class="ss-input sim-amount" type="number" min="1" max="1000000" value="100" aria-label="Bits">
           <input class="ss-input sim-msg" maxlength="200" data-i18n-ph="dash.simMsgPh" placeholder="Cheer-Nachricht (z. B. #bandage oder hilfe)" aria-label="Cheer-Nachricht">
           <input class="ss-input sim-user" maxlength="25" value="Testzuschauer" aria-label="Name">
-          <button type="button" class="primary sim-go" data-i18n="dash.simGo">Simulieren</button>
+          <button type="button" class="primary sim-go" data-i18n="dash.simGoPreview">Vorschau zeigen</button>
         </div>
         <div class="sim-row sim-opts">
-          <label class="chk"><input type="checkbox" class="sim-dry"> <span data-i18n="dash.simDry">ohne Spiel (nur Overlay und Ablauf)</span></label>
+          <label class="sim-where"><span class="muted" data-i18n="dash.simWhere">Wo ausführen?</span>
+            <select class="ss-input sim-target">
+              <option value="preview" data-i18n="dash.simTPreview">Nur Vorschau</option>
+              <option value="overlay" data-i18n="dash.simTOverlay">Nur Overlay</option>
+              <option value="simworld" data-only="pz" data-i18n="dash.simTWorld">Simulierte Welt</option>
+              <option value="game" data-i18n="dash.simTGame">Echtes Spiel</option>
+            </select></label>
           <label class="chk"><input type="checkbox" class="sim-nocool"> <span data-i18n="dash.simNoCool">Cooldown ignorieren</span></label>
         </div>
+        <div class="sim-effect" role="note"></div>
         <div class="sim-preview muted"></div>
         <div class="sim-out" aria-live="polite"></div>
         <div class="sim-confirm muted" hidden></div>

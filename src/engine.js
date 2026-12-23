@@ -11,7 +11,7 @@ import { versionBlocks } from './games/pz-compat.js';
 import { applyStrength, isModEffect, pickPool, whenProblem, stepIfMet, describeStepIf } from './games/pz-effects.js';
 import { getProfile } from './games/index.js';
 import { CHUNK_MS, menuAction, menuChatText, planCheer, templateTitle } from './bits-menu.js';
-import { ACCESS_CACHE_MS, CHAT_TEXT, FAIL_TRIGGER, GOLDEN, VOTE_RE, accessDeniedReason, chatLocale, chatText, coolKey, isBitsItem, isDry, isGolden, isOverlayOnly, real, withOverrides } from './engine-shared.js';
+import { ACCESS_CACHE_MS, CHAT_TEXT, FAIL_TRIGGER, GOLDEN, VOTE_RE, accessDeniedReason, chatLocale, chatText, coolKey, isBitsItem, isDry, isGolden, noTrace, isOverlayOnly, real, withOverrides } from './engine-shared.js';
 import { bitsBlockText } from './bits-select.js';
 import { EngineBits } from './engine-bits.js';
 import { EngineGoals } from './engine-goals.js';
@@ -19,11 +19,15 @@ import { EngineSpecials } from './engine-specials.js';
 import { EngineScenes } from './engine-scenes.js';
 import { EngineFactions } from './engine-factions.js';
 import { EngineLedger } from './engine-ledger.js';
+import { EngineTrack } from './engine-track.js';
+import { EngineIdle } from './engine-idle.js';
 import { EngineCommands } from './engine-commands.js';
 import { featureOn } from './features.js';
 import { bannerDesc, fitsNow } from './showcase.js';
 
 export { pickBitsTier } from './engine-shared.js';
+
+export const SIM_TARGETS = ['preview', 'overlay', 'simworld', 'game'];
 
 export class Engine extends EventEmitter {
   constructor({ cfg, twitch, bridge, gsi, db, actions, rewardMap, bitsActions }) {
@@ -161,7 +165,7 @@ export class Engine extends EventEmitter {
       communityGoal: { name: this.cfg.communityGoal?.name || null, basis: this.cfg.communityGoal?.basis || 'both', ...this.goalPublic() },
       // fürs Dashboard - an/aus, Ruhezeit, Whitelist (Overlay braucht das nicht).
       factions: this.factionsPublic(),
-      autoIdle: { enabled: !!this.cfg.autoIdle?.enabled, idleSec: this.cfg.autoIdle?.idleSec ?? 300, whitelist: this.cfg.autoIdle?.whitelist || [] },
+      autoIdle: { enabled: !!this.cfg.autoIdle?.enabled, idleSec: this.cfg.autoIdle?.idleSec ?? 300, whitelist: this.cfg.autoIdle?.whitelist || [], ...this.idleState() },
       current: c && {
         title: c.title, user: c.user, color: c.color, flavor: c.flavor,
         startedAt: c.startedAt, endsAt: c.endsAt, untilStop: !!c.untilStop, test: !!c.item.test,
@@ -173,6 +177,7 @@ export class Engine extends EventEmitter {
       history: this.history,
       situation: this.situationState(),
       rescue: this.rescue?.view() || null,
+      rescueInfo: this.gameLink ? this.rescueInfo?.() || null : null,
       overlay: { history: !!this.cfg.overlay.history, top: !!this.cfg.overlay.top, historyCount: this.cfg.overlay.historyCount, topCount: this.cfg.overlay.topCount, topMode: this.cfg.overlay.topMode, topRotateSec: this.cfg.overlay.topRotateSec, reduceFlash: !!this.cfg.overlay.reduceFlash, layout: this.cfg.overlay.layout || {}, hidden: this.cfg.overlay.hidden || [], optIn: this.cfg.overlay.optIn || [], statsLayout: this.cfg.overlay.statsLayout || 'row', bannerMode: this.cfg.overlay.bannerMode || 'both', autoStack: this.cfg.overlay.autoStack !== false, demo: this.overlayDemoUntil > Date.now() ? this.overlayDemoUntil : 0, menu: this.bannerMenu(), historyOpts: this.cfg.overlay.historyOpts || {}, pzStats: this.cfg.overlay.pzStats || null, banner: this.cfg.overlay.banner || {}, styles: this.cfg.overlay.styles || {}, customCss: this.cfg.overlay.customCss || '', hud: this.cfg.overlay.hud || null, info: this.cfg.overlay.info || null, chatBox: this.cfg.overlay.chatBox || null, vstyle: this.viewerStyleState?.() || null, customSound: this.cfg.overlay.customSound ? { name: this.cfg.overlay.customSound.name } : null, customImage: this.cfg.overlay.customImage ? { name: this.cfg.overlay.customImage.name } : null },
       game: { connected: g.connected, live: g.live, mode: g.mode, map: g.map, blockedMode: this.blockedMode() },
       modLog: (this.modLog || []).slice(0, 10),
@@ -248,44 +253,25 @@ export class Engine extends EventEmitter {
     }
   }
 
-  // "Auto-Lebendig" - wenn eine Zeit lang niemand etwas ausgelöst hat
-  // (siehe lastActivityAt, zurückgesetzt in onRedemption/onCheer bei einer echten, angenommenen
-  // Einlösung), löst ChaosCore optional selbst genau eine Aktion aus der vom Streamer gewählten
-  // Whitelist aus - NIE aus dem vollen Aktions-Pool. Klar als "ChaosCore" gekennzeichnet (item.user),
-  // nie als Name eines echten Zuschauers, und system:true wie beim Community-Ziel-Overload-Effekt
-  // (kein Twitch-Status, kein DB-Einlösungs-Eintrag, keine Season-/Bestenlisten-Gutschrift).
-  checkAutoIdle() {
-    const idle = this.cfg.autoIdle;
-    if (!idle?.enabled || !idle.whitelist?.length) return;
-    if (Date.now() - this.lastActivityAt < real(idle.idleSec * 1000)) return;
-    // Fix 2026-11-15: nur auslösen, wenn das Spiel läuft und gespielt wird - sonst feuerte das alle
-    // 5 Minuten ins Leere (z. B. über Nacht ohne CS2) und füllte das Log.
-    if (!this.gsi.get().live) return;
-    if (this.checkRunning?.()) return; // Stream-Check läuft: nichts Zufälliges dazwischen
-    if (this.queue.length >= this.cfg.engine.maxQueue) return; // Warteschlange voll: nächster Tick versucht es erneut
-    const pool = [...this.actions.list, ...(this.bitsActions?.list || [])]
-      .filter((a) => idle.whitelist.includes(a.id) && a.enabled && hasGameEffect(a));
-    if (!pool.length) return; // Whitelist zeigt auf nichts (mehr) Gültiges/Aktiviertes
-    const action = pick(pool);
-    const cat = withOverrides(action, this.actions.categories[action.category] || this.bitsActions?.categories?.[action.category]);
-    if (!cat) return;
-    this.lastActivityAt = Date.now(); // Ruhe-Timer läuft ab jetzt neu, wie gefordert ("danach läuft der Ruhe-Timer neu")
-    this.queue.push({ user: 'ChaosCore', action, cat, queuedAt: Date.now(), test: null, system: true });
-    logger.info(`ChaosCore löst wegen Inaktivität selbst "${action.title}" aus (Queue: ${this.queue.length}).`);
-    this.emitState();
-    this.kick();
+  // Darf die zugesagte Rettung noch laufen? null = ja, sonst 'expired' | 'figure' | 'resolved'
+  staleRescue(item) {
+    if (Date.now() > item.expiresAt) return 'expired';
+    if (item.figure != null && this.figureKey && this.figureKey() !== item.figure) return 'figure';
+    if (this.situation?.last?.known && ['calm', 'tense'].includes(this.situation.level)) return 'resolved';
+    return null;
   }
 
   // Rettungsaufruf gelungen (rescue.js): der gewählte Hilfe-Effekt läuft als Gemeinschaftsaktion.
   // Fehlt er (gelöscht, kein Spiel-Effekt, kein Hilfe-Effekt), hilft ein einfacher Erste-Hilfe-Baustein.
-  queueRescue(actionId, helpers = []) {
+  // figure + expiresAt: gilt nur für die Figur dieser Krise und nicht beliebig lange (staleRescue)
+  queueRescue(actionId, helpers = [], { figure = null, expiresAt = Date.now() + 120000 } = {}) {
     const all = [...(this.actions?.list || []), ...(this.bitsActions?.list || [])];
     let action = all.find((a) => a.id === actionId && hasGameEffect(a) && a.direction === 'help' && !a.hardcore && !a.invalid);
     if (!action) action = { id: '__rescue', title: this.cfg.server.locale === 'en' ? 'Rescue' : 'Rettung', direction: 'help', category: 'help', effect: { game: { cmd: 'heal', args: {} }, durationMs: 3000 } };
     const cat = withOverrides(action, this.actions?.categories?.[action.category] || this.bitsActions?.categories?.[action.category] || Object.values(this.actions?.categories || {})[0]);
     if (!cat) return false;
     const user = helpers.slice(0, 3).join(', ') || 'Community';
-    this.queue.unshift({ user, action, cat, queuedAt: Date.now(), test: null, system: true, rescue: true }); // Rettung zuerst
+    this.queue.unshift({ user, action, cat, queuedAt: Date.now(), test: null, system: true, rescue: true, helpers, figure, expiresAt }); // Platz: arrange()
     logger.info(`Rettungsaufruf gelungen: "${action.title}" für ${user}.`);
     this.emitState();
     this.kick();
@@ -431,6 +417,7 @@ export class Engine extends EventEmitter {
     item.dbId = dbId;
 
     if (this.isBlocked(item.userId)) return this.reject(item, 'Zuschauer ist gesperrt');
+    this.yieldIdle();
     if (!action.enabled) return this.reject(item, 'Aktion ist deaktiviert');
     if (this.held?.has(`points:${action.id}`)) return this.reject(item, 'Effekt ist pausiert (Test fehlgeschlagen)');
     if (this.paused) return this.reject(item, 'ChaosCore ist gerade pausiert');
@@ -500,7 +487,16 @@ export class Engine extends EventEmitter {
   // Grund, Effekt-Clip. Nicht dabei: Statistik/Saison, Bits-Guthaben, Twitch-Einlösungsstatus, Chat-Meldungen,
   // Zugriffsregeln (Sub/VIP). dry: ohne Spiel - der Effekt wird nur angezeigt, nichts im Spiel ausgelöst.
   // check: Stream-Check - nach der Quittung nicht die volle Effektdauer abwarten
-  async simulate({ kind = 'points', actionId = '', bits = 0, user = '', dry = false, ignoreCooldown = false, message = '', check = false } = {}) {
+  // target - was die Probe berühren darf. Ohne Angabe nur die Vorschau:
+  //   preview   zeigt, was liefe; löst nichts aus und reiht nichts ein
+  //   overlay   läuft im Overlay, ohne Spiel und ohne Spuren (noTrace)
+  //   simworld  läuft zusätzlich in der simulierten Welt (pz-sim.js); nur, solange der Simulator an ist
+  //   game      läuft im echten Spiel, wie bei einem Zuschauer (Abklingzeit, Community-Ziel) - nie bei Twitch
+  async simulate({ kind = 'points', actionId = '', bits = 0, user = '', target = 'preview', ignoreCooldown = false, message = '', check = false } = {}) {
+    if (!SIM_TARGETS.includes(target)) throw new Error('Unbekanntes Ziel für den Testlauf');
+    const dry = target === 'preview' || target === 'overlay';
+    if (target === 'simworld' && !this.gameLink?.sim) throw new Error('Die simulierte Welt läuft nicht. Starte zuerst den Simulator.');
+    if (target === 'game' && this.gameLink?.sim) throw new Error('Der Simulator läuft, das echte Spiel ist nicht verbunden.');
     const name = clean(user, 40) || 'Testzuschauer';
     let action, cat, menuItem = null;
     if (kind === 'bits' && !actionId && this.bitsMenuOn()) {
@@ -535,16 +531,24 @@ export class Engine extends EventEmitter {
       bits = 0;
     }
     if (action.effect?.dynamic === 'clip') throw new Error('"Clip das!" lässt sich nicht simulieren (braucht einen echten Twitch-Clip)');
-    const item = { userId: null, user: name, action, cat, queuedAt: Date.now(), test: null, sim: true, simDry: !!dry, bits, check: !!check, ...(menuItem ? { bitsMenu: menuItem.bitsMenu } : {}) };
-    const out = { title: action.title, bits, plan: this.planFor(action) };
-    logger.info(`Simulation${dry ? ' (ohne Spiel)' : ''}: ${name} ${bits ? `cheert ${bits} Bits ->` : 'löst'} "${action.title}"${bits ? '' : ' aus'}.`);
+    const item = { userId: null, user: name, action, cat, queuedAt: Date.now(), test: null, sim: true, simDry: dry, target, bits, check: !!check, ...(menuItem ? { bitsMenu: menuItem.bitsMenu } : {}) };
+    const cools = !ignoreCooldown && !isGolden(action) && Date.now() < (this.cool.get(coolKey(action)) || 0);
+    const out = { title: action.title, actionId: action.id, bits, target, plan: this.planFor(action) };
+    if (target === 'preview') {
+      const ready = this.evaluate(action);
+      const now = this.paused ? 'ChaosCore ist gerade pausiert' : cools ? 'Cooldown läuft noch' : this.queue.length >= this.cfg.engine.maxQueue ? 'Warteschlange ist voll' : null;
+      return { ...out, queued: false, preview: true, wouldReject: now, waits: !now && ready !== 'ok' };
+    }
+    const op = this.trackStart(item, { title: action.title, user: name, target });
+    out.op = op.id;
+    logger.info(`Simulation${dry ? ' (nur Overlay)' : target === 'simworld' ? ' (simulierte Welt)' : ''}: ${name} ${bits ? `cheert ${bits} Bits ->` : 'löst'} "${action.title}"${bits ? '' : ' aus'}.`);
     const no = async (reason) => { await this.reject(item, reason); this.emitState(); return { ...out, queued: false, reason }; };
     if (this.paused) return no('ChaosCore ist gerade pausiert');
-    if (!ignoreCooldown && !isGolden(action) && Date.now() < (this.cool.get(coolKey(action)) || 0)) return no('Cooldown läuft noch');
-    this.lastActivityAt = Date.now();
+    if (cools) return no('Cooldown läuft noch');
+    if (target === 'game') this.lastActivityAt = Date.now();
     if (isGolden(action)) {
       this.goldenEffect(item);
-      this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, bits, fast: true });
+      this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, bits, fast: true, sim: true });
       await this.finish(item);
       this.emitState();
       return { ...out, queued: true, position: 0 };
@@ -588,6 +592,7 @@ export class Engine extends EventEmitter {
 
   async reject(item, reason, status = 'refunded', { manual = false, silent = false } = {}) {
     logger.warn(`${item.user}: "${item.action.title}" nicht ausgeführt (${reason}).`);
+    this.track(item, 'rejected', { reason });
     if (item.dbId) this.db.set(item.dbId, status, { reason, finished: Date.now() });
     if (item.dbId && item.gameSent) this.db.game?.(item.dbId, 'failed', reason);
     if (item.creditId) this.keepCredit(item, reason, manual, silent);
@@ -657,6 +662,13 @@ export class Engine extends EventEmitter {
         const ready = await this.waitReady(item);
         if (ready === 'removed') continue;
         this.queue.shift();
+        const stale = item.rescue ? this.staleRescue(item) : null;
+        if (stale) {
+          logger.info(`Rettung „${item.action.title}“ entfällt (${{ expired: 'zu lange gewartet', figure: 'gehört zu einer anderen Figur', resolved: 'die Lage hat sich schon gelöst' }[stale]}).`);
+          this.emit('rescue_dropped', { reason: stale, item });
+          this.emitState();
+          continue;
+        }
         if (ready !== 'ok') {
           await this.reject(item, ready === 'needs_gsi' ? 'Braucht die CS2-Verbindung (GSI)' : ready === 'blocked' ? `Effekte sind im Spielmodus „${this.blockedMode() || ''}“ aus` : 'Kein passender Spielmoment', 'refunded');
           this.emitState();
@@ -689,6 +701,7 @@ export class Engine extends EventEmitter {
     for (;;) {
       this.arrange();
       if (this.queue[0] !== item || this.closed) return 'removed';
+      if (item.rescue && this.staleRescue(item)) return 'stale';
       // Pause gilt auch für einen Effekt, der schon auf seinen Spielmoment wartet: Er startet erst
       // nach dem Fortsetzen. Die Pause zählt nicht gegen seine Wartezeit (sonst Erstattung nur wegen der Pause).
       if (this.paused) { const t = Date.now(); await sleep(300); deadline += Date.now() - t; continue; }
@@ -728,7 +741,7 @@ export class Engine extends EventEmitter {
         this.emitState();
         await sleep(eff.displayMs);
       } else {
-        this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, test: !!item.test, fast: true });
+        this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, test: !!item.test, sim: !!item.sim, fast: true });
         this.emitState();
       }
     } catch (e) {
@@ -773,11 +786,12 @@ export class Engine extends EventEmitter {
     item.startedAt ??= now;
     if (item.dbId) this.db.set(item.dbId, 'running', { started: now });
     // Bits bekommen einen größeren Auftritt - der Betrag nur beim ersten Abschnitt eines Kaufs.
-    this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, test: !!item.test,
+    this.fx('alert', { user: item.user, title: action.title, dir: action.direction || null, flavor: action.flavor, sound: action.sound || null, color: cat.color, test: !!item.test, sim: !!item.sim,
       bits: isBitsItem(item) ? (bm?.part > 0 ? -1 : (item.bits || 0)) : 0, community: item.user === 'Community' && !item.userId });
     // System-Aktionen (Experte) hängen an echten Auslösungen durch Zuschauer - nicht an Tests oder
     // ChaosCore-eigenen Effekten, und bei mehrteiligen Bits-Käufen nur am ersten Abschnitt.
-    if (!item.test && !item.system && !(bm?.part > 0)) this.emit('started', { actionId: bm ? bm.id : action.id, user: item.user, title: action.title });
+    this.track(item, 'running');
+    if (!item.test && !item.system && !noTrace(item) && !(bm?.part > 0)) this.emit('started', { actionId: bm ? bm.id : action.id, user: item.user, title: action.title });
     this.emitState();
     if (!(bm?.part > 0)) this.factionSoften(item); // Helfer gegen Chaos: Chaos-Effekt eine Stufe sanfter
     if (item.test && !item.test.dry) { // echter Test: Zeit zum Wechseln ins Spiel
@@ -787,7 +801,7 @@ export class Engine extends EventEmitter {
 
     // Session Stats: Effekte mit echten Spiel-Eingaben merken, damit ein Tod währenddessen (oder kurz
     // danach) dem Zuschauer zugeordnet werden kann. Dashboard-Tests (trocken oder echt) zählen nicht - nur echte Auslösungen.
-    const statFx = this.stats && !item.test
+    const statFx = this.stats && !item.test && !item.sim
       ? this.stats.effectStart({ userId: item.userId, user: item.user, actionId: action.id, title: action.title, system: !!item.system }) : null;
     let res;
     const runStart = Date.now();
@@ -851,9 +865,9 @@ export class Engine extends EventEmitter {
     else {
       await this.finish(item);
       // für automatische Effekt-Clips (highlights.js: effectClip)
-      if (!item.test && !item.system) this.emit('effect_done', { user: item.user, title: action.title, bits: isBitsItem(item) ? (item.bits || 0) : 0, cost: action.cost || 0, startedAt: runStart, endedAt: Date.now() });
+      if (!item.test && !item.system) this.emit('effect_done', { quiet: noTrace(item), user: item.user, title: action.title, bits: isBitsItem(item) ? (item.bits || 0) : 0, cost: action.cost || 0, startedAt: runStart, endedAt: Date.now() });
     }
-    if (isBitsItem(item)) this.bitsStreak++;
+    if (noTrace(item)) { /* Probe zählt nicht für die Reihenfolge */ } else if (isBitsItem(item)) this.bitsStreak++;
     else if (!item.system && !item.test) this.bitsStreak = 0;
     this.fx('effect_end', {});
     this.emitState();
@@ -862,14 +876,16 @@ export class Engine extends EventEmitter {
 
   async finish(item) {
     const { action, cat } = item;
-    if (!isGolden(action)) this.cool.set(coolKey(action), Date.now() + real(cat.cooldownSec * 1000));
+    this.track(item, 'done');
+    if (noTrace(item)) return; // folgenlos: keine Abklingzeit, kein Community-Ziel, kein Verlauf
+    if (!isGolden(action) && !item.rescue && !item.auto) this.cool.set(coolKey(action), Date.now() + real(cat.cooldownSec * 1000));
     const bmItem = item.bitsMenu && [...this.cfg.bitsMenu.items, ...this.cfg.bitsMenu.custom.map((c) => ({ ...c, id: `act:${c.actionId}` }))].find((x) => x.id === item.bitsMenu.key);
     if (bmItem?.cooldownSec) this.cool.set(`bm:${item.bitsMenu.key}`, Date.now() + real(bmItem.cooldownSec * 1000));
     // system-Effekte (ChaosCore-Overload, Auto-Lebendig) zählen
     // bewusst NICHT fürs Community-Ziel: sonst könnte eine fest konfigurierte Schwellen-Aktion, deren
     // eigene Kategorie-Chaos-Menge die Schwelle selbst schon erreicht/überschreitet, sich durch ihre
-    // eigene Auslösung immer wieder selbst neu auslösen (Endlosschleife). Trockentests (item.test)
-    // zählen weiterhin bewusst mit (siehe Chaos-Overload-Test) - nur system ist hier ausgenommen.
+    // eigene Auslösung immer wieder selbst neu auslösen (Endlosschleife). Proben ohne Spiel zählen nie
+    // (oben): sonst könnte ein erreichtes Ziel aus einem Trockentest einen echten Effekt im Spiel starten.
     const weight = item.bitsMenu ? item.bitsMenu.minutes : 1; // Bits-Menü: jede gekaufte Minute zählt
     if (!item.system && action.effect?.dynamic !== 'clip') this.goalContribute(item, cat.chaos * weight, !!item.bits || !!item.bitsMenu);
     if (item.test || item.system) return; // system: ChaosCore-Effekt, keine Einlösung/Zuschauer zum Verbuchen
@@ -959,16 +975,19 @@ export class Engine extends EventEmitter {
     const gameName = getProfile(this.cfg.game.profile).name;
     const harm = item.action.direction === 'harm' && part === 'main'; // Schutzengel prüft nur den Hauptteil
     // Schutzengel: läuft nur in ChaosCore - der nächste Chaos-Effekt im Zeitfenster prallt ab
-    if (eff.shield) {
+    if (eff.shield && noTrace(item)) this.fx('shield', { user: item.user, minutes: eff.shield.minutes });
+    else if (eff.shield) {
       this.shield = { user: item.user, until: Date.now() + eff.shield.minutes * 60000 };
       this.fx('shield', { user: item.user, minutes: eff.shield.minutes });
       logger.info(`Schutzengel von ${item.user} für ${eff.shield.minutes} Min.`);
-    } else if (harm && !item.test && this.shield && Date.now() < this.shield.until) {
+    } else if (harm && !item.test && !noTrace(item) && this.shield && Date.now() < this.shield.until) {
       const by = this.shield.user;
       this.shield = null;
       this.fx('shield_block', { user: item.user, by, title: item.action.title });
       return { ok: false, reason: `abgewehrt – Schutzengel von ${by}` };
     }
+    // Zwischen Einreihen und Start kann die Welt gewechselt haben: ein Test für die simulierte Welt trifft nie das echte Spiel und umgekehrt
+    if (item.target === 'simworld' && !this.gameLink?.sim) return { ok: false, reason: 'Die simulierte Welt läuft nicht mehr' };
     const st = this.gameLink?.status?.() || {};
     if (!eff.shield && !isDry(item)) {
       const why = whenProblem(eff.when, st, this.cfg.server.locale);
@@ -1027,7 +1046,7 @@ export class Engine extends EventEmitter {
       const r = await this.gameLink.run(g.cmd, args, item.user, { meta: { redemptionId: item.redemptionId || this.db.ledger?.(item.dbId)?.redemptionId, redId: item.dbId || null, user: item.user, title: item.action.title, part, step: i } });
       this.db.event(item.dbId, r.ok ? 'game_ok' : 'game_failed', `${g.cmd}${steps.length > 1 ? ` (${i + 1}/${steps.length})` : ''}${r.ok ? (r.info && Object.keys(r.info).length ? ` ${JSON.stringify(r.info)}` : '') : `: ${r.err || r.msg || '?'}`}`);
       // für die Statistik (Simulationen zählen dort nicht)
-      this.emit('game_result', { user: item.user, action, main: item.action, part, redId: item.dbId || null, step: g, stepIndex: i, system: !!item.system, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, test: !!item.test, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
+      this.emit('game_result', { user: item.user, action, main: item.action, part, redId: item.dbId || null, step: g, stepIndex: i, system: !!item.system, rescue: item.rescue ? { figure: item.figure } : null, ok: r.ok, err: r.err || null, info: r.info || {}, sim: !!item.sim, test: !!item.test, bits: isBitsItem(item) ? (item.bits || 0) : 0 });
       if (!r.ok) {
         const reason = PZ_REASONS[r.err] || r.msg || 'Effekt fehlgeschlagen';
         if (i > 0) (item.missed ||= []).push(label);
@@ -1036,6 +1055,7 @@ export class Engine extends EventEmitter {
         logger.warn(`${item.action.title}, Schritt ${i + 1} abgelehnt: ${reason}`); continue;
       }
       item.gameOk = true;
+      if (part === 'main') this.track(item, 'confirmed', { info: r.info || {} });
       (item.arrived ||= []).push(label);
       if (part === 'main' && item.dbId) this.db.game?.(item.dbId, 'ok');
       // Quittung der Mod mit dem, was wirklich passiert ist (z. B. gespawnte Zombies, Gegenstände, neuer Wert) -
@@ -1165,10 +1185,13 @@ export class Engine extends EventEmitter {
   // Mini-Ansicht ehrlich, wer als Nächstes dran ist. Fortsetzungen eines laufenden Bits-Effekts
   // bleiben vorne. Danach: Bits vor Kanalpunkten, außer der Kanalpunkte-Schutz greift.
   arrange() {
+    // Eine gültige Rettung steht vor allem anderen, auch vor Bits und der Fortsetzung eines Bits-Kaufs (außer der Streamer will es anders)
+    const first = this.cfg.pz?.rescue?.bitsFirst ? [] : this.queue.filter((i) => i.rescue);
+    if (first.length && first.some((it, i) => this.queue[i] !== it)) { const others = this.queue.filter((i) => !i.rescue); this.queue.splice(0, this.queue.length, ...first, ...others); this.emitState(); }
     const p = this.cfg.bitsPriority;
     if (!p?.enabled || this.queue.length < 2) return;
-    const rest = [...this.queue];
-    const out = [];
+    const rest = this.queue.slice(first.length);
+    const out = [...first];
     while (rest.length && rest[0].bitsMenu?.part > 0) out.push(rest.shift()); // Fortsetzung läuft weiter
     let streak = this.bitsStreak;
     const now = Date.now();
@@ -1204,7 +1227,7 @@ export class Engine extends EventEmitter {
 }
 
 // Methodengruppen aus eigenen Dateien (Getter wie "pot" bleiben Getter).
-for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes, EngineFactions, EngineCommands, EngineLedger]) {
+for (const part of [EngineBits, EngineGoals, EngineSpecials, EngineScenes, EngineFactions, EngineCommands, EngineLedger, EngineTrack, EngineIdle]) {
   for (const [key, desc] of Object.entries(Object.getOwnPropertyDescriptors(part.prototype))) {
     if (key !== 'constructor') Object.defineProperty(Engine.prototype, key, desc);
   }

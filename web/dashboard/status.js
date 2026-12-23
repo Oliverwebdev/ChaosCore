@@ -48,20 +48,19 @@ function paint(s) {
     const f = s.state?.factions;
     $('facNow').textContent = f ? tr('dash.facNow', 'Dieser Stream: Helfer {help} · Chaos {chaos} · abgeschwächt {soft}×').replace('{help}', f.help).replace('{chaos}', f.chaos).replace('{soft}', f.softened) : '';
   }
+  paintIdleState(s.state?.autoIdle);
   if (!idleLoaded && s.autoIdle) {
     idleLoaded = true;
     idleActionPool = [
-      ...(s.actions || []).map((a) => ({ id: a.id, label: a.title, enabled: a.enabled })),
-      ...(s.bitsActions || []).map((a) => ({ id: a.id, label: a.title + ' (Bits)', enabled: a.enabled })),
+      ...(s.actions || []).map((a) => ({ id: a.id, label: a.title, enabled: a.enabled, hardcore: a.hardcore })),
+      ...(s.bitsActions || []).map((a) => ({ id: a.id, label: a.title + ' (Bits)', enabled: a.enabled, bits: true })),
     ];
     $('idleEnabled').checked = !!s.autoIdle.enabled;
     $('idleSec').value = s.autoIdle.idleSec ?? 300;
     idleWhitelistData = [...(s.autoIdle.whitelist || [])];
-    // Rückmeldung aus dem Praxistest: Standard ist "zufällig aus allen aktivierten Aktionen", damit niemand
-    // erst eine lange Liste abhaken muss. Wurde schon einmal bewusst eine eigene (kleinere)
-    // Auswahl gespeichert, bleibt die als "Eigene Auswahl" erhalten statt sie zu überschreiben.
-    const enabledIds = idleActionPool.filter((a) => a.enabled !== false).map((a) => a.id).sort();
-    const isDefaultSet = !idleWhitelistData.length || (JSON.stringify([...idleWhitelistData].sort()) === JSON.stringify(enabledIds));
+    // Standard ist "zufällig aus den aktivierten Kanalpunkte-Effekten", damit niemand erst eine lange Liste abhaken
+    // muss. Eine bewusst gespeicherte eigene Auswahl bleibt als "Eigene Auswahl" erhalten.
+    const isDefaultSet = !idleWhitelistData.length || JSON.stringify([...idleWhitelistData].sort()) === JSON.stringify(idleAutoIds().sort());
     $('idleModeAuto').checked = isDefaultSet;
     $('idleModeManual').checked = !isDefaultSet;
     paintIdleWhitelist();

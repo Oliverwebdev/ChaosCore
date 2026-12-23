@@ -6,7 +6,7 @@ automatischen Tests nicht können: echtes Project Zomboid (Build 42), echtes CS2
 Ergebnis je Zeile in die Spalte **Ergebnis** eintragen (`ok`, `Fehler: …`, `nicht geprüft`) und am Ende in
 `TEST_STATUS.md` die Abnahmezeile der Version ausfüllen (eine Zeile je Version, oben in der Datei).
 
-Für die aktuelle Version (2.7) reichen die Abschnitte 7 bis 12; 1 bis 6 sind Regression aus älteren Versionen und
+Für die aktuelle Version (2.7) reichen die Abschnitte 7 bis 12, für 3.0 zusätzlich 13; 1 bis 6 sind Regression aus älteren Versionen und
 nur nötig, wenn dort etwas auffällt.
 
 Vorher festhalten: ChaosCore-Build ____, Windows ____, Zomboid-Build ____ (42.21 oder 42.22?), CS2-Stand ____.
@@ -222,7 +222,7 @@ ist bisher nur gegen die Lua-Attrappe, den Simulator und das nachgebaute Twitch 
 | 11.4 | Effekt-Editor → Kombi, Schritt 2 „wenn mind. 5 Zombies, sonst Heilung“; einmal mit Horde, einmal ohne auslösen | Mit Horde läuft Schritt 2, ohne Horde der Sonst-Schritt; Zeitleiste im Editor passt zum Ablauf | |
 | 11.5 | Live: Lagebild beim Kämpfen, Bluten, wenig Leben | ruhig → angespannt → kritisch passend; fällt erst nach etwa 15 s zurück; Spiel pausiert/Hauptmenü: „kein Spiel“, nie „ruhig“ | |
 | 11.6 | Lagebild kritisch, Effekt-Banner an | Banner zeigt nur Hilfe-Effekte; Overlay-Fenster „Lagebild“ (Studio einschalten) zeigt Stufe und Gründe | |
-| 11.7 | Rettungsaufruf einschalten (3 Hilfe, 60 s), Lage kritisch werden lassen | Overlay „HILFE!“ mit Countdown, Chatzeile; nach 3 Hilfe-Einlösungen „RETTUNG KOMMT“ und Erste Hilfe läuft; ohne Hilfe nach 60 s Abbruchzeile; 20 Min. kein neuer Aufruf | |
+| 11.7 | Rettungsaufruf einschalten (Vorgabe: 1 Hilfe, 60 s), Lage kritisch werden lassen | Overlay „HILFE!“ mit Countdown, Chatzeile; nach einer Hilfe-Einlösung „RETTUNG KOMMT“ und Erste Hilfe läuft; ohne Hilfe nach 60 s Abbruchzeile; 20 Min. kein neuer Aufruf | |
 | 11.8 | Effekt mit Sound „Alarm“ (Editor → Sound), Lautstärke im Overlay auf 30 % | Ton in OBS hörbar, leiser als vorher; ohne eigenen Sound bleibt der bisherige Ton | |
 | 11.9 | Community → Legenden; im Chat `!legende <name>` | Titel stimmen mit dem Verlauf (z. B. 25× Hilfe = Schutzengel); Text unter 500 Zeichen | |
 | 11.10 | Geschenk-Effekt mit Widmung (z. B. „{user}s Axt“), damit 10 Zombies töten | Overlay-Zeile „⚔ …s Axt: 10 Zombies erledigt“ und Chatzeile; Community → Legenden → Gegenstände zeigt den Stand | |
@@ -268,3 +268,23 @@ einer eigenen Testwelt, die Effekte über Effekte → Ausprobieren oder die Bits
 | 12.19 | Dosen-, Bratpfannen-, Klopapier-, Geld-, Munitions-, Obstregen | Gegenstände fallen nach und nach um die Figur; fehlt eine ID in der Spielversion, Erstattung bzw. weniger Sorten (dann melden) | |
 | 12.20 | Stream-Check auf eigener Testwelt mit Ring of Fire, Teleport, Gegenstandsregen | Am Ende: Feuer aus, Figur zurück am Startplatz, Regen-Gegenstände weg | |
 | 12.21 | Bibliothek → Reihe „Mutproben“ | Feuerring-Effekte und Mutproben stehen dort; Platzplan zeigt die neue Farbe | |
+
+## 13. Freigabe 3.0: Verlässlichkeit (Mod 1.7.1)
+
+Am besten mit einem zweiten Twitch-Konto und einer Testwelt. Vorher Sicherung anlegen.
+
+| # | Prüfung | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 13.1 | Update von 2.7.0 mit echten Daten, danach Preise, Layouts, Guthaben und Chronik ansehen | Alles unverändert; im Datenordner liegt `ucc.db.schema4.bak` | |
+| 13.2 | Zuschauer-Seite öffnen, drei Bits-Eingaben mit gleichem Preis nacheinander cheeren (`Cheer100 #…`) | Es kommt jedes Mal genau der angezeigte Effekt | |
+| 13.3 | Mit falschem Code und mit dem Code eines ausgeschalteten Effekts cheeren | Kein Effekt; offener Fall unter Bits → Guthaben mit Grund | |
+| 13.4 | Während ein Effekt läuft, Project Zomboid über den Task-Manager beenden | „Braucht dich“ zeigt einen Klärungsfall oder die Einlösung ist erstattet; nach Neustart kein zweiter Effekt | |
+| 13.5 | Effekt einlösen, währenddessen Netzwerk 30 s trennen | Effekt läuft einmal; Einlösung zeigt „Twitch-Meldung wird nachgeholt“, danach bestätigt | |
+| 13.6 | ChaosCore mitten in der Warteliste beenden und neu starten | Jede Einlösung hat danach einen Ausgang, nichts läuft doppelt | |
+| 13.7 | Kritische Lage mit Rettungsaufruf, gleichzeitig ein Bits-Effekt | Rettung läuft vor dem Bits-Effekt | |
+| 13.8 | Gerettet werden und eine Minute weiterspielen; danach dasselbe und vorher sterben | Erst nach dem Überstehen zählt die Rettung in der Legende (einmal je Person); beim Tod nicht | |
+| 13.9 | Effekte → Ausprobieren, nichts umstellen, auslösen | „Nur Vorschau“: im Spiel, im Overlay und auf Twitch passiert nichts | |
+| 13.10 | Dasselbe mit „Echtes Spiel“ | Erst Angenommen, dann An das Spiel gesendet, dann Bestätigt; Hinweis vor riskanten Effekten | |
+| 13.11 | Nur Zomboid, kein CS2: Auto-Lebendig mit 60 s Ruhezeit und zwei harmlosen Effekten | Löst als „ChaosCore“ aus; bei Pause, Tod oder Menü steht der Wartegrund in der Karte | |
+| 13.12 | Rückblick nach einem kurzen Stream ohne Chat | Keine Preisempfehlung wegen schwacher Reaktion; „Chat gemessen bei 0 von …“ | |
+| 13.13 | Deinstallieren, bei der Frage nach den Einstellungen einmal „Nein“ und einmal „Ja“ | Bei „Nein“ bleiben Einstellungen und Login für die nächste Installation, bei „Ja“ sind sie gelöscht | |

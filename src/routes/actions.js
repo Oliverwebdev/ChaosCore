@@ -189,9 +189,14 @@ export const post = {
     const { engine } = rt;
     // Zuschauer simulieren: Kanalpunkte (id) oder Bits (bits) - wie echt, ohne Statistik und Twitch
     try {
-      const r = await engine.simulate({ kind: body.kind === 'bits' ? 'bits' : 'points', actionId: body.id, bits: body.bits, user: body.user, dry: !!body.dry, ignoreCooldown: !!body.ignoreCooldown, message: String(body.message || '').slice(0, 200) });
+      const r = await engine.simulate({ kind: body.kind === 'bits' ? 'bits' : 'points', actionId: body.id, bits: body.bits, user: body.user, target: String(body.target || (body.dry === true ? 'overlay' : 'preview')), ignoreCooldown: !!body.ignoreCooldown, message: String(body.message || '').slice(0, 200) });
       return json(res, 200, { ok: true, ...r });
     } catch (e) { return json(res, 400, { error: e.message }); }
+  },
+  // Stand genau dieser Probe-Auslösung (Vorgangsnummer aus /api/simulate)
+  '/api/simulate/status': async ({ body, res, json, rt }) => {
+    const op = rt.engine.trackView(body.op);
+    return op ? json(res, 200, { ok: true, ...op }) : json(res, 404, { error: 'Diesen Testlauf gibt es nicht mehr.' });
   },
   '/api/test': async ({ body, res, json, rt }) => {
     const { engine } = rt;

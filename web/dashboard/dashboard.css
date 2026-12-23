@@ -587,6 +587,9 @@ a.linkbtn:hover { border-color: var(--accent-line); }
 .sim-opts { margin-top: 6px; font-size: 13px; }
 .sim-preview { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .sim-out { margin-top: 6px; font-weight: 600; overflow-wrap: anywhere; }
+.sim-where { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sim-effect { margin-top: 8px; font-size: 13px; }
+.sim-effect.warn { padding: 8px 10px; border-left: 3px solid var(--bad, #e5484d); background: color-mix(in srgb, var(--bad, #e5484d) 12%, transparent); border-radius: 6px; }
 .sim-confirm { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
 /* Versionen */
 .rel-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
@@ -982,3 +985,8 @@ body.cockpit .lv-title { font-size: 2.2em; }
 .legend-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .tag.legend { margin-left: 4px; }
 .sit-rescue { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, #D4A72C 20%, transparent); font-weight: 700; }
+/* Auto-Lebendig: Wartegrund */
+.idle-state { margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 13px; }
+.idle-state:empty, .idle-state[data-why="off"] { display: none; }
+.idle-state[data-why="setup"], .idle-state[data-why="none"] { border-color: var(--warn, #e0a030); }
+.lv-facts { margin-top: 10px; }

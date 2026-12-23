@@ -107,6 +107,8 @@ export function bitsBlockText(r, bits, loc = 'de') {
     case 'off': return en ? `"${t}" is switched off right now` : `„${t}“ ist gerade ausgeschaltet`;
     case 'held': return en ? `"${t}" is paused right now` : `„${t}“ ist gerade pausiert`;
     case 'cost': return en ? `"${t}" costs ${r.wanted.cost} Bits, not ${bits}` : `„${t}“ kostet ${r.wanted.cost} Bits, nicht ${bits}`;
+    case 'broken': return en ? `"${t}" cannot run with the current settings` : `„${t}“ geht mit den aktuellen Einstellungen nicht`;
+    case 'cap': return en ? 'The limit for this stream is reached' : 'Die Obergrenze für diesen Stream ist erreicht';
     default: return '';
   }
 }

@@ -28,6 +28,7 @@
       "title_en": "Bandage from chat",
       "cost": 150,
       "category": "help",
+      "cooldownSec": 30,
       "enabled": 1,
       "direction": "help",
       "prompt": "Zwei Verbände mit deinem Namen.",

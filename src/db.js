@@ -1,4 +1,5 @@
 // SQLite-Protokoll (eingebautes node:sqlite, keine Installation nötig).
+import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DATA, ensureData } from './config.js';
@@ -45,7 +46,7 @@ const MIGRATIONS = [
     red_id INTEGER NOT NULL, ts INTEGER NOT NULL, step TEXT NOT NULL, detail TEXT);
     CREATE INDEX IF NOT EXISTS idx_red_events ON redemption_events(red_id, id);`),
   // 5: Verlässliche Einlösungen - Ergebnis im Spiel und Status bei Twitch getrennt, Klärungsfälle, schon gesehene Cheers.
-  // Nur neue Spalten/Tabellen: eine ältere ChaosCore-Version liest dieselben Zeilen weiter (siehe docs/dev/ARCHITECTURE.md, Rückweg).
+  // Nur neue Spalten/Tabellen, vorhandene Zeilen bleiben unverändert. Rückweg: docs/dev/ARCHITECTURE.md, Abschnitt 6.
   (db) => {
     addColumn(db, 'redemptions', 'game_state', 'TEXT'); // sent | ok | partial | failed | unknown
     addColumn(db, 'redemptions', 'game_note', 'TEXT');
@@ -66,11 +67,24 @@ function addColumn(db, table, column, type) {
   if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
 
-function migrate(db) {
+// Rückweg: Eine ältere Version lehnt eine umgestellte Datenbank ab. Darum bleibt der Stand vor der Umstellung einmal
+// als eigene Datei liegen. Klappt die Kopie nicht (Platte voll), wird nicht umgestellt und die Daten bleiben, wie sie sind.
+function keepOldSchema(db, file, version) {
+  const copy = `${file}.schema${version}.bak`;
+  if (fs.existsSync(copy)) return;
+  try { db.exec(`VACUUM INTO '${copy.replaceAll("'", "''")}'`); }
+  catch (e) {
+    try { fs.rmSync(copy, { force: true }); } catch { /* nichts zu räumen */ }
+    throw new Error(`Die Datenbank konnte vor der Umstellung nicht gesichert werden (${e.message}). Bitte Speicherplatz prüfen und neu starten.`);
+  }
+}
+
+function migrate(db, file) {
   const current = Number(db.prepare('PRAGMA user_version').get().user_version) || 0;
   if (current > MIGRATIONS.length) {
     throw new Error(`Die Datenbank stammt aus einer neueren ChaosCore-Version (Schema ${current}, diese Version kennt ${MIGRATIONS.length}). Bitte die neuere Version verwenden oder eine Sicherung wiederherstellen.`);
   }
+  if (current > 0 && current < MIGRATIONS.length) keepOldSchema(db, file, current);
   for (let v = current; v < MIGRATIONS.length; v++) {
     transaction(db, () => {
       MIGRATIONS.at(v)(db);
@@ -81,7 +95,8 @@ function migrate(db) {
 
 export function openDb(file) {
   ensureData();
-  const db = new DatabaseSync(file || path.join(DATA, 'ucc.db'));
+  const dbFile = file || path.join(DATA, 'ucc.db');
+  const db = new DatabaseSync(dbFile);
   db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, last_seen INTEGER NOT NULL);
@@ -104,7 +119,7 @@ export function openDb(file) {
   // Highlights (Marker/Clips) - für die Liste nach dem Stream und den Videoschnitt.
   db.exec(`CREATE TABLE IF NOT EXISTS highlights (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, offset_sec REAL, type TEXT, score INTEGER, title TEXT,
     users TEXT, status TEXT, marker_id TEXT, clip_id TEXT, clip_url TEXT, edit_url TEXT, video_file TEXT)`);
-  migrate(db);
+  migrate(db, dbFile);
   const q = {
     lastSession: db.prepare('SELECT id, last_seen FROM sessions ORDER BY id DESC LIMIT 1'),
     newSession: db.prepare('INSERT INTO sessions (started_at, last_seen) VALUES (?, ?)'),
@@ -129,7 +144,7 @@ export function openDb(file) {
     // Rückblick (stream-review.js): Sitzungen mit Einlösungen und alle Zeilen einer Sitzung
     sessionList: db.prepare(`SELECT s.id, s.started_at, s.last_seen, COUNT(r.id) AS n FROM sessions s JOIN redemptions r ON r.session_id = s.id
       GROUP BY s.id ORDER BY s.id DESC LIMIT ?`),
-    sessionRows: db.prepare(`SELECT id, ts, user_id, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at
+    sessionRows: db.prepare(`SELECT id, ts, user_id, user_name, action_id, category, cost, status, reason, queued_at, started_at, finished_at, game_state, game_note
       FROM redemptions WHERE session_id = ? ORDER BY id ASC LIMIT 5000`),
     evAdd: db.prepare('INSERT INTO redemption_events (red_id, ts, step, detail) VALUES (?, ?, ?, ?)'),
     evList: db.prepare('SELECT ts, step, detail FROM redemption_events WHERE red_id = ? ORDER BY id ASC LIMIT 200'),
@@ -262,7 +277,7 @@ export function openDb(file) {
     sessionList: (n = 10) => q.sessionList.all(n).map((r) => ({ id: Number(r.id), startedAt: Number(r.started_at), lastSeen: Number(r.last_seen), n: Number(r.n) })),
     sessionRows: (sid) => q.sessionRows.all(sid).map((r) => ({
       id: Number(r.id), ts: Number(r.ts), userId: r.user_id, user: r.user_name, actionId: r.action_id, category: r.category, cost: Number(r.cost) || 0,
-      status: r.status, reason: r.reason, queuedAt: Number(r.queued_at) || null, startedAt: Number(r.started_at) || null, finishedAt: Number(r.finished_at) || null,
+      status: r.status, reason: r.reason, queuedAt: Number(r.queued_at) || null, startedAt: Number(r.started_at) || null, finishedAt: Number(r.finished_at) || null, game: r.game_state || null, note: r.game_note || null,
     })),
     recent: (n = 15) => q.recent.all(n).map((r) => ({ ...r, ts: Number(r.ts), cost: Number(r.cost) })),
     kvGet(k, d = null) { const r = q.kvGet.get(k); return r ? JSON.parse(r.v) : d; },

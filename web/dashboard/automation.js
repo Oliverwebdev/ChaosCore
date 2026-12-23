@@ -22,7 +22,7 @@ async function loadViewers() {
   }) : [tr('dash.viewersNoneBlocked', 'niemand')]));
 }
 // ---- Legenden (Ereignis-Schicht, src/world-events.js) ----
-const LEGEND_TH = [['lifesaver', 'dash.lgLifesaver', 'Lebensretter (Rettungen)'], ['nemesis', 'dash.lgNemesis', 'Nemesis (Figuren auf dem Gewissen)'], ['regular', 'dash.lgRegular', 'Stammgast (Tage dabei)'],
+const LEGEND_TH = [['lifesaver', 'dash.lgLifesaver', 'Lebensretter (Rettungen)'], ['nemesis', 'dash.lgNemesis', 'Nemesis (Tode kurz nach eigenem Chaos)'], ['regular', 'dash.lgRegular', 'Stammgast (Tage dabei)'],
   ['angel', 'dash.lgAngel', 'Schutzengel (Hilfe)'], ['chaos', 'dash.lgChaos', 'Chaosstifter (Chaos)'], ['patron', 'dash.lgPatron', 'Gönner (Geschenke)']];
 function paintLegendTh(th) {
   if (!th || document.activeElement?.closest?.('#legendTh')) return;

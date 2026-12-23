@@ -40,13 +40,20 @@ function paintLive(s) {
     $('lvWho').textContent = c.test ? '' : tr('dash.lvBy', 'eingelöst von {user}').replace('{user}', c.user);
     $('lvFlavor').textContent = c.flavor || '';
   } else {
-    $('lvState').textContent = st.paused ? tr('dash.paused', 'Pausiert') : tr('dash.lvReady', 'Bereit');
+    $('lvState').textContent = st.paused ? tr('dash.paused', 'Pausiert') : tr('dash.lvIdle', 'Kein Effekt aktiv');
     $('lvTitle').textContent = st.paused ? tr('dash.lvPausedTitle', 'ChaosCore ist pausiert') : tr('dash.lvIdleTitle', 'Gerade läuft nichts');
     $('lvWho').textContent = st.paused ? tr('dash.lvPausedText', 'Die Warteschlange bleibt stehen. Neue Punkteaktionen werden abgelehnt, Bits bleiben als Guthaben.')
       : st.queue.length ? tr('dash.lvQueued', '{n} warten - der nächste Effekt startet gleich.').replace('{n}', st.queue.length)
         : tr('dash.lvIdleText', 'Deine Zuschauer können jederzeit einlösen.');
     $('lvFlavor').textContent = '';
   }
+  // Drei verschiedene Fragen, drei Begriffe: läuft ein Effekt? ist das Spiel verbunden? sind alle Pflichtprüfungen erfüllt?
+  const rd = s.ready || { ok: false, game: false, open: [] };
+  $('lvFacts').replaceChildren(
+    el('span', { class: 'chip ' + (rd.game ? 'ok' : 'bad') }, el('i'), rd.game ? tr('dash.factGame', 'Spiel verbunden') : tr('dash.factGameNo', 'Spiel nicht bereit')),
+    el('span', { class: 'chip ' + (rd.ok ? 'ok' : 'warn'), title: rd.open.join(' · ') }, el('i'), rd.ok ? tr('dash.factStream', 'Stream bereit') : tr('dash.factStreamNo', 'Stream nicht bereit: {n}').replace('{n}', rd.open.join(', '))));
+  if (typeof paintOnboarding === 'function') paintOnboarding(s);
+  $('lvPauseHelp').hidden = !st.paused;
   $('lvSkip').disabled = !c;
   $('lvPause').textContent = st.paused ? tr('dash.resume', 'Fortsetzen') : tr('dash.pause', 'Pausieren');
   lvTick();

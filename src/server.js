@@ -40,7 +40,7 @@ import { stringsFor, normalizeLocale, translateError } from './i18n.js';
 import { splitPage } from './web-pages.js';
 import { WorldEvents, wireWorldEvents } from './world-events.js';
 import { Situation, situationChatLine } from './situation.js';
-import { RescueCall, rescueChatLine } from './rescue.js';
+import { RescueFlow } from './rescue-flow.js';
 import { phrase, situationPrompt, situationTemplate } from './ai-texts.js';
 import { effectKind } from './library.js';
 import { createBackup, listBackups, applyPendingRestore } from './backups.js';
@@ -59,7 +59,8 @@ import { OverlayPerf } from './overlay-perf.js';
 import { Resources } from './resources.js';
 import { Chatters } from './chatters.js';
 import { ViewersNow } from './viewers-now.js';
-import { isModEffect, RISK_TABLES } from './games/pz-effects.js';
+import { effectRisk, isModEffect, RISK_TABLES } from './games/pz-effects.js';
+import { readiness as streamChecks, streamReady } from './routes/live.js';
 import { itemsOfActions, PZ_BLOCKS, ITEM_NAMES } from './games/pz-blocks.js';
 import { GET_ROUTES, POST_ROUTES } from './routes/index.js';
 import { checkForUpdate, listReleases, installedVersion, isPrerelease, installInfo, downloadVerified, launchInstaller } from './update-check.js';
@@ -256,7 +257,7 @@ async function main() {
 
   const json = (res, code, body) => {
     // Fehlermeldungen in der eingestellten Sprache (im Code stehen sie auf Deutsch)
-    if (body && typeof body.error === 'string' && cfg.server.locale === 'en') body = { ...body, error: translateError(body.error, 'en') };
+    if (body && cfg.server.locale === 'en') for (const k of ['error', 'reason', 'wouldReject']) if (typeof body[k] === 'string') body = { ...body, [k]: translateError(body[k], 'en') };
     res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(body));
   };
@@ -289,6 +290,7 @@ async function main() {
     describe: describeAction(a, cfg.server.locale), special: !!(a.effect?.dynamic || a.effect?.overlay),
     plan: isModEffect(a.effect) && rt.engine ? rt.engine.planFor(a) : null, // Mod-Spiele: was im Spiel passiert (mit Balance)
     direction: a.direction || null, // Spiel-Pakete: 'help' | 'harm'
+    risk: isModEffect(a.effect) ? effectRisk(a.effect).risk : null, // Folgen im echten Spiel (Simulator-Hinweis)
     sound: a.sound || null, wk: isModEffect(a.effect) ? effectKind(a) : null, groupSet: a.group || null, // Wirkungsart (automatisch oder von Hand)
     game: a.effect?.game ? { cmd: a.effect.game.cmd, args: a.effect.game.args || {}, durationMs: a.effect.durationMs ?? 3000 } : null, // Baustein-Editor
     mod: isModEffect(a.effect) ? { combo: a.effect.combo || null, pool: a.effect.pool || null, shield: a.effect.shield || null, strength: a.effect.strength || 'normal', when: a.effect.when || null, durationMs: a.effect.durationMs ?? 3000 } : null,
@@ -320,6 +322,7 @@ async function main() {
     return {
       state: rt.engine.publicState(),
       twitch: { status: rt.twitch.status, login: cfg.twitch.login, clientType: cfg.twitch.clientType || null },
+      ready: streamReady(streamChecks(cfg, rt, clients.size, gsi)), // dieselben Pflichtprüfungen wie im Live-Cockpit
       live: { stream: !!rt.stats?.streamLive, since: rt.highlights?.streamStart ?? null },
       resources: rt.resources ? rt.resources.publicState({ overlays: clients.size, overlayPerf: rt.overlayPerf?.list() || [] }) : null,
       bridge: { kind: rt.bridge.kind, note: rt.bridge.note, panicHotkey: cfg.bridge.panicHotkey, failHotkey: cfg.bridge.failHotkey, pauseHotkey: cfg.bridge.pauseHotkey, skipHotkey: cfg.bridge.skipHotkey },
@@ -493,6 +496,7 @@ async function main() {
     const onSituationBeat = () => {
       if (!rt.gameLink || cfg.pz?.situation?.enabled === false) return;
       const v = rt.situation.update(rt.gameLink.status(), rt.gameLink.hud, cfg.pz?.situation);
+      rt.rescueFlow?.beat();
       const sig = `${v.level}|${v.reasons.map((r) => `${r.k}:${r.v ?? ''}`).join(',')}`;
       const now = Date.now();
       if (sig !== sitSig && now - sitPushAt >= 1000) { sitSig = sig; sitPushAt = now; engine.emitState(); }
@@ -507,22 +511,11 @@ async function main() {
       if (cfg.pz?.itemStories?.chat !== false) engine.replyChat(text);
       logger.info(`Gegenstand mit Geschichte: ${text}`);
     };
-    // Rettungsaufruf: startet, wenn das Lagebild kritisch wird (nie aus dem Simulator)
-    rt.rescue = new RescueCall();
-    engine.rescue = rt.rescue;
-    const rescueTick = setInterval(() => rt.rescue.tick(), 1000); rescueTick.unref();
-    rt.rescue.on('start', (v) => { engine.fx('rescue_call', v); engine.replyChat(rescueChatLine('start', v, cfg.server.locale)); engine.emitState(); });
-    rt.rescue.on('progress', () => engine.emitState());
-    rt.rescue.on('expired', (a) => { engine.fx('rescue_failed', { got: a.got, need: a.need }); engine.emitState(); });
-    rt.rescue.on('success', (a) => {
-      engine.fx('rescue_done', { helpers: a.helpers });
-      for (const h of a.helpers) rt.world?.record('save', { user: h, title: 'Rettungsaufruf', call: 1 });
-      engine.queueRescue(cfg.pz?.rescue?.actionId, a.helpers);
-      engine.replyChat(rescueChatLine('success', a, cfg.server.locale));
-    });
-    engine.on('game_result', (r) => {
-      if (r?.ok && !r.sim && !r.test && !r.system && !r.stepIndex && r.part === 'main' && r.action?.direction === 'help' && r.user && r.user !== 'Stream-Check') rt.rescue.contribute(r.user);
-    });
+    // Rettungsaufruf und Krisen (rescue-flow.js): nie aus dem Simulator, nie während des Stream-Checks
+    const flow = new RescueFlow({ engine, cfg, link: () => rt.gameLink, situation: rt.situation, world: () => rt.world, checkRunning: () => !!rt.streamCheck?.state?.running, logger });
+    rt.rescue = flow.call;
+    rt.rescueFlow = flow;
+    const rescueTick = setInterval(() => flow.tick(), 1000); rescueTick.unref();
     // Experimentell: KI formuliert den Lage-Satz (ab Werk aus). Fakten rein, Prüfung, 3 s, sonst Vorlage.
     let aiLineAt = 0, aiLines = 0;
     rt.situation.on('change', async (ch) => {
@@ -541,7 +534,6 @@ async function main() {
       if (rt.situation.level === ch.level) { rt.situation.line = { ...out, level: ch.level }; engine.emitState(); }
     });
     rt.situation.on('change', (ch) => {
-      if (ch.level === 'critical' && rt.gameLink && !rt.gameLink.sim && !rt.streamCheck?.state?.running) rt.rescue.maybeStart(cfg.pz?.rescue);
       engine.emitState();
       const sc = cfg.pz?.situation || {};
       if (!sc.chat || rt.gameLink?.sim) return; // Chatzeile nur auf Wunsch und nie aus dem Simulator
@@ -552,6 +544,7 @@ async function main() {
     rt.applyGameLink = () => {
       const want = getProfile(cfg.game.profile).kind === 'mod';
       const sim = want && rt.sim;
+      if (rt.gameLink && (!want || !!rt.gameLink.sim !== sim)) rt.rescueFlow?.end('game'); // andere Welt: offene Krise und Rettungsaufruf enden
       if (rt.gameLink && !!rt.gameLink.sim !== sim) { rt.gameLink.close(); rt.gameLink = null; push({ type: 'hud', hud: null }); }
       if (want && !rt.gameLink) { rt.gameLink = sim ? new PzSim({ logger }) : new PzLink({ cfg, logger, pendingFile: path.join(DATA, 'pz-pending.json') });
         rt.gameLink.on('beat', (b) => { if (!b.sim) rt.pzStats.onBeat(b); onSituationBeat(); }); // erfundene Werte nie in die Season
@@ -590,13 +583,13 @@ async function main() {
     system.on('change', () => engine.emitState());
     engine.on('started', (s) => { try { system.trigger(s.actionId, { user: s.user, action: { title: s.title } }); } catch (e) { logger.warn(`System-Aktion: ${e.message}`); } });
     engine.on('fx', (f) => { if (f.type === 'panic') system.abort('per Not-Aus abgebrochen'); });
-    engine.on('effect_done', (e) => { try { highlights.effectClip(e); } catch (err) { logger.warn(`Effekt-Clip: ${err.message}`); } });
+    engine.on('effect_done', (e) => { if (e.quiet) return; try { highlights.effectClip(e); } catch (err) { logger.warn(`Effekt-Clip: ${err.message}`); } });
     obs.start();
     stats.on('moment', (m) => highlights.add(m));
     engine.viewerClip = (user) => highlights.viewerClip(user); // "Clip das!" (Kanalpunkte)
     engine.on('moment', (m) => { if (m.type === 'challenge') highlights.add({ type: 'challenge', user: m.user, result: m.result, kills: m.have, goal: m.goal, minutes: m.minutes }); else highlights.add(m); });
     engine.on('fx', (f) => {
-      if (f.type === 'alert' && f.bits >= 500) highlights.add({ type: 'bits_big', user: f.user, effect: String(f.title || '').split(' · ')[0], bits: f.bits });
+      if (f.type === 'alert' && f.bits >= 500 && !f.sim && !f.test) highlights.add({ type: 'bits_big', user: f.user, effect: String(f.title || '').split(' · ')[0], bits: f.bits });
       else if (f.type === 'pot_full') highlights.add({ type: 'pot', user: (f.names || [])[0], effect: f.effect, minutes: f.minutes });
       else if (f.type === 'overload') highlights.add({ type: 'goal', effect: f.name || 'Chaos Overload' });
     });

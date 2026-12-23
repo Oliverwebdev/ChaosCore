@@ -43,6 +43,7 @@ export class EngineBits {
     item.dbId = dbId;
     item.creditId = this.db.creditAdd({ userId, userName: item.user, kind: 'tier', effectId: action.id, bits, redId: dbId });
     if (this.isBlocked(userId)) return this.reject(item, 'Zuschauer ist gesperrt', 'refunded', { manual: true, silent: true });
+    this.yieldIdle();
 
     if (this.paused) return this.reject(item, 'ChaosCore ist gerade pausiert');
     if (!(await this.checkAccess(action, userId))) return this.reject(item, accessDeniedReason(action.access), 'refunded', { manual: true });
@@ -189,8 +190,9 @@ export class EngineBits {
     try {
       if (first.kind === 'template' && !BITS_MENU_TEMPLATES[first.id].challenge) compile(menuAction(first.id, 1000, 1, locale, { unit: first.unit, seq: first.seq }).effect.steps, this.cfg.keys, { critical: this.cfg.input?.criticalKeys || [] });
       if (first.kind === 'action' && !actionsById.get(first.id)) throw new Error('Effekt existiert nicht mehr');
-    } catch (e) { logger.error(`Bits-Menü-Effekt "${first.key}" geht nicht: ${e.message}`); return; }
+    } catch (e) { logger.error(`Bits-Menü-Effekt "${first.key}" geht nicht: ${e.message}`); return this.openCheer(ev, bits, { blocked: 'broken', wanted: this.menuWanted({ kind: first.kind, id: first.id, price: bits }) }); }
     const cap = menu.maxPerStream > 0 ? this.streamUnits() : null;
+    let over = 0; // Bits über der Obergrenze ohne Topf: bezahlt, darum ein offener Fall statt still verfallen
     for (const [i, block] of plan.blocks.entries()) {
       let units = block.units;
       if (cap) {
@@ -199,7 +201,8 @@ export class EngineBits {
           // Obergrenze pro Stream erreicht: der Rest geht in den Gemeinschaftstopf statt verloren.
           const price = Math.max(1, Math.floor(bits / plan.blocks.reduce((n, b) => n + b.units, 0)));
           if (menu.pot.enabled) this.addToPot((units - free) * price, user);
-          logger.info(`Bits-Menü: Obergrenze pro Stream erreicht (${menu.maxPerStream}) - ${units - free} Einheit(en) von ${user} ${menu.pot.enabled ? 'gehen in den Gemeinschaftstopf' : 'verfallen'}.`);
+          else over += (units - free) * price;
+          logger.info(`Bits-Menü: Obergrenze pro Stream erreicht (${menu.maxPerStream}) - ${units - free} Einheit(en) von ${user} ${menu.pot.enabled ? 'gehen in den Gemeinschaftstopf' : 'stehen als offener Fall im Dashboard'}.`);
           units = free;
         }
         cap.units += units;
@@ -216,11 +219,13 @@ export class EngineBits {
         remainingMs: block.unit === 'minute' ? units * 60000 : units, bits: i === 0 ? bits : 0, redId: dbId });
       if (this.isBlocked(userId)) { await this.reject(item, 'Zuschauer ist gesperrt', 'refunded', { manual: true, silent: true }); continue; }
       if (this.paused) { await this.reject(item, 'ChaosCore ist gerade pausiert'); continue; }
+      this.yieldIdle();
       this.db.set(dbId, 'queued');
       this.queue.push(item);
       if (block.seq) this.sendChat(locale === 'en' ? `🎰 ${user}'s chaos roulette: ${rouletteText(block.seq, locale)}` : `🎰 Chaos-Roulette von ${user}: ${rouletteText(block.seq, locale)}`);
       logger.info(`${user} cheert ${bits} Bits -> Bits-Menü "${item.action.title}" (${units} ${block.unit})${block.chosenBy === 'random' ? ' (zufällig, kein Stichwort)' : ''}.`);
     }
+    if (over) this.openCheer({ ...ev, messageId: ev.messageId ? `${ev.messageId}_rest` : null }, Math.min(over, bits), { blocked: 'cap' });
     this.lastActivityAt = Date.now();
     this.emitState();
     this.kick();
@@ -294,6 +299,7 @@ export class EngineBits {
   async runChallenge(item) {
     const c = this.cfg.bitsMenu.challenge;
     const loc = chatLocale(this.cfg);
+    const say = (t) => { if (!item.test && !item.sim) this.sendChat(t); };
     const g0 = this.gsi.get();
     if (!g0.connected) return { ok: false, reason: 'Braucht die CS2-Verbindung (GSI)' };
     const endsAt = Date.now() + real(c.minutes * 60000);
@@ -314,7 +320,7 @@ export class EngineBits {
     };
     this.gsi.on('change', onChange);
     this.fx('challenge', { ...ch });
-    this.sendChat(loc === 'en' ? `🎯 Dare from ${item.user}: ${c.kills} kills in ${c.minutes} min${want ? ` (${c.weapon} only)` : ''} - go!` : `🎯 Mutprobe von ${item.user}: ${c.kills} Kills in ${c.minutes} Min.${want ? ` (nur ${c.weapon === 'pistol' ? 'Pistole' : 'Messer'})` : ''} - los!`);
+    say(loc === 'en' ? `🎯 Dare from ${item.user}: ${c.kills} kills in ${c.minutes} min${want ? ` (${c.weapon} only)` : ''} - go!` : `🎯 Mutprobe von ${item.user}: ${c.kills} Kills in ${c.minutes} Min.${want ? ` (nur ${c.weapon === 'pistol' ? 'Pistole' : 'Messer'})` : ''} - los!`);
     try {
       while (Date.now() < endsAt && ch.have < ch.goal) {
         if (this.current?.aborted || this.closed) break;
@@ -325,10 +331,10 @@ export class EngineBits {
     ch.result = ch.have >= ch.goal ? 'won' : 'lost';
     if (!aborted) {
       this.fx('challenge', { ...ch });
-      this.sendChat(ch.result === 'won'
+      say(ch.result === 'won'
         ? (loc === 'en' ? `💪 Dare passed: ${ch.have}/${ch.goal} kills!` : `💪 Mutprobe bestanden: ${ch.have}/${ch.goal} Kills!`)
         : (loc === 'en' ? `😅 Dare not passed (${ch.have}/${ch.goal}) - thanks for the challenge, ${item.user}!` : `😅 Mutprobe nicht bestanden (${ch.have}/${ch.goal}) - danke für die Aufgabe, ${item.user}!`));
-      this.emit('moment', { type: 'challenge', user: item.user, result: ch.result, have: ch.have, goal: ch.goal, minutes: c.minutes, weapon: c.weapon, ms: Date.now() - ch.startedAt });
+      if (!item.test && !item.sim) this.emit('moment', { type: 'challenge', user: item.user, result: ch.result, have: ch.have, goal: ch.goal, minutes: c.minutes, weapon: c.weapon, ms: Date.now() - ch.startedAt });
       logger.info(`Mutprobe von ${item.user}: ${ch.result === 'won' ? 'bestanden' : 'nicht bestanden'} (${ch.have}/${ch.goal}).`);
     }
     setTimeout(() => { if (this.challenge === ch) { this.challenge = null; this.emitState(); } }, real(8000)).unref?.();

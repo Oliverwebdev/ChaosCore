@@ -17,6 +17,7 @@ const isFinal = (e) => [400, 403, 404].includes(Number(e?.status));
 export class EngineLedger {
   // Direkt bevor ein Befehl an Spiel oder Tastatur geht. Ab hier ist nach einem Absturz unklar, ob er gewirkt hat.
   gameSent(item) {
+    this.track(item, 'sent');
     if (item.gameSent) return;
     item.gameSent = true;
     if (item.dbId) this.db.game?.(item.dbId, 'sent');
